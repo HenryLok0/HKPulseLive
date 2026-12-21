@@ -280,12 +280,16 @@ export const POIS = {
   westK: { name: "西九", lat: 22.3030, lng: 114.1600 },
 };
 
+export function mtrPaths(line) {
+  return [line.stations, ...(line.branches || [])];
+}
+
 export const MTR_LINES = {
   TWL: { name: "荃灣綫", color: "#E2231A", stations: ["CEN", "ADM", "TST", "JOR", "YMT", "MOK", "PRE", "SSP", "CSW", "LCK", "MEF", "LAK", "KWF", "KWH", "TWH", "TSW"] },
   ISL: { name: "港島綫", color: "#007DC5", stations: ["KET", "HKU", "SYP", "SHW", "CEN", "ADM", "WAC", "CAB", "TIH", "FOH", "NOP", "QUB", "TAK", "SWH", "SKW", "HFC", "CHW"] },
   KTL: { name: "觀塘綫", color: "#00A040", stations: ["WHA", "HOM", "YMT", "MOK", "PRE", "SKM", "KOT", "LOF", "WTS", "DIH", "CHH", "KOB", "NTK", "KWT", "LAT", "YAT", "TIK"] },
-  TKL: { name: "將軍澳綫", color: "#7D499D", stations: ["NOP", "QUB", "YAT", "TIK", "TKO", "HAH", "POA", "LHP"] },
-  EAL: { name: "東鐵綫", color: "#53B7E8", stations: ["ADM", "EXC", "HUH", "MKK", "KOT", "TAW", "SHT", "FOT", "UNI", "TAP", "TWO", "FAN", "SHS", "LOW", "LMC"] },
+  TKL: { name: "將軍澳綫", color: "#7D499D", stations: ["NOP", "QUB", "YAT", "TIK", "TKO", "HAH", "POA"], branches: [["TKO", "LHP"]] },
+  EAL: { name: "東鐵綫", color: "#53B7E8", stations: ["ADM", "EXC", "HUH", "MKK", "KOT", "TAW", "SHT", "FOT", "UNI", "TAP", "TWO", "FAN", "SHS", "LOW"], branches: [["SHS", "LMC"]] },
   TML: { name: "屯馬綫", color: "#923011", stations: ["WKS", "MOS", "CIO", "STW", "TAW", "HIK", "DIH", "KAT", "HOM", "HUH", "ETS", "AUS", "NAC", "MEF", "TWW", "YUL", "TIS", "TUM"] },
   TCL: { name: "東涌綫", color: "#F38B00", stations: ["HOK", "KOW", "OLY", "NAC", "LAK", "TSY", "SUN", "TUC"] },
   AEL: { name: "機場快綫", color: "#00888A", stations: ["HOK", "KOW", "TSY", "AIR"] },

@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, STATION_LIST,
-} from "./data.js?v=20261221y";
+} from "./data.js?v=20261221af";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261221y";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221y";
-import { PulseRenderer } from "./render.js?v=20261221y";
-import { loadLand } from "./land.js?v=20261221y";
-import { loadRoads } from "./roads.js?v=20261221y";
+} from "./apis.js?v=20261221af";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221af";
+import { PulseRenderer } from "./render.js?v=20261221af";
+import { loadLand } from "./land.js?v=20261221af";
+import { loadRoads } from "./roads.js?v=20261221af";
 
 let engine;
 let renderer;
@@ -320,7 +320,7 @@ function planText(agent, activity, place, when, fallback) {
   const clock = when && String(when).match(/(\d{1,2}):\d{2}/);
   const hour = clock ? Number(clock[1]) : engine.simTime.getHours();
   if (activity === "home") return `${time}喺${stayLabel(agent)}休息`;
-  if (activity === "sleep") return `${time}開始瞓覺`;
+  if (activity === "sleep") return `${time}喺${stayLabel(agent)}開始瞓覺`;
   if (activity === "work") return `${time}去${place}返工`;
   if (activity === "school") return `${time}去${place}返學`;
   if (activity === "commute" || activity === "wait") {
@@ -364,7 +364,7 @@ function showPerson(agent) {
       ? (agent.outWhen ? `${agent.outWhen} 先出門，去${outingPlace}` : "暫時未有出門安排")
       : `會繼續留喺${agent.place}`)
     : (stayingHome && agent.nextActivity === "sleep"
-      ? `${agent.nextWhen} 開始瞓覺`
+      ? `${agent.nextWhen} 喺${stayLabel(agent)}開始瞓覺`
       : planText(agent, agent.nextActivity, agent.nextPlace, agent.nextWhen, "暫時未有下一步"));
   const laterLine = planText(agent, agent.laterActivity, agent.laterPlace, agent.laterWhen, "之後暫時未有新安排");
   const [dutyName, dutyValue] = dutyFact(agent);
@@ -479,8 +479,9 @@ function updateStats() {
 
   const max = Math.max(...Object.values(s.counts), 1);
   $("activityBars").innerHTML = Object.entries(s.counts)
+    .filter(([, n]) => n > 0)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 10)
+    .slice(0, 12)
     .map(([id, n]) => {
       const meta = ACTIVITIES[id];
       const pct = (n / s.agentCount) * 100;
@@ -508,7 +509,7 @@ function updateStats() {
     const btn = list.querySelector(`[data-id="${d.id}"]`);
     const v = s.district[d.id] || 0;
     btn.querySelector("i").style.width = `${Math.max(8, (v / dmax) * 72)}px`;
-    btn.querySelector(".dscore").textContent = String(Math.round((v / dmax) * 100));
+    btn.querySelector(".dscore").textContent = `${Math.round((v / dmax) * 100)}%`;
   }
 }
 
@@ -760,7 +761,12 @@ function bindUi() {
     clearEvents();
     for (const b of document.querySelectorAll(".speed [data-speed]")) b.classList.toggle("on", b.dataset.speed === "1");
   };
-  $("btnFollow").onclick = () => followAgent(state.selected || engine.randomAgent());
+  $("btnFollow").onclick = () => {
+    const current = state.follow || state.selected;
+    let next = engine.randomAgent();
+    for (let i = 0; i < 8 && current && next === current; i += 1) next = engine.randomAgent();
+    followAgent(next);
+  };
   $("timeSlider").oninput = (e) => jumpTimeline(Number(e.target.value));
   $("timeSlider").onchange = (e) => jumpTimeline(Number(e.target.value));
   $("btnReport").onclick = showDailyReport;

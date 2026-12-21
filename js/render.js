@@ -1,6 +1,6 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS } from "./data.js?v=20261221y";
+import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221af";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -139,18 +139,64 @@ export class PulseRenderer {
     else pane.style.filter = "none";
   }
 
+  mtrLatLngs(ids) {
+    return ids.map((id) => STATIONS[id]).filter(Boolean);
+  }
+
   drawMtr() {
     this.mtrLayer.clearLayers();
     for (const line of Object.values(MTR_LINES)) {
-      const latlngs = line.stations.map((id) => STATIONS[id]).filter(Boolean).map((s) => [s.lat, s.lng]);
-      L.polyline(latlngs, { color: line.color, weight: 3, opacity: 0.75 }).addTo(this.mtrLayer);
+      for (const ids of mtrPaths(line)) {
+        const latlngs = this.mtrLatLngs(ids).map((s) => [s.lat, s.lng]);
+        if (latlngs.length < 2) continue;
+        L.polyline(latlngs, { color: line.color, weight: 3, opacity: 0.75 }).addTo(this.mtrLayer);
+      }
     }
+    this.syncMtr3d();
+  }
+
+  mtrGeojson() {
+    const features = [];
+    for (const line of Object.values(MTR_LINES)) {
+      for (const ids of mtrPaths(line)) {
+        const coordinates = this.mtrLatLngs(ids).map((s) => [s.lng, s.lat]);
+        if (coordinates.length < 2) continue;
+        features.push({
+          type: "Feature",
+          properties: { color: line.color },
+          geometry: { type: "LineString", coordinates },
+        });
+      }
+    }
+    return { type: "FeatureCollection", features };
+  }
+
+  syncMtr3d() {
+    if (!this.map3d || !this.map3d.isStyleLoaded()) return;
+    const data = this.mtrGeojson();
+    if (this.map3d.getSource("mtr")) {
+      this.map3d.getSource("mtr").setData(data);
+    } else {
+      this.map3d.addSource("mtr", { type: "geojson", data });
+      this.map3d.addLayer({
+        id: "mtr-lines",
+        type: "line",
+        source: "mtr",
+        paint: {
+          "line-color": ["get", "color"],
+          "line-width": 3.2,
+          "line-opacity": 0.88,
+        },
+      });
+    }
+    this.map3d.setLayoutProperty("mtr-lines", "visibility", this.showMtr ? "visible" : "none");
   }
 
   toggleMtr(on) {
     this.showMtr = on;
     if (on) this.mtrLayer.addTo(this.map);
     else this.map.removeLayer(this.mtrLayer);
+    this.syncMtr3d();
   }
 
   drawDistricts() {
@@ -167,13 +213,16 @@ export class PulseRenderer {
   seedFlow() {
     this.flow = [];
     for (const line of Object.values(MTR_LINES)) {
-      for (let i = 0; i < 8; i += 1) {
-        this.flow.push({
-          line,
-          t: Math.random(),
-          dir: Math.random() < 0.5 ? 1 : -1,
-          speed: 0.008 + Math.random() * 0.01,
-        });
+      for (const ids of mtrPaths(line)) {
+        for (let i = 0; i < 8; i += 1) {
+          this.flow.push({
+            line,
+            stations: ids,
+            t: Math.random(),
+            dir: Math.random() < 0.5 ? 1 : -1,
+            speed: 0.008 + Math.random() * 0.01,
+          });
+        }
       }
     }
   }
@@ -301,7 +350,7 @@ export class PulseRenderer {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.w, this.h);
     if (this.showHeat) this.drawHeat();
-    if (this.follow3d && this.showMtr) this.drawMtrLines();
+    if (this.follow3d && this.showMtr && !(this.map3d && this.map3d.getLayer("mtr-lines"))) this.drawMtrLines();
     if (this.showFlowLines) this.drawCommuteFlows();
     if (this.showParticle) this.drawFlow(dt);
     this.drawAgents();
@@ -326,16 +375,18 @@ export class PulseRenderer {
     ctx.lineWidth = 3;
     ctx.globalAlpha = 0.75;
     for (const line of Object.values(MTR_LINES)) {
-      const stations = line.stations.map((id) => STATIONS[id]).filter(Boolean);
-      if (stations.length < 2) continue;
-      ctx.beginPath();
-      ctx.strokeStyle = line.color;
-      stations.forEach((s, i) => {
-        const p = this.project(s.lat, s.lng);
-        if (i === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      });
-      ctx.stroke();
+      for (const ids of mtrPaths(line)) {
+        const stations = this.mtrLatLngs(ids);
+        if (stations.length < 2) continue;
+        ctx.beginPath();
+        ctx.strokeStyle = line.color;
+        stations.forEach((s, i) => {
+          const p = this.project(s.lat, s.lng);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -406,7 +457,7 @@ export class PulseRenderer {
       if (!this.engine.paused) p.t += p.speed * dt * p.dir * (this.engine.world.mtrDelay ? 0.4 : 1);
       if (p.t > 1) p.t = 0;
       if (p.t < 0) p.t = 1;
-      const stations = p.line.stations.map((id) => STATIONS[id]).filter(Boolean);
+      const stations = this.mtrLatLngs(p.stations || p.line.stations);
       if (stations.length < 2) continue;
       const f = p.t * (stations.length - 1);
       const i = Math.floor(f);
@@ -517,6 +568,7 @@ export class PulseRenderer {
       this.map3d.on("pitchend", holdOff);
       this.map3d.on("zoomend", holdOff);
       await new Promise((resolve) => this.map3d.once("load", resolve));
+      this.syncMtr3d();
     })().catch((err) => {
       this.map3dReady = null;
       if (this.map3d) {
@@ -550,6 +602,7 @@ export class PulseRenderer {
     }
     if (!this.follow3d) return;
     this.map3d.resize();
+    this.syncMtr3d();
     if (!keepView) {
       this.map3d.jumpTo({
         center: [agent.lng, agent.lat],

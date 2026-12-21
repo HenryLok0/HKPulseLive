@@ -3,10 +3,10 @@
 import {
   ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
-  MTR_LINES,
-} from "./data.js?v=20261221y";
-import { isLand, landPoint, snapToLand } from "./land.js?v=20261221y";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221y";
+  MTR_LINES, mtrPaths,
+} from "./data.js?v=20261221af";
+import { isLand, landPoint, snapToLand } from "./land.js?v=20261221af";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221af";
 
 function mulberry32(seed) {
   return function rand() {
@@ -75,12 +75,14 @@ function mtrGraph() {
     adj.get(a).add(b);
   };
   for (const line of Object.values(MTR_LINES)) {
-    for (let i = 0; i < line.stations.length - 1; i += 1) {
-      const a = line.stations[i];
-      const b = line.stations[i + 1];
-      if (!STATIONS[a] || !STATIONS[b]) continue;
-      link(a, b);
-      link(b, a);
+    for (const stations of mtrPaths(line)) {
+      for (let i = 0; i < stations.length - 1; i += 1) {
+        const a = stations[i];
+        const b = stations[i + 1];
+        if (!STATIONS[a] || !STATIONS[b]) continue;
+        link(a, b);
+        link(b, a);
+      }
     }
   }
   // Same-complex interchanges that use different station ids, e.g. TST / ETS.
@@ -340,6 +342,9 @@ export class PulseEngine {
   }
 
   settledIntent(agent, intent) {
+    if (intent.arriveActivity) {
+      return { activity: intent.arriveActivity, place: intent.arrivePlace };
+    }
     if (intent.activity !== "commute" && intent.activity !== "wait") {
       return { activity: intent.activity, place: intent.place };
     }
@@ -427,7 +432,8 @@ export class PulseEngine {
     agent.pathI = 0;
     agent._planKey = this.planKey();
     this.refreshMood(agent);
-    if (!traveling && this.atHome(agent)) {
+    if (!traveling && this.atHome(agent) && agent.role !== "tourist") {
+      // Residents rest at their home pin; tourists stay at the hotel intent.
       agent.lat = agent.home.lat;
       agent.lng = agent.home.lng;
       agent.dest = { lat: agent.home.lat, lng: agent.home.lng };
@@ -451,6 +457,10 @@ export class PulseEngine {
   }
 
   intentFor(agent, date) {
+    return this.withTravel(agent, date, this.rawIntent(agent, date));
+  }
+
+  rawIntent(agent, date) {
     const h = hourFloat(date);
     const rest = isRestDay(date, this.world);
     const w = this.world;
@@ -468,6 +478,46 @@ export class PulseEngine {
 
     const base = this.roleIntent(agent, h, rest, w);
     return this.maybeFamily(agent, h, rest) || this.maybeEvent(agent, h, rest, base) || base;
+  }
+
+  withTravel(agent, date, dest) {
+    // Distant hops (nightlife, tourist sights, night class) need a travel window.
+    if (!dest || dest.activity === "commute" || dest.activity === "wait") return dest;
+    let prev = dest;
+    let start = date;
+    let changed = false;
+    for (let mins = 15; mins <= 180; mins += 15) {
+      const earlier = new Date(date.getTime() - mins * 60000);
+      const intent = this.rawIntent(agent, earlier);
+      const same = intent.activity === dest.activity && intent.place === dest.place
+        && Math.hypot(intent.lat - dest.lat, intent.lng - dest.lng) < 0.004;
+      if (!same) {
+        prev = intent;
+        start = new Date(date.getTime() - (mins - 15) * 60000);
+        changed = true;
+        break;
+      }
+      start = earlier;
+      prev = intent;
+    }
+    if (!changed) return dest;
+    if ((prev.activity === "commute" || prev.activity === "wait")
+      && Math.hypot(prev.lat - dest.lat, prev.lng - dest.lng) < 0.01) {
+      return dest;
+    }
+    const from = { lat: prev.lat, lng: prev.lng };
+    const km = Math.hypot(
+      (from.lat - dest.lat) * 111,
+      (from.lng - dest.lng) * 111 * Math.cos(((from.lat + dest.lat) / 2) * Math.PI / 180),
+    );
+    if (km < 1.1) return dest;
+    const need = this.travelMinutes(agent, from, dest);
+    const elapsed = (date.getTime() - start.getTime()) / 60000;
+    if (elapsed + 0.01 >= need) return dest;
+    const trip = this.commuteSpot(agent, dest, this.travelPlace(agent, dest));
+    trip.arriveActivity = dest.activity;
+    trip.arrivePlace = dest.place;
+    return trip;
   }
 
   maybeFamily(agent, h, rest) {
@@ -530,60 +580,72 @@ export class PulseEngine {
   }
 
   officeIntent(agent, h, rest, w) {
-    if (h < 6.7 || h >= 23.4) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    if (h < 6.7) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < 7.4) return this.spot(agent.home, "home", this.homeLabel(agent));
     if (rest) {
       if (h < 9.2) return this.spot(agent.home, h < 8.4 ? "sleep" : "home", this.homeLabel(agent));
       return this.afterWorkIntent(agent, h, w);
     }
     const leave = 17.25 + this.hash(agent.id) * 1.35 + (this.hash(agent.id + 2) < 0.2 ? 1.2 : 0);
-    if (h < 9.3) return this.commuteSpot(agent, agent.work, "返工途中");
+    const toWork = this.commuteHours(agent, agent.home, agent.work);
+    const toHome = this.commuteHours(agent, agent.work, agent.home);
+    if (h < 7.4 + toWork) return this.commuteSpot(agent, agent.work, "返工途中");
     if (h < 12.3) return this.spot(agent.work, "work", agent.work.name);
     if (h < 13.5) {
       const lunch = this.nudge(agent, agent.work.lat, agent.work.lng, 0.008, 56);
       return this.spot(lunch, "lunch", `${agent.work.name}附近`);
     }
     if (h < leave) return this.spot(agent.work, "work", agent.work.name);
-    if (h < leave + 1.15) return this.commuteSpot(agent, agent.home, "放工途中");
+    if (h < leave + toHome) return this.commuteSpot(agent, agent.home, "放工途中");
+    if (h >= 23.4) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     return this.afterWorkIntent(agent, h, w);
   }
 
   retailIntent(agent, h, rest, w) {
-    if (h < 6.8 || h >= 23.6) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    if (h < 6.8) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < 7.5) return this.spot(agent.home, "home", this.homeLabel(agent));
     const shift = this.hash(agent.id + 4);
     const start = shift < 0.42 ? 8.0 : shift < 0.74 ? 11.0 : 14.5;
     const end = shift < 0.42 ? 17.3 : shift < 0.74 ? 19.6 : 22.2;
+    const toWork = this.commuteHours(agent, agent.home, agent.work);
+    const toHome = this.commuteHours(agent, agent.work, agent.home);
     if (rest && shift < 0.22) {
       if (h < 10) return this.spot(agent.home, h < 8.6 ? "sleep" : "home", this.homeLabel(agent));
       return this.afterWorkIntent(agent, h, w);
     }
     if (h < start) return this.spot(agent.home, "home", this.homeLabel(agent));
-    if (h < start + 0.9) return this.commuteSpot(agent, agent.work, "返工途中");
+    if (h < start + toWork) return this.commuteSpot(agent, agent.work, "返工途中");
     if (h < end) return this.spot(agent.work, "work", agent.work.name);
-    if (h < end + 1.05) return this.commuteSpot(agent, agent.home, "放工途中");
+    if (h < end + toHome) return this.commuteSpot(agent, agent.home, "放工途中");
+    if (h >= 23.6) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     return this.afterWorkIntent(agent, h, w);
   }
 
   driverIntent(agent, h, rest, w) {
-    if (h < 6.2 || h >= 23.1) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    if (h < 6.2) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < 6.8) return this.spot(agent.home, "home", this.homeLabel(agent));
     const end = 17.6 + this.hash(agent.id + 6) * 1.5;
+    const toWork = this.commuteHours(agent, agent.home, agent.work);
+    const toHome = this.commuteHours(agent, agent.work, agent.home);
     if (rest && this.hash(agent.id + 8) < 0.45) {
       if (h < 9.5) return this.spot(agent.home, h < 8 ? "sleep" : "home", this.homeLabel(agent));
       return this.afterWorkIntent(agent, h, w);
     }
-    if (h < 7.6) return this.commuteSpot(agent, agent.work, "返工途中");
+    if (h < 6.8 + toWork) return this.commuteSpot(agent, agent.work, "返工途中");
     if (h < 12.2) return this.spot(agent.work, "work", agent.work.name);
     if (h < 13.2) return this.spot(agent.work, "lunch", `${agent.work.name}附近`);
     if (h < end) return this.spot(agent.work, "work", agent.work.name);
-    if (h < end + 1.0) return this.commuteSpot(agent, agent.home, "放工途中");
+    if (h < end + toHome) return this.commuteSpot(agent, agent.home, "放工途中");
+    if (h >= 23.1) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     return this.afterWorkIntent(agent, h, w);
   }
 
   afterWorkIntent(agent, h, w) {
     const indoorBias = w.cold || w.hot || w.rainstorm >= 1 || w.rainMax >= 10;
-    if (h < 21.4) {
+    if (h >= 21.2 && h < 23.2 && this.hash(agent.id) < 0.12) {
+      return this.spot(this.nudge(agent, POIS.lkf.lat, POIS.lkf.lng, 0.01, 61), "nightlife", "蘭桂坊 / 酒吧區");
+    }
+    if (h < 22.05) {
       let roll = this.hash(agent.id + 5);
       if (agent.personality === "homebody" || agent.energy < 35) roll = Math.min(0.92, roll + 0.12);
       if (agent.personality === "outgoing") roll = Math.max(0.08, roll - 0.08);
@@ -591,12 +653,12 @@ export class PulseEngine {
       if (agent.hobby === "sport" && !indoorBias) roll = Math.max(0.08, roll - 0.06);
       if (agent.wealth === "high") roll = Math.max(0.08, roll - 0.04);
       if (h < 18.7 && roll < 0.78) return this.spot(agent.home, "home", this.homeLabel(agent));
-      // Dinner in Hong Kong often runs past 20:30, including meals at home.
+      // Dinner in Hong Kong often runs past 21:30, including meals at home.
       if (roll < 0.66) {
-        const dinnerUntil = 20.05 + this.hash(agent.id + 8) * 1.15;
+        const dinnerUntil = 20.35 + this.hash(agent.id + 8) * 1.55;
         return this.spot(agent.home, h < dinnerUntil ? "lunch" : "home", this.homeLabel(agent));
       }
-      if (h >= 19.0 && h < 21.25 && roll < 0.685) {
+      if (h >= 19.0 && h < 21.45 && roll < 0.685) {
         return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 57), "exercise", agent.park);
       }
       if (indoorBias) {
@@ -609,9 +671,6 @@ export class PulseEngine {
       const fun = roll < 0.94 ? POIS.mongKok : POIS.cwb;
       return this.spot(this.nudge(agent, fun.lat, fun.lng, 0.012, 60), this.hash(agent.id + 3) < 0.5 ? "eat" : "leisure", fun.name);
     }
-    if (h < 23.2 && this.hash(agent.id) < 0.12) {
-      return this.spot(this.nudge(agent, POIS.lkf.lat, POIS.lkf.lng, 0.01, 61), "nightlife", "蘭桂坊 / 酒吧區");
-    }
     return this.spot(agent.home, h >= 23.0 ? "sleep" : "home", this.homeLabel(agent));
   }
 
@@ -619,9 +678,11 @@ export class PulseEngine {
     if (h < 7 || h >= 22.6) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (agent.age <= 10 && h >= 20.35) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (agent.age <= 13 && h >= 21.4) return this.spot(agent.home, "sleep", this.homeLabel(agent));
-    if (!rest && w.typhoon < 8 && h < 8.3) return this.commuteSpot(agent, agent.work, "返學途中");
+    const toSchool = this.commuteHours(agent, agent.home, agent.work);
+    const toHome = this.commuteHours(agent, agent.work, agent.home);
+    if (!rest && w.typhoon < 8 && h < 7.15 + toSchool) return this.commuteSpot(agent, agent.work, "返學途中");
     if (!rest && w.typhoon < 3 && h < 15.8) return this.spot(agent.work, "school", agent.work.name);
-    if (!rest && h < 17.2) return this.commuteSpot(agent, agent.home, "放學途中");
+    if (!rest && h < 15.8 + toHome) return this.commuteSpot(agent, agent.home, "放學途中");
     if (!rest && h >= 17.4 && h < 21.3 && this.hash(agent.id + 11) < 0.028) {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 62), "school", `${agent.homeName}補習社`);
     }
@@ -650,7 +711,7 @@ export class PulseEngine {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 67), "leisure", agent.homeName);
     }
     if (h < 19.5 && this.hash(agent.id + 19) < 0.34) return this.spot(agent.home, "lunch", this.homeLabel(agent));
-    if (h < 20.35 && this.hash(agent.id + 19) < 0.16) return this.spot(agent.home, "lunch", this.homeLabel(agent));
+    if (h < 21.15 && this.hash(agent.id + 19) < 0.16) return this.spot(agent.home, "lunch", this.homeLabel(agent));
     // Evening park walks are a common Hong Kong routine after dinner.
     if (h >= 18.4 && h < 20.7 && this.hash(agent.id + 22) < 0.08) {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 68), "exercise", agent.park);
@@ -667,10 +728,10 @@ export class PulseEngine {
     if (h < 11) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 69), "shop", agent.market);
     if (h < 15.5) return this.spot(agent.home, "home", this.homeLabel(agent));
     if (!rest && h < 17.5) return this.spot(this.nudge(agent, agent.work.lat, agent.work.lng, 0.02, 70), "wait", `${agent.work.name}附近`);
-    if (h < 19.2 && this.hash(agent.id + 16) < 0.16) {
+    if (h < 21.35 && this.hash(agent.id + 16) < 0.16) {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 71), "shop", agent.market);
     }
-    if (h >= 18.2 && h < 21.05 && this.hash(agent.id + 20) < 0.24) {
+    if (h >= 18.2 && h < 21.55 && this.hash(agent.id + 20) < 0.24) {
       return this.spot(agent.home, "lunch", this.homeLabel(agent));
     }
     return this.spot(agent.home, "home", this.homeLabel(agent));
@@ -678,9 +739,11 @@ export class PulseEngine {
 
   nightIntent(agent, h) {
     const wake = 18.0 + this.hash(agent.id + 18) * 1.15;
-    if (h >= 7.6 && h < wake) return this.spot(agent.home, "sleep", this.homeLabel(agent));
-    if (h >= wake && h < wake + 1.05) return this.commuteSpot(agent, agent.work, "返夜途中");
-    if (h >= wake + 1.05 || h < 6.3) return this.spot(agent.work, "work", agent.work.name);
+    const toWork = this.commuteHours(agent, agent.home, agent.work);
+    const toHome = this.commuteHours(agent, agent.work, agent.home);
+    if (h >= 6.3 + toHome && h < wake) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    if (h >= wake && h < wake + toWork) return this.commuteSpot(agent, agent.work, "返夜途中");
+    if (h >= wake + toWork || h < 6.3) return this.spot(agent.work, "work", agent.work.name);
     return this.commuteSpot(agent, agent.home, "放夜途中");
   }
 
@@ -697,18 +760,48 @@ export class PulseEngine {
     if (h < 12.3) return this.spot(this.nudge(agent, morning.lat, morning.lng, 0.01, 72), "leisure", morning.name);
     if (h < 13.7) return this.spot(this.nudge(agent, morning.lat, morning.lng, 0.008, 73), "eat", `${morning.name}附近`);
     if (h < 17.8) return this.spot(this.nudge(agent, afternoon.lat, afternoon.lng, 0.01, 74), "leisure", afternoon.name);
-    if (h < 21.05) return this.spot(this.nudge(agent, dinner.lat, dinner.lng, 0.01, 75), "eat", dinner.name);
+    if (h < 21.55) return this.spot(this.nudge(agent, dinner.lat, dinner.lng, 0.01, 75), "eat", dinner.name);
     return this.spot(this.nudge(agent, night.lat, night.lng, 0.01, 76), "leisure", night.name);
   }
 
   commuteSpot(agent, dest, place) {
     const delayed = this.world.mtrDelay || this.world.jam || this.world.rainstorm >= 2;
+    // Some riders are always waiting at stops, even without a delay event.
+    const waiting = this.hash(agent.id + 23) < (delayed ? 0.35 : 0.12);
     return {
       lat: dest.lat,
       lng: dest.lng,
-      activity: delayed && this.hash(agent.id) < 0.35 ? "wait" : "commute",
+      activity: waiting ? "wait" : "commute",
       place,
     };
+  }
+
+  travelMinutes(agent, from, to) {
+    const km = Math.hypot(
+      (from.lat - to.lat) * 111,
+      (from.lng - to.lng) * 111 * Math.cos(((from.lat + to.lat) / 2) * Math.PI / 180),
+    );
+    let mins;
+    if (km < 1.1) mins = 6 + km * 12;
+    else if (agent.transitPref === "car" || agent.role === "driver") mins = 10 + km * 2.4;
+    else if (agent.transitPref === "bus") mins = 14 + km * 3.1;
+    else mins = 16 + km * 2.2;
+    if (this.world.rainstorm >= 2) mins *= 1.2;
+    if (this.world.jam && (agent.transitPref === "car" || agent.role === "driver")) mins *= 1.35;
+    if (this.world.mtrDelay && agent.transitPref !== "car" && agent.role !== "driver") {
+      mins += this.world.mtrDelayMins || 12;
+    }
+    return Math.max(8, Math.round(mins));
+  }
+
+  commuteHours(agent, from, to) {
+    return Math.min(2.2, Math.max(0.55, this.travelMinutes(agent, from, to) / 60 + 0.08));
+  }
+
+  stampWhen(when, fromDate) {
+    const hh = String(when.getHours()).padStart(2, "0");
+    const mm = String(when.getMinutes()).padStart(2, "0");
+    return ymd(when) === ymd(fromDate) ? `${hh}:${mm}` : `聽朝 ${hh}:${mm}`;
   }
 
   spot(point, activity, place) {
@@ -725,15 +818,17 @@ export class PulseEngine {
     if (agent._lookKey === key && agent.nextActivity) return;
     if (agent._planKey !== key) this.plan(agent, false);
     if (agent.arriveActivity) {
-      const arrived = { activity: agent.arriveActivity, place: agent.arrivePlace };
-      let later = this.onLand(this.nextChange(agent, this.simTime, arrived));
+      const eta = this.travelMinutes(agent, agent, agent.dest);
+      const arriveAt = new Date(this.simTime.getTime() + eta * 60000);
+      const arrived = { activity: agent.arriveActivity, place: agent.arrivePlace, lat: agent.dest.lat, lng: agent.dest.lng };
+      let later = this.onLand(this.nextChange(agent, arriveAt, arrived));
       if (later.activity === "commute" || later.activity === "wait") {
-        const laterFrom = later.whenDate || new Date(this.simTime.getTime() + 20 * 60000);
-        later = this.onLand(this.nextChange(agent, laterFrom, later));
+        later = this.arriveAfterHop(agent, later, later.whenDate || arriveAt, arrived);
       }
+      later = this.delayIfFar(agent, later, arrived, arriveAt);
       agent.nextActivity = arrived.activity;
       agent.nextPlace = arrived.place;
-      agent.nextWhen = "到咗之後";
+      agent.nextWhen = this.stampWhen(arriveAt, this.simTime);
       agent.laterActivity = later.activity;
       agent.laterPlace = later.place;
       agent.laterWhen = later.when || "";
@@ -744,9 +839,23 @@ export class PulseEngine {
         lat: agent.dest.lat,
         lng: agent.dest.lng,
       };
-      const next = this.onLand(this.nextChange(agent, this.simTime, intent));
-      const laterFrom = next.whenDate || new Date(this.simTime.getTime() + 20 * 60000);
-      const later = this.onLand(this.nextChange(agent, laterFrom, next));
+      let next = this.onLand(this.nextChange(agent, this.simTime, intent));
+      if (next.activity !== "commute" && next.activity !== "wait") {
+        next = this.delayIfFar(agent, next, agent, this.simTime);
+      }
+      let laterFrom = next.whenDate || new Date(this.simTime.getTime() + 20 * 60000);
+      if (next.activity === "commute" || next.activity === "wait") {
+        const from = { lat: agent.lat, lng: agent.lng };
+        const eta = this.travelMinutes(agent, from, next);
+        laterFrom = new Date((next.whenDate || laterFrom).getTime() + eta * 60000);
+      }
+      let later = this.onLand(this.nextChange(agent, laterFrom, next.activity === "commute" || next.activity === "wait"
+        ? this.settledIntent(agent, next)
+        : next));
+      if (later.activity === "commute" || later.activity === "wait") {
+        later = this.arriveAfterHop(agent, later, later.whenDate || laterFrom, next);
+      }
+      later = this.delayIfFar(agent, later, next.activity === "commute" || next.activity === "wait" ? next : next, laterFrom);
       agent.nextActivity = next.activity;
       agent.nextPlace = next.place;
       agent.nextWhen = next.when || "";
@@ -759,6 +868,32 @@ export class PulseEngine {
     agent.outPlace = outing.place;
     agent.outWhen = outing.when || "";
     agent._lookKey = key;
+  }
+
+  delayIfFar(agent, step, fromPoint, fromDate) {
+    if (!step?.whenDate || fromPoint?.lat == null || step.lat == null || !fromDate) return step;
+    const km = Math.hypot(
+      (fromPoint.lat - step.lat) * 111,
+      (fromPoint.lng - step.lng) * 111 * Math.cos(((fromPoint.lat + step.lat) / 2) * Math.PI / 180),
+    );
+    if (km < 1.1) return step;
+    const need = this.travelMinutes(agent, fromPoint, step);
+    const minWhen = new Date(fromDate.getTime() + need * 60000);
+    if (step.whenDate.getTime() + 60000 >= minWhen.getTime()) return step;
+    return { ...step, whenDate: minWhen, when: this.stampWhen(minWhen, this.simTime) };
+  }
+
+  arriveAfterHop(agent, hop, hopFrom, fromPoint) {
+    const hopEta = this.travelMinutes(agent, fromPoint, hop);
+    const hopAt = new Date((hopFrom || this.simTime).getTime() + hopEta * 60000);
+    const settled = this.settledIntent(agent, hop);
+    return {
+      ...hop,
+      activity: settled.activity,
+      place: settled.place,
+      when: this.stampWhen(hopAt, this.simTime),
+      whenDate: hopAt,
+    };
   }
 
   nextChange(agent, fromDate, current) {
@@ -779,7 +914,7 @@ export class PulseEngine {
     for (let mins = 15; mins <= 18 * 60; mins += 15) {
       const when = new Date(fromDate.getTime() + mins * 60000);
       const intent = this.intentFor(agent, when);
-      if (!["home", "sleep", "shelter"].includes(intent.activity)) {
+      if (!["home", "sleep", "shelter", "commute", "wait"].includes(intent.activity)) {
         const hh = String(when.getHours()).padStart(2, "0");
         const mm = String(when.getMinutes()).padStart(2, "0");
         const stamp = ymd(when) === ymd(fromDate) ? `${hh}:${mm}` : `聽朝 ${hh}:${mm}`;
@@ -837,9 +972,12 @@ export class PulseEngine {
     agent.railLines = [];
     for (let i = 0; i < ids.length - 1; i += 1) {
       for (const line of Object.values(MTR_LINES)) {
-        const a = line.stations.indexOf(ids[i]);
-        const b = line.stations.indexOf(ids[i + 1]);
-        if (a >= 0 && b >= 0 && !agent.railLines.includes(line.name)) agent.railLines.push(line.name);
+        const onLine = mtrPaths(line).some((stations) => {
+          const a = stations.indexOf(ids[i]);
+          const b = stations.indexOf(ids[i + 1]);
+          return a >= 0 && b >= 0;
+        });
+        if (onLine && !agent.railLines.includes(line.name)) agent.railLines.push(line.name);
       }
     }
     const walkStart = routeOnRoads(from, fromSt);
