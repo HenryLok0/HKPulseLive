@@ -4,9 +4,9 @@ import {
   ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261221af";
-import { isLand, landPoint, snapToLand } from "./land.js?v=20261221af";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221af";
+} from "./data.js?v=20261221b3";
+import { isLand, landPoint, snapToLand } from "./land.js?v=20261221b3";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221b3";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1082,24 +1082,166 @@ export class PulseEngine {
     agent.hunger = Math.round(Math.max(10, Math.min(95, Math.abs(hourFloat(this.simTime) - 13) * 8 + Math.abs(hourFloat(this.simTime) - 20) * 4)) * 100) / 100;
   }
 
+  pickLine(agent, lines, salt = 0) {
+    if (!lines.length) return "";
+    const slot = Math.floor(hourFloat(this.simTime) * 2);
+    return lines[Math.floor(this.hash(agent.id + salt + slot * 13) * lines.length)];
+  }
+
   thoughtFor(agent) {
-    if (this.world.rainstorm >= 2) return "落大雨，今日留喺室內算。";
-    if (this.world.rainstorm >= 1 && agent.hobby === "sport") return "落雨，跑步取消，改為留喺室內。";
-    if (agent.hasKids && hourFloat(this.simTime) >= 15.4 && hourFloat(this.simTime) < 16.8) return "要去接小朋友放學，今日唔OT。";
-    if (agent.energy < 40) return "今日有啲攰，食完飯都係返屋企算。";
-    if (agent.personality === "outgoing") return "放工之後想出去行下、見下人。";
-    if (agent.personality === "homebody") return "返到屋企最舒服，今晚唔想再出街。";
-    if (agent.hunger > 70) return "肚餓，想快啲搵嘢食。";
-    return "跟住平時節奏過一日。";
+    const h = hourFloat(this.simTime);
+    const lines = [];
+    if (this.world.typhoon >= 8) {
+      lines.push("八號風球，今日邊都唔好去。", "颱風天，留喺屋企最穩陣。", "風大雨大，公司如果冇開就最好。", "窗外啲樹搖到咁，今晚唔出街。", "等風球落咗先再算出門。");
+    } else if (this.world.rainstorm >= 2) {
+      lines.push("落大雨，今日留喺室內算。", "雨咁大，出去一定濕晒。", "黑雨唔好出街，等雨停先算。", "地鐵如果延誤就麻煩。", "雨聲咁大，今晚早啲瞓。");
+    } else if (this.world.rainstorm >= 1) {
+      lines.push("落緊雨，出門記得帶遮。", "天氣濕濕哋，唔想喺街度行。", "路面濕，行路要小心。", "落雨天最啱飲熱嘢。");
+      if (agent.hobby === "sport") lines.push("落雨，跑步取消，改為留喺室內。", "落雨打唔到波，今晚打機算。", "球場濕晒，今日休息。");
+      if (agent.hobby === "hike") lines.push("落雨山路滑，今日唔行山。", "山上面霧大，改期再去。");
+    }
+    if (agent.activity !== "sleep") {
+      if (this.world.cold) lines.push("今日凍，想飲杯熱嘢。", "風大，出門要著多件。");
+      if (this.world.hot) lines.push("今日好熱，想匿喺商場。", "出汗出到唔想行。");
+    }
+    if (this.railDelayed(agent) || (this.world.jam && agent.mode === "road")) {
+      lines.push("架車又延誤，今日實遲到。", "前面塞住，心情都差埋。", "等咗好耐都未上車。", "廣播又話稍後到達。", "呢班車唔知等到幾時。");
+    }
+    if (agent.hasKids && h >= 15.4 && h < 16.8) {
+      lines.push("要去接小朋友放學，今日唔OT。", "放學時間到，要快啲去學校。", "接完小朋友先再諗食咩。", "書包咁重，要幫佢拎。");
+    }
+    if (h < 7.2 && agent.activity !== "sleep") {
+      lines.push("朝早趕時間，希望唔好遲到。", "未醒透，要飲杯咖啡。");
+    } else if (h >= 12 && h < 14 && (agent.activity === "work" || agent.activity === "school")) {
+      lines.push("就快食晏，等陣去茶餐廳。", "晏晝想食快啲，下晝仲有嘢做。");
+    } else if (h >= 18 && h < 20) {
+      lines.push("放工高峰，街上開始多人。", "今晚食咩好呢。");
+    } else if (h >= 23) {
+      lines.push("夜深喇，差唔多要收。", "聽朝仲要早起。");
+    }
+    if (agent.activity === "work") {
+      lines.push("做完呢單嘢先抖下。", "今日工作仲有少少未完。", "希望快啲放工。", "封郵件覆完先走。", "今日客人幾多。");
+      if (h < 17) lines.push("下晝仲有個會。", "晏晝行程仲未完。");
+      if (h > 19) lines.push("夜班好攰，頂住先。", "OT 完都唔知仲有冇車。", "夜更靜，做得快啲。");
+    } else if (agent.activity === "school") {
+      lines.push("今日堂口好多，聽完先算。", "放咗學想去打機。", "聽日仲有測驗，要溫書。", "小息想去小食部。", "功課未做完，今晚要趕。");
+    } else if (agent.activity === "sleep") {
+      lines.push("好眼瞓，聽朝先再諗。", "今日夠鐘收工，瞓覺要緊。", "關燈，聽日再算。", "瞓飽先有精神。");
+    } else if (agent.activity === "lunch" || agent.activity === "eat") {
+      lines.push("食飽先有力繼續。", "呢餐要醫肚先得。", "附近有間茶餐廳幾好食。", "想食碗雲吞麵。", "今晚煮定聽朝帶飯。", "叫外賣都得，懶得出去。");
+    } else if (agent.activity === "shop") {
+      lines.push("順便買定今晚餸。", "商場行兩圈就返。", "睇下有冇減價先。", "廁紙同米都要補貨。", "街市呢排菜貴咗。", "買完就返屋企煮飯。");
+    } else if (agent.activity === "nightlife") {
+      lines.push("今晚出嚟鬆一鬆。", "同朋友飲杯嘢先返。", "蘭桂坊呢排都幾多人。", "飲完呢杯就走，聽朝仲要返工。");
+    } else if (agent.activity === "exercise") {
+      lines.push("郁下先冇咁攰。", "跑完步成個人醒晒。", "公園今晚幾多人行。", "做完運動沖個涼就舒服。");
+    } else if (agent.activity === "leisure") {
+      lines.push("難得得閒，周圍行下。", "今日想慢慢過。", "附近商場冷氣夠。", "坐低飲杯嘢先。");
+    } else if (agent.activity === "commute" || agent.activity === "wait") {
+      lines.push("希望架車快啲到。", "呢程車日日都迫。", "戴住耳機就冇咁悶。", "企到腳軟，希望有位坐。", "轉車唔好錯過。", "前面仲有幾多站。");
+    } else if (agent.activity === "home") {
+      lines.push("返到屋企先真正收工。", "今晚想早啲休息。", "屋企仲有衫未洗。", "煲劇煲到一半。", "聽日行程要執一執。");
+    } else if (agent.activity === "shelter") {
+      lines.push("留喺室內等天氣好返。", "而家出街唔安全。", "屋企儲定乾糧就安心啲。");
+    } else if (agent.activity === "event") {
+      lines.push("今晚呢場活動幾多人。", "希望唔好落雨。", "散場陣一定迫。");
+    } else if (agent.activity === "hospital") {
+      lines.push("睇完醫生就返。", "希望排隊唔好太耐。", "身體要緊，早啲檢查。");
+    } else if (agent.activity === "border" || agent.activity === "airport") {
+      lines.push("過關希望唔好排長龍。", "行李準備好未。", "呢轉出入境應該順。");
+    } else if (agent.activity === "panic") {
+      lines.push("超市好似開始多人。", "買定米同水先安心。");
+    }
+    if (agent.energy < 40) {
+      lines.push("今日有啲攰，食完飯都係返屋企算。", "體力唔夠，今晚唔好再出去。", "好想即刻沖涼瞓覺。", "對眼開始撐唔住。", "今日消耗太大。");
+    }
+    if (agent.hunger > 70) {
+      lines.push("肚餓，想快啲搵嘢食。", "個肚已經咕咕聲。", "不如買個飯盒醫肚。", "見到茶餐廳就想入去。", "再不食就冇力。");
+    }
+    if (agent.personality === "outgoing") {
+      lines.push("放工之後想出去行下、見下人。", "今晚約人食飯都幾好。", "一個人喺屋企好悶。", "不如約朋友飲茶。", "街上熱鬧啲先有氣氛。");
+    }
+    if (agent.personality === "homebody") {
+      lines.push("返到屋企最舒服，今晚唔想再出街。", "喺屋企煲劇就夠。", "出街人多，不如留喺屋企。", "自己煮，清靜啲。", "今晚唔想應酬。");
+    }
+    if (agent.personality === "diligent") {
+      lines.push("今日行程排得密，跟住做就得。", "做完手先放心休息。", "早啲出門就唔使趕。", "手尾跟埋先收工。");
+    }
+    if (agent.personality === "lazy") {
+      lines.push("如果可以，今日想廢喺屋企。", "唔想郁，能坐就唔企。", "可唔可以遲啲先出門。", "今日能拖就拖。");
+    }
+    if (agent.hobby === "karaoke" && h >= 19) lines.push("今晚想搵人唱K。", "把聲痕，想去唱兩首。", "新歌未練熟，想再唱多次。");
+    if (agent.hobby === "game" && h >= 20) lines.push("返到屋企開機打兩鋪。", "今晚想打機打到眼瞓。", "朋友叫我上線。");
+    if (agent.hobby === "hike" && h < 12 && this.world.rainstorm < 1) lines.push("天氣唔錯，得閒想行山。", "聽日如果放晴就去行山。");
+    if (agent.hobby === "sport" && this.world.rainstorm < 1) lines.push("放工想去球場郁下。", "今晚有波睇，想早啲返。");
+    if (agent.role === "tourist") lines.push("香港夜景幾靚，想再行多轉。", "聽日想去第二個景點。", "想再食多次蛋撻。", "地鐵圖要睇清楚先唔會搭錯。");
+    if (agent.role === "retiree") lines.push("朝早去公園行下就夠。", "街市買餸都係日常。", "得閒飲茶都幾好。", "夜晚早啲瞓，朝早先有精神。");
+    if (agent.role === "night") lines.push("夜更時間亂，瞓醒先再算。", "天未光就要出門。", "夜更放工，街上仲好靜。");
+    if (agent.role === "student") lines.push("今日書簿要執齊。", "放咗學想快啲返屋企。");
+    if (agent.role === "retail") lines.push("舖頭今晚應該都幾忙。", "收舖之後先真正放工。");
+    if (agent.role === "driver") lines.push("今晚路面希望順啲。", "交更之後就可以收工。");
+    if (agent.role === "helper" || agent.role === "home") lines.push("屋企仲有家務未做完。", "買完餸就返去煮飯。");
+    if (agent.wealth === "low") lines.push("呢排使費要慳啲。", "今晚自己煮，平啲。");
+    if (agent.wealth === "high" && h >= 19) lines.push("今晚想食餐好啲。");
+    if (!lines.length) lines.push("跟住平時節奏過一日。", "今日都算平平淡淡。", "冇咩特別，照舊過。", "一步一步嚟就得。");
+    return this.pickLine(agent, lines, 41);
   }
 
   journeySummary(agent) {
     if (agent.activity !== "commute" && agent.activity !== "wait") return "";
-    if (agent.mode === "walk") return `步行前往${agent.goingTo || agent.arrivePlace || "目的地"}`;
-    if (agent.mode === "road") return `乘搭的士或揸車，前往${agent.goingTo || "目的地"}`;
-    if (agent.mode === "bus") return `乘搭巴士或通宵路線，前往${agent.goingTo || "目的地"}`;
+    const dest = agent.goingTo || agent.arrivePlace || "目的地";
+    if (agent.activity === "wait") {
+      return this.pickLine(agent, [
+        `喺站頭等緊車，準備去${dest}`,
+        `等緊下一班，目的地係${dest}`,
+        `月台候車中，之後去${dest}`,
+        `企喺站頭，等車去${dest}`,
+        `未上車，目的地仍然係${dest}`,
+        `睇住班次，準備去${dest}`,
+      ], 43);
+    }
+    if (agent.mode === "walk") {
+      return this.pickLine(agent, [
+        `步行前往${dest}`,
+        `行路去${dest}`,
+        `慢慢行去${dest}`,
+        `沿路行去${dest}`,
+        `唔搭車，直接行去${dest}`,
+        `行緊路，目的地${dest}`,
+      ], 44);
+    }
+    if (agent.mode === "road") {
+      const ride = agent.transitPref === "car" || agent.role === "driver" ? "揸車" : "搭的士";
+      return this.pickLine(agent, [
+        `${ride}前往${dest}`,
+        `${ride}去${dest}，希望唔好塞車`,
+        `沿路${ride}，目的地${dest}`,
+        `${ride}出發，而家去${dest}`,
+        `路面行緊，${ride}去${dest}`,
+        `${ride}中，下一站${dest}`,
+      ], 45);
+    }
+    if (agent.mode === "bus") {
+      return this.pickLine(agent, [
+        `乘搭巴士前往${dest}`,
+        `等巴士去${dest}`,
+        `坐巴士，之後去${dest}`,
+        `巴士途中，目的地${dest}`,
+        `上咗巴士，準備去${dest}`,
+        `轉巴士前往${dest}`,
+      ], 46);
+    }
     const lines = (agent.railLines || []).slice(0, 2).join(" → ") || "港鐵";
-    return `步行去${agent.fromSta || "附近站"} → ${lines} → ${agent.toSta || "目的地站"}`;
+    const from = agent.fromSta || "附近站";
+    const to = agent.toSta || "目的地站";
+    return this.pickLine(agent, [
+      `步行去${from} → ${lines} → ${to}`,
+      `入${from}搭${lines}，喺${to}出閘`,
+      `港鐵路線：${from} → ${lines} → ${to}`,
+      `由${from}出發，經${lines}去${to}`,
+      `搭${lines}，${from}上車、${to}落車`,
+      `而家經${lines}，由${from}去${to}`,
+    ], 47);
   }
 
   visibleAgents() {
