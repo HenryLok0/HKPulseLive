@@ -2,11 +2,11 @@
 
 import {
   ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, HK_POPULATION,
-  GIVEN_F, GIVEN_M, HOLIDAYS, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
+  GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261221b3";
-import { isLand, landPoint, snapToLand } from "./land.js?v=20261221b3";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221b3";
+} from "./data.js?v=20261221c1";
+import { isLand, landPoint, snapToLand } from "./land.js?v=20261221c1";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221c1";
 
 function mulberry32(seed) {
   return function rand() {
@@ -153,6 +153,16 @@ function roleById(id) {
   return ROLES.find((r) => r.id === id);
 }
 
+function scheduleOf(agent) {
+  return roleById(agent.role)?.schedule || agent.role;
+}
+
+function pickAge(rand, role) {
+  const min = role.ageMin ?? 18;
+  const max = role.ageMax ?? 63;
+  return min + Math.floor(rand() * (max - min + 1));
+}
+
 export class PulseEngine {
   constructor() {
     this.rand = mulberry32(20261221);
@@ -192,22 +202,15 @@ export class PulseEngine {
     for (let i = 0; i < count; i += 1) {
       const role = pickWeighted(this.rand, ROLES);
       const district = pickWeighted(this.rand, DISTRICTS, "pop");
-      const female = this.rand() < 0.51;
+      const female = this.rand() < (role.female ?? 0.51);
       const givenPool = female ? GIVEN_F : GIVEN_M;
       const hood = district.homes[Math.floor(this.rand() * district.homes.length)];
       const home = this.pickHome(hood);
-      const age = role.id === "student" ? 6 + Math.floor(this.rand() * 17)
-        : role.id === "retiree" ? 65 + Math.floor(this.rand() * 22)
-          : 18 + Math.floor(this.rand() * 46);
-      const wealth = ["low", "mid", "high"][Math.floor(this.rand() * 3)];
-      const schoolPool = role.id === "student" && age >= 18
-        ? UNIVERSITIES
-        : (role.id === "student" ? age <= 11 : this.rand() < 0.55)
-          ? district.primary
-          : district.secondary;
-      const workBase = role.id === "student" || role.id === "home" || role.id === "helper"
-        ? schoolPool[Math.floor(this.rand() * schoolPool.length)]
-        : WORKPLACES[Math.floor(this.rand() * WORKPLACES.length)];
+      const age = pickAge(this.rand, role);
+      let wealth = ["low", "mid", "high"][Math.floor(this.rand() * 3)];
+      if (["finance", "civil"].includes(role.id) && this.rand() < 0.42) wealth = "high";
+      if (["cleaning", "helper", "catering", "security"].includes(role.id) && this.rand() < 0.48) wealth = "low";
+      const workBase = this.pickWorkplace(role, district, hood);
       const workPos = landPoint(this.rand, workBase.lat, workBase.lng, 0.012);
       const work = { name: workBase.name, lat: workPos.lat, lng: workPos.lng };
       const agent = {
@@ -239,9 +242,13 @@ export class PulseEngine {
         speed: 0.000011 + this.rand() * 0.000005,
         personality: ["homebody", "outgoing", "diligent", "lazy"][Math.floor(this.rand() * 4)],
         wealth,
-        hobby: ["sport", "hike", "karaoke", "game"][Math.floor(this.rand() * 4)],
-        hasKids: ["office", "retail", "home", "helper"].includes(role.id) && age >= 30 && age <= 52 && this.rand() < 0.28,
-        transitPref: role.id === "driver" ? "car"
+        hobby: age <= 11
+          ? ["sport", "game"][Math.floor(this.rand() * 2)]
+          : age <= 17
+            ? ["sport", "game", "karaoke"][Math.floor(this.rand() * 3)]
+            : ["sport", "hike", "karaoke", "game"][Math.floor(this.rand() * 4)],
+        hasKids: !!role.kids && age >= 30 && age <= 52 && this.rand() < 0.28,
+        transitPref: role.schedule === "driver" ? "car"
           : wealth === "high" ? (this.rand() < 0.45 ? "car" : "mtr")
             : wealth === "low" ? (this.rand() < 0.55 ? "bus" : "mtr")
               : (this.rand() < 0.62 ? "mtr" : "bus"),
@@ -261,6 +268,17 @@ export class PulseEngine {
       agent.represents = Math.max(400, Math.round(pop / byDistrict[agent.districtId]));
     }
     this.replanAll(true);
+  }
+
+  pickWorkplace(role, district, hood) {
+    const pick = (list) => list[Math.floor(this.rand() * list.length)];
+    if (role.work === "primary") return pick(district.primary);
+    if (role.work === "secondary") return pick(district.secondary);
+    if (role.work === "university") return pick(UNIVERSITIES);
+    if (role.work === "school") return pick([...district.primary, ...district.secondary]);
+    if (role.work === "home") return { name: hood.name, lat: hood.lat, lng: hood.lng };
+    if (role.work === "hotel") return POIS.tst;
+    return pick(JOB_SITES[role.work] || WORKPLACES);
   }
 
   setWorld(partial) {
@@ -432,7 +450,7 @@ export class PulseEngine {
     agent.pathI = 0;
     agent._planKey = this.planKey();
     this.refreshMood(agent);
-    if (!traveling && this.atHome(agent) && agent.role !== "tourist") {
+    if (!traveling && this.atHome(agent) && scheduleOf(agent) !== "tourist") {
       // Residents rest at their home pin; tourists stay at the hotel intent.
       agent.lat = agent.home.lat;
       agent.lng = agent.home.lng;
@@ -467,7 +485,7 @@ export class PulseEngine {
     const home = { ...agent.home, place: this.homeLabel(agent), activity: h < 6.5 || h >= 23.2 ? "sleep" : "home" };
 
     if (w.typhoon >= 8 || w.rainstorm >= 3) {
-      if (agent.role === "driver" && w.typhoon < 10) {
+      if (scheduleOf(agent) === "driver" && w.typhoon < 10) {
         return this.spot(agent.work, "shelter", agent.work.name);
       }
       if (h > 7 && h < 11 && w.typhoon === 8 && this.rand() < 0.08) {
@@ -528,11 +546,12 @@ export class PulseEngine {
   }
 
   roleIntent(agent, h, rest, w) {
-    if (agent.role === "tourist") return this.touristIntent(agent, h, rest);
-    if (agent.role === "night") return this.nightIntent(agent, h, rest);
-    if (agent.role === "retiree") return this.retireeIntent(agent, h, rest, w);
-    if (agent.role === "student") return this.studentIntent(agent, h, rest, w);
-    if (agent.role === "home" || agent.role === "helper") return this.homeIntent(agent, h, rest, w);
+    const schedule = scheduleOf(agent);
+    if (schedule === "tourist") return this.touristIntent(agent, h, rest);
+    if (schedule === "night") return this.nightIntent(agent, h, rest);
+    if (schedule === "retiree") return this.retireeIntent(agent, h, rest, w);
+    if (schedule === "student") return this.studentIntent(agent, h, rest, w);
+    if (schedule === "home") return this.homeIntent(agent, h, rest, w);
     return this.workerIntent(agent, h, rest, w);
   }
 
@@ -574,8 +593,9 @@ export class PulseEngine {
   }
 
   workerIntent(agent, h, rest, w) {
-    if (agent.role === "retail") return this.retailIntent(agent, h, rest, w);
-    if (agent.role === "driver") return this.driverIntent(agent, h, rest, w);
+    const schedule = scheduleOf(agent);
+    if (schedule === "retail") return this.retailIntent(agent, h, rest, w);
+    if (schedule === "driver") return this.driverIntent(agent, h, rest, w);
     return this.officeIntent(agent, h, rest, w);
   }
 
@@ -783,11 +803,11 @@ export class PulseEngine {
     );
     let mins;
     if (km < 1.1) mins = 6 + km * 12;
-    else if (agent.transitPref === "car" || agent.role === "driver") mins = 10 + km * 2.4;
+    else if (agent.transitPref === "car" || scheduleOf(agent) === "driver") mins = 10 + km * 2.4;
     else if (agent.transitPref === "bus") mins = 14 + km * 3.1;
     else mins = 16 + km * 2.2;
     if (this.world.rainstorm >= 2) mins *= 1.2;
-    if (this.world.jam && (agent.transitPref === "car" || agent.role === "driver")) mins *= 1.35;
+    if (this.world.jam && (agent.transitPref === "car" || scheduleOf(agent) === "driver")) mins *= 1.35;
     if (this.world.mtrDelay && agent.transitPref !== "car" && agent.role !== "driver") {
       mins += this.world.mtrDelayMins || 12;
     }
@@ -945,7 +965,7 @@ export class PulseEngine {
     const from = { lat: agent.lat, lng: agent.lng };
     const shortTrip = dist2(from, dest) < 0.018 * 0.018;
     if (shortTrip || (activity !== "commute" && activity !== "wait")) {
-      agent.mode = agent.transitPref === "car" || agent.role === "driver" ? "road" : "walk";
+      agent.mode = agent.transitPref === "car" || scheduleOf(agent) === "driver" ? "road" : "walk";
       agent.railLines = [];
       agent.fromSta = "";
       agent.toSta = "";
@@ -957,7 +977,7 @@ export class PulseEngine {
     agent.toSta = toSt.name;
     const hour = hourFloat(this.simTime);
     const lastTrainGone = hour >= 0.55 && hour < 5.6;
-    if (agent.transitPref === "car" || agent.role === "driver" || (agent.wealth === "high" && lastTrainGone)) {
+    if (agent.transitPref === "car" || scheduleOf(agent) === "driver" || (agent.wealth === "high" && lastTrainGone)) {
       agent.mode = "road";
       agent.railLines = [];
       return routeOnRoads(from, dest);
@@ -1030,7 +1050,7 @@ export class PulseEngine {
     const delayMins = this.world.mtrDelayMins || 15;
     if (agent.activity === "commute" || agent.arriveActivity) spd *= railHit ? Math.max(1.5, 3.4 - delayMins / 18) : 4.4;
     if (agent.activity === "wait") spd *= 0.18;
-    if (this.world.jam && (agent.mode === "road" || agent.role === "driver")) spd *= 0.55;
+    if (this.world.jam && (agent.mode === "road" || scheduleOf(agent) === "driver")) spd *= 0.55;
     // Neighbourhood mall / park trips should finish quickly instead of looking like rush hour.
     if (agent.arriveActivity && dist2(agent, agent.dest) < 0.018 * 0.018) spd *= 2.4;
     const step = spd * dt;
@@ -1176,11 +1196,20 @@ export class PulseEngine {
     if (agent.hobby === "sport" && this.world.rainstorm < 1) lines.push("放工想去球場郁下。", "今晚有波睇，想早啲返。");
     if (agent.role === "tourist") lines.push("香港夜景幾靚，想再行多轉。", "聽日想去第二個景點。", "想再食多次蛋撻。", "地鐵圖要睇清楚先唔會搭錯。");
     if (agent.role === "retiree") lines.push("朝早去公園行下就夠。", "街市買餸都係日常。", "得閒飲茶都幾好。", "夜晚早啲瞓，朝早先有精神。");
-    if (agent.role === "night") lines.push("夜更時間亂，瞓醒先再算。", "天未光就要出門。", "夜更放工，街上仲好靜。");
-    if (agent.role === "student") lines.push("今日書簿要執齊。", "放咗學想快啲返屋企。");
-    if (agent.role === "retail") lines.push("舖頭今晚應該都幾忙。", "收舖之後先真正放工。");
+    if (scheduleOf(agent) === "night") lines.push("夜更時間亂，瞓醒先再算。", "天未光就要出門。", "夜更放工，街上仲好靜。");
+    if (scheduleOf(agent) === "student") lines.push("今日書簿要執齊。", "放咗學想快啲返屋企。");
+    if (agent.role === "university") lines.push("今晚可能要趕功課。", "堂完想去圖書館一陣。");
+    if (agent.role === "retail" || agent.role === "catering") lines.push("舖頭今晚應該都幾忙。", "收舖之後先真正放工。");
     if (agent.role === "driver") lines.push("今晚路面希望順啲。", "交更之後就可以收工。");
     if (agent.role === "helper" || agent.role === "home") lines.push("屋企仲有家務未做完。", "買完餸就返去煮飯。");
+    if (agent.role === "teacher") lines.push("聽日仲有簿要改。", "放咗學想快啲返屋企休息。");
+    if (agent.role === "medical") lines.push("交更之後先真正收工。", "今日病房幾忙。");
+    if (agent.role === "finance") lines.push("今晚可能仲要覆市。", "中環放工，街上開始多人。");
+    if (agent.role === "construction") lines.push("地盤今日幾曬。", "收工想沖涼休息。");
+    if (agent.role === "civil") lines.push("文件跟完先走得。", "今日窗口幾多人。");
+    if (agent.role === "it") lines.push("個系統仲有嘢要睇。", "放工前想交低手尾。");
+    if (agent.role === "cleaning") lines.push("做完呢層就可以收。", "朝早開工，夜晚想早啲返。");
+    if (agent.role === "security") lines.push("夜更要醒定啲。", "交更之後就可以返屋企。");
     if (agent.wealth === "low") lines.push("呢排使費要慳啲。", "今晚自己煮，平啲。");
     if (agent.wealth === "high" && h >= 19) lines.push("今晚想食餐好啲。");
     if (!lines.length) lines.push("跟住平時節奏過一日。", "今日都算平平淡淡。", "冇咩特別，照舊過。", "一步一步嚟就得。");
@@ -1211,7 +1240,7 @@ export class PulseEngine {
       ], 44);
     }
     if (agent.mode === "road") {
-      const ride = agent.transitPref === "car" || agent.role === "driver" ? "揸車" : "搭的士";
+      const ride = agent.transitPref === "car" || scheduleOf(agent) === "driver" ? "揸車" : "搭的士";
       return this.pickLine(agent, [
         `${ride}前往${dest}`,
         `${ride}去${dest}，希望唔好塞車`,

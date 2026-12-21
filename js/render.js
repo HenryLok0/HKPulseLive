@@ -1,6 +1,6 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221b3";
+import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221c1";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";

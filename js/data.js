@@ -26,15 +26,26 @@ export const ACTIVITIES = {
 };
 
 export const ROLES = [
-  { id: "office", label: "上班族", weight: 24 },
-  { id: "student", label: "學生", weight: 15 },
-  { id: "retail", label: "服務業", weight: 13 },
-  { id: "driver", label: "運輸物流", weight: 5 },
-  { id: "helper", label: "家務助理", weight: 4 },
-  { id: "retiree", label: "退休人士", weight: 20 },
-  { id: "tourist", label: "旅客", weight: 3 },
-  { id: "home", label: "家庭照顧者", weight: 12 },
-  { id: "night", label: "夜更", weight: 4 },
+  { id: "primary", label: "小學生", weight: 6, schedule: "student", ageMin: 6, ageMax: 11, female: 0.49, work: "primary" },
+  { id: "secondary", label: "中學生", weight: 5, schedule: "student", ageMin: 12, ageMax: 17, female: 0.49, work: "secondary" },
+  { id: "university", label: "大學生", weight: 3.2, schedule: "student", ageMin: 18, ageMax: 24, female: 0.53, work: "university" },
+  { id: "office", label: "文職", weight: 7, schedule: "office", ageMin: 20, ageMax: 62, female: 0.56, kids: true, work: "office" },
+  { id: "finance", label: "金融從業", weight: 3, schedule: "office", ageMin: 22, ageMax: 60, female: 0.47, kids: true, work: "finance" },
+  { id: "civil", label: "公務員", weight: 2.8, schedule: "office", ageMin: 21, ageMax: 60, female: 0.48, kids: true, work: "civil" },
+  { id: "it", label: "資訊科技", weight: 2.4, schedule: "office", ageMin: 22, ageMax: 55, female: 0.32, kids: true, work: "it" },
+  { id: "teacher", label: "教師", weight: 2.1, schedule: "office", ageMin: 23, ageMax: 60, female: 0.74, kids: true, work: "school" },
+  { id: "medical", label: "醫護", weight: 2.6, schedule: "retail", ageMin: 22, ageMax: 62, female: 0.73, kids: true, work: "hospital" },
+  { id: "retail", label: "零售店員", weight: 4, schedule: "retail", ageMin: 18, ageMax: 62, female: 0.62, kids: true, work: "retail" },
+  { id: "catering", label: "飲食業", weight: 3.8, schedule: "retail", ageMin: 18, ageMax: 62, female: 0.46, kids: true, work: "retail" },
+  { id: "construction", label: "建造業", weight: 3, schedule: "office", ageMin: 20, ageMax: 64, female: 0.11, kids: true, work: "industrial" },
+  { id: "driver", label: "運輸物流", weight: 3.4, schedule: "driver", ageMin: 21, ageMax: 64, female: 0.08, kids: true, work: "industrial" },
+  { id: "cleaning", label: "清潔", weight: 2, schedule: "office", ageMin: 28, ageMax: 66, female: 0.64, kids: true, work: "office" },
+  { id: "security", label: "保安", weight: 1.8, schedule: "night", ageMin: 24, ageMax: 65, female: 0.18, kids: true, work: "office" },
+  { id: "night", label: "夜更", weight: 1.6, schedule: "night", ageMin: 20, ageMax: 60, female: 0.38, kids: true, work: "office" },
+  { id: "helper", label: "家務助理", weight: 4.1, schedule: "home", ageMin: 24, ageMax: 58, female: 0.97, kids: false, work: "home" },
+  { id: "home", label: "家庭照顧者", weight: 7.6, schedule: "home", ageMin: 28, ageMax: 64, female: 0.78, kids: true, work: "home" },
+  { id: "retiree", label: "退休人士", weight: 18.2, schedule: "retiree", ageMin: 65, ageMax: 88, female: 0.54, work: "home" },
+  { id: "tourist", label: "旅客", weight: 3, schedule: "tourist", ageMin: 16, ageMax: 72, female: 0.52, work: "hotel" },
 ];
 
 export const SURNAMES = ["陳", "李", "張", "黃", "何", "林", "梁", "吳", "劉", "鄭", "王", "蔡", "楊", "周", "徐", "葉", "蘇", "潘", "鄧", "馮"];
@@ -274,6 +285,11 @@ export const POIS = {
   cuhk: { name: "中文大學", lat: 22.4196, lng: 114.2068 },
   ust: { name: "科技大學", lat: 22.3364, lng: 114.2655 },
   polyu: { name: "理工大學", lat: 22.3047, lng: 114.1796 },
+  qeh: { name: "伊利沙伯醫院", lat: 22.3092, lng: 114.1754 },
+  qmh: { name: "瑪麗醫院", lat: 22.2704, lng: 114.1313 },
+  pwh: { name: "威爾斯親王醫院", lat: 22.3796, lng: 114.2014 },
+  pmh: { name: "瑪嘉烈醫院", lat: 22.3406, lng: 114.1347 },
+  pyneh: { name: "東區尤德夫人那打素醫院", lat: 22.2695, lng: 114.2364 },
   wetMarket: { name: "街市", lat: 22.3180, lng: 114.1700 },
   supermarket: { name: "超市", lat: 22.3120, lng: 114.2250 },
   peak: { name: "山頂", lat: 22.2759, lng: 114.1455 },
@@ -395,6 +411,16 @@ export const WORKPLACES = [
 ];
 
 export const UNIVERSITIES = [POIS.hku, POIS.cuhk, POIS.ust, POIS.polyu];
+export const HOSPITALS = [POIS.qeh, POIS.qmh, POIS.pwh, POIS.pmh, POIS.pyneh];
+export const JOB_SITES = {
+  office: WORKPLACES,
+  finance: [POIS.ifc, POIS.central, POIS.admiralty, STATIONS.QUB, POIS.wanChai],
+  civil: [POIS.admiralty, POIS.central, POIS.wanChai, STATIONS.KOT],
+  it: [POIS.ifc, POIS.kaiTak, STATIONS.KOB, POIS.cwb, STATIONS.QUB],
+  retail: [POIS.cwb, POIS.tst, POIS.mongKok, POIS.wanChai, STATIONS.TSW, STATIONS.SHT, STATIONS.TUM],
+  industrial: [POIS.kaiTak, STATIONS.KOB, STATIONS.KWT, STATIONS.TUM, STATIONS.YUL, POIS.airport, STATIONS.TSW],
+  hospital: HOSPITALS,
+};
 
 export const HOLIDAYS = new Set([
   "2026-01-01", "2026-02-17", "2026-02-18", "2026-02-19",

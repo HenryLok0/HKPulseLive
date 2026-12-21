@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, STATION_LIST,
-} from "./data.js?v=20261221b3";
+} from "./data.js?v=20261221c1";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261221b3";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221b3";
-import { PulseRenderer } from "./render.js?v=20261221b3";
-import { loadLand } from "./land.js?v=20261221b3";
-import { loadRoads } from "./roads.js?v=20261221b3";
+} from "./apis.js?v=20261221c1";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221c1";
+import { PulseRenderer } from "./render.js?v=20261221c1";
+import { loadLand } from "./land.js?v=20261221c1";
+import { loadRoads } from "./roads.js?v=20261221c1";
 
 let engine;
 let renderer;
@@ -225,7 +225,8 @@ function stayLabel(agent) {
 }
 
 function dutyFact(agent) {
-  if (agent.role === "student") return ["學校", agent.work.name];
+  if (["primary", "secondary", "university", "student"].includes(agent.role)) return ["學校", agent.work.name];
+  if (agent.role === "teacher") return ["學校", agent.work.name];
   if (agent.role === "tourist") return ["住宿", "尖沙咀酒店"];
   if (["retiree", "home", "helper"].includes(agent.role)) return ["日常", "多數留喺屋企附近"];
   return ["返工", agent.work.name];
