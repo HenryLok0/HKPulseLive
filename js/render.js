@@ -16,11 +16,7 @@ export class PulseRenderer {
       attribution: "&copy; OpenStreetMap",
       maxZoom: 18,
     });
-    this.dark = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-      attribution: "Tiles &copy; Esri &copy; OpenStreetMap",
-      maxZoom: 18,
-    });
-    this.dark.addTo(this.map);
+    this.light.addTo(this.map);
     L.control.zoom({ position: "bottomright" }).addTo(this.map);
 
     this.heatCanvas = document.createElement("canvas");
@@ -56,15 +52,8 @@ export class PulseRenderer {
     this.h = rect.height;
   }
 
-  setBasemapForHour(hour) {
-    const night = hour < 6.4 || hour >= 18.6;
-    if (night && !this.map.hasLayer(this.dark)) {
-      this.map.removeLayer(this.light);
-      this.dark.addTo(this.map);
-    } else if (!night && !this.map.hasLayer(this.light)) {
-      this.map.removeLayer(this.dark);
-      this.light.addTo(this.map);
-    }
+  setBasemapForHour() {
+    if (!this.map.hasLayer(this.light)) this.light.addTo(this.map);
   }
 
   drawMtr() {
