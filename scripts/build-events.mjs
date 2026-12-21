@@ -27,8 +27,10 @@ for (const block of datesXml.split("<event ").slice(1)) {
   dates[id] = [...block.matchAll(/<indate><!\[CDATA\[(\d{8})\]\]><\/indate>/g)].map((m) => m[1]);
 }
 
-const today = "20261221";
-const horizon = "20270120";
+const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Hong_Kong" }));
+const today = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+const horizonDate = new Date(now.getTime() + 30 * 86400000);
+const horizon = `${horizonDate.getFullYear()}${String(horizonDate.getMonth() + 1).padStart(2, "0")}${String(horizonDate.getDate()).padStart(2, "0")}`;
 const out = [];
 for (const block of eventsXml.split("<event ").slice(1)) {
   const id = (block.match(/id="(\d+)"/) || [])[1];

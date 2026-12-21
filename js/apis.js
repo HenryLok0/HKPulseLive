@@ -1,6 +1,6 @@
 /* Fetch Hong Kong public live APIs. All calls fail soft so the map still runs offline. */
 
-import { LIVE_FEEDS, STATIONS } from "./data.js";
+import { LIVE_FEEDS, STATIONS } from "./data.js?v=20261221q";
 
 const status = {};
 

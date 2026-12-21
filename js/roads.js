@@ -88,6 +88,12 @@ export function snapToRoad(point, maxDeg = 0.0045) {
   return dist(point, road) <= maxDeg ? road : point;
 }
 
+export function distanceToRoad(point) {
+  if (!GRAPH) return 0;
+  const id = nearestNode(point);
+  return dist(point, { lat: GRAPH.nodes[id][0], lng: GRAPH.nodes[id][1] });
+}
+
 export function routeOnRoads(from, to) {
   if (!GRAPH) return [to];
   const key = `${from.lat.toFixed(4)},${from.lng.toFixed(4)}>${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;

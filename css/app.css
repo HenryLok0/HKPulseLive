@@ -125,9 +125,16 @@ body {
 .toggles label { cursor: pointer; }
 
 .stage { grid-area: stage; position: relative; min-width: 0; }
-#map, #fx { position: absolute; inset: 0; }
-#map { background: #0a1220; }
+#map, #map3d, #fx { position: absolute; inset: 0; }
+#map, #map3d { background: #0a1220; }
+#map3d { visibility: hidden; pointer-events: none; z-index: 1; }
+.stage.follow-3d #map { visibility: hidden; }
+.stage.follow-3d #map3d { visibility: visible; pointer-events: auto; }
 #fx { pointer-events: none; z-index: 450; }
+.maplibregl-ctrl-attrib { background: rgba(7,11,20,0.7) !important; color: #8b97ab !important; }
+.maplibregl-ctrl-attrib a { color: #c9d4e5 !important; }
+.maplibregl-ctrl-group { background: rgba(7,11,20,0.86) !important; }
+.maplibregl-ctrl-group button { filter: invert(1); }
 .leaflet-container { background: #0a1220; font-family: inherit; }
 .leaflet-control-attribution { background: rgba(7,11,20,0.7) !important; color: #8b97ab !important; }
 .leaflet-control-attribution a { color: #c9d4e5 !important; }

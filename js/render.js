@@ -1,10 +1,67 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS } from "./data.js";
+import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS } from "./data.js?v=20261221q";
+
+const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
+const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
+
+function loadMapLibre() {
+  if (window.maplibregl) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    if (!document.querySelector(`link[href="${MAPLIBRE_CSS}"]`)) {
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = MAPLIBRE_CSS;
+      document.head.appendChild(css);
+    }
+    const script = document.createElement("script");
+    script.src = MAPLIBRE_JS;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("MapLibre failed to load"));
+    document.head.appendChild(script);
+  });
+}
+
+function followStyle() {
+  return {
+    version: 8,
+    sources: {
+      osm: {
+        type: "raster",
+        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        attribution: "&copy; OpenStreetMap",
+        maxzoom: 19,
+      },
+      openfreemap: {
+        type: "vector",
+        url: "https://tiles.openfreemap.org/planet",
+      },
+    },
+    layers: [
+      { id: "osm", type: "raster", source: "osm" },
+      {
+        id: "buildings-3d",
+        type: "fill-extrusion",
+        source: "openfreemap",
+        "source-layer": "building",
+        minzoom: 14,
+        filter: ["!", ["has", "hide_3d"]],
+        paint: {
+          "fill-extrusion-color": "#d5dde6",
+          "fill-extrusion-height": ["coalesce", ["get", "render_height"], 18],
+          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+          "fill-extrusion-opacity": 0.78,
+        },
+      },
+    ],
+  };
+}
 
 export class PulseRenderer {
   constructor(engine) {
     this.engine = engine;
+    this.stage = document.getElementById("stage");
     this.map = L.map("map", {
       zoomControl: false,
       minZoom: 10,
@@ -30,9 +87,17 @@ export class PulseRenderer {
     this.showHeat = false;
     this.showParticle = true;
     this.showRain = true;
+    this.showMtr = true;
     this.selected = null;
     this.flow = [];
     this.weatherBits = [];
+    this.follow3d = false;
+    this.map3d = null;
+    this.map3dReady = null;
+    this.savedView = null;
+    this.lastFollow = null;
+    this.followHold = false;
+    this.clickHandler = null;
     this.resize();
     window.addEventListener("resize", () => this.resize());
     this.map.on("move zoom resize", () => this.draw());
@@ -50,6 +115,17 @@ export class PulseRenderer {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.w = rect.width;
     this.h = rect.height;
+    if (this.map3d) this.map3d.resize();
+  }
+
+  getZoom() {
+    if (this.follow3d && this.map3d) return this.map3d.getZoom();
+    return this.map.getZoom();
+  }
+
+  onMapClick(handler) {
+    this.clickHandler = handler;
+    this.map.on("click", (e) => handler(e.latlng.lat, e.latlng.lng));
   }
 
   setBasemapForHour() {
@@ -65,6 +141,7 @@ export class PulseRenderer {
   }
 
   toggleMtr(on) {
+    this.showMtr = on;
     if (on) this.mtrLayer.addTo(this.map);
     else this.map.removeLayer(this.mtrLayer);
   }
@@ -165,7 +242,7 @@ export class PulseRenderer {
       if (x < -2 || y < -2 || x >= w + 2 || y >= h + 2) continue;
       this.splat(dens, w, h, x, y, ACTIVITIES[a.activity]?.heat || 0.4);
     }
-    const zoom = this.map.getZoom();
+    const zoom = this.getZoom();
     const radius = zoom >= 14 ? 8 : zoom >= 12 ? 10 : 12;
     const blurred = this.boxBlur(this.boxBlur(dens, w, h, radius), w, h, radius);
     if (!this.heatPrev || this.heatPrev.length !== blurred.length) {
@@ -206,6 +283,10 @@ export class PulseRenderer {
   }
 
   project(lat, lng) {
+    if (this.follow3d && this.map3d) {
+      const p = this.map3d.project([lng, lat]);
+      return { x: p.x, y: p.y };
+    }
     return this.map.latLngToContainerPoint([lat, lng]);
   }
 
@@ -213,15 +294,35 @@ export class PulseRenderer {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.w, this.h);
     if (this.showHeat) this.drawHeat();
+    if (this.follow3d && this.showMtr) this.drawMtrLines();
     if (this.showParticle) this.drawFlow(dt);
     this.drawAgents();
     if (this.showRain) this.drawWeather(dt);
     if (this.selected) this.drawSelected();
   }
 
+  drawMtrLines() {
+    const ctx = this.ctx;
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.75;
+    for (const line of Object.values(MTR_LINES)) {
+      const stations = line.stations.map((id) => STATIONS[id]).filter(Boolean);
+      if (stations.length < 2) continue;
+      ctx.beginPath();
+      ctx.strokeStyle = line.color;
+      stations.forEach((s, i) => {
+        const p = this.project(s.lat, s.lng);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   drawAgents() {
     const ctx = this.ctx;
-    const zoom = this.map.getZoom();
+    const zoom = this.getZoom();
     const r = zoom >= 14 ? 3.6 : zoom >= 12 ? 2.7 : 2.1;
     const awake = new Map();
     const asleep = [];
@@ -331,11 +432,123 @@ export class PulseRenderer {
   }
 
   flyToDistrict(district) {
+    this.exitFollow();
     this.map.flyTo([district.lat, district.lng], 15, { duration: 0.8 });
+  }
+
+  async ensure3d() {
+    if (this.map3dReady) return this.map3dReady;
+    this.map3dReady = (async () => {
+      await loadMapLibre();
+      this.map3d = new maplibregl.Map({
+        container: "map3d",
+        style: followStyle(),
+        center: [114.145, 22.352],
+        zoom: 16.4,
+        pitch: 60,
+        maxPitch: 70,
+        attributionControl: true,
+      });
+      this.map3d.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+      this.map3d.dragRotate.enable();
+      this.map3d.touchZoomRotate.enableRotation();
+      this.map3d.on("move", () => this.draw());
+      this.map3d.on("click", (e) => {
+        if (this.clickHandler) this.clickHandler(e.lngLat.lat, e.lngLat.lng);
+      });
+      const holdOn = (e) => {
+        if (e.originalEvent) this.followHold = true;
+      };
+      const holdOff = () => {
+        this.followHold = false;
+      };
+      this.map3d.on("dragstart", holdOn);
+      this.map3d.on("rotatestart", holdOn);
+      this.map3d.on("pitchstart", holdOn);
+      this.map3d.on("zoomstart", holdOn);
+      this.map3d.on("dragend", holdOff);
+      this.map3d.on("rotateend", holdOff);
+      this.map3d.on("pitchend", holdOff);
+      this.map3d.on("zoomend", holdOff);
+      await new Promise((resolve) => this.map3d.once("load", resolve));
+    })().catch((err) => {
+      this.map3dReady = null;
+      if (this.map3d) {
+        this.map3d.remove();
+        this.map3d = null;
+      }
+      throw err;
+    });
+    return this.map3dReady;
+  }
+
+  async enterFollow(agent, resetView = true) {
+    if (!agent) return;
+    const keepView = this.follow3d && !resetView;
+    if (!this.follow3d) {
+      this.savedView = {
+        lat: this.map.getCenter().lat,
+        lng: this.map.getCenter().lng,
+        zoom: this.map.getZoom(),
+      };
+    }
+    this.follow3d = true;
+    this.stage.classList.add("follow-3d");
+    this.followHold = false;
+    this.lastFollow = { lat: agent.lat, lng: agent.lng };
+    try {
+      await this.ensure3d();
+    } catch (err) {
+      this.exitFollow();
+      throw err;
+    }
+    if (!this.follow3d) return;
+    this.map3d.resize();
+    if (!keepView) {
+      this.map3d.jumpTo({
+        center: [agent.lng, agent.lat],
+        zoom: window.innerWidth < 800 ? 16 : 16.5,
+        pitch: window.innerWidth < 800 ? 55 : 62,
+        bearing: this.map3d.getBearing(),
+      });
+    }
+    this.draw();
+  }
+
+  exitFollow() {
+    if (!this.follow3d) return;
+    this.follow3d = false;
+    this.stage.classList.remove("follow-3d");
+    this.map.invalidateSize();
+    if (this.savedView) {
+      this.map.setView([this.savedView.lat, this.savedView.lng], this.savedView.zoom);
+    }
+    this.draw();
   }
 
   follow(agent) {
     if (!agent) return;
+    if (this.follow3d && this.map3d) {
+      if (this.followHold) {
+        this.lastFollow = { lat: agent.lat, lng: agent.lng };
+        return;
+      }
+      if (this.lastFollow) {
+        const dLat = agent.lat - this.lastFollow.lat;
+        const dLng = agent.lng - this.lastFollow.lng;
+        if (dLat || dLng) {
+          const center = this.map3d.getCenter();
+          this.map3d.jumpTo({
+            center: [center.lng + dLng, center.lat + dLat],
+            zoom: this.map3d.getZoom(),
+            pitch: this.map3d.getPitch(),
+            bearing: this.map3d.getBearing(),
+          });
+        }
+      }
+      this.lastFollow = { lat: agent.lat, lng: agent.lng };
+      return;
+    }
     this.map.panTo([agent.lat, agent.lng], { animate: false });
   }
 }

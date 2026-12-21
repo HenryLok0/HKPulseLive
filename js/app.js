@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js";
+} from "./data.js?v=20261221q";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js";
-import { PulseRenderer } from "./render.js";
-import { loadLand } from "./land.js";
-import { loadRoads } from "./roads.js";
+} from "./apis.js?v=20261221q";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221q";
+import { PulseRenderer } from "./render.js?v=20261221q";
+import { loadLand } from "./land.js?v=20261221q";
+import { loadRoads } from "./roads.js?v=20261221q";
 
 let engine;
 let renderer;
@@ -43,11 +43,23 @@ function formatClock(date) {
 
 function eventRank(event) {
   const text = `${event.title || ""} ${event.venue || ""}`;
-  if (/班|工作坊|訓練|研習|課程/.test(text)) return event.lat && event.lng ? 2 : 1;
+  if (/班|工作坊|訓練|研習|課程|演出課|教授|唱法/.test(text)) return event.lat && event.lng ? 2 : 1;
   if (/演唱會|音樂會|音樂劇|劇場/.test(text)) return 4;
   if (/展覽|博覽|演出|表演/.test(text)) return 3;
   if (event.lat && event.lng) return 2;
   return 1;
+}
+
+function hkDateKey(date = hkNow()) {
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
+}
+
+function isClassEvent(event) {
+  return /班|工作坊|訓練|研習|課程|演出課|教授|唱法/.test(`${event.title || ""} ${event.venue || ""}`);
+}
+
+function isPublicEvent(event) {
+  return !isClassEvent(event);
 }
 
 function moodText() {
@@ -173,9 +185,11 @@ function commuteText(place, goingTo) {
   if (String(place).includes("返學")) return `返學途中，去${goingTo || "學校"}`;
   if (String(place).includes("返夜")) return `返夜途中，去${goingTo || "返工地方"}`;
   if (String(place).includes("返工")) return `返工途中，去${goingTo || "返工地方"}`;
+  if (String(place).includes("返屋企")) return `返緊${goingTo || "屋企"}`;
   if (String(place).includes("放夜") || String(place).includes("放工") || String(place).includes("放學")) {
     return `${place}，返${goingTo || "屋企"}`;
   }
+  if (String(place).startsWith("前往")) return `去緊${goingTo || String(place).slice(2)}`;
   return place;
 }
 
@@ -238,7 +252,10 @@ function nowText(agent) {
     const dest = String(place).includes("放") ? stayLabel(agent) : agent.goingTo;
     return agent.activity === "wait" ? `喺度等緊車，${commuteText(place, dest)}` : commuteText(place, dest);
   }
-  if (agent.activity === "lunch") return `喺${place}食緊${mealWord(hour)}`;
+  if (agent.activity === "lunch") {
+    const homeMeal = String(place).includes("屋企") || place === stayLabel(agent);
+    return homeMeal ? `喺${stayLabel(agent)}食緊${mealWord(hour)}` : `喺${place}食緊${mealWord(hour)}`;
+  }
   if (agent.activity === "eat") return `喺${place}食緊嘢`;
   if (agent.activity === "shop") return `喺${place}買緊嘢`;
   if (agent.activity === "leisure") return `喺${place}玩緊`;
@@ -250,7 +267,8 @@ function nowText(agent) {
 function planText(agent, activity, place, when, fallback) {
   if (!activity) return fallback;
   const time = when ? `${when} ` : "";
-  const hour = when ? Number(String(when).replace("聽朝 ", "").slice(0, 2)) : engine.simTime.getHours();
+  const clock = when && String(when).match(/(\d{1,2}):\d{2}/);
+  const hour = clock ? Number(clock[1]) : engine.simTime.getHours();
   if (activity === "home") return `${time}喺${stayLabel(agent)}休息`;
   if (activity === "sleep") return `${time}開始瞓覺`;
   if (activity === "work") return `${time}去${place}返工`;
@@ -268,6 +286,7 @@ function planText(agent, activity, place, when, fallback) {
   if (activity === "leisure") return `${time}去${place}玩`;
   if (activity === "exercise") return `${time}去${place}做運動`;
   if (activity === "event") return `${time}去${place}`;
+  if (activity === "nightlife") return `${time}去${place}`;
   return `${time}${activityLabel(activity)} · ${place}`;
 }
 
@@ -280,7 +299,8 @@ function showPerson(agent) {
     return;
   }
   engine.fillLookahead(agent);
-  const stayingHome = ["home", "sleep", "shelter"].includes(agent.activity);
+  const stayingHome = ["home", "sleep", "shelter"].includes(agent.activity)
+    || (agent.activity === "lunch" && String(agent.place).includes("屋企"));
   const nextSame = agent.nextActivity === agent.activity && agent.nextPlace === agent.place;
   const outingPlace = agent.outActivity === "commute" || agent.outActivity === "wait"
     ? (String(agent.outPlace).includes("返學") ? `${agent.work.name}返學`
@@ -314,7 +334,24 @@ function showPerson(agent) {
       <div><span>${homeName}</span><span class="hl-place">${escapeHtml(stayLabel(agent))}</span></div>
       ${agent.role === "tourist" ? "" : `<div><span>${dutyName}</span><span class="hl-place">${escapeHtml(dutyValue)}</span></div>`}
       <div><span>代表</span><span>大約 ${agent.represents.toLocaleString("zh-HK")} 位行程相近嘅人</span></div>
+      ${state.follow === agent ? nearbyFacts(agent) : ""}
     </div>
+  `;
+}
+
+function nearbyFacts(agent) {
+  const weather = $("weatherChip").textContent || "天氣載入中";
+  const mtr = $("mtrLive").querySelector(".live-item");
+  const road = $("roadLive").querySelector(".live-item");
+  const traffic = mtr
+    ? `${mtr.querySelector("b")?.textContent || "港鐵"} ${mtr.querySelector("span")?.textContent || ""}`.trim()
+    : (road
+      ? `${road.querySelector("b")?.textContent || "道路"} ${road.querySelector("span")?.textContent || ""}`.trim()
+      : "交通數據載入中");
+  return `
+      <div><span>附近</span><span class="hl-place">${escapeHtml(agent.place || agent.homeName || agent.district)}</span></div>
+      <div><span>天氣</span><span>${escapeHtml(weather)}</span></div>
+      <div><span>交通</span><span>${escapeHtml(traffic)}</span></div>
   `;
 }
 
@@ -345,6 +382,8 @@ function updateStats() {
     for (const btn of list.querySelectorAll("button")) {
       btn.onclick = () => {
         const d = DISTRICTS.find((x) => x.id === btn.dataset.id);
+        state.follow = null;
+        $("followBanner").classList.add("hidden");
         renderer.flyToDistrict(d);
       };
     }
@@ -435,16 +474,18 @@ async function refreshFast() {
 
 async function refreshEvents() {
   try {
-    const data = await fetch("data/events.json").then((r) => r.json());
-    const today = (data.events || []).filter((e) => e.today || e.dates?.[0] === data.updated);
-    const ranked = [...today].sort((a, b) => eventRank(b) - eventRank(a));
-    const rows = ranked.slice(0, 8);
-    const show = rows.length ? rows : (data.events || []).slice(0, 8);
+    const data = await fetch("data/events.json", { cache: "no-store" }).then((r) => r.json());
+    const todayKey = hkDateKey();
+    const publicEvents = (data.events || []).filter(isPublicEvent);
+    const today = publicEvents.filter((e) => (e.dates || []).includes(todayKey));
+    const upcoming = publicEvents.filter((e) => (e.dates || []).some((d) => d >= todayKey));
+    const ranked = [...(today.length ? today : upcoming)].sort((a, b) => eventRank(b) - eventRank(a));
+    const show = ranked.slice(0, 8);
     renderLiveList($("eventLive"), show.map((e) => ({
       label: e.title,
-      text: e.today ? "今日" : (e.dates?.[0] || ""),
+      text: (e.dates || []).includes(todayKey) ? "今日" : (e.dates?.[0] || ""),
     })), "暫未有活動資料");
-    const live = ranked.find((e) => e.lat && e.lng);
+    const live = ranked.find((e) => e.lat && e.lng && (e.dates || []).includes(todayKey));
     if (live) engine.setWorld({ liveEvent: live });
     markEventStatus(true, `${show.length} 項`);
   } catch {
@@ -490,25 +531,38 @@ function bindUi() {
     clearEvents();
     for (const b of document.querySelectorAll(".speed [data-speed]")) b.classList.toggle("on", b.dataset.speed === "1");
   };
-  $("btnFollow").onclick = () => {
+  $("btnFollow").onclick = async () => {
     const agent = engine.randomAgent();
     state.follow = agent;
     showPerson(agent);
-    renderer.map.setView([agent.lat, agent.lng], 14);
     $("followBanner").classList.remove("hidden");
+    $("followBanner").textContent = `正在載入 3D 街區 · ${agent.name}`;
+    try {
+      await renderer.enterFollow(agent);
+      if (state.follow === agent) {
+        $("followBanner").textContent = `追蹤緊 ${agent.name} · 3D 街區 · ${nowText(agent)}`;
+      }
+    } catch {
+      $("followBanner").textContent = `追蹤緊 ${agent.name} · 3D 地圖載入失敗，改用平面地圖`;
+      renderer.map.setView([agent.lat, agent.lng], 14);
+    }
   };
   $("btnUnfollow").onclick = () => {
     state.follow = null;
     $("followBanner").classList.add("hidden");
+    renderer.exitFollow();
   };
   $("btnClearEvent").onclick = clearEvents;
   $("btnLeft").onclick = () => $("leftPanel").classList.toggle("open");
   $("btnRight").onclick = () => $("rightPanel").classList.toggle("open");
 
-  renderer.map.on("click", (e) => {
-    const agent = engine.findNearest(e.latlng.lat, e.latlng.lng, renderer.map.getZoom() >= 13 ? 0.006 : 0.012);
+  renderer.onMapClick((lat, lng) => {
+    const agent = engine.findNearest(lat, lng, renderer.getZoom() >= 13 ? 0.006 : 0.012);
     showPerson(agent);
-    if (agent && state.follow) state.follow = agent;
+    if (agent && state.follow) {
+      state.follow = agent;
+      renderer.enterFollow(agent, false);
+    }
   });
 
   window.addEventListener("keydown", (e) => {
@@ -540,7 +594,7 @@ function loop(now) {
     updateStats();
     if (state.selected) showPerson(state.selected);
     if (state.follow) {
-      $("followBanner").textContent = `追蹤緊 ${state.follow.name} · ${activityLabel(state.follow.activity)} · ${state.follow.place}`;
+      $("followBanner").textContent = `追蹤緊 ${state.follow.name} · 3D 街區 · ${nowText(state.follow)}`;
     }
     state.uiTick = 0;
   }
