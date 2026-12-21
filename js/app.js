@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261221q";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, STATION_LIST,
+} from "./data.js?v=20261221y";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261221q";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221q";
-import { PulseRenderer } from "./render.js?v=20261221q";
-import { loadLand } from "./land.js?v=20261221q";
-import { loadRoads } from "./roads.js?v=20261221q";
+} from "./apis.js?v=20261221y";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221y";
+import { PulseRenderer } from "./render.js?v=20261221y";
+import { loadLand } from "./land.js?v=20261221y";
+import { loadRoads } from "./roads.js?v=20261221y";
 
 let engine;
 let renderer;
@@ -19,9 +19,14 @@ const state = {
   follow: null,
   selected: null,
   manual: false,
-  lastLive: {},
+  manualEvents: new Set(),
+  lastLive: { mtrDelay: false, jam: false, delayedLines: [] },
   heatTick: 0,
   uiTick: 0,
+  cinema: null,
+  soundOn: false,
+  baseline: null,
+  favs: JSON.parse(localStorage.getItem("hkpulse-favs") || "[]"),
 };
 
 function $(id) {
@@ -29,12 +34,18 @@ function $(id) {
 }
 
 function fmtPeople(n) {
-  if (n >= 10000) return `${(n / 10000).toFixed(1)} 萬`;
-  return String(n);
+  const sign = n < 0 ? "-" : "";
+  const abs = Math.abs(n);
+  if (abs >= 10000) return `${sign}${(abs / 10000).toFixed(1)} 萬`;
+  return `${sign}${abs}`;
 }
 
 function pad(n) {
   return String(n).padStart(2, "0");
+}
+
+function meterPct(n) {
+  return `${Math.round(Number(n || 50) * 100) / 100}%`;
 }
 
 function formatClock(date) {
@@ -113,38 +124,77 @@ function renderEvents() {
     btn.type = "button";
     btn.textContent = ev.label;
     btn.dataset.id = ev.id;
-    btn.addEventListener("click", () => applyEvent(ev, true));
+    btn.addEventListener("click", () => toggleEvent(ev));
     grid.appendChild(btn);
   }
 }
 
-function applyEvent(ev, manual) {
-  state.manual = manual;
+function toggleEvent(ev) {
+  if (state.manualEvents.has(ev.id)) state.manualEvents.delete(ev.id);
+  else state.manualEvents.add(ev.id);
+  applyManualWorld();
+}
+
+function applyManualWorld() {
+  if (!state.baseline) state.baseline = engine.stats();
+  state.manual = state.manualEvents.size > 0;
+  const rainIntensity = Number($("rainSlider")?.value || 0);
   const next = {
     typhoon: 0,
-    rainstorm: 0,
-    mtrDelay: engine.world.mtrDelay && !manual ? engine.world.mtrDelay : false,
-    jam: false,
+    rainstorm: rainIntensity >= 80 ? 3 : rainIntensity >= 50 ? 2 : rainIntensity >= 20 ? 1 : 0,
+    rainIntensity,
+    rainMax: rainIntensity / 4,
     holiday: false,
     funEvent: null,
+    funEvents: [],
+    mtrDelay: state.lastLive.mtrDelay,
+    jam: state.lastLive.jam,
+    delayedLines: [...(state.lastLive.delayedLines || [])],
+    mtrDelayMins: Number($("delaySlider")?.value || 15),
+    concertCrowd: Number($("crowdSlider")?.value || 50000),
   };
-  if (ev.typhoon) next.typhoon = ev.typhoon;
-  if (ev.rainstorm) next.rainstorm = ev.rainstorm;
-  if (ev.mtrDelay) next.mtrDelay = true;
-  if (ev.jam) next.jam = true;
-  if (ev.holiday) next.holiday = true;
-  if (ev.poi) next.funEvent = ev.poi;
+  for (const id of state.manualEvents) {
+    const ev = EVENTS.find((item) => item.id === id);
+    if (!ev) continue;
+    if (ev.typhoon) next.typhoon = Math.max(next.typhoon, ev.typhoon);
+    if (ev.rainstorm) next.rainstorm = Math.max(next.rainstorm, ev.rainstorm);
+    if (ev.mtrDelay) {
+      next.mtrDelay = true;
+      next.delayedLines = [];
+    }
+    if (ev.jam) next.jam = true;
+    if (ev.holiday) next.holiday = true;
+    if (ev.poi) next.funEvents.push(ev.poi);
+  }
+  next.funEvent = next.funEvents[0] || null;
   engine.setWorld(next);
   engine.replanAll(false);
   for (const btn of $("eventGrid").querySelectorAll("button")) {
-    btn.classList.toggle("active", btn.dataset.id === ev.id);
+    btn.classList.toggle("active", state.manualEvents.has(btn.dataset.id));
   }
-  $("ticker").textContent = `模擬事件：${ev.label}。市民行程已重新規劃。`;
+  $("ticker").textContent = state.manual
+    ? `模擬事件：${[...state.manualEvents].map((id) => EVENTS.find((e) => e.id === id)?.label).join("、")}。市民行程已重新規劃。`
+    : "已清除手動模擬，恢復跟實時天氣同行程。";
+}
+
+function applyEvent(ev) {
+  toggleEvent(ev);
 }
 
 function clearEvents() {
+  state.manualEvents.clear();
   state.manual = false;
-  engine.setWorld({ typhoon: 0, rainstorm: 0, jam: false, holiday: false, funEvent: null });
+  state.baseline = null;
+  engine.setWorld({
+    typhoon: 0,
+    rainstorm: 0,
+    jam: state.lastLive.jam,
+    mtrDelay: state.lastLive.mtrDelay,
+    delayedLines: [...(state.lastLive.delayedLines || [])],
+    holiday: false,
+    funEvent: null,
+    funEvents: [],
+  });
   applyLiveWorld(state.lastLive.weather);
   engine.replanAll(false);
   for (const btn of $("eventGrid").querySelectorAll("button")) btn.classList.remove("active");
@@ -296,6 +346,7 @@ function showPerson(agent) {
   if (!agent) {
     $("personCard").className = "person empty";
     $("personCard").textContent = "撳地圖上任何一粒光點，就可以睇佢而家做緊咩、準備做咩。";
+    $("personSheet").classList.remove("open");
     return;
   }
   engine.fillLookahead(agent);
@@ -323,7 +374,12 @@ function showPerson(agent) {
   $("personCard").className = "person";
   $("personCard").innerHTML = `
     <h3>${escapeHtml(agent.name)}</h3>
-    <div class="who">${escapeHtml(agent.roleLabel)} · ${escapeHtml(agent.gender)} · ${agent.age} 歲</div>
+    <div class="who">${escapeHtml(agent.roleLabel)} · ${escapeHtml(agent.gender)} · ${agent.age} 歲 · ${escapeHtml(personalityLabel(agent.personality))} · ${escapeHtml(hobbyLabel(agent.hobby))}</div>
+    <div class="meters">
+      <div><span>心情</span><i style="width:${agent.mood || 50}%"></i><em>${meterPct(agent.mood)}</em></div>
+      <div><span>體力</span><i style="width:${agent.energy || 50}%"></i><em>${meterPct(agent.energy)}</em></div>
+      <div><span>飢餓</span><i style="width:${agent.hunger || 50}%"></i><em>${meterPct(agent.hunger)}</em></div>
+    </div>
     <div class="now-block">
       <small>而家 <time class="hl-time">${clockLabel(engine.simTime)}</time></small>
       <b>${highlightCardText(nowText(agent), places)}</b>
@@ -334,20 +390,79 @@ function showPerson(agent) {
       <div><span>${homeName}</span><span class="hl-place">${escapeHtml(stayLabel(agent))}</span></div>
       ${agent.role === "tourist" ? "" : `<div><span>${dutyName}</span><span class="hl-place">${escapeHtml(dutyValue)}</span></div>`}
       <div><span>代表</span><span>大約 ${agent.represents.toLocaleString("zh-HK")} 位行程相近嘅人</span></div>
-      ${state.follow === agent ? nearbyFacts(agent) : ""}
+      <div><span>習慣</span><span>${escapeHtml(traitLine(agent))}</span></div>
+      ${engine.journeySummary(agent) ? `<div><span>行程</span><span>${escapeHtml(engine.journeySummary(agent))}</span></div>` : ""}
+      <div><span>內心</span><span>${escapeHtml(engine.thoughtFor(agent))}</span></div>
+      ${state.follow === agent || state.selected === agent ? nearbyFacts(agent) : ""}
     </div>
+    <div class="row-btns">
+      <button type="button" class="btnFollowThis">追蹤呢位市民</button>
+      <button type="button" class="btnFavThis ghost">${state.favs.includes(agent.id) ? "已收藏" : "收藏"}</button>
+    </div>
+    ${historyHtml(agent)}
   `;
+  const bindCard = (root) => {
+    root.querySelector(".btnFollowThis")?.addEventListener("click", () => followAgent(agent));
+    root.querySelector(".btnFavThis")?.addEventListener("click", () => toggleFav(agent));
+  };
+  bindCard($("personCard"));
+  if (window.innerWidth < 1100) $("personSheet").classList.add("open");
+  $("personSheetBody").innerHTML = $("personCard").innerHTML;
+  bindCard($("personSheetBody"));
+}
+
+function personalityLabel(id) {
+  return { homebody: "宅", outgoing: "外向", diligent: "勤力", lazy: "懶散" }[id] || "一般";
+}
+
+function hobbyLabel(id) {
+  return { sport: "打波", hike: "行山", karaoke: "唱K", game: "打機" }[id] || "一般";
+}
+
+function traitLine(agent) {
+  const wealth = { low: "精打細算", mid: "普通開支", high: "較寬裕" }[agent.wealth] || "普通開支";
+  const transit = { mtr: "慣搭港鐵", bus: "慣搭巴士", car: "慣搭的士或揸車" }[agent.transitPref] || "慣搭港鐵";
+  const family = agent.hasKids ? "要接小朋友" : "未有接送安排";
+  return `${wealth} · ${transit} · ${family}`;
+}
+
+function historyHtml(agent) {
+  const rows = (agent.history || []).slice(-6).reverse();
+  if (!rows.length) return "";
+  return `<div class="history"><b>今日行程</b>${rows.map((r) => `<div>${r.stamp} · ${escapeHtml(r.place || r.activity)}</div>`).join("")}</div>`;
+}
+
+function nearestStationName(agent) {
+  let best = STATION_LIST[0];
+  let bestD = Infinity;
+  for (const st of STATION_LIST) {
+    const d = (st.lat - agent.lat) ** 2 + (st.lng - agent.lng) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = st;
+    }
+  }
+  return best;
 }
 
 function nearbyFacts(agent) {
   const weather = $("weatherChip").textContent || "天氣載入中";
-  const mtr = $("mtrLive").querySelector(".live-item");
-  const road = $("roadLive").querySelector(".live-item");
-  const traffic = mtr
-    ? `${mtr.querySelector("b")?.textContent || "港鐵"} ${mtr.querySelector("span")?.textContent || ""}`.trim()
-    : (road
-      ? `${road.querySelector("b")?.textContent || "道路"} ${road.querySelector("span")?.textContent || ""}`.trim()
-      : "交通數據載入中");
+  const station = nearestStationName(agent);
+  const items = state.lastLive.mtrItems || [];
+  let best = null;
+  let bestD = Infinity;
+  for (const item of items) {
+    if (item.lat == null) continue;
+    const d = (item.lat - agent.lat) ** 2 + (item.lng - agent.lng) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = item;
+    }
+  }
+  const liveNear = best && bestD < 0.035 * 0.035;
+  const traffic = liveNear
+    ? `${station.name}站附近 · ${best.label} ${best.text}${best.delay ? " · 延誤" : ""}`
+    : `${station.name}站附近`;
   return `
       <div><span>附近</span><span class="hl-place">${escapeHtml(agent.place || agent.homeName || agent.district)}</span></div>
       <div><span>天氣</span><span>${escapeHtml(weather)}</span></div>
@@ -433,7 +548,11 @@ async function refreshSlow() {
 
   const journey = await fetchJourney();
   const news = await fetchTrafficNews();
-  engine.setWorld({ jam: engine.world.jam || journey.slow });
+  state.lastLive.jam = !!journey.slow;
+  if (!state.manual) engine.setWorld({ jam: state.lastLive.jam });
+  else if (![...state.manualEvents].some((id) => EVENTS.find((e) => e.id === id)?.jam)) {
+    engine.setWorld({ jam: state.lastLive.jam });
+  }
   const roadItems = journey.items.map((it) => ({
     label: JOURNEY_LABELS[it.key] || it.key,
     text: `${it.mins} 分鐘`,
@@ -463,7 +582,14 @@ async function refreshSlow() {
 
 async function refreshFast() {
   const mtr = await fetchMtr();
-  engine.setWorld({ mtrDelay: engine.world.mtrDelay || mtr.delay });
+  state.lastLive.mtrDelay = !!mtr.delay;
+  state.lastLive.delayedLines = mtr.delayedLines || [];
+  state.lastLive.mtrItems = mtr.items || [];
+  if (!state.manual) {
+    engine.setWorld({ mtrDelay: state.lastLive.mtrDelay, delayedLines: state.lastLive.delayedLines });
+  } else if (![...state.manualEvents].some((id) => EVENTS.find((e) => e.id === id)?.mtrDelay)) {
+    engine.setWorld({ mtrDelay: state.lastLive.mtrDelay, delayedLines: state.lastLive.delayedLines });
+  }
   renderLiveList($("mtrLive"), mtr.items, "暫未有港鐵數據");
   const buses = await fetchBuses();
   renderLiveList($("busLive"), buses, "暫未有巴士數據");
@@ -500,6 +626,108 @@ function markEventStatus(ok, detail) {
   }
 }
 
+async function followAgent(agent) {
+  if (!agent) return;
+  state.follow = agent;
+  showPerson(agent);
+  $("followBanner").classList.remove("hidden");
+  $("followBanner").textContent = `正在載入 3D 街區 · ${agent.name}`;
+  try {
+    await renderer.enterFollow(agent);
+    if (state.follow === agent) {
+      $("followBanner").textContent = `追蹤緊 ${agent.name} · 3D 街區 · ${nowText(agent)}`;
+    }
+  } catch {
+    $("followBanner").textContent = `追蹤緊 ${agent.name} · 3D 地圖載入失敗，改用平面地圖`;
+    renderer.map.setView([agent.lat, agent.lng], 14);
+  }
+}
+
+function toggleFav(agent) {
+  if (state.favs.includes(agent.id)) state.favs = state.favs.filter((id) => id !== agent.id);
+  else state.favs.push(agent.id);
+  localStorage.setItem("hkpulse-favs", JSON.stringify(state.favs));
+  showPerson(agent);
+}
+
+function jumpTimeline(mins) {
+  const next = new Date(engine.simTime);
+  next.setHours(0, 0, 0, 0);
+  next.setMinutes(mins);
+  engine.jumpTo(next);
+  $("timeSlider").value = String(mins);
+}
+
+function showDailyReport() {
+  const s = engine.stats();
+  const top = DISTRICTS.map((d) => ({ name: d.name, v: s.district[d.id] || 0 })).sort((a, b) => b.v - a.v)[0];
+  $("reportBox").innerHTML = `
+    <b>城市日報 · 模擬消息</b>
+    <div>最旺地區：${top?.name || "—"}</div>
+    <div>出街：${fmtPeople(s.out)}</div>
+    <div>通勤：${fmtPeople(s.commute)}</div>
+    <div>休息 / 瞓覺：${fmtPeople(s.sleep)}</div>
+  `;
+}
+
+function showCompare() {
+  const now = engine.stats();
+  if (!state.baseline) state.baseline = now;
+  const row = (label, a, b) => {
+    const delta = b - a;
+    const pct = a ? `${delta >= 0 ? "+" : ""}${Math.round((delta / a) * 100)}%` : "—";
+    return `<tr><td>${label}</td><td>${fmtPeople(a)}</td><td>${fmtPeople(b)}</td><td>${fmtPeople(delta)}（${pct}）</td></tr>`;
+  };
+  $("compareBox").innerHTML = `
+    <table>
+      <tr><th>指標</th><th>正常情況</th><th>事件模擬</th><th>變化</th></tr>
+      ${row("出街", state.baseline.out, now.out)}
+      ${row("通勤", state.baseline.commute, now.commute)}
+      ${row("休息", state.baseline.sleep, now.sleep)}
+    </table>
+  `;
+}
+
+function applyPreset(name) {
+  state.manualEvents.clear();
+  if (name === "rain") ["rainB", "mtr", "jam"].forEach((id) => state.manualEvents.add(id));
+  if (name === "nye") ["holiday", "fireworks"].forEach((id) => state.manualEvents.add(id));
+  if (name === "cny") state.manualEvents.add("holiday");
+  if (name === "easter") state.manualEvents.add("holiday");
+  if (name === "typhoon") ["t8", "mtr"].forEach((id) => state.manualEvents.add(id));
+  if (name === "wfh") state.manualEvents.add("holiday");
+  applyManualWorld();
+}
+
+function simNews() {
+  const h = engine.simTime.getHours();
+  if (engine.world.rainstorm >= 2) return "模擬消息：暴雨下戶外活動減少，商場人流增加。";
+  if (engine.world.typhoon >= 8) return "模擬消息：八號風球生效，大量市民留喺室內。";
+  if (h >= 7 && h < 9) return "模擬消息：早高峰開始，住宅區人流湧向鐵路站。";
+  if (h >= 18 && h < 19) return "模擬消息：中環同九龍灣放工人潮增加。";
+  if (h >= 20) return "模擬消息：晚間商場同海旁仍然有人流。";
+  return "";
+}
+
+function toggleSound() {
+  state.soundOn = !state.soundOn;
+  $("btnSound").classList.toggle("on", state.soundOn);
+  if (!state.soundOn && state.audio) {
+    state.audio.close();
+    state.audio = null;
+    return;
+  }
+  const ctx = new AudioContext();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.value = 90;
+  gain.gain.value = 0.015;
+  osc.connect(gain).connect(ctx.destination);
+  osc.start();
+  state.audio = ctx;
+}
+
 function bindUi() {
   renderLegend();
   renderFilters();
@@ -508,6 +736,7 @@ function bindUi() {
   $("togHeat").onchange = (e) => { renderer.showHeat = e.target.checked; renderer.updateHeat(); };
   $("togParticle").onchange = (e) => { renderer.showParticle = e.target.checked; };
   $("togRain").onchange = (e) => { renderer.showRain = e.target.checked; };
+  $("togFlow").onchange = (e) => { renderer.showFlowLines = e.target.checked; };
   $("togMtr").onchange = (e) => renderer.toggleMtr(e.target.checked);
 
   for (const btn of document.querySelectorAll(".speed [data-speed]")) {
@@ -531,22 +760,39 @@ function bindUi() {
     clearEvents();
     for (const b of document.querySelectorAll(".speed [data-speed]")) b.classList.toggle("on", b.dataset.speed === "1");
   };
-  $("btnFollow").onclick = async () => {
-    const agent = engine.randomAgent();
-    state.follow = agent;
-    showPerson(agent);
-    $("followBanner").classList.remove("hidden");
-    $("followBanner").textContent = `正在載入 3D 街區 · ${agent.name}`;
-    try {
-      await renderer.enterFollow(agent);
-      if (state.follow === agent) {
-        $("followBanner").textContent = `追蹤緊 ${agent.name} · 3D 街區 · ${nowText(agent)}`;
-      }
-    } catch {
-      $("followBanner").textContent = `追蹤緊 ${agent.name} · 3D 地圖載入失敗，改用平面地圖`;
-      renderer.map.setView([agent.lat, agent.lng], 14);
-    }
+  $("btnFollow").onclick = () => followAgent(state.selected || engine.randomAgent());
+  $("timeSlider").oninput = (e) => jumpTimeline(Number(e.target.value));
+  $("timeSlider").onchange = (e) => jumpTimeline(Number(e.target.value));
+  $("btnReport").onclick = showDailyReport;
+  $("btnCompare").onclick = () => {
+    if (!state.baseline) state.baseline = engine.stats();
+    showCompare();
   };
+  $("btnCinema").onclick = () => {
+    if (state.cinema) {
+      clearInterval(state.cinema);
+      state.cinema = null;
+      $("btnCinema").classList.remove("on");
+      return;
+    }
+    $("btnCinema").classList.add("on");
+    state.cinema = setInterval(() => {
+      const agent = engine.randomAgent();
+      followAgent(agent);
+    }, 8000);
+  };
+  $("btnSound").onclick = toggleSound;
+  for (const btn of document.querySelectorAll("[data-preset]")) {
+    btn.onclick = () => applyPreset(btn.dataset.preset);
+  }
+  for (const id of ["crowdSlider", "delaySlider", "rainSlider"]) {
+    $(id).oninput = () => {
+      $(`${id}Val`).textContent = $(id).value;
+      if (state.manualEvents.size) applyManualWorld();
+    };
+  }
+  const now = engine.simTime;
+  $("timeSlider").value = String(now.getHours() * 60 + now.getMinutes());
   $("btnUnfollow").onclick = () => {
     state.follow = null;
     $("followBanner").classList.add("hidden");
@@ -572,6 +818,7 @@ function bindUi() {
     }
     if (e.key === "f") $("btnFollow").click();
   });
+  $("sheetClose").onclick = () => $("personSheet").classList.remove("open");
 }
 
 let last = performance.now();
@@ -591,6 +838,8 @@ function loop(now) {
   if (state.uiTick > 0.5) {
     $("clockChip").textContent = `${formatClock(engine.simTime)}${engine.speed > 1 ? ` · ${engine.speed}x` : ""}`;
     $("moodChip").textContent = moodText();
+    const news = simNews();
+    if (news) $("ticker").textContent = news;
     updateStats();
     if (state.selected) showPerson(state.selected);
     if (state.follow) {

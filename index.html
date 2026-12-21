@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app.css?v=20261221q" />
+  <link rel="stylesheet" href="css/app.css?v=20261221y" />
 </head>
 <body>
   <div id="app">
@@ -60,7 +60,18 @@
           <label><input type="checkbox" id="togParticle" checked /> 粒子效果</label>
           <label><input type="checkbox" id="togMtr" checked /> 港鐵路綫</label>
           <label><input type="checkbox" id="togRain" checked /> 天氣粒子</label>
+          <label><input type="checkbox" id="togFlow" checked /> 通勤流向</label>
         </div>
+      </section>
+      <section>
+        <h2>城市時間軸</h2>
+        <input type="range" id="timeSlider" min="0" max="1439" value="480" />
+        <div class="row-btns">
+          <button type="button" id="btnReport">城市日報</button>
+          <button type="button" id="btnCinema">電影模式</button>
+          <button type="button" id="btnSound" class="ghost">環境聲</button>
+        </div>
+        <div id="reportBox" class="hint"></div>
       </section>
     </aside>
 
@@ -101,6 +112,21 @@
         <h2>突發事件模擬</h2>
         <p class="hint">可手動觸發；如果天文台真係發出警告，系統會自動套用。</p>
         <div class="event-grid" id="eventGrid"></div>
+        <div class="sandbox">
+          <label>演唱會人數 <b id="crowdSliderVal">50000</b><input type="range" id="crowdSlider" min="10000" max="80000" step="5000" value="50000" /></label>
+          <label>港鐵延誤分鐘 <b id="delaySliderVal">15</b><input type="range" id="delaySlider" min="5" max="40" value="15" /></label>
+          <label>降雨強度 <b id="rainSliderVal">0</b><input type="range" id="rainSlider" min="0" max="100" value="0" /></label>
+        </div>
+        <div class="event-grid" id="presetGrid">
+          <button type="button" data-preset="rain">世紀暴雨</button>
+          <button type="button" data-preset="nye">除夕倒數</button>
+          <button type="button" data-preset="cny">農曆新年</button>
+          <button type="button" data-preset="easter">復活節北上</button>
+          <button type="button" data-preset="typhoon">超強颱風</button>
+          <button type="button" data-preset="wfh">全民在家工作</button>
+        </div>
+        <button type="button" id="btnCompare" class="ghost full">與正常情況比較</button>
+        <div id="compareBox" class="hint"></div>
         <button type="button" id="btnClearEvent" class="ghost full">清除模擬事件</button>
       </section>
       <section>
@@ -108,6 +134,11 @@
         <div id="apiStatus" class="api-status"></div>
       </section>
     </aside>
+
+    <div class="person-sheet" id="personSheet">
+      <button type="button" id="sheetClose" class="ghost">關閉</button>
+      <div id="personSheetBody"></div>
+    </div>
 
     <footer class="dock">
       <div class="speed">
@@ -126,6 +157,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=20261221q"></script>
+  <script type="module" src="js/app.js?v=20261221y"></script>
 </body>
 </html>

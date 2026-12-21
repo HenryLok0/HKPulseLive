@@ -276,6 +276,30 @@ button.on, .speed button.on { background: var(--red); border-color: var(--red); 
   font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
+.meters { display: grid; gap: 4px; margin: 8px 0; }
+.meters div { display: grid; grid-template-columns: 36px 1fr 36px; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); }
+.meters i { display: block; height: 6px; border-radius: 99px; background: var(--cyan); }
+.history { margin-top: 8px; font-size: 12px; color: var(--muted); }
+.history b { display: block; color: var(--text); margin-bottom: 4px; }
+#timeSlider { width: 100%; }
+.sandbox { display: grid; gap: 8px; margin: 10px 0; font-size: 12px; color: var(--muted); }
+.sandbox label { display: grid; gap: 4px; }
+.sandbox input { width: 100%; }
+#compareBox table { width: 100%; border-collapse: collapse; font-size: 12px; }
+#compareBox td, #compareBox th { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; }
+.person-sheet {
+  display: none;
+  position: absolute;
+  left: 0; right: 0; bottom: 128px;
+  max-height: 46vh;
+  overflow: auto;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  padding: 12px;
+  z-index: 18;
+}
+.person-sheet.open { display: block; }
+
 @media (max-width: 1100px) {
   #app {
     grid-template-columns: 1fr;

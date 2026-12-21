@@ -1,6 +1,6 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS } from "./data.js?v=20261221q";
+import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS } from "./data.js?v=20261221y";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -88,6 +88,7 @@ export class PulseRenderer {
     this.showParticle = true;
     this.showRain = true;
     this.showMtr = true;
+    this.showFlowLines = true;
     this.selected = null;
     this.flow = [];
     this.weatherBits = [];
@@ -128,8 +129,14 @@ export class PulseRenderer {
     this.map.on("click", (e) => handler(e.latlng.lat, e.latlng.lng));
   }
 
-  setBasemapForHour() {
+  setBasemapForHour(hour = 12) {
     if (!this.map.hasLayer(this.light)) this.light.addTo(this.map);
+    const pane = this.map.getPane("tilePane");
+    if (!pane) return;
+    // Keep the night map colourful, with only a light dusk/night tint.
+    if (hour >= 19 || hour < 6) pane.style.filter = "brightness(0.78) saturate(1.15)";
+    else if (hour >= 17) pane.style.filter = "sepia(0.18) saturate(1.12) brightness(0.96)";
+    else pane.style.filter = "none";
   }
 
   drawMtr() {
@@ -295,10 +302,23 @@ export class PulseRenderer {
     ctx.clearRect(0, 0, this.w, this.h);
     if (this.showHeat) this.drawHeat();
     if (this.follow3d && this.showMtr) this.drawMtrLines();
+    if (this.showFlowLines) this.drawCommuteFlows();
     if (this.showParticle) this.drawFlow(dt);
     this.drawAgents();
     if (this.showRain) this.drawWeather(dt);
     if (this.selected) this.drawSelected();
+    if (this.selected) this.drawHistory(this.selected);
+  }
+
+  drawHistory(agent) {
+    const pts = (agent.history || []).map((row) => this.project(row.lat, row.lng));
+    if (pts.length < 2) return;
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.strokeStyle = "rgba(0,229,195,0.7)";
+    ctx.lineWidth = 2;
+    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.stroke();
   }
 
   drawMtrLines() {
@@ -358,6 +378,28 @@ export class PulseRenderer {
     ctx.globalAlpha = 1;
   }
 
+  drawCommuteFlows() {
+    const hour = this.engine.simTime.getHours() + this.engine.simTime.getMinutes() / 60;
+    const morning = hour >= 7 && hour < 10;
+    const evening = hour >= 17 && hour < 20.5;
+    if (!morning && !evening) return;
+    const ctx = this.ctx;
+    const hubs = DISTRICTS.filter((d) => ["CW", "WC", "YTM", "KT", "ST"].includes(d.id));
+    ctx.strokeStyle = morning ? "rgba(0,229,195,0.28)" : "rgba(255,176,32,0.28)";
+    ctx.lineWidth = 2;
+    for (const d of DISTRICTS) {
+      const from = morning ? d : hubs[d.pop % hubs.length];
+      const to = morning ? hubs[d.pop % hubs.length] : d;
+      if (from.id === to.id) continue;
+      const a = this.project(from.lat, from.lng);
+      const b = this.project(to.lat, to.lng);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+  }
+
   drawFlow(dt) {
     const ctx = this.ctx;
     for (const p of this.flow) {
@@ -384,7 +426,11 @@ export class PulseRenderer {
 
   drawWeather(dt) {
     const w = this.engine.world;
-    const raining = w.rainstorm > 0 || w.rainMax >= 5;
+    const raining = w.rainstorm > 0 || w.rainMax >= 5 || (w.rainIntensity || 0) >= 20;
+    if (w.rainstorm >= 2 && Math.random() < 0.02) {
+      this.ctx.fillStyle = "rgba(255,255,255,0.12)";
+      this.ctx.fillRect(0, 0, this.w, this.h);
+    }
     const windy = w.typhoon >= 3;
     if (!raining && !windy) {
       this.weatherBits.length = 0;

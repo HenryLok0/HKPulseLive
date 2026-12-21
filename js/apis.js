@@ -1,6 +1,6 @@
 /* Fetch Hong Kong public live APIs. All calls fail soft so the map still runs offline. */
 
-import { LIVE_FEEDS, STATIONS } from "./data.js?v=20261221q";
+import { LIVE_FEEDS, STATIONS } from "./data.js?v=20261221y";
 
 const status = {};
 
@@ -63,25 +63,37 @@ export async function fetchAqhi() {
 export async function fetchMtr() {
   const out = [];
   let delay = false;
+  const delayedLines = [];
   try {
     const results = await Promise.all(LIVE_FEEDS.mtr.map(async (item) => {
       const url = `https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=${item.line}&sta=${item.sta}&lang=TC`;
       const data = await getJson(url, "mtr");
-      if (data.isdelay === "Y") delay = true;
+      if (data.isdelay === "Y") {
+        delay = true;
+        delayedLines.push(item.line);
+      }
       const key = `${item.line}-${item.sta}`;
       const block = data.data?.[key] || {};
       const trains = [...(block.UP || []), ...(block.DOWN || [])]
         .filter((t) => t.valid !== "N")
         .slice(0, 2)
         .map((t) => `${STATIONS[t.dest]?.name || t.dest} ${t.ttnt}分`);
-      return { label: item.label, text: trains.join(" / ") || data.message || "暫無班次", delay: data.isdelay === "Y" };
+      return {
+        label: item.label,
+        text: trains.join(" / ") || data.message || "暫無班次",
+        delay: data.isdelay === "Y",
+        line: item.line,
+        sta: item.sta,
+        lat: STATIONS[item.sta]?.lat,
+        lng: STATIONS[item.sta]?.lng,
+      };
     }));
     out.push(...results);
     mark("港鐵下一班車", true, delay ? "有延誤" : "正常");
-    return { items: out, delay };
+    return { items: out, delay, delayedLines: [...new Set(delayedLines)] };
   } catch {
     mark("港鐵下一班車", false, "未能連接");
-    return { items: out, delay: false };
+    return { items: out, delay: false, delayedLines: [] };
   }
 }
 
@@ -208,11 +220,16 @@ export function warningToWorld(warnings = []) {
   else if (codes.includes("TC1")) typhoon = 1;
 
   let rainstorm = 0;
-  const rain = warnings.find((w) => w.code === "WRAIN");
-  const rainType = `${rain?.type || ""} ${rain?.name || ""}`;
-  if (rainType.includes("黑") || rainType.includes("Black")) rainstorm = 3;
-  else if (rainType.includes("紅") || rainType.includes("Red")) rainstorm = 2;
-  else if (rain || codes.includes("WRAIN")) rainstorm = 1;
+  if (codes.includes("WRAINB")) rainstorm = 3;
+  else if (codes.includes("WRAINR")) rainstorm = 2;
+  else if (codes.includes("WRAINA") || codes.includes("WRAIN")) rainstorm = 1;
+  else {
+    const rain = warnings.find((w) => String(w.code || "").startsWith("WRAIN"));
+    const rainType = `${rain?.type || ""} ${rain?.name || ""}`;
+    if (rainType.includes("黑") || rainType.includes("Black")) rainstorm = 3;
+    else if (rainType.includes("紅") || rainType.includes("Red")) rainstorm = 2;
+    else if (rain) rainstorm = 1;
+  }
 
   return {
     typhoon,
