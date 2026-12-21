@@ -1,6 +1,7 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221c1";
+import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221c4";
+import { snapToRoad } from "./roads.js?v=20261221c4";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -346,6 +347,17 @@ export class PulseRenderer {
     return this.map.latLngToContainerPoint([lat, lng]);
   }
 
+  displayPoint(agent) {
+    // In 3D, keep dots on streets so rooftop extrusion does not look like people standing on buildings.
+    if (!this.follow3d) return agent;
+    const key = `${agent.id}:${agent.lat.toFixed(5)},${agent.lng.toFixed(5)}`;
+    if (agent._drawKey === key && agent._drawPos) return agent._drawPos;
+    const road = snapToRoad(agent, 0.0028);
+    agent._drawKey = key;
+    agent._drawPos = road;
+    return road;
+  }
+
   draw(dt = 0.016) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.w, this.h);
@@ -360,7 +372,10 @@ export class PulseRenderer {
   }
 
   drawHistory(agent) {
-    const pts = (agent.history || []).map((row) => this.project(row.lat, row.lng));
+    const pts = (agent.history || []).map((row) => {
+      const shown = this.follow3d ? snapToRoad(row, 0.0028) : row;
+      return this.project(shown.lat, shown.lng);
+    });
     if (pts.length < 2) return;
     const ctx = this.ctx;
     ctx.beginPath();
@@ -398,7 +413,8 @@ export class PulseRenderer {
     const awake = new Map();
     const asleep = [];
     for (const a of this.engine.visibleAgents()) {
-      const p = this.project(a.lat, a.lng);
+      const shown = this.displayPoint(a);
+      const p = this.project(shown.lat, shown.lng);
       if (p.x < -8 || p.y < -8 || p.x > this.w + 8 || p.y > this.h + 8) continue;
       if (a.activity === "sleep") {
         asleep.push(p);
@@ -515,7 +531,8 @@ export class PulseRenderer {
   }
 
   drawSelected() {
-    const p = this.project(this.selected.lat, this.selected.lng);
+    const shown = this.displayPoint(this.selected);
+    const p = this.project(shown.lat, shown.lng);
     const ctx = this.ctx;
     ctx.beginPath();
     ctx.strokeStyle = "#ffffff";

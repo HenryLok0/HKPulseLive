@@ -4,9 +4,9 @@ import {
   ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261221c1";
-import { isLand, landPoint, snapToLand } from "./land.js?v=20261221c1";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221c1";
+} from "./data.js?v=20261221c4";
+import { isLand, landPoint, snapToLand } from "./land.js?v=20261221c4";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221c4";
 
 function mulberry32(seed) {
   return function rand() {
@@ -410,7 +410,8 @@ export class PulseEngine {
         bestHood = hoodD;
       }
     }
-    return best || fallback;
+    const placed = best || fallback;
+    return snapToLand(placed.lat, placed.lng);
   }
 
   atHome(agent) {
@@ -452,9 +453,10 @@ export class PulseEngine {
     this.refreshMood(agent);
     if (!traveling && this.atHome(agent) && scheduleOf(agent) !== "tourist") {
       // Residents rest at their home pin; tourists stay at the hotel intent.
-      agent.lat = agent.home.lat;
-      agent.lng = agent.home.lng;
-      agent.dest = { lat: agent.home.lat, lng: agent.home.lng };
+      const home = snapToLand(agent.home.lat, agent.home.lng);
+      agent.lat = home.lat;
+      agent.lng = home.lng;
+      agent.dest = { lat: home.lat, lng: home.lng };
       agent.path = [];
       agent.pathI = 0;
     } else if (!snap && !traveling) {
@@ -955,10 +957,11 @@ export class PulseEngine {
 
   nudge(agent, lat, lng, spread, salt) {
     // Keep outing spots stable across 15-minute replans so people do not keep walking.
-    return {
+    const point = {
       lat: lat + (this.hash(agent.id + salt) - 0.5) * spread,
       lng: lng + (this.hash(agent.id + salt + 17) - 0.5) * spread * 1.2,
     };
+    return snapToLand(point.lat, point.lng);
   }
 
   buildPath(agent, dest, activity) {
@@ -1037,7 +1040,14 @@ export class PulseEngine {
   }
 
   move(agent, dt) {
-    if (this.atHome(agent) && !agent.arriveActivity) return;
+    if (this.atHome(agent) && !agent.arriveActivity) {
+      if (!isLand(agent.lat, agent.lng)) {
+        const shore = snapToLand(agent.lat, agent.lng);
+        agent.lat = shore.lat;
+        agent.lng = shore.lng;
+      }
+      return;
+    }
     this.hopWater(agent);
     const prevLat = agent.lat;
     const prevLng = agent.lng;
@@ -1066,6 +1076,11 @@ export class PulseEngine {
     if (!isLand(agent.lat, agent.lng) || crossesWater({ lat: prevLat, lng: prevLng }, agent)) {
       this.hopWater(agent);
     }
+    if (!isLand(agent.lat, agent.lng)) {
+      const shore = snapToLand(agent.lat, agent.lng);
+      agent.lat = shore.lat;
+      agent.lng = shore.lng;
+    }
     if (agent.arriveActivity && dist2(agent, agent.dest) <= ARRIVE_DEG * ARRIVE_DEG) this.arrive(agent);
   }
 
@@ -1076,8 +1091,9 @@ export class PulseEngine {
     agent.place = agent.arrivePlace;
     agent.arriveActivity = "";
     agent.arrivePlace = "";
-    agent.lat = agent.dest.lat;
-    agent.lng = agent.dest.lng;
+    const placed = snapToLand(agent.dest.lat, agent.dest.lng);
+    agent.lat = placed.lat;
+    agent.lng = placed.lng;
     agent.path = [];
     agent.pathI = 0;
     agent._lookKey = "";

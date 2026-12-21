@@ -84,7 +84,7 @@ export const DISTRICTS = [
     { name: "太古", lat: 22.285, lng: 114.217, park: "太古公園", market: "太古街市", mall: "太古城中心" },
     { name: "西灣河", lat: 22.282, lng: 114.222, park: "西灣河遊樂場", market: "西灣河街市", mall: "西灣河文娛中心" },
     { name: "筲箕灣", lat: 22.279, lng: 114.229, park: "筲箕灣公園", market: "筲箕灣街市", mall: "筲箕灣廣場" },
-    { name: "柴灣", lat: 22.277, lng: 114.240, park: "柴灣公園", market: "柴灣街市", mall: "新翠商場" },
+    { name: "柴灣", lat: 22.2646, lng: 114.2371, park: "柴灣公園", market: "柴灣街市", mall: "新翠商場" },
     { name: "小西灣", lat: 22.265, lng: 114.237, park: "小西灣公園", market: "小西灣街市", mall: "小西灣廣場" },
   ], primary: [
     { name: "北角官立小學", lat: 22.290, lng: 114.198 },
@@ -131,7 +131,7 @@ export const DISTRICTS = [
   { id: "KC", name: "九龍城", lat: 22.328, lng: 114.191, pop: 418, work: 0.9, homes: [
     { name: "九龍城", lat: 22.328, lng: 114.187, park: "九龍寨城公園", market: "九龍城街市", mall: "九龍城廣場" },
     { name: "土瓜灣", lat: 22.322, lng: 114.191, park: "土瓜灣遊樂場", market: "土瓜灣街市", mall: "翔龍灣廣場" },
-    { name: "九龍塘", lat: 22.331, lng: 114.198, park: "九龍仔公園", market: "九龍城街市", mall: "又一城" },
+    { name: "九龍塘", lat: 22.3370, lng: 114.1763, park: "九龍仔公園", market: "九龍城街市", mall: "又一城" },
     { name: "何文田", lat: 22.318, lng: 114.180, park: "何文田公園", market: "紅磡街市", mall: "何文田廣場" },
   ], primary: [
     { name: "農圃道官立小學", lat: 22.326, lng: 114.188 },
@@ -242,7 +242,7 @@ export const DISTRICTS = [
     { name: "將軍澳", lat: 22.307, lng: 114.260, park: "寶康公園", market: "將軍澳街市", mall: "PopCorn" },
     { name: "寶琳", lat: 22.316, lng: 114.265, park: "寶翠公園", market: "寶琳街市", mall: "新都城" },
     { name: "坑口", lat: 22.323, lng: 114.258, park: "坑口文曲里公園", market: "坑口街市", mall: "東港城" },
-    { name: "調景嶺", lat: 22.296, lng: 114.269, park: "調景嶺遊樂場", market: "調景嶺街市", mall: "彩明商場" },
+    { name: "調景嶺", lat: 22.3040, lng: 114.2524, park: "調景嶺遊樂場", market: "調景嶺街市", mall: "彩明商場" },
     { name: "西貢市", lat: 22.382, lng: 114.272, park: "西貢海濱公園", market: "西貢街市", mall: "西貢苑一帶" },
     { name: "尚德", lat: 22.308, lng: 114.252, park: "尚德公園", market: "將軍澳街市", mall: "尚德商場" },
   ], primary: [
