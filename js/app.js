@@ -1,0 +1,565 @@
+/* UI glue: live APIs, simulation loop, panels, and event controls. */
+
+import {
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
+} from "./data.js";
+import {
+  fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
+  fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
+} from "./apis.js";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js";
+import { PulseRenderer } from "./render.js";
+import { loadLand } from "./land.js";
+import { loadRoads } from "./roads.js";
+
+let engine;
+let renderer;
+
+const state = {
+  follow: null,
+  selected: null,
+  manual: false,
+  lastLive: {},
+  heatTick: 0,
+  uiTick: 0,
+};
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function fmtPeople(n) {
+  if (n >= 10000) return `${(n / 10000).toFixed(1)} 萬`;
+  return String(n);
+}
+
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+
+function formatClock(date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+function eventRank(event) {
+  const text = `${event.title || ""} ${event.venue || ""}`;
+  if (/班|工作坊|訓練|研習|課程/.test(text)) return event.lat && event.lng ? 2 : 1;
+  if (/演唱會|音樂會|音樂劇|劇場/.test(text)) return 4;
+  if (/展覽|博覽|演出|表演/.test(text)) return 3;
+  if (event.lat && event.lng) return 2;
+  return 1;
+}
+
+function moodText() {
+  const w = engine.world;
+  const h = engine.simTime.getHours();
+  if (w.typhoon >= 8) return "全城避風模式";
+  if (w.rainstorm >= 2) return "暴雨留喺室內";
+  if (w.funEvent === "harbour") return "維港煙花人潮";
+  if (w.funEvent === "kaiTak") return "啟德散場前夕";
+  if (h >= 7 && h <= 9) return "早高峰通勤";
+  if (h >= 17 && h <= 19) return "放工過海潮";
+  if (h >= 12 && h <= 14) return "午飯覓食時間";
+  if (h >= 0 && h < 6) return "城市瞓緊覺";
+  if (h >= 20) return "夜生活開始";
+  return "日間城市節奏";
+}
+
+function renderLegend() {
+  $("legend").innerHTML = Object.entries(ACTIVITIES).slice(0, 10).map(([, v]) =>
+    `<span><i style="background:${v.color}"></i>${v.label}</span>`
+  ).join("");
+}
+
+function renderFilters() {
+  const box = $("activityFilters");
+  const all = document.createElement("button");
+  all.type = "button";
+  all.textContent = "全部活動";
+  all.className = "on";
+  all.addEventListener("click", () => setFilter(null, all));
+  box.appendChild(all);
+  for (const [id, meta] of Object.entries(ACTIVITIES)) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = meta.label;
+    btn.addEventListener("click", () => setFilter(id, btn));
+    box.appendChild(btn);
+  }
+}
+
+function setFilter(id, btn) {
+  engine.filter = id;
+  for (const el of $("activityFilters").querySelectorAll("button")) el.classList.remove("on");
+  btn.classList.add("on");
+}
+
+function renderEvents() {
+  const grid = $("eventGrid");
+  for (const ev of EVENTS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = ev.label;
+    btn.dataset.id = ev.id;
+    btn.addEventListener("click", () => applyEvent(ev, true));
+    grid.appendChild(btn);
+  }
+}
+
+function applyEvent(ev, manual) {
+  state.manual = manual;
+  const next = {
+    typhoon: 0,
+    rainstorm: 0,
+    mtrDelay: engine.world.mtrDelay && !manual ? engine.world.mtrDelay : false,
+    jam: false,
+    holiday: false,
+    funEvent: null,
+  };
+  if (ev.typhoon) next.typhoon = ev.typhoon;
+  if (ev.rainstorm) next.rainstorm = ev.rainstorm;
+  if (ev.mtrDelay) next.mtrDelay = true;
+  if (ev.jam) next.jam = true;
+  if (ev.holiday) next.holiday = true;
+  if (ev.poi) next.funEvent = ev.poi;
+  engine.setWorld(next);
+  engine.replanAll(false);
+  for (const btn of $("eventGrid").querySelectorAll("button")) {
+    btn.classList.toggle("active", btn.dataset.id === ev.id);
+  }
+  $("ticker").textContent = `模擬事件：${ev.label}。市民行程已重新規劃。`;
+}
+
+function clearEvents() {
+  state.manual = false;
+  engine.setWorld({ typhoon: 0, rainstorm: 0, jam: false, holiday: false, funEvent: null });
+  applyLiveWorld(state.lastLive.weather);
+  engine.replanAll(false);
+  for (const btn of $("eventGrid").querySelectorAll("button")) btn.classList.remove("active");
+  $("ticker").textContent = "已清除手動模擬，恢復跟實時天氣同行程。";
+}
+
+function applyLiveWorld(weather) {
+  if (!weather || state.manual) return;
+  const mapped = warningToWorld(weather.warnings);
+  engine.setWorld({
+    typhoon: mapped.typhoon,
+    rainstorm: mapped.rainstorm,
+    cold: mapped.cold,
+    hot: mapped.hot,
+    rainMax: weather.rainMax || 0,
+    liveWarnings: mapped.names,
+  });
+}
+
+function mealWord(hour) {
+  if (hour < 11) return "早餐";
+  if (hour < 16) return "晏";
+  return "飯";
+}
+
+function stayLabel(agent) {
+  return agent.role === "tourist" ? "尖沙咀酒店" : `${agent.homeName}屋企`;
+}
+
+function dutyFact(agent) {
+  if (agent.role === "student") return ["學校", agent.work.name];
+  if (agent.role === "tourist") return ["住宿", "尖沙咀酒店"];
+  if (["retiree", "home", "helper"].includes(agent.role)) return ["日常", "多數留喺屋企附近"];
+  return ["返工", agent.work.name];
+}
+
+function commuteText(place, goingTo) {
+  if (String(place).includes("返學")) return `返學途中，去${goingTo || "學校"}`;
+  if (String(place).includes("返夜")) return `返夜途中，去${goingTo || "返工地方"}`;
+  if (String(place).includes("返工")) return `返工途中，去${goingTo || "返工地方"}`;
+  if (String(place).includes("放夜") || String(place).includes("放工") || String(place).includes("放學")) {
+    return `${place}，返${goingTo || "屋企"}`;
+  }
+  return place;
+}
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function cardPlaces(agent) {
+  return [
+    stayLabel(agent),
+    agent.place,
+    agent.nextPlace,
+    agent.laterPlace,
+    agent.work?.name,
+    agent.homeName,
+    agent.goingTo,
+    agent.outPlace,
+    agent.park,
+    agent.market,
+    agent.mall,
+  ].filter(Boolean);
+}
+
+function highlightCardText(text, places) {
+  let raw = String(text);
+  const tokens = [];
+  const stash = (html) => {
+    const key = `@@${tokens.length}@@`;
+    tokens.push(html);
+    return key;
+  };
+  raw = raw.replace(/(聽朝\s*)?(\d{1,2}:\d{2})/g, (match) => (
+    stash(`<time class="hl-time">${escapeHtml(match)}</time>`)
+  ));
+  const uniq = [...new Set(places)].sort((a, b) => b.length - a.length);
+  for (const place of uniq) {
+    if (!place || place.length < 2) continue;
+    raw = raw.split(place).join(stash(`<span class="hl-place">${escapeHtml(place)}</span>`));
+  }
+  return escapeHtml(raw).replace(/@@(\d+)@@/g, (_, i) => tokens[Number(i)]);
+}
+
+function clockLabel(date) {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function nowText(agent) {
+  const place = agent.place || agent.homeName || agent.district;
+  const hour = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
+  if (agent.activity === "sleep") return `喺${stayLabel(agent)}瞓緊覺`;
+  if (agent.activity === "home") return `喺${stayLabel(agent)}休息，暫時未出門`;
+  if (agent.activity === "shelter") return `留喺${agent.homeName || agent.district}室內避風避雨`;
+  if (agent.activity === "work") return `喺${place}返緊工`;
+  if (agent.activity === "school") return `喺${place}返緊學`;
+  if (agent.activity === "commute" || agent.activity === "wait") {
+    const dest = String(place).includes("放") ? stayLabel(agent) : agent.goingTo;
+    return agent.activity === "wait" ? `喺度等緊車，${commuteText(place, dest)}` : commuteText(place, dest);
+  }
+  if (agent.activity === "lunch") return `喺${place}食緊${mealWord(hour)}`;
+  if (agent.activity === "eat") return `喺${place}食緊嘢`;
+  if (agent.activity === "shop") return `喺${place}買緊嘢`;
+  if (agent.activity === "leisure") return `喺${place}玩緊`;
+  if (agent.activity === "exercise") return `喺${place}做緊運動`;
+  if (agent.activity === "event") return `喺${place}睇緊活動`;
+  return `${activityLabel(agent.activity)} · ${place}`;
+}
+
+function planText(agent, activity, place, when, fallback) {
+  if (!activity) return fallback;
+  const time = when ? `${when} ` : "";
+  const hour = when ? Number(String(when).replace("聽朝 ", "").slice(0, 2)) : engine.simTime.getHours();
+  if (activity === "home") return `${time}喺${stayLabel(agent)}休息`;
+  if (activity === "sleep") return `${time}開始瞓覺`;
+  if (activity === "work") return `${time}去${place}返工`;
+  if (activity === "school") return `${time}去${place}返學`;
+  if (activity === "commute" || activity === "wait") {
+    if (String(place).includes("返學")) return `${time}出門去${agent.work.name}返學`;
+    if (String(place).includes("返夜")) return `${time}出門去${agent.work.name}返夜更`;
+    if (String(place).includes("返工")) return `${time}出門去${agent.work.name}返工`;
+    if (String(place).includes("放")) return `${time}放工返${stayLabel(agent)}`;
+    return `${time}${place}`;
+  }
+  if (activity === "lunch") return `${time}喺${place}食${mealWord(hour)}`;
+  if (activity === "shop") return `${time}去${place}買嘢`;
+  if (activity === "eat") return `${time}去${place}食嘢`;
+  if (activity === "leisure") return `${time}去${place}玩`;
+  if (activity === "exercise") return `${time}去${place}做運動`;
+  if (activity === "event") return `${time}去${place}`;
+  return `${time}${activityLabel(activity)} · ${place}`;
+}
+
+function showPerson(agent) {
+  state.selected = agent;
+  renderer.selected = agent;
+  if (!agent) {
+    $("personCard").className = "person empty";
+    $("personCard").textContent = "撳地圖上任何一粒光點，就可以睇佢而家做緊咩、準備做咩。";
+    return;
+  }
+  const stayingHome = ["home", "sleep", "shelter"].includes(agent.activity);
+  const nextSame = agent.nextActivity === agent.activity && agent.nextPlace === agent.place;
+  const outingPlace = agent.outActivity === "commute" || agent.outActivity === "wait"
+    ? (String(agent.outPlace).includes("返學") ? `${agent.work.name}返學`
+      : String(agent.outPlace).includes("返工") || String(agent.outPlace).includes("返夜") ? `${agent.work.name}返工`
+        : String(agent.outPlace).includes("放") ? stayLabel(agent)
+          : agent.outPlace)
+    : agent.outPlace;
+  const nextLine = nextSame
+    ? (stayingHome
+      ? (agent.outWhen ? `${agent.outWhen} 先出門，去${outingPlace}` : "暫時未有出門安排")
+      : `會繼續留喺${agent.place}`)
+    : (stayingHome && agent.nextActivity === "sleep"
+      ? `${agent.nextWhen} 開始瞓覺`
+      : planText(agent, agent.nextActivity, agent.nextPlace, agent.nextWhen, "暫時未有下一步"));
+  const laterLine = planText(agent, agent.laterActivity, agent.laterPlace, agent.laterWhen, "之後暫時未有新安排");
+  const [dutyName, dutyValue] = dutyFact(agent);
+  const homeName = agent.role === "tourist" ? "住宿" : "屋企";
+  const places = cardPlaces(agent);
+
+  $("personCard").className = "person";
+  $("personCard").innerHTML = `
+    <h3>${escapeHtml(agent.name)}</h3>
+    <div class="who">${escapeHtml(agent.roleLabel)} · ${escapeHtml(agent.gender)} · ${agent.age} 歲</div>
+    <div class="now-block">
+      <small>而家 <time class="hl-time">${clockLabel(engine.simTime)}</time></small>
+      <b>${highlightCardText(nowText(agent), places)}</b>
+    </div>
+    <div class="step"><span>跟住</span><b>${highlightCardText(nextLine, places)}</b></div>
+    <div class="step"><span>之後</span><b>${highlightCardText(laterLine, places)}</b></div>
+    <div class="facts">
+      <div><span>${homeName}</span><span class="hl-place">${escapeHtml(stayLabel(agent))}</span></div>
+      ${agent.role === "tourist" ? "" : `<div><span>${dutyName}</span><span class="hl-place">${escapeHtml(dutyValue)}</span></div>`}
+      <div><span>代表</span><span>大約 ${agent.represents.toLocaleString("zh-HK")} 位行程相近嘅人</span></div>
+    </div>
+  `;
+}
+
+function updateStats() {
+  const s = engine.stats();
+  $("statPeople").textContent = fmtPeople(s.people);
+  $("statOut").textContent = fmtPeople(s.out);
+  $("statCommute").textContent = fmtPeople(s.commute);
+  $("statSleep").textContent = fmtPeople(s.sleep);
+
+  const max = Math.max(...Object.values(s.counts), 1);
+  $("activityBars").innerHTML = Object.entries(s.counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([id, n]) => {
+      const meta = ACTIVITIES[id];
+      const pct = (n / s.agentCount) * 100;
+      const pctText = pct > 0 && pct < 0.1 ? "<0.1%" : pct > 0 && pct < 10 ? `${pct.toFixed(1)}%` : `${Math.round(pct)}%`;
+      return `<div class="bar-row"><span>${meta.label}</span><div class="bar-track"><div class="bar-fill" style="width:${(n / max) * 100}%;background:${meta.color}"></div></div><em>${pctText}</em></div>`;
+    }).join("");
+
+  const dmax = Math.max(...Object.values(s.district), 1);
+  const list = $("districtList");
+  if (!list.dataset.ready) {
+    list.innerHTML = DISTRICTS.map((d) =>
+      `<button type="button" data-id="${d.id}"><span><i></i>${d.name}</span><span class="dscore">0</span></button>`
+    ).join("");
+    for (const btn of list.querySelectorAll("button")) {
+      btn.onclick = () => {
+        const d = DISTRICTS.find((x) => x.id === btn.dataset.id);
+        renderer.flyToDistrict(d);
+      };
+    }
+    list.dataset.ready = "1";
+  }
+  for (const d of DISTRICTS) {
+    const btn = list.querySelector(`[data-id="${d.id}"]`);
+    const v = s.district[d.id] || 0;
+    btn.querySelector("i").style.width = `${Math.max(8, (v / dmax) * 72)}px`;
+    btn.querySelector(".dscore").textContent = String(Math.round((v / dmax) * 100));
+  }
+}
+
+function renderLiveList(el, items, empty) {
+  if (!items?.length) {
+    el.textContent = empty;
+    return;
+  }
+  el.innerHTML = items.map((it) => `<div class="live-item"><b>${it.label}</b><span>${it.text}</span></div>`).join("");
+}
+
+function updateApiStatus() {
+  const st = getApiStatus();
+  $("apiStatus").innerHTML = Object.entries(st).map(([name, v]) => {
+    const cls = v.ok ? "ok" : "bad";
+    return `<div><span>${name}</span><span class="${cls}">${v.detail}</span></div>`;
+  }).join("") || "尚未取得數據";
+}
+
+function borderLabel(code) {
+  return { 0: "正常", 1: "繁忙", 2: "非常繁忙", 4: "維修", 99: "非服務時間" }[code] || "—";
+}
+
+async function refreshSlow() {
+  const weather = await fetchWeather();
+  if (weather) {
+    state.lastLive.weather = weather;
+    $("weatherChip").textContent = `${weather.temp ?? "?"}°C · 濕度 ${weather.humidity ?? "?"}% · 雨量 ${weather.rainMax}mm`;
+    const names = (weather.warnings || []).map((w) => w.name);
+    $("warnChip").textContent = names.length ? names.join("、") : "現時無警告";
+    applyLiveWorld(weather);
+    if (!state.manual && names.length) engine.replanAll(false);
+  }
+  const aqhi = await fetchAqhi();
+  if (aqhi) $("moodChip").textContent = `${moodText()} · AQHI ${aqhi.avg.toFixed(1)}`;
+  else $("moodChip").textContent = moodText();
+
+  const journey = await fetchJourney();
+  const news = await fetchTrafficNews();
+  engine.setWorld({ jam: engine.world.jam || journey.slow });
+  const roadItems = journey.items.map((it) => ({
+    label: JOURNEY_LABELS[it.key] || it.key,
+    text: `${it.mins} 分鐘`,
+  }));
+  if (news[0]) roadItems.push({ label: "交通消息", text: `${news[0].slice(0, 18)}…` });
+  renderLiveList($("roadLive"), roadItems, "暫未有行車數據");
+  if (news[0]) $("ticker").textContent = news[0];
+
+  const borders = await fetchBorders();
+  if (borders) {
+    const items = Object.entries(BORDERS).map(([code, meta]) => ({
+      label: meta.name,
+      text: `入境 ${borderLabel(borders[code]?.arrQueue)} / 出境 ${borderLabel(borders[code]?.depQueue)}`,
+    }));
+    renderLiveList($("borderLive"), items, "暫未有口岸數據");
+  } else {
+    $("borderLive").innerHTML = `<div class="live-item"><b>口岸數據</b><span>瀏覽器跨域限制</span></div>`;
+  }
+
+  const ae = await fetchAe();
+  renderLiveList($("aeLive"), ae.slice(0, 6).map((h) => ({
+    label: h.hospName,
+    text: h.t45p50 || h.t3p50 || "—",
+  })), "暫未有急症室數據");
+  updateApiStatus();
+}
+
+async function refreshFast() {
+  const mtr = await fetchMtr();
+  engine.setWorld({ mtrDelay: engine.world.mtrDelay || mtr.delay });
+  renderLiveList($("mtrLive"), mtr.items, "暫未有港鐵數據");
+  const buses = await fetchBuses();
+  renderLiveList($("busLive"), buses, "暫未有巴士數據");
+  const lrt = await fetchLrt();
+  renderLiveList($("lrtLive"), lrt, "暫未有輕鐵數據");
+  updateApiStatus();
+}
+
+async function refreshEvents() {
+  try {
+    const data = await fetch("data/events.json").then((r) => r.json());
+    const today = (data.events || []).filter((e) => e.today || e.dates?.[0] === data.updated);
+    const ranked = [...today].sort((a, b) => eventRank(b) - eventRank(a));
+    const rows = ranked.slice(0, 8);
+    const show = rows.length ? rows : (data.events || []).slice(0, 8);
+    renderLiveList($("eventLive"), show.map((e) => ({
+      label: e.title,
+      text: e.today ? "今日" : (e.dates?.[0] || ""),
+    })), "暫未有活動資料");
+    const live = ranked.find((e) => e.lat && e.lng);
+    if (live) engine.setWorld({ liveEvent: live });
+    markEventStatus(true, `${show.length} 項`);
+  } catch {
+    $("eventLive").textContent = "暫未有活動資料";
+  }
+}
+
+function markEventStatus(ok, detail) {
+  const box = $("apiStatus");
+  if (!box.innerHTML.includes("康文署活動")) {
+    box.innerHTML += `<div><span>康文署活動</span><span class="${ok ? "ok" : "bad"}">${detail}</span></div>`;
+  }
+}
+
+function bindUi() {
+  renderLegend();
+  renderFilters();
+  renderEvents();
+
+  $("togHeat").onchange = (e) => { renderer.showHeat = e.target.checked; renderer.updateHeat(); };
+  $("togParticle").onchange = (e) => { renderer.showParticle = e.target.checked; };
+  $("togRain").onchange = (e) => { renderer.showRain = e.target.checked; };
+  $("togMtr").onchange = (e) => renderer.toggleMtr(e.target.checked);
+
+  for (const btn of document.querySelectorAll(".speed [data-speed]")) {
+    btn.addEventListener("click", () => {
+      engine.setSpeed(Number(btn.dataset.speed));
+      engine.paused = false;
+      $("btnPause").textContent = "暫停";
+      for (const b of document.querySelectorAll(".speed [data-speed]")) b.classList.remove("on");
+      btn.classList.add("on");
+    });
+  }
+  $("btnPause").onclick = () => {
+    engine.paused = !engine.paused;
+    $("btnPause").textContent = engine.paused ? "繼續" : "暫停";
+  };
+  $("btnNow").onclick = () => {
+    engine.syncToNow();
+    engine.setSpeed(1);
+    engine.paused = false;
+    $("btnPause").textContent = "暫停";
+    clearEvents();
+    for (const b of document.querySelectorAll(".speed [data-speed]")) b.classList.toggle("on", b.dataset.speed === "1");
+  };
+  $("btnFollow").onclick = () => {
+    const agent = engine.randomAgent();
+    state.follow = agent;
+    showPerson(agent);
+    renderer.map.setView([agent.lat, agent.lng], 14);
+    $("followBanner").classList.remove("hidden");
+  };
+  $("btnUnfollow").onclick = () => {
+    state.follow = null;
+    $("followBanner").classList.add("hidden");
+  };
+  $("btnClearEvent").onclick = clearEvents;
+  $("btnLeft").onclick = () => $("leftPanel").classList.toggle("open");
+  $("btnRight").onclick = () => $("rightPanel").classList.toggle("open");
+
+  renderer.map.on("click", (e) => {
+    const agent = engine.findNearest(e.latlng.lat, e.latlng.lng, renderer.map.getZoom() >= 13 ? 0.006 : 0.012);
+    showPerson(agent);
+    if (agent && state.follow) state.follow = agent;
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space") {
+      e.preventDefault();
+      $("btnPause").click();
+    }
+    if (e.key === "f") $("btnFollow").click();
+  });
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  engine.tick(dt);
+  renderer.setBasemapForHour(engine.simTime.getHours() + engine.simTime.getMinutes() / 60);
+  renderer.draw(dt);
+  if (state.follow) renderer.follow(state.follow);
+  state.heatTick += dt;
+  state.uiTick += dt;
+  if (state.heatTick > 0.45) {
+    renderer.updateHeat();
+    state.heatTick = 0;
+  }
+  if (state.uiTick > 0.5) {
+    $("clockChip").textContent = `${formatClock(engine.simTime)}${engine.speed > 1 ? ` · ${engine.speed}x` : ""}`;
+    $("moodChip").textContent = moodText();
+    updateStats();
+    if (state.selected) showPerson(state.selected);
+    if (state.follow) {
+      $("followBanner").textContent = `追蹤緊 ${state.follow.name} · ${activityLabel(state.follow.activity)} · ${state.follow.place}`;
+    }
+    state.uiTick = 0;
+  }
+  requestAnimationFrame(loop);
+}
+
+async function boot() {
+  $("ticker").textContent = "正在載入香港地圖同道路…";
+  await Promise.all([loadLand(), loadRoads()]);
+  engine = new PulseEngine();
+  renderer = new PulseRenderer(engine);
+  bindUi();
+  updateStats();
+  refreshSlow();
+  refreshFast();
+  refreshEvents();
+  setInterval(refreshSlow, 90000);
+  setInterval(refreshFast, 25000);
+  $("clockChip").textContent = formatClock(hkNow());
+  requestAnimationFrame(loop);
+}
+
+boot();

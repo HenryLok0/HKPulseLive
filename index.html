@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>HK Pulse Live｜全港市民動態模擬</title>
+  <meta name="description" content="以公開實時數據驅動的香港市民活動模擬地圖。並非追蹤真人。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23070b14'/><circle cx='32' cy='32' r='10' fill='%23ff3b4e'/><circle cx='32' cy='32' r='18' fill='none' stroke='%2300e5c3' stroke-width='3'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <div>
+          <strong>HK Pulse Live</strong>
+          <small>全港市民動態模擬 · 非真人追蹤</small>
+        </div>
+      </div>
+      <div class="top-meta">
+        <div class="chip" id="clockChip">--:--:--</div>
+        <div class="chip" id="weatherChip">天氣載入中</div>
+        <div class="chip warn" id="warnChip">警告載入中</div>
+        <div class="chip" id="moodChip">城市脈搏</div>
+      </div>
+      <div class="top-actions">
+        <button type="button" id="btnLeft" class="ghost">城市數據</button>
+        <button type="button" id="btnRight" class="ghost">實時資訊</button>
+      </div>
+    </header>
+
+    <aside class="panel left" id="leftPanel">
+      <section>
+        <h2>而家全港</h2>
+        <p class="disclaimer">畫面入面每一位都係模擬市民。統計按約 753 萬人口比例放大，方便感受城市節奏。</p>
+        <div class="stat-grid">
+          <div><b id="statPeople">—</b><span>模擬代表人口</span></div>
+          <div><b id="statOut">—</b><span>出緊街</span></div>
+          <div><b id="statCommute">—</b><span>通勤緊</span></div>
+          <div><b id="statSleep">—</b><span>休息 / 瞓覺</span></div>
+        </div>
+      </section>
+      <section>
+        <h2>活動分佈</h2>
+        <div id="activityBars" class="bars"></div>
+      </section>
+      <section>
+        <h2>十八區熱度</h2>
+        <div id="districtList" class="districts"></div>
+      </section>
+      <section>
+        <h2>圖層</h2>
+        <div class="toggles">
+          <label><input type="checkbox" id="togHeat" /> 人流熱力圖</label>
+          <label><input type="checkbox" id="togParticle" checked /> 粒子效果</label>
+          <label><input type="checkbox" id="togMtr" checked /> 港鐵路綫</label>
+          <label><input type="checkbox" id="togRain" checked /> 天氣粒子</label>
+        </div>
+      </section>
+    </aside>
+
+    <main class="stage">
+      <div id="map"></div>
+      <canvas id="fx"></canvas>
+      <div class="legend" id="legend"></div>
+      <div class="follow-banner hidden" id="followBanner"></div>
+    </main>
+
+    <aside class="panel right" id="rightPanel">
+      <section>
+        <h2>模擬市民</h2>
+        <div id="personCard" class="person empty">撳地圖上任何一粒光點，就可以睇佢而家做緊咩、準備做咩。</div>
+        <div class="row-btns">
+          <button type="button" id="btnFollow">隨機追蹤一位</button>
+          <button type="button" id="btnUnfollow" class="ghost">取消追蹤</button>
+        </div>
+      </section>
+      <section>
+        <h2>實時交通</h2>
+        <div id="mtrLive" class="live-list">港鐵載入中…</div>
+        <div id="busLive" class="live-list">巴士載入中…</div>
+        <div id="lrtLive" class="live-list">輕鐵載入中…</div>
+      </section>
+      <section>
+        <h2>道路 / 口岸 / 急症室</h2>
+        <div id="roadLive" class="live-list">行車時間載入中…</div>
+        <div id="borderLive" class="live-list">口岸載入中…</div>
+        <div id="aeLive" class="live-list">急症室載入中…</div>
+      </section>
+      <section>
+        <h2>今日活動 / 演唱會</h2>
+        <div id="eventLive" class="live-list">活動載入中…</div>
+      </section>
+      <section>
+        <h2>突發事件模擬</h2>
+        <p class="hint">可手動觸發；如果天文台真係發出警告，系統會自動套用。</p>
+        <div class="event-grid" id="eventGrid"></div>
+        <button type="button" id="btnClearEvent" class="ghost full">清除模擬事件</button>
+      </section>
+      <section>
+        <h2>數據來源</h2>
+        <div id="apiStatus" class="api-status"></div>
+      </section>
+    </aside>
+
+    <footer class="dock">
+      <div class="speed">
+        <span>時間加速器</span>
+        <button type="button" data-speed="1" class="on">1x 實時</button>
+        <button type="button" data-speed="10">10x</button>
+        <button type="button" data-speed="60">60x</button>
+        <button type="button" data-speed="600">10 分鐘/秒</button>
+        <button type="button" data-speed="3600">1 小時/秒</button>
+        <button type="button" id="btnPause">暫停</button>
+        <button type="button" id="btnNow" class="ghost">返回而家</button>
+      </div>
+      <div class="filters" id="activityFilters"></div>
+      <div class="ticker" id="ticker">正在連接香港公開數據…</div>
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
