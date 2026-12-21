@@ -279,6 +279,7 @@ function showPerson(agent) {
     $("personCard").textContent = "撳地圖上任何一粒光點，就可以睇佢而家做緊咩、準備做咩。";
     return;
   }
+  engine.fillLookahead(agent);
   const stayingHome = ["home", "sleep", "shelter"].includes(agent.activity);
   const nextSame = agent.nextActivity === agent.activity && agent.nextPlace === agent.place;
   const outingPlace = agent.outActivity === "commute" || agent.outActivity === "wait"

@@ -42,7 +42,7 @@ export class PulseRenderer {
 
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     this.canvas.width = Math.floor(rect.width * dpr);
     this.canvas.height = Math.floor(rect.height * dpr);
     this.canvas.style.width = `${rect.width}px`;
@@ -223,15 +223,37 @@ export class PulseRenderer {
     const ctx = this.ctx;
     const zoom = this.map.getZoom();
     const r = zoom >= 14 ? 3.6 : zoom >= 12 ? 2.7 : 2.1;
+    const awake = new Map();
+    const asleep = [];
     for (const a of this.engine.visibleAgents()) {
       const p = this.project(a.lat, a.lng);
       if (p.x < -8 || p.y < -8 || p.x > this.w + 8 || p.y > this.h + 8) continue;
+      if (a.activity === "sleep") {
+        asleep.push(p);
+        continue;
+      }
+      const color = ACTIVITIES[a.activity]?.color || "#fff";
+      if (!awake.has(color)) awake.set(color, []);
+      awake.get(color).push(p);
+    }
+    ctx.globalAlpha = 0.72;
+    for (const [color, points] of awake) {
       ctx.beginPath();
-      ctx.fillStyle = ACTIVITIES[a.activity]?.color || "#fff";
-      ctx.globalAlpha = a.activity === "sleep" ? 0.28 : 0.72;
-      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      for (const p of points) {
+        ctx.moveTo(p.x + r, p.y);
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      }
       ctx.fill();
     }
+    ctx.globalAlpha = 0.28;
+    ctx.beginPath();
+    ctx.fillStyle = ACTIVITIES.sleep.color;
+    for (const p of asleep) {
+      ctx.moveTo(p.x + r, p.y);
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    }
+    ctx.fill();
     ctx.globalAlpha = 1;
   }
 

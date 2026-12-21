@@ -1,6 +1,24 @@
 /* Land mask from Hong Kong district coastlines, with harbour and reclamation fixes. */
 
 let FEATURES = [];
+const landCache = new Map();
+
+function geomBBox(geom) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
+  for (const poly of polys) {
+    for (const [lng, lat] of poly[0]) {
+      if (lng < minX) minX = lng;
+      if (lat < minY) minY = lat;
+      if (lng > maxX) maxX = lng;
+      if (lat > maxY) maxY = lat;
+    }
+  }
+  return { minX, minY, maxX, maxY };
+}
 
 const WATER = [
   [[22.2888, 114.148], [22.2936, 114.158], [22.2942, 114.188], [22.2924, 114.214], [22.2876, 114.214], [22.2858, 114.188], [22.2866, 114.158]],
@@ -53,13 +71,27 @@ function inGeom(lng, lat, geom) {
 
 export async function loadLand() {
   const geo = await fetch("data/hk-districts.geojson").then((r) => r.json());
-  FEATURES = geo.features || [];
+  FEATURES = (geo.features || []).map((f) => ({ ...f, _bbox: geomBBox(f.geometry) }));
+  landCache.clear();
+}
+
+function computeIsLand(lat, lng) {
+  if (FORCE_LAND.some((poly) => inPolyLatLng(lat, lng, poly))) return true;
+  if (WATER.some((poly) => inPolyLatLng(lat, lng, poly))) return false;
+  for (const f of FEATURES) {
+    const b = f._bbox;
+    if (lng < b.minX || lng > b.maxX || lat < b.minY || lat > b.maxY) continue;
+    if (inGeom(lng, lat, f.geometry)) return true;
+  }
+  return false;
 }
 
 export function isLand(lat, lng) {
-  if (FORCE_LAND.some((poly) => inPolyLatLng(lat, lng, poly))) return true;
-  if (WATER.some((poly) => inPolyLatLng(lat, lng, poly))) return false;
-  return FEATURES.some((f) => inGeom(lng, lat, f.geometry));
+  const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+  if (landCache.has(key)) return landCache.get(key);
+  const value = computeIsLand(lat, lng);
+  landCache.set(key, value);
+  return value;
 }
 
 export function snapToLand(lat, lng) {

@@ -178,8 +178,13 @@ export class PulseEngine {
     const step = dtSec * this.speed;
     this.simTime = new Date(this.simTime.getTime() + step * 1000);
     const moveScale = Math.min(this.speed, 80);
+    const key = this.planKey();
+    let budget = this.speed > 20 ? 80 : 160;
     for (const agent of this.agents) {
-      this.ensurePlan(agent);
+      if (agent._planKey !== key && budget > 0) {
+        this.plan(agent, false);
+        budget -= 1;
+      }
       this.move(agent, dtSec * moveScale);
     }
   }
@@ -194,10 +199,7 @@ export class PulseEngine {
   }
 
   ensurePlan(agent) {
-    const arrived = dist2(agent, agent.dest) < 0.0000008;
-    if (arrived || !agent._planKey) this.plan(agent, false);
-    const key = this.planKey();
-    if (agent._planKey !== key) this.plan(agent, false);
+    if (agent._planKey !== this.planKey()) this.plan(agent, false);
   }
 
   planKey() {
@@ -208,21 +210,18 @@ export class PulseEngine {
 
   plan(agent, snap) {
     const intent = this.onLand(this.intentFor(agent, this.simTime));
-    const next = this.onLand(this.nextChange(agent, this.simTime, intent));
-    const laterFrom = next.whenDate || new Date(this.simTime.getTime() + 20 * 60000);
-    const later = this.onLand(this.nextChange(agent, laterFrom, next));
     agent.activity = intent.activity;
     agent.place = intent.place;
-    agent.nextActivity = next.activity;
-    agent.nextPlace = next.place;
-    agent.nextWhen = next.when || "";
-    agent.laterActivity = later.activity;
-    agent.laterPlace = later.place;
-    agent.laterWhen = later.when || "";
-    const outing = this.nextOuting(agent, this.simTime);
-    agent.outActivity = outing.activity;
-    agent.outPlace = outing.place;
-    agent.outWhen = outing.when || "";
+    agent.nextActivity = "";
+    agent.nextPlace = "";
+    agent.nextWhen = "";
+    agent.laterActivity = "";
+    agent.laterPlace = "";
+    agent.laterWhen = "";
+    agent.outActivity = "";
+    agent.outPlace = "";
+    agent.outWhen = "";
+    agent._lookKey = "";
     agent.goingTo = (intent.activity === "commute" || intent.activity === "wait")
       ? (String(intent.place).includes("放") ? this.homeLabel(agent) : agent.work.name)
       : intent.place;
@@ -470,6 +469,32 @@ export class PulseEngine {
     return { ...intent, lat: p.lat, lng: p.lng };
   }
 
+  fillLookahead(agent) {
+    const key = this.planKey();
+    if (agent._lookKey === key && agent.nextActivity) return;
+    if (agent._planKey !== key) this.plan(agent, false);
+    const intent = {
+      activity: agent.activity,
+      place: agent.place,
+      lat: agent.dest.lat,
+      lng: agent.dest.lng,
+    };
+    const next = this.onLand(this.nextChange(agent, this.simTime, intent));
+    const laterFrom = next.whenDate || new Date(this.simTime.getTime() + 20 * 60000);
+    const later = this.onLand(this.nextChange(agent, laterFrom, next));
+    agent.nextActivity = next.activity;
+    agent.nextPlace = next.place;
+    agent.nextWhen = next.when || "";
+    agent.laterActivity = later.activity;
+    agent.laterPlace = later.place;
+    agent.laterWhen = later.when || "";
+    const outing = this.nextOuting(agent, this.simTime);
+    agent.outActivity = outing.activity;
+    agent.outPlace = outing.place;
+    agent.outWhen = outing.when || "";
+    agent._lookKey = key;
+  }
+
   nextChange(agent, fromDate, current) {
     for (let mins = 15; mins <= 18 * 60; mins += 15) {
       const when = new Date(fromDate.getTime() + mins * 60000);
@@ -536,6 +561,8 @@ export class PulseEngine {
   }
 
   move(agent, dt) {
+    const prevLat = agent.lat;
+    const prevLng = agent.lng;
     const target = agent.path[agent.pathI] || agent.dest;
     const dlat = target.lat - agent.lat;
     const dlng = target.lng - agent.lng;
@@ -553,7 +580,7 @@ export class PulseEngine {
       agent.lat += (dlat / dist) * step;
       agent.lng += (dlng / dist) * step;
     }
-    if (agent.activity !== "commute" && !isLand(agent.lat, agent.lng)) {
+    if (agent.activity !== "commute" && (agent.lat !== prevLat || agent.lng !== prevLng) && !isLand(agent.lat, agent.lng)) {
       const p = snapToLand(agent.lat, agent.lng);
       agent.lat = p.lat;
       agent.lng = p.lng;

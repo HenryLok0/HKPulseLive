@@ -36,7 +36,9 @@ function astar(start, goal) {
   while (open.length) {
     let bestI = 0;
     for (let i = 1; i < open.length; i += 1) if (open[i][0] < open[bestI][0]) bestI = i;
-    const [, cur] = open.splice(bestI, 1)[0];
+    const [, cur] = open[bestI];
+    open[bestI] = open[open.length - 1];
+    open.pop();
     if (cur === goal) break;
     if (seen.has(cur)) continue;
     seen.add(cur);
