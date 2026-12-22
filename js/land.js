@@ -109,6 +109,23 @@ export function isLand(lat, lng) {
   return value;
 }
 
+// Non-residential facilities where nobody should have a home pin.
+// Circles (not polygons) so residential estates next door are never excluded.
+const NO_HOME = [
+  { lat: 22.3052, lng: 114.2273, r: 0.0035 }, // Sai Tso Wan landfill and recreation ground
+  { lat: 22.3055, lng: 114.2287, r: 0.0022 }, // EMSD Sai Tso Wan vehicle pound
+  { lat: 22.3405, lng: 114.1265, r: 0.0050 }, // Kwai Chung container terminals
+  { lat: 22.3432, lng: 114.1050, r: 0.0016 }, // Tsing Yi oil depot
+  { lat: 22.2965, lng: 114.2400, r: 0.0030 }, // Cha Kwo Ling / Lei Yue Mun quarry
+];
+
+export function isResidential(lat, lng) {
+  for (const z of NO_HOME) {
+    if (Math.hypot(lat - z.lat, lng - z.lng) < z.r) return false;
+  }
+  return true;
+}
+
 export function snapToLand(lat, lng) {
   if (isLand(lat, lng)) return { lat, lng };
   for (let r = 0.0006; r <= 0.05; r += 0.0006) {
@@ -128,7 +145,7 @@ export function landPoint(rand, lat, lng, spread = 0.012) {
       lat: lat + (rand() - 0.5) * spread,
       lng: lng + (rand() - 0.5) * spread * 1.2,
     };
-    if (isLand(p.lat, p.lng)) return p;
+    if (isLand(p.lat, p.lng) && isResidential(p.lat, p.lng)) return p;
   }
   return snapToLand(lat, lng);
 }

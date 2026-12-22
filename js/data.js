@@ -170,7 +170,7 @@ export const DISTRICTS = [
     { name: "觀塘", lat: 22.312, lng: 114.226, park: "觀塘海濱花園", market: "觀塘街市", mall: "apm" },
     { name: "牛頭角", lat: 22.316, lng: 114.219, park: "牛頭角公園", market: "牛頭角街市", mall: "淘大商場" },
     { name: "九龍灣", lat: 22.323, lng: 114.214, park: "九龍灣公園", market: "九龍灣街市", mall: "德福廣場" },
-    { name: "藍田", lat: 22.307, lng: 114.233, park: "藍田公園", market: "藍田街市", mall: "匯景廣場" },
+    { name: "藍田", lat: 22.3095, lng: 114.2365, park: "藍田公園", market: "藍田街市", mall: "匯景廣場" },
     { name: "翠屏", lat: 22.319, lng: 114.231, park: "翠屏河一帶", market: "觀塘街市", mall: "翠屏商場" },
   ], primary: [
     { name: "觀塘官立小學", lat: 22.313, lng: 114.225 },

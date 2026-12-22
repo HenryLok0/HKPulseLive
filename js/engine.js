@@ -4,9 +4,9 @@ import {
   ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261221d9";
-import { isLand, landPoint, snapToLand } from "./land.js?v=20261221d9";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221d9";
+} from "./data.js?v=20261221e3";
+import { isLand, landPoint, snapToLand } from "./land.js?v=20261221e3";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221e3";
 
 function mulberry32(seed) {
   return function rand() {
@@ -466,12 +466,14 @@ export class PulseEngine {
     ];
   }
 
-  pickHome(hood) {    // Stay in the neighbourhood, with a short setback from the carriageway.
-    let fallback = landPoint(this.rand, hood.lat, hood.lng, 0.006);
+  pickHome(hood) {
+    // Stay in the neighbourhood, with a short setback from the carriageway.
+    // Home scatter stays tight so people never land in landfills, depots or terminals.
+    let fallback = landPoint(this.rand, hood.lat, hood.lng, 0.004);
     let best = null;
     let bestHood = Infinity;
     for (let i = 0; i < 12; i += 1) {
-      const point = i === 0 ? fallback : landPoint(this.rand, hood.lat, hood.lng, 0.006);
+      const point = i === 0 ? fallback : landPoint(this.rand, hood.lat, hood.lng, 0.004);
       const roadD = distanceToRoad(point);
       const hoodD = Math.hypot(point.lat - hood.lat, point.lng - hood.lng);
       if (roadD < 0.00018) {
