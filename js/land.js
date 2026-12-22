@@ -102,7 +102,9 @@ function computeIsLand(lat, lng) {
 }
 
 export function isLand(lat, lng) {
-  const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+  // 5-decimal precision (~1.1 m) avoids mis-classifying points that sit on a
+  // coastline or polygon edge while still keeping the cache effective.
+  const key = `${lat.toFixed(5)},${lng.toFixed(5)}`;
   if (landCache.has(key)) return landCache.get(key);
   const value = computeIsLand(lat, lng);
   landCache.set(key, value);
@@ -117,19 +119,18 @@ const NO_HOME = [
   { lat: 22.3405, lng: 114.1265, r: 0.0050 }, // Kwai Chung container terminals
   { lat: 22.3432, lng: 114.1050, r: 0.0016 }, // Tsing Yi oil depot
   { lat: 22.2965, lng: 114.2400, r: 0.0030 }, // Cha Kwo Ling / Lei Yue Mun quarry
+  { lat: 22.2480, lng: 114.1680, r: 0.0028 }, // Wong Chuk Hang industrial estate core
+  { lat: 22.2950, lng: 114.2070, r: 0.0018 }, // Kowloon Bay industrial core
+  { lat: 22.3240, lng: 114.2100, r: 0.0022 }, // Ngau Tau Kok industrial core
+  { lat: 22.4510, lng: 113.9860, r: 0.0045 }, // Tuen Mun landfill area
+  { lat: 22.2900, lng: 113.9480, r: 0.0050 }, // Shek Kwu Chau / Soko Islands restricted
+  { lat: 22.2610, lng: 114.1470, r: 0.0020 }, // Aberdeen reservoir / country park edge
+  { lat: 22.3300, lng: 114.2000, r: 0.0018 }, // Ma Tau Wk animal management centre
+  { lat: 22.3190, lng: 114.2100, r: 0.0020 }, // Kowloon Bay park depot
 ];
 
-export function isResidential(lat, lng) {
-  for (const z of NO_HOME) {
-    if (Math.hypot(lat - z.lat, lng - z.lng) < z.r) return false;
-  }
-  for (const z of NO_HOME_ZONES) {
-    if (inPolyLatLng(lat, lng, z.poly)) return false;
-  }
-  return true;
-}
-
-// Zones where a home pin would look wrong (hillside greenery, racecourse infield).
+// Zones where a home pin would look wrong (hillside greenery, racecourse infield,
+// country parks, cemeteries, reservoirs, quarries and remote islands).
 // Kept tight so real streets and estates stay residential.
 const NO_HOME_ZONES = [
   {
@@ -147,14 +148,8 @@ const NO_HOME_ZONES = [
     ],
   },
   {
-    // Bowen Road / Stubbs Road hillside above Wan Chai.
-    poly: [
-      [22.2680, 114.1700], [22.2680, 114.1800], [22.2740, 114.1800],
-      [22.2740, 114.1720], [22.2700, 114.1680],
-    ],
-  },
-  {
     // Jardine's Lookout ridge above Tai Hang (recreational hillside).
+    // Southern boundary stays below Blue Pool Road so the residential street is free.
     poly: [
       [22.2720, 114.1960], [22.2720, 114.2040], [22.2800, 114.2040],
       [22.2800, 114.1940], [22.2760, 114.1900],
@@ -187,28 +182,163 @@ const NO_HOME_ZONES = [
       [22.2770, 114.2000], [22.2720, 114.1990],
     ],
   },
+  {
+    // Tai Tam / Repulse Bay hillside and Shek O country park fringe.
+    poly: [
+      [22.2300, 114.1900], [22.2300, 114.2300], [22.2600, 114.2300],
+      [22.2600, 114.1900],
+    ],
+  },
+  {
+    // Stanley peninsula cemetery / country park tip.
+    poly: [
+      [22.2100, 114.2100], [22.2100, 114.2250], [22.2250, 114.2250],
+      [22.2250, 114.2100],
+    ],
+  },
+  {
+    // Violet Hill / Tai Tam reservoir ridges above Chai Wan / Siu Sai Wan.
+    poly: [
+      [22.2400, 114.2100], [22.2400, 114.2400], [22.2650, 114.2400],
+      [22.2650, 114.2100],
+    ],
+  },
+  {
+    // Dragon's Back / Shek O country park.
+    poly: [
+      [22.2200, 114.2250], [22.2200, 114.2500], [22.2450, 114.2500],
+      [22.2450, 114.2250],
+    ],
+  },
+  {
+    // Lion Rock / Beacon Hill ridge (沙田坳至九龍水塘).
+    poly: [
+      [22.3350, 114.1600], [22.3350, 114.2000], [22.3600, 114.2000],
+      [22.3600, 114.1600],
+    ],
+  },
+  {
+    // Fei Ngo Shan / Kowloon Peak ridge above Sai Kung / Tseung Kwan O.
+    poly: [
+      [22.3100, 114.2100], [22.3100, 114.2600], [22.3400, 114.2600],
+      [22.3400, 114.2100],
+    ],
+  },
+  {
+    // Tai Mo Shan / Kwun Yam Shan upper slopes.
+    poly: [
+      [22.3800, 114.0800], [22.3800, 114.1300], [22.4200, 114.1300],
+      [22.4200, 114.0800],
+    ],
+  },
+  {
+    // Pat Sin Leng / Plover Cove reservoir hills.
+    poly: [
+      [22.4500, 114.1500], [22.4500, 114.2200], [22.5100, 114.2200],
+      [22.5100, 114.1500],
+    ],
+  },
+  {
+    // High Junk Peak / Clear Water Bay country park.
+    poly: [
+      [22.2500, 114.2600], [22.2500, 114.3000], [22.2900, 114.3000],
+      [22.2900, 114.2600],
+    ],
+  },
+  {
+    // Lantau Peak / Ngong Ping / Tian Tan Buddha high country.
+    poly: [
+      [22.2400, 113.8800], [22.2400, 113.9500], [22.3000, 113.9500],
+      [22.3000, 113.8800],
+    ],
+  },
+  {
+    // Castle Peak / Tuen Mun high ground and landfill approaches.
+    poly: [
+      [22.3700, 113.9300], [22.3700, 113.9900], [22.4200, 113.9900],
+      [22.4200, 113.9300],
+    ],
+  },
+  {
+    // Lok Ma Chau / Mai Po marshes and border restricted area.
+    poly: [
+      [22.4800, 114.0200], [22.4800, 114.0800], [22.5200, 114.0800],
+      [22.5200, 114.0200],
+    ],
+  },
+  {
+    // Tolo Harbour wetlands / Wu Kai Sha fringe.
+    poly: [
+      [22.4100, 114.1800], [22.4100, 114.2300], [22.4400, 114.2300],
+      [22.4400, 114.1800],
+    ],
+  },
+  {
+    // Sha Tin racecourse infield and low-rise paddock.
+    poly: [
+      [22.4000, 114.2000], [22.4000, 114.2150], [22.4100, 114.2150],
+      [22.4100, 114.2000],
+    ],
+  },
 ];
 
+export function isResidential(lat, lng) {
+  for (const z of NO_HOME) {
+    if (Math.hypot(lat - z.lat, lng - z.lng) < z.r) return false;
+  }
+  for (const z of NO_HOME_ZONES) {
+    if (inPolyLatLng(lat, lng, z.poly)) return false;
+  }
+  return true;
+}
+
+// A point is suitable for sleeping/home only when it is both land and residential.
+export function isSleepOk(lat, lng) {
+  return isLand(lat, lng) && isResidential(lat, lng);
+}
+
+// A point is suitable for daytime activity when it is land and not inside a
+// hard no-go facility (landfill, quarry, depot). Hillsides and parks are
+// acceptable for leisure, just not for home pins.
+export function isActivityOk(lat, lng) {
+  if (!isLand(lat, lng)) return false;
+  for (const z of NO_HOME) {
+    if (Math.hypot(lat - z.lat, lng - z.lng) < z.r * 0.85) return false;
+  }
+  return true;
+}
+
 export function snapToLand(lat, lng) {
-  if (isLand(lat, lng)) return { lat, lng };
+  return snapToSuitable(lat, lng, isLand);
+}
+
+export function snapToSuitable(lat, lng, predicate) {
+  if (predicate(lat, lng)) return { lat, lng };
   for (let r = 0.0006; r <= 0.05; r += 0.0006) {
     for (let a = 0; a < 20; a += 1) {
       const ang = (a / 20) * Math.PI * 2;
       const nlat = lat + Math.sin(ang) * r;
       const nlng = lng + Math.cos(ang) * r * 1.15;
-      if (isLand(nlat, nlng)) return { lat: nlat, lng: nlng };
+      if (predicate(nlat, nlng)) return { lat: nlat, lng: nlng };
     }
   }
   return { lat: 22.3193, lng: 114.1694 };
 }
 
 export function landPoint(rand, lat, lng, spread = 0.012) {
-  for (let i = 0; i < 14; i += 1) {
+  return safePoint(rand, lat, lng, spread, isResidential);
+}
+
+export function safePoint(rand, lat, lng, spread = 0.012, predicate = isActivityOk) {
+  // Try random offsets with a gradually shrinking spread, then fall back to a
+  // deterministic snap so the result is always valid.
+  for (let i = 0; i < 32; i += 1) {
+    const s = spread * (1 - i / 40);
     const p = {
-      lat: lat + (rand() - 0.5) * spread,
-      lng: lng + (rand() - 0.5) * spread * 1.2,
+      lat: lat + (rand() - 0.5) * s,
+      lng: lng + (rand() - 0.5) * s * 1.2,
     };
-    if (isLand(p.lat, p.lng) && isResidential(p.lat, p.lng)) return p;
+    if (predicate(p.lat, p.lng)) return p;
   }
-  return snapToLand(lat, lng);
+  return snapToSuitable(lat, lng, predicate);
 }

@@ -6,9 +6,11 @@ import {
   HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261221i4";
-import { isLand, landPoint, snapToLand } from "./land.js?v=20261221i4";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221i4";
+} from "./data.js?v=20261222a";
+import {
+  isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
+} from "./land.js?v=20261222a";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261222a";
 
 function mulberry32(seed) {
   return function rand() {
@@ -219,7 +221,9 @@ export class PulseEngine {
       if (["finance", "civil"].includes(role.id) && this.rand() < 0.42) wealth = "high";
       if (["cleaning", "helper", "catering", "security"].includes(role.id) && this.rand() < 0.48) wealth = "low";
       const workBase = this.pickWorkplace(role, district, hood);
-      const workPos = landPoint(this.rand, workBase.lat, workBase.lng, 0.012);
+      // Workplaces must be on land and outside hard no-go zones, but can be in
+      // commercial / industrial districts that are not suitable for homes.
+      const workPos = safePoint(this.rand, workBase.lat, workBase.lng, 0.012, isActivityOk);
       const work = { name: workBase.name, lat: workPos.lat, lng: workPos.lng };
       const marital = this.pickMarital(age, role);
       const agent = {
@@ -450,12 +454,17 @@ export class PulseEngine {
         lng: from.lng + (intent.lng - from.lng) * t,
       };
       const road = snapToRoad(raw);
-      const placed = isLand(road.lat, road.lng) ? road : snapToLand(raw.lat, raw.lng);
+      const placed = isActivityOk(road.lat, road.lng) ? road : snapToSuitable(raw.lat, raw.lng, isActivityOk);
       agent.lat = placed.lat;
       agent.lng = placed.lng;
       return;
     }
-    const placed = snapToLand(intent.lat, intent.lng);
+    // Sleep / home pins must be in residential areas (or valid activity land for tourists);
+    // other activities just need valid land.
+    const predicate = ["sleep", "home"].includes(intent.activity)
+      ? this.sleepPredicate(agent)
+      : isActivityOk;
+    const placed = snapToSuitable(intent.lat, intent.lng, predicate);
     agent.lat = placed.lat;
     agent.lng = placed.lng;
   }
@@ -494,24 +503,25 @@ export class PulseEngine {
   pickHome(hood) {
     // Stay in the neighbourhood, with a short setback from the carriageway.
     // Home scatter stays tight so people never land in landfills, depots or terminals.
-    let fallback = landPoint(this.rand, hood.lat, hood.lng, 0.004);
+    // A valid home must be: on land, residential, and within a realistic road setback.
+    const maxAttempts = 24;
+    let fallback = safePoint(this.rand, hood.lat, hood.lng, 0.004, isSleepOk);
     let best = null;
-    let bestHood = Infinity;
-    for (let i = 0; i < 12; i += 1) {
-      const point = i === 0 ? fallback : landPoint(this.rand, hood.lat, hood.lng, 0.004);
+    let bestScore = Infinity;
+    for (let i = 0; i < maxAttempts; i += 1) {
+      const point = i === 0 ? fallback : safePoint(this.rand, hood.lat, hood.lng, 0.004, isSleepOk);
       const roadD = distanceToRoad(point);
       const hoodD = Math.hypot(point.lat - hood.lat, point.lng - hood.lng);
-      if (roadD < 0.00018) {
-        if (roadD > distanceToRoad(fallback)) fallback = point;
-        continue;
-      }
-      if (hoodD < bestHood) {
+      // Reject points that are inside the carriageway or too far from any road.
+      if (roadD < 0.00008 || roadD > 0.00045) continue;
+      const score = hoodD + roadD * 0.4;
+      if (score < bestScore) {
         best = point;
-        bestHood = hoodD;
+        bestScore = score;
       }
     }
     const placed = best || fallback;
-    return snapToLand(placed.lat, placed.lng);
+    return snapToSuitable(placed.lat, placed.lng, isSleepOk);
   }
 
   restsAtHome(agent) {
@@ -522,8 +532,13 @@ export class PulseEngine {
     return false;
   }
 
+  sleepPredicate(agent) {
+    // Tourists sleep in hotels, which are not residential but are valid activity land.
+    return agent.role === "tourist" ? isActivityOk : isSleepOk;
+  }
+
   plan(agent, snap) {
-    const intent = this.onLand(this.intentFor(agent, this.simTime));
+    const intent = this.onLand(this.intentFor(agent, this.simTime), agent);
     const settled = this.settledIntent(agent, intent);
     agent.dest = { lat: intent.lat, lng: intent.lng };
     if (snap) this.placeForSnap(agent, intent);
@@ -556,14 +571,19 @@ export class PulseEngine {
     this.refreshMood(agent);
     if (!traveling && this.restsAtHome(agent) && scheduleOf(agent) !== "tourist") {
       // Residents rest at their home pin; tourists stay at the hotel intent.
-      const home = snapToLand(agent.home.lat, agent.home.lng);
+      // Home pins are validated against the residential mask at spawn, but
+      // re-snap anyway so no rounding error can push them off valid land.
+      const home = snapToSuitable(agent.home.lat, agent.home.lng, this.sleepPredicate(agent));
       agent.lat = home.lat;
       agent.lng = home.lng;
       agent.dest = { lat: home.lat, lng: home.lng };
       agent.path = [];
       agent.pathI = 0;
     } else if (!snap && !traveling) {
-      const here = snapToLand(agent.lat, agent.lng);
+      const predicate = ["sleep", "home"].includes(agent.activity)
+        ? this.sleepPredicate(agent)
+        : isActivityOk;
+      const here = snapToSuitable(agent.lat, agent.lng, predicate);
       agent.lat = here.lat;
       agent.lng = here.lng;
     }
@@ -1018,8 +1038,13 @@ export class PulseEngine {
     return { lat: point.lat, lng: point.lng, activity, place };
   }
 
-  onLand(intent) {
-    const p = snapToLand(intent.lat, intent.lng);
+  onLand(intent, agent) {
+    // Sleep / home intents must be residential (or valid activity land for tourists);
+    // everything else just needs valid land.
+    const predicate = ["sleep", "home"].includes(intent.activity)
+      ? (agent ? this.sleepPredicate(agent) : isSleepOk)
+      : isActivityOk;
+    const p = snapToSuitable(intent.lat, intent.lng, predicate);
     return { ...intent, lat: p.lat, lng: p.lng };
   }
 
@@ -1031,7 +1056,7 @@ export class PulseEngine {
       const eta = this.travelMinutes(agent, agent, agent.dest);
       const arriveAt = new Date(this.simTime.getTime() + eta * 60000);
       const arrived = { activity: agent.arriveActivity, place: agent.arrivePlace, lat: agent.dest.lat, lng: agent.dest.lng };
-      let later = this.onLand(this.nextChange(agent, arriveAt, arrived));
+      let later = this.onLand(this.nextChange(agent, arriveAt, arrived), agent);
       if (later.activity === "commute" || later.activity === "wait") {
         later = this.arriveAfterHop(agent, later, later.whenDate || arriveAt, arrived);
       }
@@ -1049,7 +1074,7 @@ export class PulseEngine {
         lat: agent.dest.lat,
         lng: agent.dest.lng,
       };
-      let next = this.onLand(this.nextChange(agent, this.simTime, intent));
+      let next = this.onLand(this.nextChange(agent, this.simTime, intent), agent);
       if (next.activity !== "commute" && next.activity !== "wait") {
         next = this.delayIfFar(agent, next, agent, this.simTime);
       }
@@ -1061,7 +1086,7 @@ export class PulseEngine {
       }
       let later = this.onLand(this.nextChange(agent, laterFrom, next.activity === "commute" || next.activity === "wait"
         ? this.settledIntent(agent, next)
-        : next));
+        : next), agent);
       if (later.activity === "commute" || later.activity === "wait") {
         later = this.arriveAfterHop(agent, later, later.whenDate || laterFrom, next);
       }
@@ -1138,6 +1163,7 @@ export class PulseEngine {
     return `${agent.homeName}屋企`;
   }
 
+
   hash(n) {
     // Session seed keeps results stable while browsing but different on every reload.
     const x = Math.sin(n * 12.9898 + this.seed) * 43758.5453;
@@ -1152,12 +1178,13 @@ export class PulseEngine {
 
   nudge(agent, lat, lng, spread, salt) {
     // Keep outing spots stable across 15-minute replans so people do not keep walking.
+    // All nudged spots must stay on valid land and outside hard no-go zones.
     const wide = spread * (0.55 + this.hash(agent.id + salt + 5) * 0.9);
     const point = {
       lat: lat + (this.hash(agent.id + salt) - 0.5) * wide,
       lng: lng + (this.hash(agent.id + salt + 17) - 0.5) * wide * 1.2,
     };
-    return snapToLand(point.lat, point.lng);
+    return snapToSuitable(point.lat, point.lng, isActivityOk);
   }
 
   buildPath(agent, dest, activity) {
@@ -1406,9 +1433,9 @@ export class PulseEngine {
   }
 
   hopWater(agent) {
-    const target = agent.path[agent.pathI] || agent.dest;
     // Ferry legs intentionally cross open water, so let them through.
     if (agent.mode === "ferry") {
+      const target = agent.path[agent.pathI] || agent.dest;
       if (!isLand(agent.lat, agent.lng)) return;
       if (isLand(target.lat, target.lng)) return;
       // On the pier but heading to sea: step onto the water waypoint.
@@ -1426,9 +1453,17 @@ export class PulseEngine {
       }
       return;
     }
+
+    // For all other modes, never walk towards a water waypoint.
+    while (agent.pathI < agent.path.length && !isLand(agent.path[agent.pathI].lat, agent.path[agent.pathI].lng)) {
+      agent.pathI += 1;
+    }
+
+    const target = agent.path[agent.pathI] || agent.dest;
     const onWater = !isLand(agent.lat, agent.lng);
     if (!onWater && isLand(target.lat, target.lng) && !crossesWater(agent, target)) return;
-    // Harbour rail hops stay underground: jump to the next land waypoint.
+
+    // Snap to the next land waypoint or to the nearest suitable shore.
     while (agent.pathI < agent.path.length) {
       const point = agent.path[agent.pathI];
       agent.pathI += 1;
@@ -1442,15 +1477,16 @@ export class PulseEngine {
       agent.lng = agent.dest.lng;
       return;
     }
-    const shore = snapToLand(agent.lat, agent.lng);
+    const shore = snapToSuitable(agent.lat, agent.lng, isActivityOk);
     agent.lat = shore.lat;
     agent.lng = shore.lng;
   }
 
   move(agent, dt) {
     if (this.restsAtHome(agent) && !agent.arriveActivity) {
-      if (!isLand(agent.lat, agent.lng)) {
-        const shore = snapToLand(agent.lat, agent.lng);
+      const sleepOk = this.sleepPredicate(agent);
+      if (!sleepOk(agent.lat, agent.lng)) {
+        const shore = snapToSuitable(agent.lat, agent.lng, sleepOk);
         agent.lat = shore.lat;
         agent.lng = shore.lng;
       }
@@ -1485,7 +1521,9 @@ export class PulseEngine {
       this.hopWater(agent);
     }
     if (agent.mode !== "ferry" && !isLand(agent.lat, agent.lng)) {
-      const shore = snapToLand(agent.lat, agent.lng);
+      // When a person drifts onto water, snap back to the correct suitability mask.
+      const predicate = this.restsAtHome(agent) ? this.sleepPredicate(agent) : isActivityOk;
+      const shore = snapToSuitable(agent.lat, agent.lng, predicate);
       agent.lat = shore.lat;
       agent.lng = shore.lng;
     }
@@ -1499,7 +1537,11 @@ export class PulseEngine {
     agent.place = agent.arrivePlace;
     agent.arriveActivity = "";
     agent.arrivePlace = "";
-    const placed = snapToLand(agent.dest.lat, agent.dest.lng);
+    // Arriving home or going to sleep must land in a residential zone (or a valid tourist hotel spot).
+    const predicate = ["sleep", "home"].includes(agent.activity)
+      ? this.sleepPredicate(agent)
+      : isActivityOk;
+    const placed = snapToSuitable(agent.dest.lat, agent.dest.lng, predicate);
     agent.lat = placed.lat;
     agent.lng = placed.lng;
     agent.path = [];
