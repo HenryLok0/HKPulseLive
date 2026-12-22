@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261221f2";
+} from "./data.js?v=20261221g4";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261221f2";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221f2";
-import { PulseRenderer } from "./render.js?v=20261221f2";
-import { loadLand } from "./land.js?v=20261221f2";
-import { loadRoads } from "./roads.js?v=20261221f2";
+} from "./apis.js?v=20261221g4";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221g4";
+import { PulseRenderer } from "./render.js?v=20261221g4";
+import { loadLand } from "./land.js?v=20261221g4";
+import { loadRoads } from "./roads.js?v=20261221g4";
 
 let engine;
 let renderer;
@@ -89,9 +89,16 @@ function moodText() {
 }
 
 function renderLegend() {
-  $("legend").innerHTML = Object.entries(ACTIVITIES).slice(0, 10).map(([, v]) =>
+  const acts = Object.entries(ACTIVITIES).slice(0, 8).map(([, v]) =>
     `<span><i style="background:${v.color}"></i>${v.label}</span>`
-  ).join("");
+  );
+  // Transport markers so the map reads as pedestrians vs vehicles vs boats.
+  const transport = [
+    `<span><i class="shape car" aria-hidden="true"></i>私家車</span>`,
+    `<span><i class="shape bus" aria-hidden="true"></i>巴士</span>`,
+    `<span><i class="shape ferry" aria-hidden="true"></i>渡輪</span>`,
+  ];
+  $("legend").innerHTML = [...acts, ...transport].join("");
 }
 
 function renderFilters() {
@@ -326,6 +333,13 @@ function nowText(agent) {
   if (agent.activity === "school") return `喺${place}返緊學`;
   if (agent.activity === "commute" || agent.activity === "wait") {
     const dest = String(place).includes("放") ? stayLabel(agent) : agent.goingTo;
+    if (agent.mode === "ferry") {
+      const from = agent.fromPier || "碼頭";
+      const to = agent.toPier || "對岸";
+      return agent.activity === "wait"
+        ? `喺${from}等緊船，過海去${dest}`
+        : `搭緊渡輪由${from}去${to}`;
+    }
     return agent.activity === "wait" ? `喺度等緊車，${commuteText(place, dest)}` : commuteText(place, dest);
   }
   if (agent.activity === "lunch") {
@@ -350,11 +364,12 @@ function planText(agent, activity, place, when, fallback) {
   if (activity === "work") return `${time}去${place}返工`;
   if (activity === "school") return `${time}去${place}返學`;
   if (activity === "commute" || activity === "wait") {
-    if (String(place).includes("返學")) return `${time}出門去${agent.work.name}返學`;
-    if (String(place).includes("返夜")) return `${time}出門去${agent.work.name}返夜更`;
-    if (String(place).includes("返工")) return `${time}出門去${agent.work.name}返工`;
-    if (String(place).includes("放")) return `${time}放工返${stayLabel(agent)}`;
-    return `${time}${place}`;
+    const modeNote = agent.mode === "ferry" ? `（搭渡輪經${agent.toPier || "對岸"}）` : "";
+    if (String(place).includes("返學")) return `${time}出門去${agent.work.name}返學${modeNote}`;
+    if (String(place).includes("返夜")) return `${time}出門去${agent.work.name}返夜更${modeNote}`;
+    if (String(place).includes("返工")) return `${time}出門去${agent.work.name}返工${modeNote}`;
+    if (String(place).includes("放")) return `${time}放工返${stayLabel(agent)}${modeNote}`;
+    return `${time}${place}${modeNote}`;
   }
   if (activity === "lunch") return `${time}喺${place}食${mealWord(hour)}`;
   if (activity === "shop") return `${time}去${place}買嘢`;
@@ -408,6 +423,7 @@ function showPerson(agent) {
   const [dutyName, dutyValue] = dutyFact(agent);
   const homeName = agent.role === "tourist" ? "住宿" : "屋企";
   const places = cardPlaces(agent);
+  const transport = transportLabel(agent);
 
   $("personCard").className = "person";
   $("personCard").innerHTML = `
@@ -432,6 +448,7 @@ function showPerson(agent) {
       <div><span>日常</span><span>${escapeHtml(engine.ritualFor(agent))}</span></div>
       ${engine.journeySummary(agent) ? `<div><span>行程</span><span>${escapeHtml(engine.journeySummary(agent))}</span></div>` : ""}
       <div><span>內心</span><span>${escapeHtml(engine.thoughtFor(agent))}</span></div>
+      <div><span>交通</span><span class="hl-place">${escapeHtml(transport)}</span></div>
       <div><span>天氣</span><span>${escapeHtml($("weatherChip").textContent || "天氣載入中")}</span></div>
       <div><span>代表</span><span>大約 ${agent.represents.toLocaleString("zh-HK")} 位行程相近嘅人</span></div>
     </div>
@@ -471,8 +488,29 @@ function hobbyLabel(id) {
   return { sport: "打波", hike: "行山", karaoke: "唱K", game: "打機" }[id] || "一般";
 }
 
-function traitLine(agent) {
-  const wealth = { low: "精打細算", mid: "普通開支", high: "較寬裕" }[agent.wealth] || "普通開支";
+function transportLabel(agent) {
+  const m = agent.mode;
+  const dist = (a, b) => Math.hypot(a.lat - b.lat, a.lng - b.lng) * 111;
+  const km = dist(agent, agent.dest || agent);
+  if (m === "ferry") {
+    const from = agent.fromPier || "碼頭";
+    const to = agent.toPier || "對岸碼頭";
+    return `渡輪：${from} → ${to}`;
+  }
+  if (m === "rail") {
+    const lines = (agent.railLines || []).slice(0, 2).join(" → ") || "港鐵";
+    return `${lines}${agent.fromSta ? ` · ${agent.fromSta}上車` : ""}`;
+  }
+  if (m === "bus") return km < 1 ? "行路 + 巴士" : "巴士";
+  if (m === "road") {
+    const isDriver = ["driver", "construction"].includes(agent.role) || agent.transitPref === "car";
+    return isDriver ? "私家車" : "的士／私家車";
+  }
+  if (m === "walk") return km < 2 ? "步行" : "步行為主";
+  return "步行";
+}
+
+function traitLine(agent) {  const wealth = { low: "精打細算", mid: "普通開支", high: "較寬裕" }[agent.wealth] || "普通開支";
   const transit = { mtr: "慣搭港鐵", bus: "慣搭巴士", car: "慣搭的士或揸車" }[agent.transitPref] || "慣搭港鐵";
   const family = agent.hasKids ? "要接小朋友" : "未有接送安排";
   return `${wealth} · ${transit} · ${family}`;

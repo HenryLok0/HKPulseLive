@@ -1,8 +1,8 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221f2";
-import { snapToRoad } from "./roads.js?v=20261221f2";
-import { isLand } from "./land.js?v=20261221f2";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221g4";
+import { snapToRoad } from "./roads.js?v=20261221g4";
+import { isLand } from "./land.js?v=20261221g4";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -156,6 +156,15 @@ export class PulseRenderer {
         if (latlngs.length < 2) continue;
         L.polyline(latlngs, { color: line.color, weight: 3, opacity: 0.75 }).addTo(this.mtrLayer);
       }
+    }
+    // Real franchised ferry routes, drawn as dashed lines over the harbour.
+    for (const route of FERRY_ROUTES) {
+      const a = FERRY_TERMINALS[route.from];
+      const b = FERRY_TERMINALS[route.to];
+      if (!a || !b) continue;
+      L.polyline([[a.lat, a.lng], [b.lat, b.lng]], {
+        color: "#38bdf8", weight: 1.4, opacity: 0.55, dashArray: "5 5",
+      }).bindTooltip(`${route.operator} · ${a.name} ↔ ${b.name}`, { opacity: 0.9 }).addTo(this.mtrLayer);
     }
     this.syncMtr3d();
   }
@@ -352,17 +361,23 @@ export class PulseRenderer {
   }
 
   displayPoint(agent) {
-    // In 3D, nudge only moving agents onto streets so rooftops do not look like people.
-    // Agents resting at home stay exactly on their home pin.
+    // Only people who are actually travelling get nudged onto the street network.
+    // People at a venue or at home must stay exactly where the model put them.
     if (!this.follow3d) return agent;
-    if (["home", "sleep", "shelter"].includes(agent.activity)) return agent;
-    if (agent.activity === "lunch" && String(agent.place).includes("屋企")) return agent;
-    const key = `${agent.id}:${agent.lat.toFixed(5)},${agent.lng.toFixed(5)}`;
+    if (agent.activity !== "commute" && agent.activity !== "wait") return agent;
+    if (agent.mode === "ferry") return agent;
+    const key = `${agent.id}:${agent.lat.toFixed(5)},${agent.lng.toFixed(5)}:${agent.mode}`;
     if (agent._drawKey === key && agent._drawPos) return agent._drawPos;
+    // Pedestrians and vehicles sit on opposite sides of the centreline,
+    // so a street does not read as one solid line of identical dots.
+    const isVehicle = agent.mode === "road" || agent.mode === "bus";
+    const offLat = isVehicle ? 0 : 0.00016;
+    const offLng = isVehicle ? 0.00022 : -0.00014;
     const road = snapToRoad(agent, 0.0028);
+    const pos = { lat: road.lat + offLat, lng: road.lng + offLng };
     agent._drawKey = key;
-    agent._drawPos = road;
-    return road;
+    agent._drawPos = pos;
+    return pos;
   }
 
   draw(dt = 0.016) {
@@ -380,9 +395,8 @@ export class PulseRenderer {
 
   drawHistory(agent) {
     const pts = (agent.history || []).map((row) => {
-      const shown = this.follow3d && !["home", "sleep", "shelter"].includes(row.activity)
-        ? snapToRoad(row, 0.0028)
-        : row;
+      const moving = row.activity === "commute" || row.activity === "wait";
+      const shown = this.follow3d && moving ? snapToRoad(row, 0.0028) : row;
       return this.project(shown.lat, shown.lng);
     });
     if (pts.length < 2) return;
@@ -434,12 +448,23 @@ export class PulseRenderer {
     const r = zoom >= 14 ? 3.6 : zoom >= 12 ? 2.7 : 2.1;
     const awake = new Map();
     const asleep = [];
+    const vehicles = [];
+    const ferries = [];
     for (const a of this.engine.visibleAgents()) {
       const shown = this.displayPoint(a);
       const p = this.project(shown.lat, shown.lng);
       if (p.x < -8 || p.y < -8 || p.x > this.w + 8 || p.y > this.h + 8) continue;
       if (a.activity === "sleep") {
         asleep.push(p);
+        continue;
+      }
+      // Travelling by vehicle or boat is drawn differently so the map reads like a city.
+      if (a.mode === "ferry" && (a.activity === "commute" || a.activity === "wait")) {
+        ferries.push({ p, a });
+        continue;
+      }
+      if ((a.mode === "road" || a.mode === "bus") && (a.activity === "commute" || a.activity === "wait")) {
+        vehicles.push({ p, a });
         continue;
       }
       const color = ACTIVITIES[a.activity]?.color || "#fff";
@@ -464,6 +489,30 @@ export class PulseRenderer {
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     }
     ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Vehicles on the road network: small elongated markers.
+    ctx.globalAlpha = 0.9;
+    for (const { p, a } of vehicles) {
+      const color = a.mode === "bus" ? "#ffd166" : "#ff7a59";
+      ctx.fillStyle = color;
+      ctx.fillRect(p.x - 3.4, p.y - 1.5, 6.8, 3);
+    }
+    // Ferries: slightly larger diamonds so they read as boats, not walkers.
+    for (const { p, a } of ferries) {
+      const color = a.transitPref === "car" ? "#8ecae6" : "#22d3ee";
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y - 4);
+      ctx.lineTo(p.x + 3.6, p.y);
+      ctx.lineTo(p.x, p.y + 4);
+      ctx.lineTo(p.x - 3.6, p.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(7,11,20,0.7)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
     ctx.globalAlpha = 1;
   }
 

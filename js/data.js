@@ -474,8 +474,7 @@ export const LIVE_FEEDS = {
   ],
 };
 
-export const BORDERS = {
-  LWS: { name: "羅湖", lat: 22.5283, lng: 114.1133 },
+export const BORDERS = {  LWS: { name: "羅湖", lat: 22.5283, lng: 114.1133 },
   LMC: { name: "落馬洲", lat: 22.5147, lng: 114.0656 },
   LSC: { name: "落馬洲支線", lat: 22.5147, lng: 114.0656 },
   SBC: { name: "深圳灣", lat: 22.5010, lng: 113.9440 },
@@ -484,6 +483,76 @@ export const BORDERS = {
   MKT: { name: "文錦渡", lat: 22.5380, lng: 114.1280 },
   STK: { name: "沙頭角", lat: 22.5460, lng: 114.2230 },
   HGP: { name: "皇崗", lat: 22.5210, lng: 114.0750 },
+};
+
+export const FERRY_PIERS = {
+  central: { name: "中環碼頭", lat: 22.2878, lng: 114.1600 },
+  tst: { name: "尖沙咀碼頭", lat: 22.2937, lng: 114.1683 },
+  wanChai: { name: "灣仔碼頭", lat: 22.2830, lng: 114.1743 },
+  northPoint: { name: "北角碼頭", lat: 22.2922, lng: 114.1990 },
+  hungHom: { name: "紅磡碼頭", lat: 22.2980, lng: 114.1855 },
+  kowloonCity: { name: "九龍城碼頭", lat: 22.3140, lng: 114.1900 },
+  kwunTong: { name: "觀塘碼頭", lat: 22.3130, lng: 114.2200 },
+  muiWo: { name: "梅窩碼頭", lat: 22.2655, lng: 114.0025 },
+  centralPier: { name: "中環渡輪碼頭", lat: 22.2860, lng: 114.1585 },
+  cheungChau: { name: "長洲碼頭", lat: 22.2075, lng: 114.0280 },
+  pengChau: { name: "坪洲碼頭", lat: 22.2855, lng: 114.0390 },
+  lammaYungShueWan: { name: "榕樹灣碼頭", lat: 22.2260, lng: 114.1130 },
+  lammaSokKwuWan: { name: "索罟灣碼頭", lat: 22.2055, lng: 114.1280 },
+  discoveryBay: { name: "愉景灣碼頭", lat: 22.2940, lng: 114.0170 },
+  tungChung: { name: "東涌碼頭", lat: 22.2870, lng: 113.9420 },
+  tsimShaTsuiStar: { name: "尖沙咀天星碼頭", lat: 22.2937, lng: 114.1683 },
+};
+
+// Real franchised ferry routes operated by Star Ferry, HKKF and Sun Ferry.
+export const FERRY_ROUTES = [
+  { id: "star-tst-cen", operator: "天星小輪", from: "tst", to: "central", mins: 9, every: 8, fare: "低" },
+  { id: "star-tst-wch", operator: "天星小輪", from: "tst", to: "wanChai", mins: 10, every: 10, fare: "低" },
+  { id: "star-hh-wch", operator: "天星小輪", from: "hungHom", to: "wanChai", mins: 10, every: 15, fare: "低" },
+  { id: "hkkf-cen-cheung", operator: "新渡輪", from: "centralPier", to: "cheungChau", mins: 55, every: 30, fare: "中" },
+  { id: "hkkf-cen-peng", operator: "新渡輪", from: "centralPier", to: "pengChau", mins: 40, every: 45, fare: "中" },
+  { id: "hkkf-cen-lamma", operator: "港九小輪", from: "centralPier", to: "lammaYungShueWan", mins: 35, every: 30, fare: "中" },
+  { id: "hkkf-cen-sokkwu", operator: "港九小輪", from: "centralPier", to: "lammaSokKwuWan", mins: 40, every: 60, fare: "中" },
+  { id: "sun-muiwo-cen", operator: "新渡輪", from: "centralPier", to: "muiWo", mins: 50, every: 30, fare: "中" },
+  { id: "sun-tc-muiwo", operator: "新渡輪", from: "tungChung", to: "muiWo", mins: 30, every: 60, fare: "低" },
+  { id: "dbay-cen", operator: "愉景灣航運", from: "discoveryBay", to: "centralPier", mins: 30, every: 30, fare: "高" },
+  { id: "northpoint-kc", operator: "新渡輪", from: "northPoint", to: "kowloonCity", mins: 12, every: 20, fare: "低" },
+  { id: "kwuntong-northpoint", operator: "新渡輪", from: "kwunTong", to: "northPoint", mins: 15, every: 30, fare: "低" },
+];
+
+// Approximate real pier coordinates plus which district each pier serves.
+export const FERRY_TERMINALS = {  central: { name: "中環碼頭", lat: 22.2878, lng: 114.1600, districtId: "CW" },
+  tst: { name: "尖沙咀碼頭", lat: 22.2937, lng: 114.1683, districtId: "YTM" },
+  wanChai: { name: "灣仔碼頭", lat: 22.2830, lng: 114.1743, districtId: "WC" },
+  northPoint: { name: "北角碼頭", lat: 22.2922, lng: 114.1990, districtId: "EST" },
+  hungHom: { name: "紅磡碼頭", lat: 22.2980, lng: 114.1855, districtId: "KC" },
+  kowloonCity: { name: "九龍城碼頭", lat: 22.3140, lng: 114.1900, districtId: "KC" },
+  kwunTong: { name: "觀塘碼頭", lat: 22.3130, lng: 114.2200, districtId: "KT" },
+  muiWo: { name: "梅窩碼頭", lat: 22.2655, lng: 114.0025, districtId: "ILD" },
+  centralPier: { name: "中環渡輪碼頭", lat: 22.2860, lng: 114.1585, districtId: "CW" },
+  cheungChau: { name: "長洲碼頭", lat: 22.2075, lng: 114.0280, districtId: "ILD" },
+  pengChau: { name: "坪洲碼頭", lat: 22.2855, lng: 114.0390, districtId: "ILD" },
+  lammaYungShueWan: { name: "榕樹灣碼頭", lat: 22.2260, lng: 114.1130, districtId: "ILD" },
+  lammaSokKwuWan: { name: "索罟灣碼頭", lat: 22.2055, lng: 114.1280, districtId: "ILD" },
+  discoveryBay: { name: "愉景灣碼頭", lat: 22.2940, lng: 114.0170, districtId: "ILD" },
+  tungChung: { name: "東涌碼頭", lat: 22.2870, lng: 113.9420, districtId: "ILD" },
+  tsimShaTsuiStar: { name: "尖沙咀天星碼頭", lat: 22.2937, lng: 114.1683, districtId: "YTM" },
+};
+
+// 2021 Population Census (Table 6.21) main mode of transport to work, in percent.
+// Used to keep the simulated transport mix realistic instead of every agent on the MTR.
+export const TRANSPORT_SHARE = {
+  mtr: 43.2,
+  bus: 25.0,
+  walk: 10.5,
+  car: 7.1,
+  minibus: 5.6,
+  companyBus: 2.4,
+  lightRail: 1.7,
+  taxi: 1.4,
+  coach: 0.8,
+  ferry: 0.8,
+  other: 1.4,
 };
 
 export const JOURNEY_LABELS = {

@@ -161,6 +161,10 @@ body {
   background: rgba(7,11,20,0.75); border: 1px solid var(--line);
 }
 .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.legend i.shape { border-radius: 1px; }
+.legend i.car { background: #ff7a59; width: 10px; height: 5px; }
+.legend i.bus { background: #ffd166; width: 10px; height: 5px; }
+.legend i.ferry { background: #22d3ee; width: 7px; height: 7px; transform: rotate(45deg); }
 
 .follow-banner {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%);

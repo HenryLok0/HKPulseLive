@@ -1,12 +1,13 @@
 /* Agent-based city simulation. Each particle is a fictional resident, not a real person. */
 
 import {
-  ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, HK_POPULATION,
+  ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, FERRY_ROUTES,
+  FERRY_TERMINALS, HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261221f2";
-import { isLand, landPoint, snapToLand } from "./land.js?v=20261221f2";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221f2";
+} from "./data.js?v=20261221g4";
+import { isLand, landPoint, snapToLand } from "./land.js?v=20261221g4";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221g4";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1153,18 +1154,49 @@ export class PulseEngine {
     if (shortTrip || (activity !== "commute" && activity !== "wait")) {
       agent.mode = agent.transitPref === "car" || scheduleOf(agent) === "driver" ? "road" : "walk";
       agent.railLines = [];
+      agent.ferryLine = "";
       agent.fromSta = "";
       agent.toSta = "";
       return routeOnRoads(from, dest);
     }
-    const fromSt = nearestStation(agent);
-    const toSt = nearestStation(dest);
-    agent.fromSta = fromSt.name;
-    agent.toSta = toSt.name;
+    // Pick the main mode using the 2021 census share, then fall back if it is not sensible.
+    const share = this.transportRoll(agent, from, dest);
+    agent.fromSta = nearestStation(agent).name;
+    agent.toSta = nearestStation(dest).name;
     const hour = hourFloat(this.simTime);
     const lastTrainGone = hour >= 0.55 && hour < 5.6;
-    if (agent.transitPref === "car" || scheduleOf(agent) === "driver" || (agent.wealth === "high" && lastTrainGone)) {
+
+    if (share === "ferry") {
+      const ferry = this.pickFerryRoute(from, dest, hour, agent);
+      if (ferry) {
+        agent.mode = "ferry";
+        agent.railLines = [];
+        agent.ferryLine = ferry.operator;
+        agent.fromPier = ferry.fromName;
+        agent.toPier = ferry.toName;
+        const walkToPier = routeOnRoads(from, FERRY_TERMINALS[ferry.from]);
+        const sea = [
+          { lat: FERRY_TERMINALS[ferry.from].lat, lng: FERRY_TERMINALS[ferry.from].lng },
+          { lat: FERRY_TERMINALS[ferry.to].lat, lng: FERRY_TERMINALS[ferry.to].lng },
+        ];
+        const walkFromPier = routeOnRoads(FERRY_TERMINALS[ferry.to], dest);
+        return [...walkToPier, ...sea, ...walkFromPier];
+      }
+    }
+    agent.ferryLine = "";
+
+    if (share === "car" || share === "taxi" || share === "companyBus") {
       agent.mode = "road";
+      agent.railLines = [];
+      return routeOnRoads(from, dest);
+    }
+    if (share === "walk") {
+      agent.mode = "walk";
+      agent.railLines = [];
+      return routeOnRoads(from, dest);
+    }
+    if (share === "bus" || share === "minibus" || share === "coach") {
+      agent.mode = "bus";
       agent.railLines = [];
       return routeOnRoads(from, dest);
     }
@@ -1173,8 +1205,11 @@ export class PulseEngine {
       agent.railLines = [];
       return routeOnRoads(from, dest);
     }
-    agent.mode = agent.transitPref === "bus" ? "bus" : "rail";
-    const ids = fromSt.id === toSt.id ? [] : (mtrRoute(fromSt.id, toSt.id) || []);
+    // Rail: MTR or light rail depending on where the trip happens.
+    agent.mode = "rail";
+    const fromSt = nearestStation(agent);
+    const toSt = nearestStation(dest);
+    const ids = fromSt.id === dest.id || fromSt.id === toSt.id ? [] : (mtrRoute(fromSt.id, toSt.id) || []);
     agent.railLines = [];
     for (let i = 0; i < ids.length - 1; i += 1) {
       for (const line of Object.values(MTR_LINES)) {
@@ -1192,6 +1227,62 @@ export class PulseEngine {
     return [...walkStart, ...rail, ...walkEnd];
   }
 
+  transportRoll(agent, from, dest) {    // Deterministic per person and per trip so the same trip always uses the same mode.
+    const key = agent.id + Math.round(from.lat * 1000) + Math.round(dest.lng * 1000);
+    const roll = this.hash(key + 31) * 100;
+    const km = Math.hypot((from.lat - dest.lat) * 111, (from.lng - dest.lng) * 111
+      * Math.cos((from.lat + dest.lat) / 2 * Math.PI / 180));
+    const crossing = (from.lat > 22.293) !== (dest.lat > 22.293);
+    const isIsland = from.lng < 114.10 || dest.lng < 114.10;
+    // Short trips in the same neighbourhood are walked far more often than the census average.
+    if (km < 1.2 && roll < 62) return "walk";
+    if (km < 3 && roll < 40) return "walk";
+    // Real ferries only make sense across the harbour or to outlying islands.
+    if ((crossing || isIsland) && roll >= 99.2) return "ferry";
+    if (roll < 43.2) return "mtr";
+    if (roll < 68.2) return "bus";
+    if (roll < 75.3) return "car";
+    if (roll < 80.9) return "minibus";
+    if (roll < 83.3) return "companyBus";
+    if (roll < 85.0) return "lightRail";
+    if (roll < 86.4) return "taxi";
+    if (roll < 87.2) return "coach";
+    if (roll < 88.0) return "ferry";
+    return "mtr";
+  }
+
+  pickFerryRoute(from, dest, hour, agent) {
+    // Only routes that actually reduce the trip make sense; otherwise walk to the MTR.
+    let best = null;
+    let bestScore = Infinity;
+    for (const route of FERRY_ROUTES) {
+      const a = FERRY_TERMINALS[route.from];
+      const b = FERRY_TERMINALS[route.to];
+      if (!a || !b) continue;
+      const direct = Math.hypot(from.lat - dest.lat, from.lng - dest.lng) || 1e-6;
+      const toA = Math.hypot(from.lat - a.lat, from.lng - a.lng)
+        + Math.hypot(dest.lat - b.lat, dest.lng - b.lng);
+      const toB = Math.hypot(from.lat - b.lat, from.lng - b.lng)
+        + Math.hypot(dest.lat - a.lat, dest.lng - a.lng);
+      const useA = toA <= toB;
+      const pierDetour = useA ? toA : toB;
+      // Reject trips where walking to the piers dwarfs the crossing itself.
+      if (pierDetour > direct * 2.6) continue;
+      const score = pierDetour / direct;
+      if (score < bestScore) {
+        bestScore = score;
+        best = {
+          operator: route.operator,
+          from: useA ? route.from : route.to,
+          to: useA ? route.to : route.from,
+          fromName: useA ? a.name : b.name,
+          toName: useA ? b.name : a.name,
+        };
+      }
+    }
+    return best;
+  }
+
   railPath(fromSt, toSt) {
     if (fromSt.id === toSt.id) return [];
     const ids = mtrRoute(fromSt.id, toSt.id);
@@ -1201,6 +1292,25 @@ export class PulseEngine {
 
   hopWater(agent) {
     const target = agent.path[agent.pathI] || agent.dest;
+    // Ferry legs intentionally cross open water, so let them through.
+    if (agent.mode === "ferry") {
+      if (!isLand(agent.lat, agent.lng)) return;
+      if (isLand(target.lat, target.lng)) return;
+      // On the pier but heading to sea: step onto the water waypoint.
+      while (agent.pathI < agent.path.length) {
+        const point = agent.path[agent.pathI];
+        if (isLand(point.lat, point.lng)) {
+          agent.lat = point.lat;
+          agent.lng = point.lng;
+          return;
+        }
+        agent.pathI += 1;
+        agent.lat = point.lat;
+        agent.lng = point.lng;
+        return;
+      }
+      return;
+    }
     const onWater = !isLand(agent.lat, agent.lng);
     if (!onWater && isLand(target.lat, target.lng) && !crossesWater(agent, target)) return;
     // Harbour rail hops stay underground: jump to the next land waypoint.
@@ -1259,7 +1369,7 @@ export class PulseEngine {
     if (!isLand(agent.lat, agent.lng) || crossesWater({ lat: prevLat, lng: prevLng }, agent)) {
       this.hopWater(agent);
     }
-    if (!isLand(agent.lat, agent.lng)) {
+    if (agent.mode !== "ferry" && !isLand(agent.lat, agent.lng)) {
       const shore = snapToLand(agent.lat, agent.lng);
       agent.lat = shore.lat;
       agent.lng = shore.lng;
@@ -1453,6 +1563,19 @@ export class PulseEngine {
   journeySummary(agent) {
     if (agent.activity !== "commute" && agent.activity !== "wait") return "";
     const dest = agent.goingTo || agent.arrivePlace || "目的地";
+    if (agent.mode === "ferry") {
+      const from = agent.fromPier || "碼頭";
+      const to = agent.toPier || "對岸碼頭";
+      const op = agent.ferryLine || "渡輪";
+      return this.pickLine(agent, [
+        `搭${op}由${from}去${to}`,
+        `${from}上船，經${to}去${dest}`,
+        `坐${op}過海，之後去${dest}`,
+        `${from} → ${to}，搭${op}`,
+        `喺${from}等船，過海去${dest}`,
+        `渡輪途中，${to}落船再轉去${dest}`,
+      ], 48);
+    }
     if (agent.activity === "wait") {
       return this.pickLine(agent, [
         `喺站頭等緊車，準備去${dest}`,
