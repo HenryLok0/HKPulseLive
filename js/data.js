@@ -555,6 +555,47 @@ export const TRANSPORT_SHARE = {
   other: 1.4,
 };
 
+// Real Hong Kong bus corridors used for trip labels and vehicle routing.
+// Each route lists the districts it serves so we can pick a plausible route for a trip.
+export const BUS_ROUTES = [
+  { id: "1A", operator: "九巴", from: "尖沙咀碼頭", to: "中秀茂坪", via: ["YTM", "KC", "WTS", "KT"], color: "#e63946" },
+  { id: "2A", operator: "九巴", from: "美孚", to: "樂華", via: ["SSP", "KC", "WTS", "KT"], color: "#e63946" },
+  { id: "5", operator: "九巴", from: "尖沙咀碼頭", to: "富山邨", via: ["YTM", "KC", "WTS"], color: "#e63946" },
+  { id: "6", operator: "九巴", from: "尖沙咀碼頭", to: "荔枝角", via: ["YTM", "SSP"], color: "#e63946" },
+  { id: "11", operator: "九巴", from: "鑽石山站", to: "九龍站", via: ["WTS", "KC", "YTM"], color: "#e63946" },
+  { id: "42C", operator: "九巴", from: "長亨", to: "藍田站", via: ["KWT", "KC", "KT"], color: "#e63946" },
+  { id: "68X", operator: "九巴", from: "洪水橋", to: "佐敦", via: ["YL", "TM", "SSP", "YTM"], color: "#e63946" },
+  { id: "74X", operator: "九巴", from: "大埔中心", to: "觀塘碼頭", via: ["TP", "ST", "KT"], color: "#e63946" },
+  { id: "960", operator: "九巴", from: "屯門碼頭", to: "灣仔北", via: ["TM", "CW", "WC"], color: "#e63946" },
+  { id: "968", operator: "九巴", from: "元朗西", to: "天后", via: ["YL", "CW", "WC", "EST"], color: "#e63946" },
+  { id: "A11", operator: "城巴", from: "北角碼頭", to: "機場", via: ["EST", "WC", "CW", "YTM", "ILD"], color: "#ffb703" },
+  { id: "E33", operator: "龍運", from: "屯門市中心", to: "機場博覽館", via: ["TM", "ILD"], color: "#8ecae6" },
+  { id: "1", operator: "城巴", from: "摩星嶺", to: "跑馬地", via: ["CW", "WC"], color: "#ffb703" },
+  { id: "8P", operator: "城巴", from: "小西灣", to: "灣仔北", via: ["EST", "WC"], color: "#ffb703" },
+  { id: "72", operator: "城巴", from: "華貴邨", to: "銅鑼灣", via: ["STH", "WC"], color: "#ffb703" },
+  { id: "98", operator: "城巴", from: "利東邨", to: "香港仔", via: ["STH"], color: "#ffb703" },
+  { id: "269D", operator: "九巴", from: "天水圍市中心", to: "沙田市中心", via: ["YL", "ST"], color: "#e63946" },
+  { id: "307", operator: "城巴", from: "上環", to: "大埔中心", via: ["CW", "ST", "TP"], color: "#ffb703" },
+];
+
+// Green minibus routes (專線小巴) that feed residential areas into MTR stations.
+export const MINIBUS_ROUTES = [
+  { id: "44A", operator: "綠色專線小巴", from: "青衣碼頭", to: "葵芳站", via: ["KWT"], color: "#8ac926" },
+  { id: "69", operator: "綠色專線小巴", from: "將軍澳站", to: "寶琳", via: ["SK"], color: "#8ac926" },
+  { id: "20A", operator: "綠色專線小巴", from: "西貢市中心", to: "彩虹站", via: ["SK", "WTS"], color: "#8ac926" },
+  { id: "1", operator: "綠色專線小巴", from: "山頂", to: "中環", via: ["CW"], color: "#8ac926" },
+  { id: "10", operator: "綠色專線小巴", from: "數碼港", to: "銅鑼灣", via: ["STH", "WC"], color: "#8ac926" },
+  { id: "52", operator: "綠色專線小巴", from: "屯門市中心", to: "元朗市中心", via: ["TM", "YL"], color: "#8ac926" },
+  { id: "101M", operator: "綠色專線小巴", from: "將軍澳站", to: "坑口", via: ["SK"], color: "#8ac926" },
+];
+
+// Light Rail (輕鐵) lines serving Tuen Mun and Yuen Long, matching the real network.
+export const LRT_LINES = [
+  { id: "507", from: "屯門碼頭", to: "田景", via: ["TM"], color: "#00a651" },
+  { id: "610", from: "屯門碼頭", to: "元朗", via: ["TM", "YL"], color: "#00a651" },
+  { id: "614", from: "屯門碼頭", to: "元朗", via: ["TM", "YL"], color: "#00a651" },
+];
+
 export const JOURNEY_LABELS = {
   "H1-CH": "紅隧→港島",
   "H1-EH": "紅隧→東區",

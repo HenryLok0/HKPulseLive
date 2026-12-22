@@ -164,6 +164,9 @@ body {
 .legend i.shape { border-radius: 1px; }
 .legend i.car { background: #ff7a59; width: 10px; height: 5px; }
 .legend i.bus { background: #ffd166; width: 10px; height: 5px; }
+.legend i.minibus { background: #8ac926; width: 10px; height: 5px; }
+.legend i.train { background: #9bd1ff; width: 10px; height: 5px; }
+.legend i.lrt { background: #00a651; width: 10px; height: 5px; }
 .legend i.ferry { background: #22d3ee; width: 7px; height: 7px; transform: rotate(45deg); }
 
 .follow-banner {

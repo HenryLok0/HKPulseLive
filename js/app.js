@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261221g4";
+} from "./data.js?v=20261221h2";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261221g4";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221g4";
-import { PulseRenderer } from "./render.js?v=20261221g4";
-import { loadLand } from "./land.js?v=20261221g4";
-import { loadRoads } from "./roads.js?v=20261221g4";
+} from "./apis.js?v=20261221h2";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221h2";
+import { PulseRenderer } from "./render.js?v=20261221h2";
+import { loadLand } from "./land.js?v=20261221h2";
+import { loadRoads } from "./roads.js?v=20261221h2";
 
 let engine;
 let renderer;
@@ -94,8 +94,11 @@ function renderLegend() {
   );
   // Transport markers so the map reads as pedestrians vs vehicles vs boats.
   const transport = [
-    `<span><i class="shape car" aria-hidden="true"></i>私家車</span>`,
+    `<span><i class="shape car" aria-hidden="true"></i>私家車／的士</span>`,
     `<span><i class="shape bus" aria-hidden="true"></i>巴士</span>`,
+    `<span><i class="shape minibus" aria-hidden="true"></i>小巴</span>`,
+    `<span><i class="shape train" aria-hidden="true"></i>港鐵</span>`,
+    `<span><i class="shape lrt" aria-hidden="true"></i>輕鐵</span>`,
     `<span><i class="shape ferry" aria-hidden="true"></i>渡輪</span>`,
   ];
   $("legend").innerHTML = [...acts, ...transport].join("");
@@ -340,6 +343,26 @@ function nowText(agent) {
         ? `喺${from}等緊船，過海去${dest}`
         : `搭緊渡輪由${from}去${to}`;
     }
+    if (agent.mode === "bus" && agent.busRoute) {
+      const op = agent.isMinibus ? "小巴" : (agent.busOperator || "巴士");
+      const dest2 = agent.busDest ? `往${agent.busDest}` : "";
+      return agent.activity === "wait"
+        ? `喺站等緊${op} ${agent.busRoute} ${dest2}`
+        : `搭緊${op} ${agent.busRoute} ${dest2}`;
+    }
+    if (agent.mode === "rail" && agent.lrtLine) {
+      return agent.activity === "wait" ? `喺輕鐵站等車` : `搭緊輕鐵 ${agent.lrtLine} 線`;
+    }
+    if (agent.mode === "rail" && agent.railLines?.length) {
+      const line = agent.railLines[0];
+      return agent.activity === "wait" ? `喺月台等${line}` : `搭緊${line}`;
+    }
+    if (agent.mode === "road" && agent.taxiFare) {
+      return agent.activity === "wait" ? `等緊的士` : `搭緊的士 ${agent.taxiFare}`;
+    }
+    if (agent.mode === "road") {
+      return agent.activity === "wait" ? `等緊車` : `揸緊車`;
+    }
     return agent.activity === "wait" ? `喺度等緊車，${commuteText(place, dest)}` : commuteText(place, dest);
   }
   if (agent.activity === "lunch") {
@@ -495,16 +518,28 @@ function transportLabel(agent) {
   if (m === "ferry") {
     const from = agent.fromPier || "碼頭";
     const to = agent.toPier || "對岸碼頭";
-    return `渡輪：${from} → ${to}`;
+    const op = agent.ferryLine || "渡輪";
+    return `${op}：${from} → ${to}`;
   }
   if (m === "rail") {
+    if (agent.lrtLine) return `輕鐵 ${agent.lrtLine} 線`;
     const lines = (agent.railLines || []).slice(0, 2).join(" → ") || "港鐵";
-    return `${lines}${agent.fromSta ? ` · ${agent.fromSta}上車` : ""}`;
+    const st = agent.fromSta ? ` · ${agent.fromSta}上車` : "";
+    return `${lines}${st}`;
   }
-  if (m === "bus") return km < 1 ? "行路 + 巴士" : "巴士";
+  if (m === "bus") {
+    if (agent.isMinibus && agent.busRoute) return `小巴 ${agent.busRoute} 號`;
+    if (agent.busRoute) {
+      const op = agent.busOperator ? `${agent.busOperator} ` : "";
+      const dest = agent.busDest ? ` 往${agent.busDest}` : "";
+      return `${op}${agent.busRoute}${dest}`;
+    }
+    return km < 1 ? "行路 + 巴士" : "巴士";
+  }
   if (m === "road") {
+    if (agent.taxiFare) return `的士 ${agent.taxiFare}`;
     const isDriver = ["driver", "construction"].includes(agent.role) || agent.transitPref === "car";
-    return isDriver ? "私家車" : "的士／私家車";
+    return isDriver ? "私家車" : "私家車／的士";
   }
   if (m === "walk") return km < 2 ? "步行" : "步行為主";
   return "步行";
@@ -982,6 +1017,7 @@ function bindUi() {
   $("togParticle").onchange = (e) => { renderer.showParticle = e.target.checked; };
   $("togRain").onchange = (e) => { renderer.showRain = e.target.checked; };
   $("togFlow").onchange = (e) => { renderer.showFlowLines = e.target.checked; };
+  $("togTraffic").onchange = (e) => { renderer.showTraffic = e.target.checked; };
   $("togMtr").onchange = (e) => renderer.toggleMtr(e.target.checked);
 
   for (const btn of document.querySelectorAll(".speed [data-speed]")) {

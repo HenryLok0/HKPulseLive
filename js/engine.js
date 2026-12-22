@@ -2,12 +2,13 @@
 
 import {
   ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, FERRY_ROUTES,
-  FERRY_TERMINALS, HK_POPULATION,
+  FERRY_TERMINALS, BUS_ROUTES, MINIBUS_ROUTES, LRT_LINES,
+  HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261221g4";
-import { isLand, landPoint, snapToLand } from "./land.js?v=20261221g4";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221g4";
+} from "./data.js?v=20261221h2";
+import { isLand, landPoint, snapToLand } from "./land.js?v=20261221h2";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221h2";
 
 function mulberry32(seed) {
   return function rand() {
@@ -273,6 +274,17 @@ export class PulseEngine {
         mood: 50 + Math.floor(this.rand() * 40),
         mode: "walk",
         railLines: [],
+        busRoute: "",
+        busOperator: "",
+        busDest: "",
+        isMinibus: false,
+        lrtLine: "",
+        ferryLine: "",
+        fromPier: "",
+        toPier: "",
+        fromSta: "",
+        toSta: "",
+        taxiFare: "",
         history: [],
       };
       this.agents.push(agent);
@@ -1184,10 +1196,22 @@ export class PulseEngine {
       }
     }
     agent.ferryLine = "";
+    agent.busRoute = "";
+    agent.busOperator = "";
+    agent.minibusRoute = "";
+    agent.lrtLine = "";
+    agent.taxiFare = "";
 
-    if (share === "car" || share === "taxi" || share === "companyBus") {
+    if (share === "car" || share === "taxi") {
       agent.mode = "road";
       agent.railLines = [];
+      if (share === "taxi") {
+        const km = Math.hypot((from.lat - dest.lat) * 111, (from.lng - dest.lng) * 111
+          * Math.cos((from.lat + dest.lat) / 2 * Math.PI / 180));
+        // Approximate HK taxi meter: flag fall plus distance, rounded to $1.
+        const fare = Math.max(27, Math.round(27 + km * 9.5));
+        agent.taxiFare = `約 HK$${fare}`;
+      }
       return routeOnRoads(from, dest);
     }
     if (share === "walk") {
@@ -1195,9 +1219,30 @@ export class PulseEngine {
       agent.railLines = [];
       return routeOnRoads(from, dest);
     }
-    if (share === "bus" || share === "minibus" || share === "coach") {
+    if (share === "bus" || share === "coach" || share === "companyBus") {
       agent.mode = "bus";
-      agent.railLines = [];
+      const route = this.pickBusRoute(from, dest, agent);
+      agent.busRoute = route ? route.id : "";
+      agent.busOperator = route ? route.operator : "";
+      agent.busDest = route ? route.to : "";
+      return routeOnRoads(from, dest);
+    }
+    if (share === "minibus") {
+      const route = this.pickMinibusRoute(from, dest, agent);
+      agent.mode = "bus";
+      agent.busRoute = route ? route.id : "";
+      agent.busOperator = route ? route.operator : "綠色專線小巴";
+      agent.busDest = route ? route.to : "";
+      agent.isMinibus = true;
+      return routeOnRoads(from, dest);
+    }
+    if (share === "lightRail") {
+      const line = this.pickLrtLine(from, dest, agent);
+      agent.mode = "rail";
+      agent.lrtLine = line ? line.id : "";
+      agent.fromSta = line ? line.from : "";
+      agent.toSta = line ? line.to : "";
+      agent.railLines = line ? [`輕鐵 ${line.id}`] : [];
       return routeOnRoads(from, dest);
     }
     if (lastTrainGone) {
@@ -1249,6 +1294,76 @@ export class PulseEngine {
     if (roll < 87.2) return "coach";
     if (roll < 88.0) return "ferry";
     return "mtr";
+  }
+
+  pickBusRoute(from, dest, agent) {
+    // Choose a real route whose served districts cover both ends of the trip.
+    const nearDistricts = (point) => {
+      const list = [];
+      for (const d of DISTRICTS) {
+        const km = Math.hypot(d.lat - point.lat, d.lng - point.lng) * 111;
+        if (km < 4) list.push(d.id);
+      }
+      return list;
+    };
+    const fromD = nearDistricts(from);
+    const toD = nearDistricts(dest);
+    const score = (route) => {
+      let s = 0;
+      if (route.via.some((id) => fromD.includes(id))) s += 2;
+      if (route.via.some((id) => toD.includes(id))) s += 2;
+      if (route.via.some((id) => fromD.includes(id) && toD.includes(id))) s += 3;
+      return s;
+    };
+    const ranked = BUS_ROUTES.map((r) => ({ r, s: score(r) })).filter((x) => x.s > 0);
+    if (!ranked.length) {
+      const pick = BUS_ROUTES[Math.floor(this.hash(agent.id + 411) * BUS_ROUTES.length)];
+      return pick;
+    }
+    ranked.sort((a, b) => b.s - a.s);
+    const top = ranked.filter((x) => x.s === ranked[0].s);
+    return top[Math.floor(this.hash(agent.id + 412) * top.length) % top.length].r;
+  }
+
+  pickMinibusRoute(from, dest, agent) {
+    // Short feeder trips: pick a route whose served district is near the origin.
+    const nearDistricts = (point) => DISTRICTS
+      .filter((d) => Math.hypot(d.lat - point.lat, d.lng - point.lng) * 111 < 4)
+      .map((d) => d.id);
+    const fromD = nearDistricts(from);
+    const toD = nearDistricts(dest);
+    const scored = MINIBUS_ROUTES.map((r) => {
+      let s = 0;
+      if (r.via.some((id) => fromD.includes(id))) s += 2;
+      if (r.via.some((id) => toD.includes(id))) s += 2;
+      if (r.via.some((id) => fromD.includes(id) && toD.includes(id))) s += 3;
+      return { r, s };
+    }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+    if (!scored.length) {
+      return MINIBUS_ROUTES[Math.floor(this.hash(agent.id + 421) * MINIBUS_ROUTES.length) % MINIBUS_ROUTES.length];
+    }
+    const top = scored.filter((x) => x.s === scored[0].s);
+    return top[Math.floor(this.hash(agent.id + 422) * top.length) % top.length].r;
+  }
+
+  pickLrtLine(from, dest, agent) {
+    // Light Rail only exists in Tuen Mun / Yuen Long; fall back to a plausible line.
+    const inNT = (p) => p.lng < 114.06 || p.lat > 22.38;
+    if (!inNT(from) && !inNT(dest)) return LRT_LINES[0];
+    const midLat = (from.lat + dest.lat) / 2;
+    const midLng = (from.lng + dest.lng) / 2;
+    let best = LRT_LINES[0];
+    let bestD = Infinity;
+    for (const line of LRT_LINES) {
+      // Compare against the midpoint of the real route endpoints.
+      const anchor = line.id === "507" ? { lat: 22.372, lng: 113.965 } : { lat: 22.425, lng: 114.030 };
+      const d = Math.hypot(anchor.lat - midLat, anchor.lng - midLng);
+      if (d < bestD) {
+        bestD = d;
+        best = line;
+      }
+    }
+    return best;
   }
 
   pickFerryRoute(from, dest, hour, agent) {
@@ -1608,14 +1723,26 @@ export class PulseEngine {
       ], 45);
     }
     if (agent.mode === "bus") {
+      const op = agent.isMinibus ? "小巴" : (agent.busOperator || "巴士");
+      const no = agent.busRoute || "";
+      const label = no ? `${op} ${no}` : "巴士";
+      const dest2 = agent.busDest || dest;
       return this.pickLine(agent, [
-        `乘搭巴士前往${dest}`,
-        `等巴士去${dest}`,
-        `坐巴士，之後去${dest}`,
-        `巴士途中，目的地${dest}`,
-        `上咗巴士，準備去${dest}`,
-        `轉巴士前往${dest}`,
+        `搭緊${label}去${dest2}`,
+        `等${label}，準備去${dest2}`,
+        `坐${label}，之後去${dest2}`,
+        `${label}途中，目的地${dest2}`,
+        `上咗${label}，往${dest2}`,
+        `轉${label}去${dest2}`,
       ], 46);
+    }
+    if (agent.lrtLine) {
+      return this.pickLine(agent, [
+        `搭輕鐵 ${agent.lrtLine} 線`,
+        `輕鐵 ${agent.lrtLine} 線途中`,
+        `坐輕鐵去${dest}`,
+        `等緊輕鐵，之後去${dest}`,
+      ], 49);
     }
     const lines = (agent.railLines || []).slice(0, 2).join(" → ") || "港鐵";
     const from = agent.fromSta || "附近站";

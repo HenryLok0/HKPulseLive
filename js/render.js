@@ -1,8 +1,8 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221g4";
-import { snapToRoad } from "./roads.js?v=20261221g4";
-import { isLand } from "./land.js?v=20261221g4";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, BUS_ROUTES, MINIBUS_ROUTES, POIS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261221h2";
+import { snapToRoad } from "./roads.js?v=20261221h2";
+import { isLand } from "./land.js?v=20261221h2";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -88,6 +88,7 @@ export class PulseRenderer {
     this.ctx = this.canvas.getContext("2d");
     this.showHeat = false;
     this.showParticle = true;
+    this.showTraffic = true;
     this.showRain = true;
     this.showMtr = true;
     this.showFlowLines = true;
@@ -239,6 +240,64 @@ export class PulseRenderer {
         }
       }
     }
+    this.seedStreetTraffic();
+  }
+
+  seedStreetTraffic() {
+    // Ambient street traffic so roads always look busy, independent of agents.
+    this.traffic = [];
+    const anchor = (name) => {
+      for (const d of DISTRICTS) {
+        if (d.name === name || d.id === name) return { lat: d.lat, lng: d.lng };
+      }
+      for (const key of Object.keys(POIS)) {
+        const p = POIS[key];
+        if (p.name === name) return { lat: p.lat, lng: p.lng };
+      }
+      for (const key of Object.keys(STATIONS)) {
+        const s = STATIONS[key];
+        if (s.name === name) return { lat: s.lat, lng: s.lng };
+      }
+      return null;
+    };
+    for (const route of BUS_ROUTES.concat(MINIBUS_ROUTES)) {
+      const a = anchor(route.from) || anchor(route.via[0]);
+      const b = anchor(route.to) || anchor(route.via[route.via.length - 1]);
+      if (!a || !b) continue;
+      const isMini = route.operator.includes("小巴");
+      for (let i = 0; i < 4; i += 1) {
+        this.traffic.push({
+          kind: isMini ? "minibus" : "bus",
+          label: `${route.operator} ${route.id}`,
+          a, b,
+          t: Math.random(),
+          dir: Math.random() < 0.5 ? 1 : -1,
+          speed: 0.0022 + Math.random() * 0.0022,
+          color: route.color,
+        });
+      }
+    }
+    const corridors = [
+      ["中西區", "灣仔"], ["尖沙咀", "旺角"], ["觀塘", "黃大仙"],
+      ["沙田", "荃灣"], ["屯門", "元朗"], ["青衣", "葵芳"],
+      ["北角", "柴灣"], ["香港仔", "銅鑼灣"], ["尖沙咀", "紅磡"],
+      ["將軍澳", "觀塘"], ["大埔", "沙田"], ["深水埗", "旺角"],
+    ];
+    for (let i = 0; i < 110; i += 1) {
+      const [an, bn] = corridors[i % corridors.length];
+      const a = anchor(an);
+      const b = anchor(bn);
+      if (!a || !b) continue;
+      this.traffic.push({
+        kind: i % 7 === 0 ? "taxi" : "car",
+        label: "",
+        a, b,
+        t: Math.random(),
+        dir: Math.random() < 0.5 ? 1 : -1,
+        speed: 0.0012 + Math.random() * 0.0016,
+        color: i % 7 === 0 ? "#e6e6e6" : ["#ff7a59", "#8ecae6", "#c084fc", "#f472b6", "#facc15"][i % 5],
+      });
+    }
   }
 
   updateHeat() {
@@ -387,6 +446,8 @@ export class PulseRenderer {
     if (this.follow3d && this.showMtr && !(this.map3d && this.map3d.getLayer("mtr-lines"))) this.drawMtrLines();
     if (this.showFlowLines) this.drawCommuteFlows();
     if (this.showParticle) this.drawFlow(dt);
+    // Ambient traffic sits under the agents so pedestrians stay readable on top.
+    if (this.showTraffic) this.drawTraffic(dt);
     this.drawAgents();
     if (this.showRain) this.drawWeather(dt);
     if (this.selected) this.drawSelected();
@@ -445,25 +506,31 @@ export class PulseRenderer {
   drawAgents() {
     const ctx = this.ctx;
     const zoom = this.getZoom();
-    const r = zoom >= 14 ? 3.6 : zoom >= 12 ? 2.7 : 2.1;
+    const r = zoom >= 14 ? 3.2 : zoom >= 12 ? 2.4 : 1.8;
     const awake = new Map();
     const asleep = [];
     const vehicles = [];
     const ferries = [];
+    const trains = [];
     for (const a of this.engine.visibleAgents()) {
       const shown = this.displayPoint(a);
       const p = this.project(shown.lat, shown.lng);
       if (p.x < -8 || p.y < -8 || p.x > this.w + 8 || p.y > this.h + 8) continue;
-      if (a.activity === "sleep") {
+      const moving = a.activity === "commute" || a.activity === "wait";
+      if (a.activity === "sleep" && !moving) {
         asleep.push(p);
         continue;
       }
-      // Travelling by vehicle or boat is drawn differently so the map reads like a city.
-      if (a.mode === "ferry" && (a.activity === "commute" || a.activity === "wait")) {
+      // Transport is drawn on its own layer so the map reads like a city, not a dot cloud.
+      if (moving && a.mode === "ferry") {
         ferries.push({ p, a });
         continue;
       }
-      if ((a.mode === "road" || a.mode === "bus") && (a.activity === "commute" || a.activity === "wait")) {
+      if (moving && a.mode === "rail") {
+        trains.push({ p, a });
+        continue;
+      }
+      if (moving && (a.mode === "road" || a.mode === "bus")) {
         vehicles.push({ p, a });
         continue;
       }
@@ -491,27 +558,120 @@ export class PulseRenderer {
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    // Vehicles on the road network: small elongated markers.
-    ctx.globalAlpha = 0.9;
+    // Vehicles: small rounded markers with a direction-oriented tail,
+    // so a busy street looks like traffic instead of dust.
+    ctx.globalAlpha = 0.95;
     for (const { p, a } of vehicles) {
-      const color = a.mode === "bus" ? "#ffd166" : "#ff7a59";
-      ctx.fillStyle = color;
-      ctx.fillRect(p.x - 3.4, p.y - 1.5, 6.8, 3);
-    }
-    // Ferries: slightly larger diamonds so they read as boats, not walkers.
-    for (const { p, a } of ferries) {
-      const color = a.transitPref === "car" ? "#8ecae6" : "#22d3ee";
+      const isBus = a.busRoute;
+      const isMini = a.isMinibus;
+      const color = isMini ? "#8ac926" : isBus ? "#ffd166" : a.taxiFare ? "#e0e0e0" : "#ff7a59";
+      const w = isBus || isMini ? 7.5 : 6.2;
+      const h = isBus || isMini ? 3.4 : 3.0;
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y - 4);
-      ctx.lineTo(p.x + 3.6, p.y);
-      ctx.lineTo(p.x, p.y + 4);
-      ctx.lineTo(p.x - 3.6, p.y);
+      const rad = 1.6;
+      const x = p.x - w / 2;
+      const y = p.y - h / 2;
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + w - rad, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      ctx.lineTo(x + rad, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = "rgba(7,11,20,0.7)";
+      if (isBus || isMini) {
+        // Windscreen hint so a bus reads as a vehicle at a glance.
+        ctx.fillStyle = "rgba(7,11,20,0.55)";
+        ctx.fillRect(p.x - w / 2 + 1.4, p.y - h / 2 + 0.9, w * 0.28, h - 1.8);
+      }
+    }
+
+    // Trains: riders on the rail network, drawn as a small carriage.
+    for (const { p, a } of trains) {
+      const color = "#9bd1ff";
+      ctx.fillStyle = color;
+      ctx.fillRect(p.x - 4.5, p.y - 1.6, 9, 3.2);
+      ctx.fillStyle = "rgba(7,11,20,0.5)";
+      ctx.fillRect(p.x - 3.4, p.y - 0.6, 2.2, 1.2);
+      ctx.fillRect(p.x + 1.2, p.y - 0.6, 2.2, 1.2);
+      if (a.lrtLine) {
+        // Light Rail riders get a small orange tip so they differ from the MTR.
+        ctx.fillStyle = "#00a651";
+        ctx.fillRect(p.x + 4, p.y - 1.6, 1.6, 3.2);
+      }
+    }
+
+    // Ferries: keep the diamond shape but add a wake line so boats read at a glance.
+    for (const { p, a } of ferries) {
+      ctx.fillStyle = "#22d3ee";
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y - 4.6);
+      ctx.lineTo(p.x + 4.2, p.y);
+      ctx.lineTo(p.x, p.y + 4.6);
+      ctx.lineTo(p.x - 4.2, p.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(7,11,20,0.75)";
       ctx.lineWidth = 1;
       ctx.stroke();
+      ctx.strokeStyle = "rgba(34,211,238,0.5)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(p.x - 6, p.y + 4);
+      ctx.lineTo(p.x + 6, p.y + 4);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  drawTraffic(dt) {
+    if (!this.traffic || !this.traffic.length) return;
+    const ctx = this.ctx;
+    const zoom = this.getZoom();
+    if (zoom < 11) return;
+    const scale = zoom >= 13 ? 1 : 0.7;
+    // Cache the projected endpoints so we do not re-project 200 pairs every frame.
+    const viewKey = `${this.map.getCenter().lat.toFixed(5)},${this.map.getCenter().lng.toFixed(5)},${this.map.getZoom()},${this.w},${this.h}`;
+    if (this._trafficViewKey !== viewKey) {
+      this._trafficViewKey = viewKey;
+      for (const v of this.traffic) {
+        v._a = this.project(v.a.lat, v.a.lng);
+        v._b = this.project(v.b.lat, v.b.lng);
+      }
+    }
+    ctx.globalAlpha = 0.92;
+    for (const v of this.traffic) {
+      if (!this.engine.paused) {
+        v.t += v.speed * dt * v.dir * (this.engine.world.jam ? 0.45 : 1) * (this.engine.speed > 1 ? Math.min(this.engine.speed, 60) : 1);
+        if (v.t > 1) v.t = 0;
+        if (v.t < 0) v.t = 1;
+      }
+      const from = v._a;
+      const to = v._b;
+      if (!from || !to) continue;
+      const x = from.x + (to.x - from.x) * v.t;
+      const y = from.y + (to.y - from.y) * v.t;
+      if (x < -20 || y < -20 || x > this.w + 20 || y > this.h + 20) continue;
+      const angle = Math.atan2(to.y - from.y, to.x - from.x);
+      const w = (v.kind === "car" || v.kind === "taxi" ? 7 : 9) * scale;
+      const h = (v.kind === "car" || v.kind === "taxi" ? 3.4 : 4) * scale;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = v.color || "#ff7a59";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, 1.4);
+      else ctx.rect(-w / 2, -h / 2, w, h);
+      ctx.fill();
+      if (v.kind === "bus" || v.kind === "minibus") {
+        ctx.fillStyle = "rgba(10,16,32,0.55)";
+        ctx.fillRect(w / 2 - 2.6, -h / 2 + 0.8, 1.6, h - 1.6);
+      }
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
