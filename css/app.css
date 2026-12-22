@@ -43,7 +43,7 @@ body {
 }
 
 .brand { display: flex; align-items: center; gap: 10px; min-width: 220px; }
-.brand strong { display: block; letter-spacing: 0.04em; }
+.brand h1 { display: block; margin: 0; font-size: 1em; font-weight: 700; letter-spacing: 0.04em; }
 .brand small { color: var(--muted); font-size: 12px; }
 .pulse-dot {
   width: 12px; height: 12px; border-radius: 50%;
@@ -551,7 +551,7 @@ button.on, .speed button.on { background: var(--red); border-color: var(--red); 
   }
   .brand { flex: 0 1 auto; min-width: 0; }
   .brand small { display: none; }
-  .brand strong { font-size: 14px; white-space: nowrap; }
+  .brand h1 { font-size: 14px; white-space: nowrap; }
   .top-meta { flex: 0 1 auto; gap: 4px; order: 0; min-width: 0; overflow: hidden; }
   .top-meta .chip { font-size: 10px; padding: 3px 6px; white-space: nowrap; }
   .top-meta .chip:nth-child(n+2) { display: none; }

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+# Keep crawl budget on the app itself, not on raw data dumps.
+Disallow: /data/hk-roads-raw.json
+
+Sitemap: https://hkpulselive.henrylok.me/sitemap.xml
