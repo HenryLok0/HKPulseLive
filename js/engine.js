@@ -6,11 +6,11 @@ import {
   HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261222b";
+} from "./data.js?v=20261222c";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261222b";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261222b";
+} from "./land.js?v=20261222c";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261222c";
 
 function mulberry32(seed) {
   return function rand() {
@@ -252,7 +252,8 @@ export class PulseEngine {
         nextPlace: work.name,
         path: [],
         pathI: 0,
-        speed: 0.000011 + this.rand() * 0.000005,
+        // Base speed is a realistic walking pace (~1.0–1.4 m/s in degrees/sec).
+        speed: 0.000010 + this.rand() * 0.000003,
         personality: ["homebody", "outgoing", "diligent", "lazy"][Math.floor(this.rand() * 4)],
         wealth,
         hobby: age <= 11
@@ -1506,7 +1507,17 @@ export class PulseEngine {
     let spd = agent.speed;
     const railHit = agent.mode === "rail" && this.railDelayed(agent);
     const delayMins = this.world.mtrDelayMins || 15;
-    if (agent.activity === "commute" || agent.arriveActivity) spd *= railHit ? Math.max(1.5, 3.4 - delayMins / 18) : 4.4;
+    if (agent.activity === "commute" || agent.arriveActivity) {
+      // Real-world modal speed multipliers applied to the walking base speed.
+      const modalFactor = {
+        walk: 1.0,
+        road: 8.5, // urban car/taxi ~30-40 km/h
+        bus: 6.5,  // urban bus ~22-28 km/h
+        rail: 15.0, // MTR/LRT average ~55-60 km/h
+        ferry: 8.0, // harbour ferry ~28 km/h
+      }[agent.mode] || 4.4;
+      spd *= railHit ? Math.max(1.5, 3.4 - delayMins / 18) : modalFactor;
+    }
     if (agent.activity === "wait") spd *= 0.18;
     if (this.world.jam && (agent.mode === "road" || scheduleOf(agent) === "driver")) spd *= 0.55;
     // Neighbourhood mall / park trips should finish quickly instead of looking like rush hour.

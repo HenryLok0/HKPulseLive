@@ -72,11 +72,11 @@ export const GIVEN = [...GIVEN_M, ...GIVEN_F];
 
 export const DISTRICTS = [
   { id: "CW", name: "中西區", lat: 22.284, lng: 114.146, pop: 236, work: 1.4, homes: [
-    { name: "上環", lat: 22.286, lng: 114.150, park: "上環假日行人坊", market: "上環街市", mall: "信德中心" },
-    { name: "西營盤", lat: 22.285, lng: 114.142, park: "中山紀念公園", market: "正街街市", mall: "正街" },
-    { name: "堅尼地城", lat: 22.281, lng: 114.129, park: "堅尼地城臨時遊樂場", market: "堅尼地城街市", mall: "西寶城" },
-    { name: "中環", lat: 22.282, lng: 114.155, park: "香港動植物公園", market: "中環街市", mall: "國際金融中心商場" },
-    { name: "半山", lat: 22.278, lng: 114.148, park: "香港動植物公園", market: "正街街市", mall: "國際金融中心商場" },
+    { name: "帝后華庭", lat: 22.286, lng: 114.150, park: "上環假日行人坊", market: "上環街市", mall: "信德中心" },
+    { name: "縉城峰", lat: 22.285, lng: 114.142, park: "中山紀念公園", market: "正街街市", mall: "正街" },
+    { name: "泓都", lat: 22.281, lng: 114.129, park: "堅尼地城臨時遊樂場", market: "堅尼地城街市", mall: "西寶城" },
+    { name: "尚賢居", lat: 22.282, lng: 114.155, park: "香港動植物公園", market: "中環街市", mall: "國際金融中心商場" },
+    { name: "羅便臣道", lat: 22.278, lng: 114.148, park: "香港動植物公園", market: "正街街市", mall: "國際金融中心商場" },
   ], primary: [
     { name: "李陞小學", lat: 22.285, lng: 114.143 },
     { name: "聖嘉勒小學", lat: 22.283, lng: 114.148 },
@@ -85,10 +85,10 @@ export const DISTRICTS = [
     { name: "聖保羅書院", lat: 22.278, lng: 114.145 },
   ] },
   { id: "WC", name: "灣仔", lat: 22.277, lng: 114.178, pop: 167, work: 1.3, homes: [
-    { name: "灣仔", lat: 22.2772, lng: 114.1730, park: "修頓遊樂場", market: "灣仔街市", mall: "利東街" },
-    { name: "銅鑼灣", lat: 22.2802, lng: 114.1840, park: "維多利亞公園", market: "銅鑼灣街市", mall: "時代廣場" },
-    { name: "跑馬地", lat: 22.2703, lng: 114.1860, park: "跑馬地遊樂場", market: "灣仔街市", mall: "時代廣場" },
-    { name: "大坑", lat: 22.2770, lng: 114.1915, park: "大坑蓮花宮一帶", market: "銅鑼灣街市", mall: "利園" },
+    { name: "尚翹峰", lat: 22.2772, lng: 114.1730, park: "修頓遊樂場", market: "灣仔街市", mall: "利東街" },
+    { name: "銅鑼灣廣場", lat: 22.2802, lng: 114.1840, park: "維多利亞公園", market: "銅鑼灣街市", mall: "時代廣場" },
+    { name: "樂活道", lat: 22.2703, lng: 114.1860, park: "跑馬地遊樂場", market: "灣仔街市", mall: "時代廣場" },
+    { name: "大坑道", lat: 22.2770, lng: 114.1915, park: "大坑蓮花宮一帶", market: "銅鑼灣街市", mall: "利園" },
   ], primary: [
     { name: "軒尼詩道官立小學", lat: 22.276, lng: 114.176 },
   ], secondary: [
@@ -96,13 +96,13 @@ export const DISTRICTS = [
     { name: "鄧肇堅維多利亞官立中學", lat: 22.275, lng: 114.176 },
   ] },
   { id: "EST", name: "東區", lat: 22.284, lng: 114.220, pop: 529, work: 0.8, homes: [
-    { name: "北角", lat: 22.291, lng: 114.200, park: "北角碼頭主題區", market: "北角街市", mall: "北角匯" },
-    { name: "鰂魚涌", lat: 22.288, lng: 114.210, park: "鰂魚涌公園", market: "鰂魚涌街市", mall: "太古城中心" },
-    { name: "太古", lat: 22.285, lng: 114.217, park: "太古公園", market: "太古街市", mall: "太古城中心" },
-    { name: "西灣河", lat: 22.282, lng: 114.222, park: "西灣河遊樂場", market: "西灣河街市", mall: "西灣河文娛中心" },
-    { name: "筲箕灣", lat: 22.279, lng: 114.229, park: "筲箕灣公園", market: "筲箕灣街市", mall: "筲箕灣廣場" },
-    { name: "柴灣", lat: 22.2646, lng: 114.2371, park: "柴灣公園", market: "柴灣街市", mall: "新翠商場" },
-    { name: "小西灣", lat: 22.265, lng: 114.237, park: "小西灣公園", market: "小西灣街市", mall: "小西灣廣場" },
+    { name: "和富中心", lat: 22.291, lng: 114.200, park: "北角碼頭主題區", market: "北角街市", mall: "北角匯" },
+    { name: "太古城", lat: 22.288, lng: 114.210, park: "鰂魚涌公園", market: "鰂魚涌街市", mall: "太古城中心" },
+    { name: "康怡花園", lat: 22.285, lng: 114.217, park: "太古公園", market: "太古街市", mall: "太古城中心" },
+    { name: "鯉景灣", lat: 22.282, lng: 114.222, park: "西灣河遊樂場", market: "西灣河街市", mall: "西灣河文娛中心" },
+    { name: "筲箕灣東大街", lat: 22.279, lng: 114.229, park: "筲箕灣公園", market: "筲箕灣街市", mall: "筲箕灣廣場" },
+    { name: "柴灣邨", lat: 22.2646, lng: 114.2371, park: "柴灣公園", market: "柴灣街市", mall: "新翠商場" },
+    { name: "小西灣邨", lat: 22.265, lng: 114.237, park: "小西灣公園", market: "小西灣街市", mall: "小西灣廣場" },
   ], primary: [
     { name: "北角官立小學", lat: 22.290, lng: 114.198 },
     { name: "太古小學", lat: 22.286, lng: 114.217 },
@@ -112,12 +112,12 @@ export const DISTRICTS = [
     { name: "中華基金中學", lat: 22.266, lng: 114.236 },
   ] },
   { id: "STH", name: "南區", lat: 22.246, lng: 114.158, pop: 264, work: 0.6, homes: [
-    { name: "香港仔", lat: 22.248, lng: 114.155, park: "香港仔海濱公園", market: "香港仔街市", mall: "香港仔中心" },
-    { name: "鴨脷洲", lat: 22.243, lng: 114.149, park: "鴨脷洲公園", market: "鴨脷洲街市", mall: "海怡半島商場" },
-    { name: "黃竹坑", lat: 22.248, lng: 114.168, park: "黃竹坑遊樂場", market: "香港仔街市", mall: "THE SOUTHSIDE" },
-    { name: "華富", lat: 22.261, lng: 114.136, park: "華富邨遊樂場", market: "華富街市", mall: "華富商場" },
-    { name: "淺水灣", lat: 22.237, lng: 114.197, park: "淺水灣泳灘", market: "香港仔街市", mall: "淺水灣影灣園" },
-    { name: "赤柱", lat: 22.219, lng: 114.212, park: "赤柱海濱", market: "赤柱街市", mall: "赤柱廣場" },
+    { name: "香港仔中心", lat: 22.248, lng: 114.155, park: "香港仔海濱公園", market: "香港仔街市", mall: "香港仔中心" },
+    { name: "海怡半島", lat: 22.243, lng: 114.149, park: "鴨脷洲公園", market: "鴨脷洲街市", mall: "海怡半島商場" },
+    { name: "南濤閣", lat: 22.248, lng: 114.168, park: "黃竹坑遊樂場", market: "香港仔街市", mall: "THE SOUTHSIDE" },
+    { name: "華富邨", lat: 22.261, lng: 114.136, park: "華富邨遊樂場", market: "華富街市", mall: "華富商場" },
+    { name: "淺水灣花園", lat: 22.237, lng: 114.197, park: "淺水灣泳灘", market: "香港仔街市", mall: "淺水灣影灣園" },
+    { name: "赤柱大街", lat: 22.219, lng: 114.212, park: "赤柱海濱", market: "赤柱街市", mall: "赤柱廣場" },
   ], primary: [
     { name: "香港南區官立小學", lat: 22.248, lng: 114.156 },
   ], secondary: [
@@ -125,10 +125,10 @@ export const DISTRICTS = [
     { name: "香港仔工業學校", lat: 22.249, lng: 114.153 },
   ] },
   { id: "YTM", name: "油尖旺", lat: 22.311, lng: 114.170, pop: 310, work: 1.5, homes: [
-    { name: "尖沙咀", lat: 22.305, lng: 114.171, park: "九龍公園", market: "尖沙咀街市", mall: "海港城" },
-    { name: "佐敦", lat: 22.312, lng: 114.170, park: "佐敦道休憩處", market: "油麻地街市", mall: "恆豐中心" },
-    { name: "旺角", lat: 22.319, lng: 114.169, park: "晏架街遊樂場", market: "旺角街市", mall: "朗豪坊" },
-    { name: "尖東", lat: 22.298, lng: 114.173, park: "尖沙咀海濱花園", market: "尖沙咀街市", mall: "K11" },
+    { name: "港景峰", lat: 22.305, lng: 114.171, park: "九龍公園", market: "尖沙咀街市", mall: "海港城" },
+    { name: "The Austin", lat: 22.312, lng: 114.170, park: "佐敦道休憩處", market: "油麻地街市", mall: "恆豐中心" },
+    { name: "旺角帝柏海灣", lat: 22.319, lng: 114.169, park: "晏架街遊樂場", market: "旺角街市", mall: "朗豪坊" },
+    { name: "名鑄", lat: 22.298, lng: 114.173, park: "尖沙咀海濱花園", market: "尖沙咀街市", mall: "K11" },
   ], primary: [
     { name: "油麻地天主教小學", lat: 22.313, lng: 114.170 },
   ], secondary: [
@@ -136,20 +136,20 @@ export const DISTRICTS = [
     { name: "拔萃女書院", lat: 22.321, lng: 114.174 },
   ] },
   { id: "SSP", name: "深水埗", lat: 22.331, lng: 114.162, pop: 431, work: 0.9, homes: [
-    { name: "深水埗", lat: 22.331, lng: 114.162, park: "深水埗公園", market: "北河街街市", mall: "西九龍中心" },
-    { name: "長沙灣", lat: 22.337, lng: 114.156, park: "長沙灣遊樂場", market: "長沙灣街市", mall: "長沙灣廣場" },
-    { name: "荔枝角", lat: 22.338, lng: 114.148, park: "荔枝角公園", market: "長沙灣街市", mall: "昇悅商場" },
-    { name: "石硤尾", lat: 22.324, lng: 114.168, park: "石硤尾公園", market: "北河街街市", mall: "深水埗黃金電腦商場" },
+    { name: "富昌邨", lat: 22.331, lng: 114.162, park: "深水埗公園", market: "北河街街市", mall: "西九龍中心" },
+    { name: "蘇屋邨", lat: 22.337, lng: 114.156, park: "長沙灣遊樂場", market: "長沙灣街市", mall: "長沙灣廣場" },
+    { name: "美孚新邨", lat: 22.338, lng: 114.148, park: "荔枝角公園", market: "長沙灣街市", mall: "昇悅商場" },
+    { name: "石硤尾邨", lat: 22.324, lng: 114.168, park: "石硤尾公園", market: "北河街街市", mall: "深水埗黃金電腦商場" },
   ], primary: [
     { name: "深水埗官立小學", lat: 22.330, lng: 114.163 },
   ], secondary: [
     { name: "長沙灣天主教英文中學", lat: 22.336, lng: 114.155 },
   ] },
   { id: "KC", name: "九龍城", lat: 22.328, lng: 114.191, pop: 418, work: 0.9, homes: [
-    { name: "九龍城", lat: 22.328, lng: 114.187, park: "九龍寨城公園", market: "九龍城街市", mall: "九龍城廣場" },
-    { name: "土瓜灣", lat: 22.322, lng: 114.191, park: "土瓜灣遊樂場", market: "土瓜灣街市", mall: "翔龍灣廣場" },
-    { name: "九龍塘", lat: 22.3370, lng: 114.1763, park: "九龍仔公園", market: "九龍城街市", mall: "又一城" },
-    { name: "何文田", lat: 22.318, lng: 114.180, park: "何文田公園", market: "紅磡街市", mall: "何文田廣場" },
+    { name: "九龍城寨公園附近", lat: 22.328, lng: 114.187, park: "九龍寨城公園", market: "九龍城街市", mall: "九龍城廣場" },
+    { name: "翔龍灣", lat: 22.322, lng: 114.191, park: "土瓜灣遊樂場", market: "土瓜灣街市", mall: "翔龍灣廣場" },
+    { name: "又一居", lat: 22.3370, lng: 114.1763, park: "九龍仔公園", market: "九龍城街市", mall: "又一城" },
+    { name: "何文田邨", lat: 22.318, lng: 114.180, park: "何文田公園", market: "紅磡街市", mall: "何文田廣場" },
   ], primary: [
     { name: "農圃道官立小學", lat: 22.326, lng: 114.188 },
   ], secondary: [
@@ -157,21 +157,21 @@ export const DISTRICTS = [
     { name: "瑪利諾修院學校", lat: 22.327, lng: 114.176 },
   ] },
   { id: "WTS", name: "黃大仙", lat: 22.342, lng: 114.195, pop: 407, work: 0.6, homes: [
-    { name: "黃大仙", lat: 22.342, lng: 114.194, park: "黃大仙公園", market: "黃大仙街市", mall: "黃大仙中心" },
-    { name: "樂富", lat: 22.338, lng: 114.187, park: "樂富公園", market: "樂富街市", mall: "樂富廣場" },
-    { name: "鑽石山", lat: 22.335, lng: 114.209, park: "鑽石山活水公園", market: "鑽石山街市", mall: "荷里活廣場" },
-    { name: "慈雲山", lat: 22.348, lng: 114.200, park: "慈雲山邨遊樂場", market: "慈雲山街市", mall: "慈雲山中心" },
+    { name: "黃大仙下邨", lat: 22.342, lng: 114.194, park: "黃大仙公園", market: "黃大仙街市", mall: "黃大仙中心" },
+    { name: "樂富邨", lat: 22.338, lng: 114.187, park: "樂富公園", market: "樂富街市", mall: "樂富廣場" },
+    { name: "龍蟠苑", lat: 22.335, lng: 114.209, park: "鑽石山活水公園", market: "鑽石山街市", mall: "荷里活廣場" },
+    { name: "慈雲山邨", lat: 22.348, lng: 114.200, park: "慈雲山邨遊樂場", market: "慈雲山街市", mall: "慈雲山中心" },
   ], primary: [
     { name: "黃大仙官立小學", lat: 22.341, lng: 114.195 },
   ], secondary: [
     { name: "彩虹邨天主教英文中學", lat: 22.334, lng: 114.209 },
   ] },
   { id: "KT", name: "觀塘", lat: 22.313, lng: 114.226, pop: 673, work: 1.2, homes: [
-    { name: "觀塘", lat: 22.312, lng: 114.226, park: "觀塘海濱花園", market: "觀塘街市", mall: "apm" },
-    { name: "牛頭角", lat: 22.316, lng: 114.219, park: "牛頭角公園", market: "牛頭角街市", mall: "淘大商場" },
-    { name: "九龍灣", lat: 22.323, lng: 114.214, park: "九龍灣公園", market: "九龍灣街市", mall: "德福廣場" },
-    { name: "藍田", lat: 22.3095, lng: 114.2365, park: "藍田公園", market: "藍田街市", mall: "匯景廣場" },
-    { name: "翠屏", lat: 22.319, lng: 114.231, park: "翠屏河一帶", market: "觀塘街市", mall: "翠屏商場" },
+    { name: "觀塘花園大廈", lat: 22.312, lng: 114.226, park: "觀塘海濱花園", market: "觀塘街市", mall: "apm" },
+    { name: "淘大花園", lat: 22.316, lng: 114.219, park: "牛頭角公園", market: "牛頭角街市", mall: "淘大商場" },
+    { name: "德福花園", lat: 22.323, lng: 114.214, park: "九龍灣公園", market: "九龍灣街市", mall: "德福廣場" },
+    { name: "平田邨", lat: 22.3095, lng: 114.2365, park: "藍田公園", market: "藍田街市", mall: "匯景廣場" },
+    { name: "翠屏邨", lat: 22.319, lng: 114.231, park: "翠屏河一帶", market: "觀塘街市", mall: "翠屏商場" },
   ], primary: [
     { name: "觀塘官立小學", lat: 22.313, lng: 114.225 },
   ], secondary: [
@@ -179,11 +179,11 @@ export const DISTRICTS = [
     { name: "藍田聖保祿中學", lat: 22.308, lng: 114.234 },
   ] },
   { id: "KWT", name: "葵青", lat: 22.360, lng: 114.130, pop: 496, work: 1.0, homes: [
-    { name: "葵芳", lat: 22.357, lng: 114.128, park: "葵芳邨遊樂場", market: "葵芳街市", mall: "新都會廣場" },
-    { name: "葵興", lat: 22.363, lng: 114.131, park: "葵興邨遊樂場", market: "葵興街市", mall: "葵興商場" },
-    { name: "葵涌", lat: 22.368, lng: 114.136, park: "葵涌運動場", market: "葵涌街市", mall: "葵涌廣場" },
-    { name: "青衣", lat: 22.354, lng: 114.108, park: "青衣海濱公園", market: "青衣街市", mall: "青衣城" },
-    { name: "長康", lat: 22.345, lng: 114.110, park: "長康邨遊樂場", market: "長康街市", mall: "長康商場" },
+    { name: "葵芳邨", lat: 22.357, lng: 114.128, park: "葵芳邨遊樂場", market: "葵芳街市", mall: "新都會廣場" },
+    { name: "葵興邨", lat: 22.363, lng: 114.131, park: "葵興邨遊樂場", market: "葵興街市", mall: "葵興商場" },
+    { name: "荔景邨", lat: 22.368, lng: 114.136, park: "葵涌運動場", market: "葵涌街市", mall: "葵涌廣場" },
+    { name: "青衣邨", lat: 22.354, lng: 114.108, park: "青衣海濱公園", market: "青衣街市", mall: "青衣城" },
+    { name: "長康邨", lat: 22.345, lng: 114.110, park: "長康邨遊樂場", market: "長康街市", mall: "長康商場" },
   ], primary: [
     { name: "葵涌循道小學", lat: 22.363, lng: 114.132 },
   ], secondary: [
@@ -191,29 +191,29 @@ export const DISTRICTS = [
   ] },
   { id: "TW", name: "荃灣", lat: 22.373, lng: 114.117, pop: 320, work: 0.9, homes: [
     { name: "荃灣市中心", lat: 22.373, lng: 114.117, park: "荃灣公園", market: "荃灣街市", mall: "荃灣廣場" },
-    { name: "荃灣西", lat: 22.371, lng: 114.114, park: "荃灣海濱公園", market: "荃灣街市", mall: "如心廣場" },
+    { name: "如心廣場", lat: 22.371, lng: 114.114, park: "荃灣海濱公園", market: "荃灣街市", mall: "如心廣場" },
     { name: "海濱花園", lat: 22.368, lng: 114.110, park: "荃灣海濱公園", market: "荃灣街市", mall: "灣景廣場" },
-    { name: "大窩口", lat: 22.376, lng: 114.125, park: "大窩口邨遊樂場", market: "大窩口街市", mall: "大窩口商場" },
+    { name: "大窩口邨", lat: 22.376, lng: 114.125, park: "大窩口邨遊樂場", market: "大窩口街市", mall: "大窩口商場" },
   ], primary: [
     { name: "荃灣公立何傳耀紀念小學", lat: 22.372, lng: 114.116 },
   ], secondary: [
     { name: "荃灣官立中學", lat: 22.375, lng: 114.118 },
   ] },
   { id: "TM", name: "屯門", lat: 22.391, lng: 113.977, pop: 507, work: 0.6, homes: [
-    { name: "安定", lat: 22.395, lng: 113.973, park: "安定邨遊樂場", market: "安定街市", mall: "安定商場" },
+    { name: "安定邨", lat: 22.395, lng: 113.973, park: "安定邨遊樂場", market: "安定街市", mall: "安定商場" },
     { name: "屯門市中心", lat: 22.391, lng: 113.977, park: "屯門公園", market: "屯門街市", mall: "屯門市廣場" },
-    { name: "蝴蝶灣", lat: 22.387, lng: 113.966, park: "蝴蝶灣公園", market: "蝴蝶街市", mall: "湖景商場" },
-    { name: "良景", lat: 22.401, lng: 113.976, park: "良景邨遊樂場", market: "良景街市", mall: "良景商場" },
+    { name: "湖景邨", lat: 22.387, lng: 113.966, park: "蝴蝶灣公園", market: "蝴蝶街市", mall: "湖景商場" },
+    { name: "良景邨", lat: 22.401, lng: 113.976, park: "良景邨遊樂場", market: "良景街市", mall: "良景商場" },
   ], primary: [
     { name: "屯門官立小學", lat: 22.393, lng: 113.976 },
   ], secondary: [
     { name: "屯門官立中學", lat: 22.394, lng: 113.975 },
   ] },
   { id: "YL", name: "元朗", lat: 22.445, lng: 114.030, pop: 668, work: 0.6, homes: [
-    { name: "元朗市中心", lat: 22.446, lng: 114.035, park: "元朗公園", market: "元朗街市", mall: "形點" },
-    { name: "水邊圍", lat: 22.444, lng: 114.022, park: "水邊圍邨遊樂場", market: "元朗街市", mall: "水邊圍商場" },
-    { name: "天水圍", lat: 22.448, lng: 114.005, park: "天水圍公園", market: "天水圍街市", mall: "天耀廣場" },
-    { name: "朗屏", lat: 22.458, lng: 114.028, park: "朗屏邨遊樂場", market: "朗屏街市", mall: "朗屏商場" },
+    { name: "元朗廣場", lat: 22.446, lng: 114.035, park: "元朗公園", market: "元朗街市", mall: "形點" },
+    { name: "水邊圍邨", lat: 22.444, lng: 114.022, park: "水邊圍邨遊樂場", market: "元朗街市", mall: "水邊圍商場" },
+    { name: "嘉湖山莊", lat: 22.448, lng: 114.005, park: "天水圍公園", market: "天水圍街市", mall: "天耀廣場" },
+    { name: "朗屏邨", lat: 22.458, lng: 114.028, park: "朗屏邨遊樂場", market: "朗屏街市", mall: "屏商場" },
   ], primary: [
     { name: "元朗官立小學", lat: 22.445, lng: 114.032 },
   ], secondary: [
@@ -221,10 +221,10 @@ export const DISTRICTS = [
     { name: "天水圍官立中學", lat: 22.456, lng: 114.003 },
   ] },
   { id: "NTH", name: "北區", lat: 22.496, lng: 114.132, pop: 310, work: 0.5, homes: [
-    { name: "上水", lat: 22.501, lng: 114.128, park: "上水公園", market: "上水街市", mall: "上水廣場" },
-    { name: "粉嶺", lat: 22.492, lng: 114.139, park: "粉嶺遊樂場", market: "粉嶺街市", mall: "粉嶺名都商場" },
+    { name: "上水中心", lat: 22.501, lng: 114.128, park: "上水公園", market: "上水街市", mall: "上水廣場" },
+    { name: "粉嶺名都", lat: 22.492, lng: 114.139, park: "粉嶺遊樂場", market: "粉嶺街市", mall: "粉嶺名都商場" },
     { name: "聯和墟", lat: 22.496, lng: 114.142, park: "聯和墟遊樂場", market: "聯和墟街市", mall: "粉嶺名都商場" },
-    { name: "彩園", lat: 22.504, lng: 114.128, park: "彩園邨遊樂場", market: "上水街市", mall: "彩園商場" },
+    { name: "彩園邨", lat: 22.504, lng: 114.128, park: "彩園邨遊樂場", market: "上水街市", mall: "彩園商場" },
   ], primary: [
     { name: "上水官立小學", lat: 22.502, lng: 114.128 },
   ], secondary: [
@@ -232,10 +232,10 @@ export const DISTRICTS = [
     { name: "粉嶺官立中學", lat: 22.493, lng: 114.140 },
   ] },
   { id: "TP", name: "大埔", lat: 22.451, lng: 114.169, pop: 317, work: 0.6, homes: [
-    { name: "大埔墟", lat: 22.445, lng: 114.171, park: "大埔海濱公園", market: "大埔墟街市", mall: "大埔超級城" },
+    { name: "大埔舊墟", lat: 22.445, lng: 114.171, park: "大埔海濱公園", market: "大埔墟街市", mall: "大埔超級城" },
     { name: "大埔中心", lat: 22.451, lng: 114.169, park: "大埔中央公園", market: "大埔街市", mall: "大埔超級城" },
-    { name: "太和", lat: 22.453, lng: 114.164, park: "太和邨遊樂場", market: "太和街市", mall: "太和廣場" },
-    { name: "運頭塘", lat: 22.458, lng: 114.174, park: "運頭塘邨遊樂場", market: "大埔街市", mall: "運頭塘商場" },
+    { name: "太和邨", lat: 22.453, lng: 114.164, park: "太和邨遊樂場", market: "太和街市", mall: "太和廣場" },
+    { name: "運頭塘邨", lat: 22.458, lng: 114.174, park: "運頭塘邨遊樂場", market: "大埔街市", mall: "運頭塘商場" },
   ], primary: [
     { name: "大埔官立小學", lat: 22.450, lng: 114.168 },
   ], secondary: [
@@ -244,11 +244,11 @@ export const DISTRICTS = [
   ] },
   { id: "ST", name: "沙田", lat: 22.382, lng: 114.189, pop: 692, work: 0.8, homes: [
     { name: "沙田市中心", lat: 22.383, lng: 114.188, park: "沙田公園", market: "沙田街市", mall: "新城市廣場" },
-    { name: "第一城", lat: 22.377, lng: 114.195, park: "城門河畔", market: "沙田街市", mall: "置富第一城" },
-    { name: "大圍", lat: 22.373, lng: 114.179, park: "大圍遊樂場", market: "大圍街市", mall: "圍方" },
-    { name: "乙明", lat: 22.387, lng: 114.196, park: "乙明邨遊樂場", market: "沙田街市", mall: "乙明商場" },
-    { name: "馬鞍山", lat: 22.425, lng: 114.232, park: "馬鞍山公園", market: "馬鞍山街市", mall: "新港城中心" },
-    { name: "火炭", lat: 22.398, lng: 114.193, park: "火炭遊樂場", market: "火炭街市", mall: "火炭商場" },
+    { name: "沙田第一城", lat: 22.377, lng: 114.195, park: "城門河畔", market: "沙田街市", mall: "置富第一城" },
+    { name: "大圍顯徑", lat: 22.373, lng: 114.179, park: "大圍遊樂場", market: "大圍街市", mall: "圍方" },
+    { name: "乙明邨", lat: 22.387, lng: 114.196, park: "乙明邨遊樂場", market: "沙田街市", mall: "乙明商場" },
+    { name: "馬鞍山新港城", lat: 22.425, lng: 114.232, park: "馬鞍山公園", market: "馬鞍山街市", mall: "新港城中心" },
+    { name: "火炭駿景園", lat: 22.398, lng: 114.193, park: "火炭遊樂場", market: "火炭街市", mall: "火炭商場" },
   ], primary: [
     { name: "沙田官立小學", lat: 22.381, lng: 114.190 },
   ], secondary: [
@@ -256,23 +256,23 @@ export const DISTRICTS = [
     { name: "馬鞍山崇真中學", lat: 22.424, lng: 114.231 },
   ] },
   { id: "SK", name: "西貢", lat: 22.315, lng: 114.260, pop: 498, work: 0.5, homes: [
-    { name: "將軍澳", lat: 22.307, lng: 114.260, park: "寶康公園", market: "將軍澳街市", mall: "PopCorn" },
-    { name: "寶琳", lat: 22.316, lng: 114.265, park: "寶翠公園", market: "寶琳街市", mall: "新都城" },
-    { name: "坑口", lat: 22.323, lng: 114.258, park: "坑口文曲里公園", market: "坑口街市", mall: "東港城" },
-    { name: "調景嶺", lat: 22.3040, lng: 114.2524, park: "調景嶺遊樂場", market: "調景嶺街市", mall: "彩明商場" },
-    { name: "西貢市", lat: 22.382, lng: 114.272, park: "西貢海濱公園", market: "西貢街市", mall: "西貢苑一帶" },
-    { name: "尚德", lat: 22.308, lng: 114.252, park: "尚德公園", market: "將軍澳街市", mall: "尚德商場" },
+    { name: "將軍澳中心", lat: 22.307, lng: 114.260, park: "寶康公園", market: "將軍澳街市", mall: "PopCorn" },
+    { name: "新都城", lat: 22.316, lng: 114.265, park: "寶翠公園", market: "寶琳街市", mall: "新都城" },
+    { name: "東港城", lat: 22.323, lng: 114.258, park: "坑口文曲里公園", market: "坑口街市", mall: "東港城" },
+    { name: "彩明苑", lat: 22.3040, lng: 114.2524, park: "調景嶺遊樂場", market: "調景嶺街市", mall: "彩明商場" },
+    { name: "西貢市中心", lat: 22.382, lng: 114.272, park: "西貢海濱公園", market: "西貢街市", mall: "西貢苑一帶" },
+    { name: "尚德邨", lat: 22.308, lng: 114.252, park: "尚德公園", market: "將軍澳街市", mall: "尚德商場" },
   ], primary: [
     { name: "將軍澳官立小學", lat: 22.308, lng: 114.259 },
   ], secondary: [
     { name: "將軍澳官立中學", lat: 22.309, lng: 114.258 },
   ] },
   { id: "ILD", name: "離島", lat: 22.289, lng: 113.941, pop: 185, work: 0.7, homes: [
-    { name: "東涌", lat: 22.289, lng: 113.941, park: "東涌北公園", market: "東涌街市", mall: "東薈城" },
+    { name: "東涌映灣園", lat: 22.289, lng: 113.941, park: "東涌北公園", market: "東涌街市", mall: "東薈城" },
     { name: "東涌市中心", lat: 22.281, lng: 113.943, park: "東涌北公園", market: "東涌街市", mall: "東薈城" },
-    { name: "長沙", lat: 22.210, lng: 114.029, park: "長沙泳灘", market: "梅窩街市", mall: "梅窩" },
-    { name: "長沙泳灘", lat: 22.206, lng: 114.028, park: "長沙泳灘", market: "梅窩街市", mall: "梅窩" },
-    { name: "東涌北", lat: 22.316, lng: 113.937, park: "東涌北公園", market: "東涌街市", mall: "東薈城" },
+    { name: "梅窩銀灣邨", lat: 22.210, lng: 114.029, park: "長沙泳灘", market: "梅窩街市", mall: "梅窩" },
+    { name: "梅窩銀礦灣", lat: 22.206, lng: 114.028, park: "長沙泳灘", market: "梅窩街市", mall: "梅窩" },
+    { name: "迎東邨", lat: 22.316, lng: 113.937, park: "東涌北公園", market: "東涌街市", mall: "東薈城" },
   ], primary: [
     { name: "東涌天主教學校", lat: 22.286, lng: 113.943 },
   ], secondary: [

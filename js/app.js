@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261222b";
+} from "./data.js?v=20261222c";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261222b";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261222b";
-import { PulseRenderer } from "./render.js?v=20261222b";
-import { loadLand } from "./land.js?v=20261222b";
-import { loadRoads } from "./roads.js?v=20261222b";
+} from "./apis.js?v=20261222c";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261222c";
+import { PulseRenderer } from "./render.js?v=20261222c";
+import { loadLand } from "./land.js?v=20261222c";
+import { loadRoads } from "./roads.js?v=20261222c";
 
 let engine;
 let renderer;
@@ -1181,8 +1181,9 @@ function loop(now) {
 }
 
 async function boot() {
-  $("ticker").textContent = "正在載入香港地圖同道路…";
+  $("loadingText").textContent = "正在載入香港地圖同道路…";
   await Promise.all([loadLand(), loadRoads()]);
+  $("loadingText").textContent = "正在生成 8,600 位模擬市民…";
   engine = new PulseEngine();
   renderer = new PulseRenderer(engine);
   bindUi();
@@ -1194,6 +1195,7 @@ async function boot() {
   setInterval(refreshSlow, 90000);
   setInterval(refreshFast, 25000);
   $("clockChip").textContent = formatClock(hkNow());
+  $("loadingOverlay").classList.add("hidden");
   requestAnimationFrame(loop);
 }
 
