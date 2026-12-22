@@ -25,6 +25,9 @@ export const ACTIVITIES = {
   event: { label: "睇緊活動", color: "#fb923c", heat: 1.0 },
 };
 
+// Role weights roughly follow Hong Kong Census 2021 labour-force and age structure:
+// high retiree share (ageing population), large service/retail workforce, small
+// finance and IT shares, and about 4% foreign domestic helpers.
 export const ROLES = [
   { id: "primary", label: "小學生", weight: 6, schedule: "student", ageMin: 6, ageMax: 11, female: 0.49, work: "primary" },
   { id: "secondary", label: "中學生", weight: 5, schedule: "student", ageMin: 12, ageMax: 17, female: 0.49, work: "secondary" },
@@ -48,9 +51,23 @@ export const ROLES = [
   { id: "tourist", label: "旅客", weight: 3, schedule: "tourist", ageMin: 16, ageMax: 72, female: 0.52, work: "hotel" },
 ];
 
-export const SURNAMES = ["陳", "李", "張", "黃", "何", "林", "梁", "吳", "劉", "鄭", "王", "蔡", "楊", "周", "徐", "葉", "蘇", "潘", "鄧", "馮"];
-export const GIVEN_M = ["家豪", "志明", "俊傑", "浩然", "子軒", "文傑", "天佑", "柏宇", "晉賢", "國強", "偉倫", "俊熙", "梓軒", "嘉俊"];
-export const GIVEN_F = ["詠詩", "嘉欣", "曉彤", "芷晴", "凱琳", "雅婷", "思穎", "樂怡", "心怡", "穎彤", "美琪", "麗華", "詠琳", "凱晴"];
+export const SURNAMES = [
+  "陳", "李", "張", "黃", "何", "林", "梁", "吳", "劉", "鄭",
+  "王", "蔡", "楊", "周", "徐", "葉", "蘇", "潘", "鄧", "馮",
+  "曾", "彭", "鍾", "譚", "朱", "盧", "蕭", "羅", "高", "謝",
+  "簡", "唐", "郭", "伍", "石", "沈", "余", "盧", "范", "區",
+  "麥", "岑", "冼", "程", "龔", "洪", "阮", "胡", "杜", "尹",
+];
+export const GIVEN_M = [
+  "家豪", "志明", "俊傑", "浩然", "子軒", "文傑", "天佑", "柏宇", "晉賢", "國強",
+  "偉倫", "俊熙", "梓軒", "嘉俊", "志豪", "永康", "卓然", "浩軒", "敬軒", "逸朗",
+  "子謙", "卓霖", "浩霖", "雋熙", "朗然", "柏霖", "信宏", "卓峰", "學勤", "日朗",
+];
+export const GIVEN_F = [
+  "詠詩", "嘉欣", "曉彤", "芷晴", "凱琳", "雅婷", "思穎", "樂怡", "心怡", "穎彤",
+  "美琪", "麗華", "詠琳", "凱晴", "家怡", "雪瑩", "詩敏", "婉婷", "綺雯", "若琳",
+  "卓怡", "希彤", "善盈", "雅雯", "樂兒", "芯悅", "朗晴", "嘉瑩", "倩怡", "穎珊",
+];
 export const GIVEN = [...GIVEN_M, ...GIVEN_F];
 
 export const DISTRICTS = [

@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, STATION_LIST,
-} from "./data.js?v=20261221c4";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
+} from "./data.js?v=20261221d3";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261221c4";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221c4";
-import { PulseRenderer } from "./render.js?v=20261221c4";
-import { loadLand } from "./land.js?v=20261221c4";
-import { loadRoads } from "./roads.js?v=20261221c4";
+} from "./apis.js?v=20261221d3";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221d3";
+import { PulseRenderer } from "./render.js?v=20261221d3";
+import { loadLand } from "./land.js?v=20261221d3";
+import { loadRoads } from "./roads.js?v=20261221d3";
 
 let engine;
 let renderer;
@@ -115,6 +115,31 @@ function setFilter(id, btn) {
   engine.filter = id;
   for (const el of $("activityFilters").querySelectorAll("button")) el.classList.remove("on");
   btn.classList.add("on");
+}
+
+function isMobile() {
+  return window.innerWidth < 1100;
+}
+
+function closePanels() {
+  $("leftPanel").classList.remove("open");
+  $("rightPanel").classList.remove("open");
+  $("btnLeft").classList.remove("on");
+  $("btnRight").classList.remove("on");
+  $("scrim").classList.remove("show");
+}
+
+function togglePanel(side) {
+  const panel = side === "left" ? $("leftPanel") : $("rightPanel");
+  const other = side === "left" ? $("rightPanel") : $("leftPanel");
+  const btn = side === "left" ? $("btnLeft") : $("btnRight");
+  const otherBtn = side === "left" ? $("btnRight") : $("btnLeft");
+  const willOpen = !panel.classList.contains("open");
+  other.classList.remove("open");
+  otherBtn.classList.remove("on");
+  panel.classList.toggle("open", willOpen);
+  btn.classList.toggle("on", willOpen);
+  $("scrim").classList.toggle("show", willOpen);
 }
 
 function renderEvents() {
@@ -348,9 +373,20 @@ function showPerson(agent) {
     $("personCard").className = "person empty";
     $("personCard").textContent = "撳地圖上任何一粒光點，就可以睇佢而家做緊咩、準備做咩。";
     $("personSheet").classList.remove("open");
+    $("app").classList.remove("sheet-open");
     return;
   }
   engine.fillLookahead(agent);
+  const cardKey = [
+    agent.id, agent.activity, agent.place, agent.nextActivity, agent.nextPlace, agent.nextWhen,
+    agent.laterActivity, agent.laterPlace,     agent.laterWhen, agent._planKey,
+    Math.round(agent.mood), Math.round(agent.energy), Math.round(agent.hunger),
+    state.favs.includes(agent.id) ? 1 : 0,  ].join("|");
+  // The UI loop runs twice a second; skip rebuilding identical HTML.
+  const sheetClosed = isMobile() && !$("personSheet").classList.contains("open");
+  if (agent._cardKey === cardKey && $("personCard").dataset.ready && !sheetClosed) return;
+  agent._cardKey = cardKey;
+  $("personCard").dataset.ready = "1";
   const stayingHome = ["home", "sleep", "shelter"].includes(agent.activity)
     || (agent.activity === "lunch" && String(agent.place).includes("屋企"));
   const nextSame = agent.nextActivity === agent.activity && agent.nextPlace === agent.place;
@@ -390,26 +426,40 @@ function showPerson(agent) {
     <div class="facts">
       <div><span>${homeName}</span><span class="hl-place">${escapeHtml(stayLabel(agent))}</span></div>
       ${agent.role === "tourist" ? "" : `<div><span>${dutyName}</span><span class="hl-place">${escapeHtml(dutyValue)}</span></div>`}
-      <div><span>代表</span><span>大約 ${agent.represents.toLocaleString("zh-HK")} 位行程相近嘅人</span></div>
       <div><span>習慣</span><span>${escapeHtml(traitLine(agent))}</span></div>
+      <div><span>背景</span><span>${escapeHtml(engine.traitSummary(agent))}</span></div>
+      <div><span>日常</span><span>${escapeHtml(engine.ritualFor(agent))}</span></div>
       ${engine.journeySummary(agent) ? `<div><span>行程</span><span>${escapeHtml(engine.journeySummary(agent))}</span></div>` : ""}
       <div><span>內心</span><span>${escapeHtml(engine.thoughtFor(agent))}</span></div>
-      ${state.follow === agent || state.selected === agent ? nearbyFacts(agent) : ""}
+      <div><span>天氣</span><span>${escapeHtml($("weatherChip").textContent || "天氣載入中")}</span></div>
+      <div><span>代表</span><span>大約 ${agent.represents.toLocaleString("zh-HK")} 位行程相近嘅人</span></div>
     </div>
     <div class="row-btns">
       <button type="button" class="btnFollowThis">追蹤呢位市民</button>
       <button type="button" class="btnFavThis ghost">${state.favs.includes(agent.id) ? "已收藏" : "收藏"}</button>
     </div>
-    ${historyHtml(agent)}
+    ${dayPlanHtml(agent)}
   `;
   const bindCard = (root) => {
     root.querySelector(".btnFollowThis")?.addEventListener("click", () => followAgent(agent));
     root.querySelector(".btnFavThis")?.addEventListener("click", () => toggleFav(agent));
   };
   bindCard($("personCard"));
-  if (window.innerWidth < 1100) $("personSheet").classList.add("open");
+  $("sheetName").textContent = agent.name;
+  $("sheetMeta").textContent = `${agent.roleLabel} · ${agent.age} 歲`;
   $("personSheetBody").innerHTML = $("personCard").innerHTML;
   bindCard($("personSheetBody"));
+  if (isMobile()) {
+    closePanels();
+    $("personSheet").classList.add("open");
+    $("personSheetBody").scrollTop = 0;
+    const nowRow = $("personSheetBody").querySelector(".dayplan li.now");
+    if (nowRow) {
+      // Bring today's current slot into view without hiding the summary above.
+      nowRow.scrollIntoView({ block: "nearest" });
+    }
+  }
+  $("app").classList.toggle("sheet-open", $("personSheet").classList.contains("open"));
 }
 
 function personalityLabel(id) {
@@ -427,48 +477,78 @@ function traitLine(agent) {
   return `${wealth} · ${transit} · ${family}`;
 }
 
-function historyHtml(agent) {
-  const rows = (agent.history || []).slice(-6).reverse();
-  if (!rows.length) return "";
-  return `<div class="history"><b>今日行程</b>${rows.map((r) => `<div>${r.stamp} · ${escapeHtml(r.place || r.activity)}</div>`).join("")}</div>`;
+function dayRowText(agent, row) {
+  // Natural wording for the day plan, aware of the row's own hour.
+  const { activity, place, mins } = row;
+  const hour = mins / 60;
+  const isStudent = ["primary", "secondary", "university"].includes(agent.role);
+  const home = stayLabel(agent);
+  if (activity === "sleep") return `喺${home}瞓覺`;
+  if (activity === "home") return `喺${home}休息`;
+  if (activity === "shelter") return `留喺${agent.homeName}室內避風避雨`;
+  if (activity === "work") return `喺${place}返工`;
+  if (activity === "school") return isStudent ? `喺${place}上堂` : `喺${place}返學`;
+  if (activity === "commute" || activity === "wait") {
+    const p = String(place);
+    if (p.includes("返學")) return `出門去${agent.work.name}返學`;
+    if (p.includes("返夜")) return `出門去${agent.work.name}返夜更`;
+    if (p.includes("返工")) return `出門去${agent.work.name}返工`;
+    if (p.includes("放學")) return `放學返${home}`;
+    if (p.includes("放")) return `${isStudent ? "放學" : "放工"}返${home}`;
+    if (p.startsWith("前往")) return `出發去${agent.goingTo || p.slice(2)}`;
+    if (activity === "wait") return `喺${p}等車`;
+    return `去緊${p}`;
+  }
+  if (activity === "lunch") {
+    const meal = hour < 11 ? "早餐" : hour < 16 ? "晏" : "晚飯";
+    return `喺${place}食${meal}`;
+  }
+  if (activity === "shop") return `去${place}買嘢`;
+  if (activity === "eat") {
+    if (String(place).includes("茶樓")) return `去${place}飲茶`;
+    if (String(place).includes("街市")) return `去${place}買餸`;
+    if (hour < 11) return `去${place}食早餐`;
+    if (hour < 16) return `去${place}食晏`;
+    return `去${place}食晚飯`;
+  }
+  if (activity === "leisure") return `去${place}行下`;
+  if (activity === "exercise") return `去${place}做運動`;
+  if (activity === "nightlife") return `去${place}飲嘢`;
+  if (activity === "event") return `去${place}睇活動`;
+  if (activity === "hospital") return `去${place}睇醫生`;
+  if (activity === "panic") return `去${place}買物資`;
+  if (activity === "border") return `經${place}過關`;
+  if (activity === "airport") return `喺${place}出入境`;
+  return `${activityLabel(activity)} · ${place}`;
 }
 
-function nearestStationName(agent) {
-  let best = STATION_LIST[0];
-  let bestD = Infinity;
-  for (const st of STATION_LIST) {
-    const d = (st.lat - agent.lat) ** 2 + (st.lng - agent.lng) ** 2;
-    if (d < bestD) {
-      bestD = d;
-      best = st;
+function dayPlanHtml(agent) {
+  const plan = engine.dayPlan(agent) || [];
+  if (!plan.length) return "";
+  // Start the diary at wake-up instead of listing midnight sleep.
+  const firstAwake = plan.findIndex((row) => row.activity !== "sleep");
+  const rows = firstAwake > 0 ? plan.slice(firstAwake) : plan;
+  const nowMins = engine.simTime.getHours() * 60 + engine.simTime.getMinutes();
+  // Collapse repeated lines so the diary does not repeat the same sentence.
+  const seen = [];
+  for (const row of rows) {
+    const text = dayRowText(agent, row);
+    if (seen.length && seen[seen.length - 1].text === text) {
+      seen[seen.length - 1].until = row.stamp;
+      continue;
     }
+    seen.push({ row, text, until: "" });
   }
-  return best;
-}
-
-function nearbyFacts(agent) {
-  const weather = $("weatherChip").textContent || "天氣載入中";
-  const station = nearestStationName(agent);
-  const items = state.lastLive.mtrItems || [];
-  let best = null;
-  let bestD = Infinity;
-  for (const item of items) {
-    if (item.lat == null) continue;
-    const d = (item.lat - agent.lat) ** 2 + (item.lng - agent.lng) ** 2;
-    if (d < bestD) {
-      bestD = d;
-      best = item;
-    }
-  }
-  const liveNear = best && bestD < 0.035 * 0.035;
-  const traffic = liveNear
-    ? `${station.name}站附近 · ${best.label} ${best.text}${best.delay ? " · 延誤" : ""}`
-    : `${station.name}站附近`;
-  return `
-      <div><span>附近</span><span class="hl-place">${escapeHtml(agent.place || agent.homeName || agent.district)}</span></div>
-      <div><span>天氣</span><span>${escapeHtml(weather)}</span></div>
-      <div><span>交通</span><span>${escapeHtml(traffic)}</span></div>
-  `;
+  let currentIdx = -1;
+  seen.forEach((item, i) => {
+    if (item.row.mins <= nowMins) currentIdx = i;
+  });
+  const html = seen.map((item, i) => {
+    const cls = i === currentIdx ? "now" : item.row.mins < nowMins ? "past" : "";
+    const until = item.until ? `至 ${item.until}` : "";
+    return `<li class="${cls}"><time>${item.row.stamp}</time><span>${highlightCardText(item.text, cardPlaces(agent))}${until ? ` <em>${until}</em>` : ""}</span></li>`;
+  }).join("");
+  return `<div class="dayplan"><b>今日行程</b><ol>${html}</ol></div>`;
 }
 
 function updateStats() {
@@ -630,6 +710,7 @@ function markEventStatus(ok, detail) {
 
 async function followAgent(agent) {
   if (!agent) return;
+  if (isMobile()) closePanels();
   state.follow = agent;
   showPerson(agent);
   $("followBanner").classList.remove("hidden");
@@ -734,7 +815,6 @@ function bindUi() {
   renderLegend();
   renderFilters();
   renderEvents();
-
   $("togHeat").onchange = (e) => { renderer.showHeat = e.target.checked; renderer.updateHeat(); };
   $("togParticle").onchange = (e) => { renderer.showParticle = e.target.checked; };
   $("togRain").onchange = (e) => { renderer.showRain = e.target.checked; };
@@ -806,10 +886,15 @@ function bindUi() {
     renderer.exitFollow();
   };
   $("btnClearEvent").onclick = clearEvents;
-  $("btnLeft").onclick = () => $("leftPanel").classList.toggle("open");
-  $("btnRight").onclick = () => $("rightPanel").classList.toggle("open");
+  $("btnLeft").onclick = () => togglePanel("left");
+  $("btnRight").onclick = () => togglePanel("right");
+  $("scrim").onclick = () => closePanels();
+  for (const btn of document.querySelectorAll(".panel-close")) {
+    btn.onclick = () => closePanels();
+  }
 
   renderer.onMapClick((lat, lng) => {
+    if (isMobile()) closePanels();
     const agent = engine.findNearest(lat, lng, renderer.getZoom() >= 13 ? 0.006 : 0.012);
     showPerson(agent);
     if (agent && state.follow) {
@@ -825,7 +910,19 @@ function bindUi() {
     }
     if (e.key === "f") $("btnFollow").click();
   });
-  $("sheetClose").onclick = () => $("personSheet").classList.remove("open");
+  $("sheetClose").onclick = () => {
+    $("personSheet").classList.remove("open");
+    $("personSheet").classList.remove("expanded");
+    $("app").classList.remove("sheet-open");
+  };
+  $("sheetHandle").onclick = () => $("personSheet").classList.toggle("expanded");
+  window.addEventListener("resize", () => {
+    if (!isMobile()) {
+      closePanels();
+      $("personSheet").classList.remove("open");
+      $("app").classList.remove("sheet-open");
+    }
+  });
 }
 
 let last = performance.now();

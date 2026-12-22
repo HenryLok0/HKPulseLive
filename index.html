@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app.css?v=20261221c4" />
+  <link rel="stylesheet" href="css/app.css?v=20261221d3" />
 </head>
 <body>
   <div id="app">
@@ -35,6 +35,7 @@
     </header>
 
     <aside class="panel left" id="leftPanel">
+      <button type="button" class="panel-close ghost" data-close="left">關閉</button>
       <section>
         <h2>而家全港</h2>
         <p class="disclaimer">畫面入面每一位都係模擬市民。統計按約 753 萬人口比例放大，方便感受城市節奏。</p>
@@ -84,6 +85,7 @@
     </main>
 
     <aside class="panel right" id="rightPanel">
+      <button type="button" class="panel-close ghost" data-close="right">關閉</button>
       <section>
         <h2>模擬市民</h2>
         <div id="personCard" class="person empty">撳地圖上任何一粒光點，就可以睇佢而家做緊咩、準備做咩。</div>
@@ -136,9 +138,18 @@
     </aside>
 
     <div class="person-sheet" id="personSheet">
-      <button type="button" id="sheetClose" class="ghost">關閉</button>
-      <div id="personSheetBody"></div>
+      <div class="sheet-head">
+        <div class="sheet-handle" id="sheetHandle"></div>
+        <div class="sheet-title">
+          <b id="sheetName">模擬市民</b>
+          <small id="sheetMeta"></small>
+        </div>
+        <button type="button" id="sheetClose" class="ghost sheet-close">關閉</button>
+      </div>
+      <div id="personSheetBody" class="sheet-body"></div>
     </div>
+
+    <div class="scrim" id="scrim"></div>
 
     <footer class="dock">
       <div class="speed">
@@ -157,6 +168,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=20261221c4"></script>
+  <script type="module" src="js/app.js?v=20261221d3"></script>
 </body>
 </html>

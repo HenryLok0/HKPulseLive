@@ -4,9 +4,9 @@ import {
   ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261221c4";
-import { isLand, landPoint, snapToLand } from "./land.js?v=20261221c4";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221c4";
+} from "./data.js?v=20261221d3";
+import { isLand, landPoint, snapToLand } from "./land.js?v=20261221d3";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221d3";
 
 function mulberry32(seed) {
   return function rand() {
@@ -165,7 +165,9 @@ function pickAge(rand, role) {
 
 export class PulseEngine {
   constructor() {
-    this.rand = mulberry32(20261221);
+    // Fresh seed per page load so every visit produces a different population.
+    this.rand = mulberry32((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
+    this.seed = Math.random() * Math.PI * 2;
     this.agents = [];
     this.simTime = hkNow();
     this.speed = 1;
@@ -248,6 +250,14 @@ export class PulseEngine {
             ? ["sport", "game", "karaoke"][Math.floor(this.rand() * 3)]
             : ["sport", "hike", "karaoke", "game"][Math.floor(this.rand() * 4)],
         hasKids: !!role.kids && age >= 30 && age <= 52 && this.rand() < 0.28,
+        // Extra identity variables give each citizen a recognisable life story.
+        marital: this.pickMarital(age, role),
+        education: this.pickEducation(age, role),
+        origin: role.id === "tourist" ? this.pickOrigin() : "",
+        diet: ["茶餐廳", "住家飯", "外賣", "素食", "麵食"][Math.floor(this.rand() * 5)],
+        wakeBias: (this.rand() - 0.5) * 0.9,
+        tidy: this.rand() < 0.5,
+        chatty: this.rand() < 0.5,
         transitPref: role.schedule === "driver" ? "car"
           : wealth === "high" ? (this.rand() < 0.45 ? "car" : "mtr")
             : wealth === "low" ? (this.rand() < 0.55 ? "bus" : "mtr")
@@ -319,9 +329,12 @@ export class PulseEngine {
   }
 
   recordHistory(agent) {
+    // Only used for the traced trail now, so log on real movement rather than every tick.
     const stamp = `${String(this.simTime.getHours()).padStart(2, "0")}:${String(this.simTime.getMinutes()).padStart(2, "0")}`;
     const last = agent.history[agent.history.length - 1];
-    if (last && last.stamp === stamp && last.activity === agent.activity) return;
+    const moved = !last || Math.hypot(agent.lat - last.lat, agent.lng - last.lng) > 0.0012;
+    const changed = !last || last.activity !== agent.activity;
+    if (!moved && !changed) return;
     agent.history.push({
       stamp,
       lat: agent.lat,
@@ -329,7 +342,39 @@ export class PulseEngine {
       activity: agent.activity,
       place: agent.place,
     });
-    if (agent.history.length > 48) agent.history.shift();
+    if (agent.history.length > 60) agent.history.shift();
+  }
+
+  dayPlan(agent) {
+    // Build the whole day from wake-up, so the card shows a real itinerary, not a minute log.
+    const key = `${ymd(this.simTime)}|${agent.id}|${agent._planKey}`;
+    if (agent._dayPlanKey === key && agent._dayPlan) return agent._dayPlan;
+    const rows = [];
+    const base = new Date(this.simTime);
+    base.setHours(0, 0, 0, 0);
+    let prevKey = "";
+    for (let mins = 0; mins < 24 * 60; mins += 15) {
+      const when = new Date(base.getTime() + mins * 60000);
+      const intent = this.intentFor(agent, when);
+      const activity = intent.arriveActivity || intent.activity;
+      const place = intent.arriveActivity ? intent.arrivePlace : intent.place;
+      const rowKey = `${activity}|${place}`;
+      if (rowKey === prevKey) continue;
+      prevKey = rowKey;
+      const hh = String(when.getHours()).padStart(2, "0");
+      const mm = String(when.getMinutes()).padStart(2, "0");
+      rows.push({
+        mins,
+        stamp: `${hh}:${mm}`,
+        activity,
+        place,
+        lat: intent.lat,
+        lng: intent.lng,
+      });
+    }
+    agent._dayPlanKey = key;
+    agent._dayPlan = rows;
+    return rows;
   }
 
   syncToNow() {
@@ -392,8 +437,31 @@ export class PulseEngine {
     agent.lng = placed.lng;
   }
 
-  pickHome(hood) {
-    // Stay in the neighbourhood, with a short setback from the carriageway.
+  pickMarital(age, role) {
+    if (age < 24) return "single";
+    if (role.id === "helper") return "single";
+    if (role.id === "retiree") return this.rand() < 0.78 ? "married" : "widowed";
+    if (this.rand() < 0.56) return "married";
+    return this.rand() < 0.12 ? "divorced" : "single";
+  }
+
+  pickEducation(age, role) {
+    if (["primary", "secondary"].includes(role.id)) return "secondary";
+    if (role.id === "university") return "university";
+    if (["medical", "teacher", "finance", "civil", "it"].includes(role.id)) {
+      return this.rand() < 0.68 ? "university" : "postgrad";
+    }
+    if (age >= 65) return this.rand() < 0.45 ? "primary" : "secondary";
+    return this.rand() < 0.32 ? "university" : "secondary";
+  }
+
+  pickOrigin() {
+    return ["廣州", "深圳", "上海", "台北", "東京", "首爾", "新加坡", "曼谷", "倫敦", "悉尼"][
+      Math.floor(this.rand() * 10)
+    ];
+  }
+
+  pickHome(hood) {    // Stay in the neighbourhood, with a short setback from the carriageway.
     let fallback = landPoint(this.rand, hood.lat, hood.lng, 0.006);
     let best = null;
     let bestHood = Infinity;
@@ -497,7 +565,43 @@ export class PulseEngine {
     }
 
     const base = this.roleIntent(agent, h, rest, w);
-    return this.maybeFamily(agent, h, rest) || this.maybeEvent(agent, h, rest, base) || base;
+    return this.maybeFamily(agent, h, rest)
+      || this.maybeEvent(agent, h, rest, base)
+      || this.maybeErrand(agent, h, rest, base)
+      || base;
+  }
+
+  maybeErrand(agent, h, rest, base) {
+    // Small daily errands add variety, but only replace idle time at home.
+    if (!base || !["home", "lunch", "leisure", "shop", "eat", "exercise"].includes(base.activity)) return null;
+    const homeLike = ["retiree", "home", "helper"].includes(agent.role);
+    const roll = this.dayHash(agent, 61);
+    const mall = () => this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 82);
+    if (homeLike && roll < 0.22 && h >= 7.6 && h < 9.6 && !rest) {
+      return this.spot(mall(), "eat", `${agent.homeName}茶樓`);
+    }
+    if (homeLike && roll >= 0.22 && roll < 0.34 && h >= 10 && h < 12) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.016, 83), "shop", `${agent.homeName}街市`);
+    }
+    if (roll >= 0.34 && roll < 0.42 && h >= 9.4 && h < 11.6) {
+      return this.spot(mall(), "shop", `${agent.homeName}便利店`);
+    }
+    if (roll >= 0.42 && roll < 0.48 && h >= 14 && h < 16.4) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.02, 84), "hospital", `${agent.homeName}診所`);
+    }
+    if (roll >= 0.48 && roll < 0.56 && h >= 15 && h < 17.2) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.018, 85), "leisure", `${agent.homeName}社區中心`);
+    }
+    if (roll >= 0.56 && roll < 0.63 && h >= 19.4 && h < 21.6) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 86), "shop", agent.mall);
+    }
+    if (roll >= 0.63 && roll < 0.69 && h >= 16.4 && h < 18.2) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 87), "exercise", agent.park);
+    }
+    if (roll >= 0.69 && roll < 0.74 && h >= 20 && h < 22.2 && agent.hobby === "sport") {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 88), "exercise", agent.park);
+    }
+    return null;
   }
 
   withTravel(agent, date, dest) {
@@ -608,7 +712,7 @@ export class PulseEngine {
       if (h < 9.2) return this.spot(agent.home, h < 8.4 ? "sleep" : "home", this.homeLabel(agent));
       return this.afterWorkIntent(agent, h, w);
     }
-    const leave = 17.25 + this.hash(agent.id) * 1.35 + (this.hash(agent.id + 2) < 0.2 ? 1.2 : 0);
+    const leave = 17.1 + this.dayHash(agent, 1) * 1.9 + (this.dayHash(agent, 2) < 0.22 ? 1.2 : 0);
     const toWork = this.commuteHours(agent, agent.home, agent.work);
     const toHome = this.commuteHours(agent, agent.work, agent.home);
     if (h < 7.4 + toWork) return this.commuteSpot(agent, agent.work, "返工途中");
@@ -626,7 +730,7 @@ export class PulseEngine {
   retailIntent(agent, h, rest, w) {
     if (h < 6.8) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < 7.5) return this.spot(agent.home, "home", this.homeLabel(agent));
-    const shift = this.hash(agent.id + 4);
+    const shift = this.dayHash(agent, 4);
     const start = shift < 0.42 ? 8.0 : shift < 0.74 ? 11.0 : 14.5;
     const end = shift < 0.42 ? 17.3 : shift < 0.74 ? 19.6 : 22.2;
     const toWork = this.commuteHours(agent, agent.home, agent.work);
@@ -646,7 +750,7 @@ export class PulseEngine {
   driverIntent(agent, h, rest, w) {
     if (h < 6.2) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < 6.8) return this.spot(agent.home, "home", this.homeLabel(agent));
-    const end = 17.6 + this.hash(agent.id + 6) * 1.5;
+    const end = 17.4 + this.dayHash(agent, 6) * 1.9;
     const toWork = this.commuteHours(agent, agent.home, agent.work);
     const toHome = this.commuteHours(agent, agent.work, agent.home);
     if (rest && this.hash(agent.id + 8) < 0.45) {
@@ -664,11 +768,11 @@ export class PulseEngine {
 
   afterWorkIntent(agent, h, w) {
     const indoorBias = w.cold || w.hot || w.rainstorm >= 1 || w.rainMax >= 10;
-    if (h >= 21.2 && h < 23.2 && this.hash(agent.id) < 0.12) {
+    if (h >= 21.2 && h < 23.2 && this.dayHash(agent, 9) < 0.14) {
       return this.spot(this.nudge(agent, POIS.lkf.lat, POIS.lkf.lng, 0.01, 61), "nightlife", "蘭桂坊 / 酒吧區");
     }
     if (h < 22.05) {
-      let roll = this.hash(agent.id + 5);
+      let roll = this.dayHash(agent, 5);
       if (agent.personality === "homebody" || agent.energy < 35) roll = Math.min(0.92, roll + 0.12);
       if (agent.personality === "outgoing") roll = Math.max(0.08, roll - 0.08);
       if (agent.hobby === "game") roll = Math.min(0.94, roll + 0.08);
@@ -722,7 +826,7 @@ export class PulseEngine {
   }
 
   retireeIntent(agent, h, rest, w) {
-    const bed = 21.0 + this.hash(agent.id + 13) * 1.2;
+    const bed = 20.9 + this.dayHash(agent, 13) * 1.5;
     if (h < 6.2 || h >= bed) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < 8.5) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.008, 65), "exercise", agent.park);
     if (h < 11.5) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 66), "shop", agent.market);
@@ -774,11 +878,11 @@ export class PulseEngine {
     if (h < 9.1) return this.spot(POIS.tst, "home", "尖沙咀酒店");
     const sights = [POIS.peak, POIS.disney, POIS.oceanPark, POIS.cwb, POIS.westK, POIS.tst, POIS.mongKok];
     const meals = [POIS.tst, POIS.cwb, POIS.mongKok, POIS.westK];
-    const morning = sights[Math.floor(this.hash(agent.id + 31) * sights.length)];
-    const afternoon = sights[Math.floor(this.hash(agent.id + 32) * sights.length)];
-    const dinner = meals[Math.floor(this.hash(agent.id + 33) * meals.length)];
+    const morning = sights[Math.floor(this.dayHash(agent, 31) * sights.length)];
+    const afternoon = sights[Math.floor(this.dayHash(agent, 32) * sights.length)];
+    const dinner = meals[Math.floor(this.dayHash(agent, 33) * meals.length)];
     const nightSpots = [POIS.tst, POIS.cwb, POIS.westK, POIS.mongKok, POIS.peak];
-    const night = nightSpots[Math.floor(this.hash(agent.id + 34) * nightSpots.length)];
+    const night = nightSpots[Math.floor(this.dayHash(agent, 34) * nightSpots.length)];
     if (h < 12.3) return this.spot(this.nudge(agent, morning.lat, morning.lng, 0.01, 72), "leisure", morning.name);
     if (h < 13.7) return this.spot(this.nudge(agent, morning.lat, morning.lng, 0.008, 73), "eat", `${morning.name}附近`);
     if (h < 17.8) return this.spot(this.nudge(agent, afternoon.lat, afternoon.lng, 0.01, 74), "leisure", afternoon.name);
@@ -951,15 +1055,23 @@ export class PulseEngine {
   }
 
   hash(n) {
-    const x = Math.sin(n * 12.9898) * 43758.5453;
+    // Session seed keeps results stable while browsing but different on every reload.
+    const x = Math.sin(n * 12.9898 + this.seed) * 43758.5453;
     return x - Math.floor(x);
+  }
+
+  dayHash(agent, salt) {
+    // Varies per agent and per calendar day, so routines are not identical every day.
+    const day = Math.floor(this.simTime.getTime() / 86400000);
+    return this.hash(agent.id + salt + day * 7.31);
   }
 
   nudge(agent, lat, lng, spread, salt) {
     // Keep outing spots stable across 15-minute replans so people do not keep walking.
+    const wide = spread * (0.55 + this.hash(agent.id + salt + 5) * 0.9);
     const point = {
-      lat: lat + (this.hash(agent.id + salt) - 0.5) * spread,
-      lng: lng + (this.hash(agent.id + salt + 17) - 0.5) * spread * 1.2,
+      lat: lat + (this.hash(agent.id + salt) - 0.5) * wide,
+      lng: lng + (this.hash(agent.id + salt + 17) - 0.5) * wide * 1.2,
     };
     return snapToLand(point.lat, point.lng);
   }
@@ -1108,20 +1220,55 @@ export class PulseEngine {
   }
 
   refreshMood(agent) {
-    let mood = 62;
+    const h = hourFloat(this.simTime);
+    // Per-person offsets stop every citizen showing identical meters at the same minute.
+    const moodVar = (this.hash(agent.id + 91) - 0.5) * 26;
+    const energyVar = (this.hash(agent.id + 92) - 0.5) * 24;
+    const hungerVar = (this.hash(agent.id + 93) - 0.5) * 20;
+    let mood = 62 + moodVar;
     if (this.world.rainstorm >= 2 || this.world.typhoon >= 8) mood -= 12;
     if (this.railDelayed(agent) || (this.world.jam && agent.mode === "road")) mood -= 10;
-    if (agent.activity === "work" && hourFloat(this.simTime) > 19) mood -= 6;
+    if (agent.activity === "work" && h > 19) mood -= 6;
     if (agent.activity === "leisure" || agent.activity === "eat") mood += 8;
     agent.mood = Math.round(Math.max(18, Math.min(96, mood)) * 100) / 100;
-    agent.energy = Math.round(Math.max(15, Math.min(95, 80 - Math.max(0, hourFloat(this.simTime) - 8) * 3)) * 100) / 100;
-    agent.hunger = Math.round(Math.max(10, Math.min(95, Math.abs(hourFloat(this.simTime) - 13) * 8 + Math.abs(hourFloat(this.simTime) - 20) * 4)) * 100) / 100;
+    agent.energy = Math.round(Math.max(15, Math.min(95, 80 - Math.max(0, h - 8) * 3 + energyVar)) * 100) / 100;
+    agent.hunger = Math.round(Math.max(10, Math.min(95, Math.abs(h - 13) * 8 + Math.abs(h - 20) * 4 + hungerVar)) * 100) / 100;
   }
 
   pickLine(agent, lines, salt = 0) {
     if (!lines.length) return "";
-    const slot = Math.floor(hourFloat(this.simTime) * 2);
-    return lines[Math.floor(this.hash(agent.id + salt + slot * 13) * lines.length)];
+    // 10-minute slots plus a session seed keep the same person's wording from repeating.
+    const slot = Math.floor(hourFloat(this.simTime) * 6);
+    const roll = this.hash(agent.id + salt + slot * 13 + Math.floor(this.hash(agent.id + salt) * 97));
+    return lines[Math.floor(roll * lines.length)];
+  }
+
+  traitSummary(agent) {
+    const marital = { single: "未婚", married: "已婚", divorced: "離婚", widowed: "喪偶" }[agent.marital] || "未婚";
+    const education = {
+      primary: "小學程度", secondary: "中學程度", university: "大學程度", postgrad: "碩士或以上",
+    }[agent.education] || "中學程度";
+    const parts = [marital, education];
+    if (agent.hasKids) parts.push("有小朋友");
+    if (agent.origin) parts.push(`來自${agent.origin}`);
+    return parts.join(" · ");
+  }
+
+  ritualFor(agent) {
+    // One small personal ritual per person, picked by their own hash so it never repeats.
+    const pool = [
+      "朝早習慣飲杯奶茶先出門",
+      "放假會去茶樓飲早茶",
+      "每晚臨瞓前會睇一集劇",
+      "習慣行樓梯唔搭電梯",
+      "得閒會去街市買餸自己煮",
+      "出門前一定檢查門窗",
+      "鍾意邊行邊聽收音機",
+      "每朝會落樓下買份報紙",
+      "習慣帶保溫杯出街",
+      "放假會去公園坐一陣",
+    ];
+    return this.pickLine(agent, pool, 71);
   }
 
   thoughtFor(agent) {
@@ -1335,7 +1482,13 @@ export class PulseEngine {
   }
 
   randomAgent() {
-    return this.agents[Math.floor(Math.random() * this.agents.length)];
+    // Spread picks across districts so repeated taps do not keep landing in the same area.
+    const pool = this.agents;
+    if (!pool.length) return null;
+    const d = DISTRICTS[Math.floor(Math.random() * DISTRICTS.length)];
+    const local = pool.filter((a) => a.districtId === d.id);
+    if (local.length && Math.random() < 0.7) return local[Math.floor(Math.random() * local.length)];
+    return pool[Math.floor(Math.random() * pool.length)];
   }
 }
 

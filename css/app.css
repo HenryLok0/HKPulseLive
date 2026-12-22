@@ -15,13 +15,16 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 body {
   font-family: "Noto Sans TC", "IBM Plex Sans", sans-serif;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 #app {
+  /* dvh tracks the visible area when mobile browser toolbars slide in and out. */
   height: 100%;
+  height: 100dvh;
   display: grid;
   grid-template-columns: 300px 1fr 320px;
-  grid-template-rows: 64px 1fr 108px;
+  grid-template-rows: 64px 1fr auto;
   grid-template-areas:
     "top top top"
     "left stage right"
@@ -82,6 +85,14 @@ body {
   text-transform: uppercase;
   color: var(--cyan);
 }
+.panel-close {
+  display: none;
+  position: absolute;
+  top: 10px; right: 10px;
+  z-index: 2;
+  padding: 5px 10px;
+  font-size: 12px;
+}
 .panel section { margin-bottom: 18px; }
 .disclaimer, .hint { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0 0 10px; }
 
@@ -131,6 +142,8 @@ body {
 .stage.follow-3d #map { visibility: hidden; }
 .stage.follow-3d #map3d { visibility: visible; pointer-events: auto; }
 #fx { pointer-events: none; z-index: 450; }
+/* Keep overlay UI above the particle canvas so cards are never painted over. */
+.legend, .follow-banner { z-index: 500; }
 .maplibregl-ctrl-attrib { background: rgba(7,11,20,0.7) !important; color: #8b97ab !important; }
 .maplibregl-ctrl-attrib a { color: #c9d4e5 !important; }
 .maplibregl-ctrl-group { background: rgba(7,11,20,0.86) !important; }
@@ -155,6 +168,15 @@ body {
   padding: 6px 12px; border-radius: 999px; font-size: 12px;
 }
 .hidden { display: none !important; }
+
+.scrim {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 6, 12, 0.55);
+  z-index: 1050;
+}
+.scrim.show { display: block; }
 
 .person {
   background: rgba(255,255,255,0.03);
@@ -267,8 +289,18 @@ button.on, .speed button.on { background: var(--red); border-color: var(--red); 
   display: grid;
   gap: 6px;
   z-index: 20;
+  min-height: 0;
 }
-.speed, .filters { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.speed, .filters {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.speed::-webkit-scrollbar, .filters::-webkit-scrollbar { display: none; }
+.speed > *, .filters > * { flex: 0 0 auto; }
 .speed span { color: var(--muted); font-size: 12px; margin-right: 4px; }
 .filters button { padding: 4px 8px; }
 .filters button.on { background: rgba(0,229,195,0.16); border-color: var(--cyan); }
@@ -281,6 +313,31 @@ button.on, .speed button.on { background: var(--red); border-color: var(--red); 
 .meters i { display: block; height: 6px; border-radius: 99px; background: var(--cyan); }
 .history { margin-top: 8px; font-size: 12px; color: var(--muted); }
 .history b { display: block; color: var(--text); margin-bottom: 4px; }
+.dayplan { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.dayplan b { display: block; color: var(--text); margin-bottom: 6px; }
+.dayplan ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.dayplan li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 3px 6px;
+  border-radius: 6px;
+  opacity: 0.55;
+}
+.dayplan li time {
+  font-family: "Share Tech Mono", monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+.dayplan li.now {
+  opacity: 1;
+  background: rgba(0,229,195,0.12);
+  border: 1px solid rgba(0,229,195,0.28);
+}
+.dayplan li.now time { color: var(--cyan); }
+.dayplan li.past { opacity: 0.4; }
+.dayplan li em { font-style: normal; color: var(--muted); font-size: 10px; margin-left: 4px; }
 #timeSlider { width: 100%; }
 .sandbox { display: grid; gap: 8px; margin: 10px 0; font-size: 12px; color: var(--muted); }
 .sandbox label { display: grid; gap: 4px; }
@@ -289,36 +346,135 @@ button.on, .speed button.on { background: var(--red); border-color: var(--red); 
 #compareBox td, #compareBox th { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; }
 .person-sheet {
   display: none;
-  position: absolute;
-  left: 0; right: 0; bottom: 128px;
-  max-height: 46vh;
-  overflow: auto;
-  background: var(--panel);
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  max-height: 62vh;
+  max-height: 62dvh;
+  background: #0a1020;
   border-top: 1px solid var(--line);
-  padding: 12px;
-  z-index: 18;
+  border-radius: 16px 16px 0 0;
+  z-index: 1200;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+  flex-direction: column;
+  overflow: hidden;
 }
-.person-sheet.open { display: block; }
+.person-sheet.open { display: flex; }
+.person-sheet .sheet-head {
+  flex: 0 0 auto;
+  position: relative;
+  padding: 8px 12px 8px;
+  border-bottom: 1px solid var(--line);
+  background: #0d1424;
+}
+.person-sheet .sheet-handle {
+  width: 42px; height: 4px; border-radius: 99px;
+  background: rgba(255,255,255,0.22);
+  margin: 0 auto 8px;
+  cursor: pointer;
+}
+.person-sheet .sheet-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-right: 64px;
+  min-width: 0;
+}
+.person-sheet .sheet-title b {
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.person-sheet .sheet-title small {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.person-sheet .sheet-close {
+  position: absolute; top: 8px; right: 10px;
+  padding: 4px 9px; font-size: 12px;
+}
+.person-sheet .sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
 
 @media (max-width: 1100px) {
   #app {
     grid-template-columns: 1fr;
-    grid-template-rows: 64px 1fr 128px;
+    grid-template-rows: auto 1fr auto;
     grid-template-areas:
       "top"
       "stage"
       "dock";
   }
-  .panel {
-    position: absolute;
-    top: 64px; bottom: 128px; width: min(88vw, 340px);
-    transform: translateX(-110%);
-    transition: transform 0.2s ease;
-    box-shadow: var(--shadow);
+  /* While the citizen sheet is open, give the whole lower screen to the card. */
+  #app.sheet-open .legend,
+  #app.sheet-open .dock { display: none; }
+  .person-sheet {
+    max-height: 42vh;
+    max-height: 42dvh;
+    transition: max-height 0.2s ease;
   }
-  .panel.right { right: 0; left: auto; transform: translateX(110%); }
+  /* Drag the card up when the reader wants the whole day plan. */
+  .person-sheet.expanded { max-height: 86vh; max-height: 86dvh; }
+  .person { font-size: 12.5px; }
+  .person .facts { font-size: 11.5px; }
+  .person .meters div { font-size: 10.5px; }
+  .person .history { font-size: 11px; }
+  .dayplan { font-size: 11.5px; }
+  .topbar {
+    padding: 6px 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    min-height: 46px;
+  }
+  .brand { flex: 0 1 auto; min-width: 0; }
+  .brand small { display: none; }
+  .brand strong { font-size: 14px; white-space: nowrap; }
+  .top-meta { flex: 0 1 auto; gap: 4px; order: 0; min-width: 0; overflow: hidden; }
+  .top-meta .chip { font-size: 10px; padding: 3px 6px; white-space: nowrap; }
+  .top-meta .chip:nth-child(n+2) { display: none; }
+  .top-actions { display: flex; margin-left: auto; flex: 0 0 auto; }
+  .top-actions button { padding: 6px 9px; font-size: 11px; }
+  .panel {
+    position: fixed;
+    top: 0; bottom: 0; left: 0;
+    width: min(86vw, 340px);
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    box-shadow: var(--shadow);
+    padding-top: 16px;
+    z-index: 1100;
+    background: #0a1020;
+    backdrop-filter: none;
+  }
+  .panel.right { right: 0; left: auto; transform: translateX(105%); }
   .panel.open { transform: translateX(0); }
-  .top-actions { display: flex; }
-  .brand { min-width: 0; }
-  .top-meta .chip:nth-child(n+3) { display: none; }
+  .panel-close { display: block; }
+  .panel section:first-of-type { margin-top: 26px; }
+  .top-actions button.on { background: var(--red); border-color: var(--red); }
+  .legend {
+    max-width: calc(100% - 90px);
+    bottom: 8px;
+    left: 8px;
+    gap: 4px;
+  }
+  .legend span { font-size: 10px; padding: 2px 6px; }
+  .dock { padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+  .speed span { display: none; }
+  .speed button, .filters button { padding: 6px 9px; font-size: 11px; }
+  .follow-banner { font-size: 11px; padding: 5px 10px; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ticker { font-size: 11px; }
+}
+
+@media (max-width: 560px) {
+  .top-meta .chip:nth-child(n+2) { display: none; }
+  .legend { max-width: calc(100% - 74px); }
+  .legend span:nth-child(n+6) { display: none; }
 }

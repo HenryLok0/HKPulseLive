@@ -1,7 +1,8 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221c4";
-import { snapToRoad } from "./roads.js?v=20261221c4";
+import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221d3";
+import { snapToRoad } from "./roads.js?v=20261221d3";
+import { isLand } from "./land.js?v=20261221d3";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -102,6 +103,7 @@ export class PulseRenderer {
     this.clickHandler = null;
     this.resize();
     window.addEventListener("resize", () => this.resize());
+    window.addEventListener("orientationchange", () => setTimeout(() => this.resize(), 250));
     this.map.on("move zoom resize", () => this.draw());
     this.seedFlow();
     this.updateHeat();
@@ -118,6 +120,8 @@ export class PulseRenderer {
     this.w = rect.width;
     this.h = rect.height;
     if (this.map3d) this.map3d.resize();
+    // Stage size changed (mobile panels or rotation), so redraw immediately.
+    this.map.invalidateSize();
   }
 
   getZoom() {
@@ -381,7 +385,20 @@ export class PulseRenderer {
     ctx.beginPath();
     ctx.strokeStyle = "rgba(0,229,195,0.7)";
     ctx.lineWidth = 2;
-    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    // Break the trail wherever it would run over water.
+    pts.forEach((p, i) => {
+      if (i === 0) {
+        ctx.moveTo(p.x, p.y);
+        return;
+      }
+      const prev = (agent.history || [])[i - 1];
+      const row = (agent.history || [])[i];
+      if (prev && row && this.crossesWater(prev, row)) {
+        ctx.moveTo(p.x, p.y);
+        return;
+      }
+      ctx.lineTo(p.x, p.y);
+    });
     ctx.stroke();
   }
 
@@ -450,6 +467,8 @@ export class PulseRenderer {
     const morning = hour >= 7 && hour < 10;
     const evening = hour >= 17 && hour < 20.5;
     if (!morning && !evening) return;
+    // Straight lines across the harbour look like people walking on water at city zoom.
+    if (this.getZoom() < 12) return;
     const ctx = this.ctx;
     const hubs = DISTRICTS.filter((d) => ["CW", "WC", "YTM", "KT", "ST"].includes(d.id));
     ctx.strokeStyle = morning ? "rgba(0,229,195,0.28)" : "rgba(255,176,32,0.28)";
@@ -458,6 +477,7 @@ export class PulseRenderer {
       const from = morning ? d : hubs[d.pop % hubs.length];
       const to = morning ? hubs[d.pop % hubs.length] : d;
       if (from.id === to.id) continue;
+      if (this.crossesWater(from, to)) continue;
       const a = this.project(from.lat, from.lng);
       const b = this.project(to.lat, to.lng);
       ctx.beginPath();
@@ -465,6 +485,15 @@ export class PulseRenderer {
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
+  }
+
+  crossesWater(from, to) {
+    for (let t = 0.1; t <= 0.9; t += 0.1) {
+      const lat = from.lat + (to.lat - from.lat) * t;
+      const lng = from.lng + (to.lng - from.lng) * t;
+      if (!isLand(lat, lng)) return true;
+    }
+    return false;
   }
 
   drawFlow(dt) {
@@ -481,6 +510,8 @@ export class PulseRenderer {
       const k = f - i;
       const lat = stations[i].lat + (stations[n].lat - stations[i].lat) * k;
       const lng = stations[i].lng + (stations[n].lng - stations[i].lng) * k;
+      // Cross-harbour rail runs underwater, so skip dots that fall on the sea.
+      if (!isLand(lat, lng)) continue;
       const pt = this.project(lat, lng);
       ctx.beginPath();
       ctx.fillStyle = p.line.color;
