@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261222a";
+} from "./data.js?v=20261222b";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261222a";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261222a";
-import { PulseRenderer } from "./render.js?v=20261222a";
-import { loadLand } from "./land.js?v=20261222a";
-import { loadRoads } from "./roads.js?v=20261222a";
+} from "./apis.js?v=20261222b";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261222b";
+import { PulseRenderer } from "./render.js?v=20261222b";
+import { loadLand } from "./land.js?v=20261222b";
+import { loadRoads } from "./roads.js?v=20261222b";
 
 let engine;
 let renderer;
@@ -464,6 +464,7 @@ function showPerson(agent) {
     <div class="step"><span>跟住</span><b>${highlightCardText(nextLine, places)}</b></div>
     <div class="step"><span>之後</span><b>${highlightCardText(laterLine, places)}</b></div>
     <div class="facts">
+      <div><span>實時位置</span><span class="mono">${agent.lat.toFixed(5)}, ${agent.lng.toFixed(5)}</span></div>
       <div><span>${homeName}</span><span class="hl-place">${escapeHtml(stayLabel(agent))}</span></div>
       ${agent.role === "tourist" ? "" : `<div><span>${dutyName}</span><span class="hl-place">${escapeHtml(dutyValue)}</span></div>`}
       <div><span>習慣</span><span>${escapeHtml(traitLine(agent))}</span></div>

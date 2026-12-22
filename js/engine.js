@@ -6,11 +6,11 @@ import {
   HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261222a";
+} from "./data.js?v=20261222b";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261222a";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261222a";
+} from "./land.js?v=20261222b";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261222b";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1454,13 +1454,17 @@ export class PulseEngine {
       return;
     }
 
-    // For all other modes, never walk towards a water waypoint.
-    while (agent.pathI < agent.path.length && !isLand(agent.path[agent.pathI].lat, agent.path[agent.pathI].lng)) {
-      agent.pathI += 1;
+    // For all other modes, skip water waypoints only when we are already off land
+    // or when the next step would cross open water. This avoids shortening road
+    // paths and making vehicles look unnaturally fast.
+    const onWater = !isLand(agent.lat, agent.lng);
+    if (onWater) {
+      while (agent.pathI < agent.path.length && !isLand(agent.path[agent.pathI].lat, agent.path[agent.pathI].lng)) {
+        agent.pathI += 1;
+      }
     }
 
     const target = agent.path[agent.pathI] || agent.dest;
-    const onWater = !isLand(agent.lat, agent.lng);
     if (!onWater && isLand(target.lat, target.lng) && !crossesWater(agent, target)) return;
 
     // Snap to the next land waypoint or to the nearest suitable shore.

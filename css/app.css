@@ -248,6 +248,11 @@ body {
   margin-top: 4px;
 }
 .person .facts span:last-child { color: var(--text); text-align: right; }
+.person .facts .mono {
+  font-family: "Share Tech Mono", "IBM Plex Sans", monospace;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
 .row-btns { display: flex; gap: 8px; margin-top: 8px; }
 
 button, .ghost {
