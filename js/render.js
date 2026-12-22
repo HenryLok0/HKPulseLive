@@ -1,8 +1,8 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221d3";
-import { snapToRoad } from "./roads.js?v=20261221d3";
-import { isLand } from "./land.js?v=20261221d3";
+import { ACTIVITIES, DISTRICTS, MTR_LINES, STATIONS, mtrPaths } from "./data.js?v=20261221d9";
+import { snapToRoad } from "./roads.js?v=20261221d9";
+import { isLand } from "./land.js?v=20261221d9";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -352,8 +352,11 @@ export class PulseRenderer {
   }
 
   displayPoint(agent) {
-    // In 3D, keep dots on streets so rooftop extrusion does not look like people standing on buildings.
+    // In 3D, nudge only moving agents onto streets so rooftops do not look like people.
+    // Agents resting at home stay exactly on their home pin.
     if (!this.follow3d) return agent;
+    if (["home", "sleep", "shelter"].includes(agent.activity)) return agent;
+    if (agent.activity === "lunch" && String(agent.place).includes("屋企")) return agent;
     const key = `${agent.id}:${agent.lat.toFixed(5)},${agent.lng.toFixed(5)}`;
     if (agent._drawKey === key && agent._drawPos) return agent._drawPos;
     const road = snapToRoad(agent, 0.0028);
@@ -377,7 +380,9 @@ export class PulseRenderer {
 
   drawHistory(agent) {
     const pts = (agent.history || []).map((row) => {
-      const shown = this.follow3d ? snapToRoad(row, 0.0028) : row;
+      const shown = this.follow3d && !["home", "sleep", "shelter"].includes(row.activity)
+        ? snapToRoad(row, 0.0028)
+        : row;
       return this.project(shown.lat, shown.lng);
     });
     if (pts.length < 2) return;

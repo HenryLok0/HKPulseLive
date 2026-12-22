@@ -4,9 +4,9 @@ import {
   ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261221d3";
-import { isLand, landPoint, snapToLand } from "./land.js?v=20261221d3";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221d3";
+} from "./data.js?v=20261221d9";
+import { isLand, landPoint, snapToLand } from "./land.js?v=20261221d9";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221d9";
 
 function mulberry32(seed) {
   return function rand() {
@@ -414,7 +414,12 @@ export class PulseEngine {
     const place = String(intent.place);
     if (place.includes("返學")) return { activity: "school", place: agent.work.name };
     if (place.includes("返工") || place.includes("返夜")) return { activity: "work", place: agent.work.name };
-    return { activity: "home", place: this.homeLabel(agent) };
+    if (place.includes("返屋企") || place.includes("放工") || place.includes("放學") || place.includes("放夜")) {
+      return { activity: "home", place: this.homeLabel(agent) };
+    }
+    // Waiting somewhere that is not a trip home stays a wait at that spot,
+    // otherwise the card says "home" while the dot sits on the street.
+    return { activity: intent.activity, place: intent.place };
   }
 
   placeForSnap(agent, intent) {
@@ -482,9 +487,12 @@ export class PulseEngine {
     return snapToLand(placed.lat, placed.lng);
   }
 
-  atHome(agent) {
-    return ["home", "sleep", "shelter"].includes(agent.activity)
-      || (agent.activity === "lunch" && String(agent.place).includes("屋企"));
+  restsAtHome(agent) {
+    // Position pinning: only activities that really happen at the home pin.
+    if (agent.activity === "home" || agent.activity === "sleep") return true;
+    if (agent.activity === "lunch") return String(agent.place).includes("屋企");
+    if (agent.activity === "shelter") return String(agent.place).includes("室內");
+    return false;
   }
 
   plan(agent, snap) {
@@ -519,7 +527,7 @@ export class PulseEngine {
     agent.pathI = 0;
     agent._planKey = this.planKey();
     this.refreshMood(agent);
-    if (!traveling && this.atHome(agent) && scheduleOf(agent) !== "tourist") {
+    if (!traveling && this.restsAtHome(agent) && scheduleOf(agent) !== "tourist") {
       // Residents rest at their home pin; tourists stay at the hotel intent.
       const home = snapToLand(agent.home.lat, agent.home.lng);
       agent.lat = home.lat;
@@ -779,10 +787,18 @@ export class PulseEngine {
       if (agent.hobby === "sport" && !indoorBias) roll = Math.max(0.08, roll - 0.06);
       if (agent.wealth === "high") roll = Math.max(0.08, roll - 0.04);
       if (h < 18.7 && roll < 0.78) return this.spot(agent.home, "home", this.homeLabel(agent));
-      // Dinner in Hong Kong often runs past 21:30, including meals at home.
+      // Dinner is staggered 18:00-20:00, and about 60% eat at home.
+      const dinnerOut = this.dayHash(agent, 12);
       if (roll < 0.66) {
-        const dinnerUntil = 20.35 + this.hash(agent.id + 8) * 1.55;
-        return this.spot(agent.home, h < dinnerUntil ? "lunch" : "home", this.homeLabel(agent));
+        const dinnerStart = 18.05 + this.hash(agent.id + 8) * 1.9;
+        const dinnerEnd = dinnerStart + 0.6;
+        if (h < dinnerStart) return this.spot(agent.home, "home", this.homeLabel(agent));
+        if (h < dinnerEnd) {
+          if (dinnerOut < 0.6) return this.spot(agent.home, "lunch", this.homeLabel(agent));
+          const spot = dinnerOut < 0.84 ? agent.mall : agent.market;
+          return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 91), "eat", `${spot}附近`);
+        }
+        return this.spot(agent.home, "home", this.homeLabel(agent));
       }
       if (h >= 19.0 && h < 21.45 && roll < 0.685) {
         return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 57), "exercise", agent.park);
@@ -819,7 +835,14 @@ export class PulseEngine {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 63), "exercise", agent.park);
     }
     if (h < 20.5) {
+      // Secondary students often go out again after dinner; younger ones stay home.
       if (rest) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 64), "leisure", this.homeLabel(agent));
+      if (agent.age >= 12 && h >= 18.2 && this.dayHash(agent, 14) < 0.32) {
+        const roll = this.dayHash(agent, 15);
+        if (roll < 0.28) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 92), "exercise", agent.park);
+        if (roll < 0.62) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 93), "shop", agent.mall);
+        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 94), "eat", `${agent.homeName}附近`);
+      }
       return this.spot(agent.home, "home", this.homeLabel(agent));
     }
     return this.spot(agent.home, "home", this.homeLabel(agent));
@@ -829,18 +852,34 @@ export class PulseEngine {
     const bed = 20.9 + this.dayHash(agent, 13) * 1.5;
     if (h < 6.2 || h >= bed) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < 8.5) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.008, 65), "exercise", agent.park);
-    if (h < 11.5) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 66), "shop", agent.market);
+    if (h < 11.5) {
+      // Morning is split between dim sum, the wet market, and staying in.
+      const roll = this.dayHash(agent, 21);
+      if (roll < 0.34) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 101), "eat", `${agent.homeName}茶樓`);
+      if (roll < 0.62) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 66), "shop", agent.market);
+      if (roll < 0.8) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 102), "leisure", agent.mall);
+      return this.spot(agent.home, "home", this.homeLabel(agent));
+    }
     if (h < 13.4) return this.spot(agent.home, "lunch", this.homeLabel(agent));
     if (h < 15.1 && this.hash(agent.id + 14) < 0.38) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < 18) {
-      if (w.hot || w.cold) return this.spot(agent.home, "home", this.homeLabel(agent));
+      // Afternoon is a mix of resting at home, tea, park, and mall time.
+      const roll = this.dayHash(agent, 23);
+      if (w.hot || w.cold || roll < 0.34) return this.spot(agent.home, "home", this.homeLabel(agent));
+      if (roll < 0.56) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 105), "leisure", agent.mall);
+      if (roll < 0.74) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 106), "exercise", agent.park);
+      if (roll < 0.88) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 107), "eat", `${agent.homeName}附近`);
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 67), "leisure", agent.homeName);
     }
     if (h < 19.5 && this.hash(agent.id + 19) < 0.34) return this.spot(agent.home, "lunch", this.homeLabel(agent));
-    if (h < 21.15 && this.hash(agent.id + 19) < 0.16) return this.spot(agent.home, "lunch", this.homeLabel(agent));
-    // Evening park walks are a common Hong Kong routine after dinner.
-    if (h >= 18.4 && h < 20.7 && this.hash(agent.id + 22) < 0.08) {
-      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 68), "exercise", agent.park);
+    // Retirees in HK commonly walk the park, sit in the mall, or meet neighbours after dinner.
+    if (h >= 18.4 && h < 21.15) {
+      const roll = this.dayHash(agent, 17);
+      if (roll < 0.12) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 68), "exercise", agent.park);
+      if (roll < 0.4) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 95), "leisure", agent.mall);
+      if (roll < 0.6) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 96), "eat", `${agent.homeName}附近`);
+      if (roll < 0.76) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 97), "shop", agent.market);
+      return this.spot(agent.home, "home", this.homeLabel(agent));
     }
     return this.spot(agent.home, "home", this.homeLabel(agent));
   }
@@ -851,14 +890,32 @@ export class PulseEngine {
       return this.spot(agent.home, "sleep", this.homeLabel(agent));
     }
     if (h < 8.2) return this.spot(agent.home, "home", this.homeLabel(agent));
-    if (h < 11) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 69), "shop", agent.market);
-    if (h < 15.5) return this.spot(agent.home, "home", this.homeLabel(agent));
-    if (!rest && h < 17.5) return this.spot(this.nudge(agent, agent.work.lat, agent.work.lng, 0.02, 70), "wait", `${agent.work.name}附近`);
-    if (h < 21.35 && this.hash(agent.id + 16) < 0.16) {
-      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 71), "shop", agent.market);
+    if (h < 11) {
+      // Home-makers also split the morning: market run, breakfast out, or chores at home.
+      const roll = this.dayHash(agent, 22);
+      if (roll < 0.38) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 69), "shop", agent.market);
+      if (roll < 0.6) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 103), "eat", `${agent.homeName}茶餐廳`);
+      if (roll < 0.78) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 104), "exercise", agent.park);
+      return this.spot(agent.home, "home", this.homeLabel(agent));
     }
-    if (h >= 18.2 && h < 21.55 && this.hash(agent.id + 20) < 0.24) {
-      return this.spot(agent.home, "lunch", this.homeLabel(agent));
+    if (h < 15.5) {
+      // Chores, errands, or a quiet break at home during the afternoon.
+      const roll = this.dayHash(agent, 24);
+      if (roll < 0.42) return this.spot(agent.home, "home", this.homeLabel(agent));
+      if (roll < 0.64) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 108), "shop", agent.market);
+      if (roll < 0.8) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 109), "exercise", agent.park);
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.016, 110), "leisure", agent.mall);
+    }
+    if (!rest && h < 17.5) return this.spot(this.nudge(agent, agent.work.lat, agent.work.lng, 0.02, 70), "wait", `${agent.work.name}附近`);
+    if (h < 21.35 && this.hash(agent.id + 16) < 0.28) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 71), "shop", agent.market);
+    }
+    if (h >= 18.2 && h < 21.55) {
+      const roll = this.dayHash(agent, 18);
+      if (roll < 0.5) return this.spot(agent.home, "lunch", this.homeLabel(agent));
+      if (roll < 0.68) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 98), "eat", `${agent.homeName}附近`);
+      if (roll < 0.78) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 99), "exercise", agent.park);
+      if (roll < 0.92) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.016, 100), "leisure", agent.mall);
     }
     return this.spot(agent.home, "home", this.homeLabel(agent));
   }
@@ -1152,7 +1209,7 @@ export class PulseEngine {
   }
 
   move(agent, dt) {
-    if (this.atHome(agent) && !agent.arriveActivity) {
+    if (this.restsAtHome(agent) && !agent.arriveActivity) {
       if (!isLand(agent.lat, agent.lng)) {
         const shore = snapToLand(agent.lat, agent.lng);
         agent.lat = shore.lat;
@@ -1449,11 +1506,15 @@ export class PulseEngine {
     let out = 0;
     let commute = 0;
     let sleep = 0;
+    let homeBound = 0;
     for (const a of this.agents) {
       counts[a.activity] = (counts[a.activity] || 0) + 1;
       const here = nearestDistrict(a.lat, a.lng);
       district[here.id] += a.activity === "sleep" || a.activity === "home" ? 0.3 : 1;
-      if (!["sleep", "home", "shelter"].includes(a.activity)) out += 1;
+      const atHome = a.activity === "sleep" || a.activity === "home" || a.activity === "shelter"
+        || (a.activity === "lunch" && String(a.place).includes("屋企"));
+      if (atHome) homeBound += 1;
+      if (!atHome) out += 1;
       if (a.activity === "commute" || a.activity === "wait") commute += 1;
       if (a.activity === "sleep" || a.activity === "home") sleep += 1;
     }
@@ -1462,6 +1523,7 @@ export class PulseEngine {
       district,
       people: HK_POPULATION,
       out: Math.round(out * this.scale),
+      atHome: Math.round(homeBound * this.scale),
       commute: Math.round(commute * this.scale),
       sleep: Math.round(sleep * this.scale),
       agentCount: this.agents.length,

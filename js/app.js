@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261221d3";
+} from "./data.js?v=20261221d9";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261221d3";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221d3";
-import { PulseRenderer } from "./render.js?v=20261221d3";
-import { loadLand } from "./land.js?v=20261221d3";
-import { loadRoads } from "./roads.js?v=20261221d3";
+} from "./apis.js?v=20261221d9";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221d9";
+import { PulseRenderer } from "./render.js?v=20261221d9";
+import { loadLand } from "./land.js?v=20261221d9";
+import { loadRoads } from "./roads.js?v=20261221d9";
 
 let engine;
 let renderer;
@@ -556,7 +556,7 @@ function updateStats() {
   $("statPeople").textContent = fmtPeople(s.people);
   $("statOut").textContent = fmtPeople(s.out);
   $("statCommute").textContent = fmtPeople(s.commute);
-  $("statSleep").textContent = fmtPeople(s.sleep);
+  $("statSleep").textContent = fmtPeople(s.atHome);
 
   const max = Math.max(...Object.values(s.counts), 1);
   $("activityBars").innerHTML = Object.entries(s.counts)
@@ -750,6 +750,7 @@ function showDailyReport() {
     <div>出街：${fmtPeople(s.out)}</div>
     <div>通勤：${fmtPeople(s.commute)}</div>
     <div>休息 / 瞓覺：${fmtPeople(s.sleep)}</div>
+    <div>喺屋企（含食飯）：${fmtPeople(s.atHome)}</div>
   `;
 }
 
