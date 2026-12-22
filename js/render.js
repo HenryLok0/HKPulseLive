@@ -1,8 +1,8 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, BUS_ROUTES, MINIBUS_ROUTES, POIS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261221h2";
-import { snapToRoad } from "./roads.js?v=20261221h2";
-import { isLand } from "./land.js?v=20261221h2";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, BUS_ROUTES, MINIBUS_ROUTES, POIS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261221i4";
+import { routeOnRoads, snapToRoad } from "./roads.js?v=20261221h3";
+import { isLand } from "./land.js?v=20261221i4";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -244,7 +244,8 @@ export class PulseRenderer {
   }
 
   seedStreetTraffic() {
-    // Ambient street traffic so roads always look busy, independent of agents.
+    // Ambient traffic that follows real road geometry instead of cutting straight
+    // across buildings and water, so vehicles always sit on actual streets.
     this.traffic = [];
     const anchor = (name) => {
       for (const d of DISTRICTS) {
@@ -260,42 +261,101 @@ export class PulseRenderer {
       }
       return null;
     };
+    // Snap a rough anchor onto the road graph so paths start and end on a street.
+    const roadPoint = (p) => (p ? snapToRoad(p, 0.02) : null);
+
+    // The road graph has a few gaps (tunnels, cross-harbour links). Split a route
+    // into continuous stretches so a vehicle never jumps across water or buildings.
+    const MAX_JUMP_DEG = 0.0035; // ~390 m; anything longer is a graph gap
+    const splitRuns = (path) => {
+      const runs = [];
+      let cur = [];
+      for (let i = 0; i < path.length; i += 1) {
+        if (i > 0) {
+          const d = Math.hypot(path[i].lat - path[i - 1].lat, path[i].lng - path[i - 1].lng);
+          if (d > MAX_JUMP_DEG) {
+            if (cur.length > 1) runs.push(cur);
+            cur = [];
+          }
+        }
+        cur.push(path[i]);
+      }
+      if (cur.length > 1) runs.push(cur);
+      return runs.filter((run) => run.length >= 2);
+    };
+    const toLegs = (run) => {
+      const legs = [];
+      let total = 0;
+      for (let i = 1; i < run.length; i += 1) {
+        const d = Math.hypot(run[i].lat - run[i - 1].lat, run[i].lng - run[i - 1].lng);
+        total += d;
+        legs.push({ from: run[i - 1], to: run[i], d, upto: total });
+      }
+      return { legs, total };
+    };
+
     for (const route of BUS_ROUTES.concat(MINIBUS_ROUTES)) {
-      const a = anchor(route.from) || anchor(route.via[0]);
-      const b = anchor(route.to) || anchor(route.via[route.via.length - 1]);
+      const a = roadPoint(anchor(route.from) || anchor(route.via[0]));
+      const b = roadPoint(anchor(route.to) || anchor(route.via[route.via.length - 1]));
       if (!a || !b) continue;
+      const path = routeOnRoads(a, b);
+      if (!path || path.length < 2) continue;
       const isMini = route.operator.includes("小巴");
-      for (let i = 0; i < 4; i += 1) {
+      // One vehicle per continuous stretch keeps the fleet spread along the route.
+      for (const run of splitRuns(path)) {
+        const built = toLegs(run);
+        if (built.total <= 0) continue;
         this.traffic.push({
           kind: isMini ? "minibus" : "bus",
           label: `${route.operator} ${route.id}`,
-          a, b,
-          t: Math.random(),
+          routeId: route.id,
+          legs: built.legs,
+          total: built.total,
+          dist: Math.random() * built.total,
           dir: Math.random() < 0.5 ? 1 : -1,
-          speed: 0.0022 + Math.random() * 0.0022,
-          color: route.color,
+          speed: 0.00002 + Math.random() * 0.00002,
         });
       }
     }
+
     const corridors = [
       ["中西區", "灣仔"], ["尖沙咀", "旺角"], ["觀塘", "黃大仙"],
       ["沙田", "荃灣"], ["屯門", "元朗"], ["青衣", "葵芳"],
       ["北角", "柴灣"], ["香港仔", "銅鑼灣"], ["尖沙咀", "紅磡"],
       ["將軍澳", "觀塘"], ["大埔", "沙田"], ["深水埗", "旺角"],
+      ["荃灣", "深水埗"], ["觀塘", "九龍城"], ["油尖旺", "深水埗"],
     ];
-    for (let i = 0; i < 110; i += 1) {
+    for (let i = 0; i < corridors.length * 4; i += 1) {
       const [an, bn] = corridors[i % corridors.length];
-      const a = anchor(an);
-      const b = anchor(bn);
+      const a = roadPoint(anchor(an));
+      const b = roadPoint(anchor(bn));
       if (!a || !b) continue;
+      const path = routeOnRoads(a, b);
+      if (!path || path.length < 2) continue;
+      const runs = splitRuns(path);
+      if (!runs.length) continue;
+      // Use the longest continuous run so the car stays on one stretch of road.
+      let best = null;
+      let bestTotal = 0;
+      for (const run of runs) {
+        const built = toLegs(run);
+        if (built.total > bestTotal) {
+          bestTotal = built.total;
+          best = built;
+        }
+      }
+      if (!best || best.total <= 0) continue;
+      const { legs, total } = best;
+      const isTaxi = i % 7 === 0;
       this.traffic.push({
-        kind: i % 7 === 0 ? "taxi" : "car",
+        kind: isTaxi ? "taxi" : "car",
         label: "",
-        a, b,
-        t: Math.random(),
+        legs,
+        total,
+        dist: Math.random() * total,
         dir: Math.random() < 0.5 ? 1 : -1,
-        speed: 0.0012 + Math.random() * 0.0016,
-        color: i % 7 === 0 ? "#e6e6e6" : ["#ff7a59", "#8ecae6", "#c084fc", "#f472b6", "#facc15"][i % 5],
+        speed: 0.000012 + Math.random() * 0.000012,
+        color: isTaxi ? "#f2f4f7" : ["#ff7a59", "#8ecae6", "#c084fc", "#f472b6", "#facc15"][i % 5],
       });
     }
   }
@@ -634,41 +694,58 @@ export class PulseRenderer {
     const zoom = this.getZoom();
     if (zoom < 11) return;
     const scale = zoom >= 13 ? 1 : 0.7;
-    // Cache the projected endpoints so we do not re-project 200 pairs every frame.
+    // Vehicles follow their road path by real distance, so they stay on streets.
+    // Cache projected vertices per view so each point is projected only once.
     const viewKey = `${this.map.getCenter().lat.toFixed(5)},${this.map.getCenter().lng.toFixed(5)},${this.map.getZoom()},${this.w},${this.h}`;
     if (this._trafficViewKey !== viewKey) {
       this._trafficViewKey = viewKey;
       for (const v of this.traffic) {
-        v._a = this.project(v.a.lat, v.a.lng);
-        v._b = this.project(v.b.lat, v.b.lng);
+        v._legs = v.legs.map((leg) => ({
+          ...leg,
+          _a: this.project(leg.from.lat, leg.from.lng),
+          _b: this.project(leg.to.lat, leg.to.lng),
+        }));
       }
     }
-    ctx.globalAlpha = 0.92;
+    const jamFactor = this.engine.world.jam ? 0.45 : 1;
+    const step = dt * jamFactor * (this.engine.paused ? 0 : 1);
+    ctx.globalAlpha = 0.94;
     for (const v of this.traffic) {
-      if (!this.engine.paused) {
-        v.t += v.speed * dt * v.dir * (this.engine.world.jam ? 0.45 : 1) * (this.engine.speed > 1 ? Math.min(this.engine.speed, 60) : 1);
-        if (v.t > 1) v.t = 0;
-        if (v.t < 0) v.t = 1;
+      const total = v.total;
+      if (!total || !v._legs?.length) continue;
+      // Move by a fraction of the whole route per second of sim time.
+      v.dist += v.dir * step * total * 0.9;
+      if (v.dist > total) { v.dist = total; v.dir = -1; }
+      if (v.dist < 0) { v.dist = 0; v.dir = 1; }
+      let leg = null;
+      for (const l of v._legs) {
+        if (v.dist <= l.upto) { leg = l; break; }
       }
-      const from = v._a;
-      const to = v._b;
-      if (!from || !to) continue;
-      const x = from.x + (to.x - from.x) * v.t;
-      const y = from.y + (to.y - from.y) * v.t;
+      if (!leg) leg = v._legs[v._legs.length - 1];
+      const prevUpto = leg.upto - leg.d;
+      const k = leg.d > 0 ? (v.dist - prevUpto) / leg.d : 0;
+      const x = leg._a.x + (leg._b.x - leg._a.x) * k;
+      const y = leg._a.y + (leg._b.y - leg._a.y) * k;
       if (x < -20 || y < -20 || x > this.w + 20 || y > this.h + 20) continue;
-      const angle = Math.atan2(to.y - from.y, to.x - from.x);
+      const angle = Math.atan2(leg._b.y - leg._a.y, leg._b.x - leg._a.x);
       const w = (v.kind === "car" || v.kind === "taxi" ? 7 : 9) * scale;
       const h = (v.kind === "car" || v.kind === "taxi" ? 3.4 : 4) * scale;
+      // Colour by vehicle type so the map is readable at a glance:
+      // taxi = white, private car = orange, bus = yellow, minibus = green.
+      const fill = v.kind === "taxi" ? "#f2f4f7"
+        : v.kind === "minibus" ? "#8ac926"
+          : v.kind === "bus" ? "#ffd166"
+            : v.color || "#ff7a59";
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle);
-      ctx.fillStyle = v.color || "#ff7a59";
+      ctx.fillStyle = fill;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, 1.4);
       else ctx.rect(-w / 2, -h / 2, w, h);
       ctx.fill();
       if (v.kind === "bus" || v.kind === "minibus") {
-        ctx.fillStyle = "rgba(10,16,32,0.55)";
+        ctx.fillStyle = "rgba(10,16,32,0.5)";
         ctx.fillRect(w / 2 - 2.6, -h / 2 + 0.8, 1.6, h - 1.6);
       }
       ctx.restore();
