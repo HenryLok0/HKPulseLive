@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261221e3";
+} from "./data.js?v=20261221f2";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261221e3";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221e3";
-import { PulseRenderer } from "./render.js?v=20261221e3";
-import { loadLand } from "./land.js?v=20261221e3";
-import { loadRoads } from "./roads.js?v=20261221e3";
+} from "./apis.js?v=20261221f2";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261221f2";
+import { PulseRenderer } from "./render.js?v=20261221f2";
+import { loadLand } from "./land.js?v=20261221f2";
+import { loadRoads } from "./roads.js?v=20261221f2";
 
 let engine;
 let renderer;
@@ -379,9 +379,10 @@ function showPerson(agent) {
   engine.fillLookahead(agent);
   const cardKey = [
     agent.id, agent.activity, agent.place, agent.nextActivity, agent.nextPlace, agent.nextWhen,
-    agent.laterActivity, agent.laterPlace,     agent.laterWhen, agent._planKey,
+    agent.laterActivity, agent.laterPlace, agent.laterWhen, agent._planKey,
     Math.round(agent.mood), Math.round(agent.energy), Math.round(agent.hunger),
-    state.favs.includes(agent.id) ? 1 : 0,  ].join("|");
+    isFav(agent) ? 1 : 0,
+  ].join("|");
   // The UI loop runs twice a second; skip rebuilding identical HTML.
   const sheetClosed = isMobile() && !$("personSheet").classList.contains("open");
   if (agent._cardKey === cardKey && $("personCard").dataset.ready && !sheetClosed) return;
@@ -436,7 +437,7 @@ function showPerson(agent) {
     </div>
     <div class="row-btns">
       <button type="button" class="btnFollowThis">追蹤呢位市民</button>
-      <button type="button" class="btnFavThis ghost">${state.favs.includes(agent.id) ? "已收藏" : "收藏"}</button>
+      <button type="button" class="btnFavThis ghost">${isFav(agent) ? "已收藏" : "收藏"}</button>
     </div>
     ${dayPlanHtml(agent)}
   `;
@@ -726,11 +727,44 @@ async function followAgent(agent) {
   }
 }
 
+function favKey(agent) {
+  // Population is regenerated on every load, so the numeric id is not stable.
+  // Name + role + age identifies the same fictional person closely enough.
+  return `${agent.name}|${agent.role}|${agent.age}`;
+}
+
 function toggleFav(agent) {
-  if (state.favs.includes(agent.id)) state.favs = state.favs.filter((id) => id !== agent.id);
-  else state.favs.push(agent.id);
+  const key = favKey(agent);
+  if (state.favs.includes(key)) state.favs = state.favs.filter((k) => k !== key);
+  else state.favs.push(key);
   localStorage.setItem("hkpulse-favs", JSON.stringify(state.favs));
+  renderFavList();
   showPerson(agent);
+}
+
+function isFav(agent) {
+  return state.favs.includes(favKey(agent));
+}
+
+function renderFavList() {
+  const box = $("favList");
+  const section = $("favSection");
+  if (!box || !section) return;
+  const agents = engine.agents.filter((a) => isFav(a));
+  section.classList.toggle("hidden", agents.length === 0);
+  if (!agents.length) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = agents.slice(0, 30).map((a, i) => `
+    <button type="button" class="fav-item" data-fav="${i}">
+      <b>${escapeHtml(a.name)}</b>
+      <small>${escapeHtml(a.roleLabel)} · ${a.age} 歲 · ${escapeHtml(a.homeName)}</small>
+    </button>
+  `).join("");
+  for (const btn of box.querySelectorAll("[data-fav]")) {
+    btn.onclick = () => followAgent(agents[Number(btn.dataset.fav)]);
+  }
 }
 
 function jumpTimeline(mins) {
@@ -743,14 +777,41 @@ function jumpTimeline(mins) {
 
 function showDailyReport() {
   const s = engine.stats();
-  const top = DISTRICTS.map((d) => ({ name: d.name, v: s.district[d.id] || 0 })).sort((a, b) => b.v - a.v)[0];
+  const h = engine.simTime.getHours();
+  const ranked = DISTRICTS.map((d) => ({ name: d.name, v: s.district[d.id] || 0 })).sort((a, b) => b.v - a.v);
+  const top = ranked[0];
+  const quiet = ranked[ranked.length - 1];
+  const pct = (n) => `${((n / s.agentCount) * 100).toFixed(0)}%`;
+  const dayPart = h < 6 ? "深夜" : h < 11 ? "早上" : h < 14 ? "中午" : h < 18 ? "下午" : h < 22 ? "晚上" : "深夜";
+  const bars = Object.entries(s.counts)
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([id, n]) => {
+      const meta = ACTIVITIES[id];
+      const w = Math.max(4, (n / s.agentCount) * 100);
+      return `<div class="report-bar"><span>${meta.label}</span><div><i style="width:${w}%;background:${meta.color}"></i></div><em>${pct(n)}</em></div>`;
+    }).join("");
+
+  const w = engine.world;
+  const notes = [];
+  if (w.typhoon >= 8) notes.push(`八號或以上風球，街上只剩 ${fmtPeople(s.out)} 人`);
+  if (w.rainstorm >= 2) notes.push("暴雨警告生效，戶外活動明顯減少");
+  if (w.holiday) notes.push("公眾假期，返工人數比平日少");
+  if (w.mtrDelay) notes.push("港鐵延誤，通勤時間拉長");
+  if (w.jam) notes.push("過海塞車，路面交通變慢");
+
   $("reportBox").innerHTML = `
-    <b>城市日報 · 模擬消息</b>
-    <div>最旺地區：${top?.name || "—"}</div>
-    <div>出街：${fmtPeople(s.out)}</div>
-    <div>通勤：${fmtPeople(s.commute)}</div>
-    <div>休息 / 瞓覺：${fmtPeople(s.sleep)}</div>
-    <div>喺屋企（含食飯）：${fmtPeople(s.atHome)}</div>
+    <div class="report">
+      <b>城市日報 · ${dayPart}</b>
+      <div class="report-time">${clockLabel(engine.simTime)} · ${fmtPeople(s.people)} 人</div>
+      <div class="report-line"><span>最旺</span><b>${top?.name || "—"}</b></div>
+      <div class="report-line"><span>最靜</span><b>${quiet?.name || "—"}</b></div>
+      <div class="report-line"><span>出街</span><b>${fmtPeople(s.out)}</b></div>
+      <div class="report-line"><span>喺屋企</span><b>${fmtPeople(s.atHome)}</b></div>
+      ${bars}
+      ${notes.length ? `<div class="report-note">${notes.map(escapeHtml).join(" · ")}</div>` : ""}
+    </div>
   `;
 }
 
@@ -770,6 +831,69 @@ function showCompare() {
       ${row("休息", state.baseline.sleep, now.sleep)}
     </table>
   `;
+}
+
+function searchAgents(query) {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return [];
+  const hits = [];
+  for (const a of engine.agents) {
+    const hay = `${a.name}|${a.homeName}|${a.roleLabel}|${a.district}|${a.place}|${a.work.name}`.toLowerCase();
+    if (hay.includes(q)) hits.push(a);
+    if (hits.length >= 40) break;
+  }
+  // Prefer people whose name matches first, then by district.
+  hits.sort((a, b) => {
+    const an = a.name.toLowerCase().includes(q) ? 0 : 1;
+    const bn = b.name.toLowerCase().includes(q) ? 0 : 1;
+    return an - bn;
+  });
+  return hits.slice(0, 20);
+}
+
+function renderSearchResults(query) {
+  const box = $("searchResults");
+  if (!query.trim()) {
+    box.innerHTML = `<p class="hint">輸入姓名、地區或職業。例如「陳」、「深水埗」、「醫護」。</p>`;
+    return;
+  }
+  const hits = searchAgents(query);
+  if (!hits.length) {
+    box.innerHTML = `<p class="hint">搵唔到相符嘅模擬市民，試下其他字。</p>`;
+    return;
+  }
+  box.innerHTML = hits.map((a, i) => `
+    <button type="button" class="search-item" data-hit="${i}">
+      <b>${escapeHtml(a.name)}</b>
+      <small>${escapeHtml(a.roleLabel)} · ${a.age} 歲 · ${escapeHtml(a.homeName)} · ${escapeHtml(activityLabel(a.activity))}</small>
+    </button>
+  `).join("");
+  for (const btn of box.querySelectorAll("[data-hit]")) {
+    btn.onclick = () => {
+      const agent = hits[Number(btn.dataset.hit)];
+      closeSearch();
+      followAgent(agent);
+    };
+  }
+}
+
+function openSearch() {
+  $("searchSheet").classList.add("open");
+  $("searchInput").value = "";
+  renderSearchResults("");
+  setTimeout(() => $("searchInput").focus(), 60);
+}
+
+function closeSearch() {
+  $("searchSheet").classList.remove("open");
+}
+
+function openAbout() {
+  $("aboutSheet").classList.add("open");
+}
+
+function closeAbout() {
+  $("aboutSheet").classList.remove("open");
 }
 
 function applyPreset(name) {
@@ -910,6 +1034,14 @@ function bindUi() {
       $("btnPause").click();
     }
     if (e.key === "f") $("btnFollow").click();
+    if (e.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) {
+      e.preventDefault();
+      openSearch();
+    }
+    if (e.key === "Escape") {
+      closeSearch();
+      closeAbout();
+    }
   });
   $("sheetClose").onclick = () => {
     $("personSheet").classList.remove("open");
@@ -917,6 +1049,24 @@ function bindUi() {
     $("app").classList.remove("sheet-open");
   };
   $("sheetHandle").onclick = () => $("personSheet").classList.toggle("expanded");
+  $("btnSearch").onclick = openSearch;
+  $("searchClose").onclick = closeSearch;
+  $("searchInput").oninput = (e) => renderSearchResults(e.target.value);
+  $("searchInput").onkeydown = (e) => {
+    if (e.key === "Escape") closeSearch();
+    if (e.key === "Enter") {
+      const first = $("searchResults").querySelector("[data-hit]");
+      if (first) first.click();
+    }
+  };
+  $("btnAbout").onclick = openAbout;
+  $("aboutClose").onclick = closeAbout;
+  $("aboutSheet").onclick = (e) => {
+    if (e.target === $("aboutSheet")) closeAbout();
+  };
+  $("searchSheet").onclick = (e) => {
+    if (e.target === $("searchSheet")) closeSearch();
+  };
   window.addEventListener("resize", () => {
     if (!isMobile()) {
       closePanels();
@@ -961,6 +1111,7 @@ async function boot() {
   engine = new PulseEngine();
   renderer = new PulseRenderer(engine);
   bindUi();
+  renderFavList();
   updateStats();
   refreshSlow();
   refreshFast();

@@ -4,16 +4,36 @@
 
 **重要：** 呢個網站**唔會追蹤任何真人**。地圖上每一位都係虛構模擬市民，用嚟感受香港一日嘅節奏。瀏覽器無法同時運算 753 萬個獨立個體，所以用數千個代表粒子，再按人口比例放大統計。
 
+網址：<https://hkpulselive.henrylok.me/>
+
 ## 功能
 
+### 模擬
 - 全港模擬市民粒子 + 人流熱力圖
-- 撳任何一粒光點，睇「而家 / 準備 / 之後」
-- 隨機追蹤一位市民
+- 撳任何一粒光點，睇「而家 / 跟住 / 之後」
+- 3D 街區追蹤模式（MapLibre），可以左右旋轉睇其他位置
+- 隨機追蹤一位市民，或者用「搵人」搜尋姓名、地區、職業
+- 收藏市民，收藏清單可以隨時撳返去追蹤
 - 時間加速器：1x、10x、60x、10 分鐘/秒、1 小時/秒
+- 城市日報：最旺／最靜地區、活動分佈、即時天氣交通影響
+
+### 市民身份
+- 20 種職業，年齡、性別、婚姻、學歷、家庭狀況按香港人口普查結構生成
+- 每人有獨立作息、習慣、內心對白、日常小儀式
+- 整日行程由起身開始生成，唔會逐分鐘重複記錄
+- 屋企位置限制喺住宅區，唔會落入堆填區、車輛場或貨櫃碼頭
+
+### 事件與實時數據
 - 突發事件：一至十號風球、黃紅黑雨、港鐵延誤、過海塞車、演唱會、賽馬、煙花、公眾假期
 - 天文台如發出真實警告，會自動套用到模擬
 - 連接公開 API：天文台、港鐵、輕鐵、九巴、城巴、運輸署行車時間 / 特別交通消息、AQHI、急症室輪候
 - 日夜地圖自動切換、落雨 / 颱風粒子
+
+### 介面
+- 手機優先：底部卡片只佔約五分之二，可以拉高睇完整行程
+- 側欄改為抽屜，一次只開一邊，點地圖自動收起
+- 支援「加入主畫面」，以獨立 App 形式開啟
+- 尊重系統「減少動態效果」設定
 
 ## 本機預覽
 
@@ -29,27 +49,42 @@ python -m http.server 8080
 
 呢個係純靜態網站，無須後端。
 
-### GitHub Pages
-
-1. 將呢個資料夾推上 GitHub
-2. Settings → Pages → Deploy from branch → `main` / root
-3. 等一兩分鐘就會有公開網址
-
-### Cloudflare Pages
+### Cloudflare Pages（現時使用）
 
 1. 連接 GitHub repo
 2. Framework preset 揀 None
 3. Build command 留空，Output directory 填 `/` 或 `.`
+4. 自訂網域指向 `hkpulselive.pages.dev`
 
-### Vercel
+每次 push 到 `main` 都會自動重新部署。
 
-匯入 repo，Framework 揀 Other，唔使 build。
+### GitHub Pages
 
-### Netlify
+1. Settings → Pages → Deploy from branch → `main` / root
+2. 等一兩分鐘就會有公開網址
 
-Publish directory 設做 `.` 或專案根目錄，Build command 留空。
+### Vercel / Netlify
 
-## 數據來源
+匯入 repo，Framework 揀 Other，Build command 留空，Publish directory 設做 `.`。
+
+## 專案結構
+
+```
+index.html          版面、SEO / OG 標籤、說明層
+manifest.json       PWA manifest（加入主畫面）
+css/app.css         全部樣式，含手機與 reduced-motion 媒體查詢
+js/app.js           UI 綁定、卡片、搜尋、收藏、城市日報
+js/engine.js        人口生成、作息、行程、統計
+js/data.js          地區、職業、車站、POI、常數
+js/land.js          陸地遮罩、水面、住宅區限制
+js/roads.js         道路圖與 A* 路徑
+js/render.js        Leaflet / MapLibre 圖層、粒子、3D 追蹤
+js/apis.js          公開 API 封裝與正規化
+data/               地區界線、道路、活動資料
+assets/             App 圖示與分享封面
+```
+
+## 資料來源
 
 - 香港天文台開放數據 API
 - 港鐵 / 輕鐵 Next Train
@@ -58,5 +93,10 @@ Publish directory 設做 `.` 或專案根目錄，Build command 留空。
 - data.gov.hk AQHI
 - 醫院管理局急症室輪候時間
 - 入境處口岸輪候（部分瀏覽器可能因跨域限制而改用提示）
+- 人口結構參考 2021 年人口普查主要結果
 
 地圖底圖：© OpenStreetMap © CARTO
+
+## 更新快取
+
+改動 JS 或 CSS 之後，同步更新 `index.html` 同各模組 import 的 `?v=` 版本號，避免瀏覽器用到舊快取。

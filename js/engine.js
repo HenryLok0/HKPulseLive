@@ -4,9 +4,9 @@ import {
   ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261221e3";
-import { isLand, landPoint, snapToLand } from "./land.js?v=20261221e3";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221e3";
+} from "./data.js?v=20261221f2";
+import { isLand, landPoint, snapToLand } from "./land.js?v=20261221f2";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261221f2";
 
 function mulberry32(seed) {
   return function rand() {
@@ -198,7 +198,11 @@ export class PulseEngine {
 
   spawn() {
     const mobile = window.innerWidth < 800;
-    const count = mobile ? AGENT_COUNT_MOBILE : AGENT_COUNT_DESKTOP;
+    // Low-end devices get a smaller population so animation stays smooth.
+    const cores = navigator.hardwareConcurrency || 4;
+    const lowPower = cores <= 4 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+    let count = mobile ? AGENT_COUNT_MOBILE : AGENT_COUNT_DESKTOP;
+    if (lowPower) count = Math.round(count * (mobile ? 0.6 : 0.55));
     this.scale = HK_POPULATION / count;
     this.agents = [];
     for (let i = 0; i < count; i += 1) {
@@ -215,6 +219,7 @@ export class PulseEngine {
       const workBase = this.pickWorkplace(role, district, hood);
       const workPos = landPoint(this.rand, workBase.lat, workBase.lng, 0.012);
       const work = { name: workBase.name, lat: workPos.lat, lng: workPos.lng };
+      const marital = this.pickMarital(age, role);
       const agent = {
         id: i + 1,
         name: `${SURNAMES[Math.floor(this.rand() * SURNAMES.length)]}${givenPool[Math.floor(this.rand() * givenPool.length)]}`,
@@ -249,9 +254,9 @@ export class PulseEngine {
           : age <= 17
             ? ["sport", "game", "karaoke"][Math.floor(this.rand() * 3)]
             : ["sport", "hike", "karaoke", "game"][Math.floor(this.rand() * 4)],
-        hasKids: !!role.kids && age >= 30 && age <= 52 && this.rand() < 0.28,
+        hasKids: this.pickKids(role, age, marital),
         // Extra identity variables give each citizen a recognisable life story.
-        marital: this.pickMarital(age, role),
+        marital,
         education: this.pickEducation(age, role),
         origin: role.id === "tourist" ? this.pickOrigin() : "",
         diet: ["茶餐廳", "住家飯", "外賣", "素食", "麵食"][Math.floor(this.rand() * 5)],
@@ -448,6 +453,13 @@ export class PulseEngine {
     if (role.id === "retiree") return this.rand() < 0.78 ? "married" : "widowed";
     if (this.rand() < 0.56) return "married";
     return this.rand() < 0.12 ? "divorced" : "single";
+  }
+
+  pickKids(role, age, marital) {
+    // Children only appear in family situations that make sense.
+    if (!role.kids || age < 30 || age > 52) return false;
+    if (marital === "single") return this.rand() < 0.04;
+    return this.rand() < 0.34;
   }
 
   pickEducation(age, role) {
