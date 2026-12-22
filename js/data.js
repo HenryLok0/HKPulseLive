@@ -85,10 +85,10 @@ export const DISTRICTS = [
     { name: "聖保羅書院", lat: 22.278, lng: 114.145 },
   ] },
   { id: "WC", name: "灣仔", lat: 22.277, lng: 114.178, pop: 167, work: 1.3, homes: [
-    { name: "灣仔", lat: 22.277, lng: 114.173, park: "修頓遊樂場", market: "灣仔街市", mall: "利東街" },
-    { name: "銅鑼灣", lat: 22.280, lng: 114.184, park: "維多利亞公園", market: "銅鑼灣街市", mall: "時代廣場" },
-    { name: "跑馬地", lat: 22.276, lng: 114.192, park: "跑馬地遊樂場", market: "灣仔街市", mall: "時代廣場" },
-    { name: "大坑", lat: 22.270, lng: 114.184, park: "大坑蓮花宮一帶", market: "銅鑼灣街市", mall: "利園" },
+    { name: "灣仔", lat: 22.2772, lng: 114.1730, park: "修頓遊樂場", market: "灣仔街市", mall: "利東街" },
+    { name: "銅鑼灣", lat: 22.2802, lng: 114.1840, park: "維多利亞公園", market: "銅鑼灣街市", mall: "時代廣場" },
+    { name: "跑馬地", lat: 22.2703, lng: 114.1860, park: "跑馬地遊樂場", market: "灣仔街市", mall: "時代廣場" },
+    { name: "大坑", lat: 22.2770, lng: 114.1915, park: "大坑蓮花宮一帶", market: "銅鑼灣街市", mall: "利園" },
   ], primary: [
     { name: "軒尼詩道官立小學", lat: 22.276, lng: 114.176 },
   ], secondary: [

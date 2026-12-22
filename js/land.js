@@ -123,8 +123,71 @@ export function isResidential(lat, lng) {
   for (const z of NO_HOME) {
     if (Math.hypot(lat - z.lat, lng - z.lng) < z.r) return false;
   }
+  for (const z of NO_HOME_ZONES) {
+    if (inPolyLatLng(lat, lng, z.poly)) return false;
+  }
   return true;
 }
+
+// Zones where a home pin would look wrong (hillside greenery, racecourse infield).
+// Kept tight so real streets and estates stay residential.
+const NO_HOME_ZONES = [
+  {
+    // The Peak and upper Mid-Levels: everything above Robinson Road (~22.2760).
+    poly: [
+      [22.2650, 114.1400], [22.2650, 114.1700], [22.2760, 114.1740],
+      [22.2810, 114.1620], [22.2800, 114.1430], [22.2740, 114.1340],
+    ],
+  },
+  {
+    // Bowen Road / Stubbs Road hillside above Wan Chai and Happy Valley.
+    poly: [
+      [22.2680, 114.1700], [22.2680, 114.1800], [22.2740, 114.1800],
+      [22.2740, 114.1720], [22.2700, 114.1680],
+    ],
+  },
+  {
+    // Bowen Road / Stubbs Road hillside above Wan Chai.
+    poly: [
+      [22.2680, 114.1700], [22.2680, 114.1800], [22.2740, 114.1800],
+      [22.2740, 114.1720], [22.2700, 114.1680],
+    ],
+  },
+  {
+    // Jardine's Lookout ridge above Tai Hang (recreational hillside).
+    poly: [
+      [22.2720, 114.1960], [22.2720, 114.2040], [22.2800, 114.2040],
+      [22.2800, 114.1940], [22.2760, 114.1900],
+    ],
+  },
+  {
+    // Mount Nicholson / Cameron ridge behind Happy Valley.
+    poly: [
+      [22.2620, 114.1800], [22.2620, 114.1960], [22.2680, 114.2000],
+      [22.2720, 114.1940], [22.2720, 114.1840], [22.2660, 114.1800],
+    ],
+  },
+  {
+    // Racecourse infield only (streets around the track stay residential).
+    poly: [
+      [22.2730, 114.1815], [22.2730, 114.1875], [22.2750, 114.1875], [22.2750, 114.1815],
+    ],
+  },
+  {
+    // Cameron ridge / Wong Nai Chung Gap (金馬倫山、黃泥涌峽).
+    poly: [
+      [22.2540, 114.1760], [22.2540, 114.1960], [22.2660, 114.2000],
+      [22.2720, 114.1940], [22.2720, 114.1840], [22.2660, 114.1760],
+    ],
+  },
+  {
+    // Mount Nicholson ridge above Happy Valley (聶歌信山).
+    poly: [
+      [22.2660, 114.1990], [22.2660, 114.2100], [22.2770, 114.2100],
+      [22.2770, 114.2000], [22.2720, 114.1990],
+    ],
+  },
+];
 
 export function snapToLand(lat, lng) {
   if (isLand(lat, lng)) return { lat, lng };
