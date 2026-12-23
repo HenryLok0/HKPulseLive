@@ -88,12 +88,6 @@ Live site: <https://hkpulselive.henrylok.me/>
 
 ### Feedback, transparency and calibration
 
-- **Mismatch report button.** If a citizen or vehicle ever appears in
-  the wrong place or carries the wrong label (for example, labelled "at
-  a mall" but drawn somewhere else), a report button on the card
-  captures the state needed to reproduce the problem — citizen/vehicle,
-  place, activity, simulated time and view — so the case can be turned
-  into a regression test.
 - **Calibration panel.** Shows how the simulation's headline numbers
   compare with the real-world benchmarks they are calibrated against:
   population and mode share (2021 Census), transport patronage and

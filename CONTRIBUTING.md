@@ -128,13 +128,11 @@ ferry cases).
 ## Reporting a mismatch
 
 If you spot a citizen or vehicle in the wrong place or with the wrong
-label on the live site, use the in-app **report-mismatch button** on
-the citizen/vehicle card first: it captures the state needed to
-reproduce the problem (citizen/vehicle, place, activity, simulated
-time, view, seed). Then file an issue with that captured state using
-the template in `docs/issue-template.md`. The full process — including
-how corrections to underlying place data are handled — is in
-`docs/community-corrections.md`.
+label on the live site, file a GitHub issue using the template in
+`docs/issue-template.md`, including the simulated date/time, a
+shareable link if you have one, and a screenshot if helpful. The full
+process — including how corrections to underlying place data are
+handled — is in `docs/community-corrections.md`.
 
 ## Pull request process
 

@@ -40,7 +40,6 @@ assignees: ""
 
 ## Reproduction details (mismatches: please include all of these)
 
-- In-app report capture (paste the report-mismatch button output):
 - Simulation seed / shareable link:
 - Simulated date and time:
 - Citizen or vehicle (name / route, if shown):

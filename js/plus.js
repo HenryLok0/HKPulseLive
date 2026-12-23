@@ -8,9 +8,9 @@
  * anomaly detection, personalised commute, TV mode, widget equivalent,
  * community corrections, research export, low-end mode, governance.
  * Cantonese UI; modelled/estimated values are labelled as such. */
-import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261223i";
-import { nearestPlaces } from "./opendata.js?v=20261223i";
-import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261223i";
+import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261223j";
+import { nearestPlaces } from "./opendata.js?v=20261223j";
+import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261223j";
 
 let ctx = null;
 const $ = (id) => document.getElementById(id);
@@ -759,9 +759,9 @@ function renderTools(body) {
     <li><a href="embed.html" target="_blank" rel="noopener">embed.html</a> 「而家香港做緊咩」嵌入卡</li></ul>
     <textarea rows="3" readonly>&lt;iframe src="https://hkpulselive.henrylok.me/embed.html" width="360" height="420" title="HK Pulse Live"&gt;&lt;/iframe&gt;</textarea>
     <h3>社區修正</h3>
-    <p class="hint">地點／路線有錯？用頂欄「回報唔夾」記錄狀態，再按結構化格式提交；唔會未經審核直接寫入 repo。</p>
+    <p class="hint">地點／路線有錯？按結構化格式經 GitHub 提交；唔會未經審核直接寫入 repo。</p>
     <div class="row-btns">
-      <a class="btn-link" href="https://github.com/HenryLok0/HKPulseLive/issues/new?title=${encodeURIComponent("[修正] 地點/路線錯誤")}&body=${encodeURIComponent("地點/路線：\n而家顯示：\n正確應該係：\n來源連結：\n回報唔夾報告（貼上）：")}" target="_blank" rel="noopener">GitHub 提交修正</a>
+      <a class="btn-link" href="https://github.com/HenryLok0/HKPulseLive/issues/new?title=${encodeURIComponent("[修正] 地點/路線錯誤")}&body=${encodeURIComponent("地點/路線：\n而家顯示：\n正確應該係：\n來源連結：\n模擬日期時間同分享連結（如有）：")}" target="_blank" rel="noopener">GitHub 提交修正</a>
       <a class="btn-link" href="docs/community-corrections.md" target="_blank" rel="noopener">修正流程說明</a></div>
     <h3>手機小工具（誠實替代方案）</h3>
     <p class="hint">靜態網站出唔到原生 iOS/Android widget。最接近做法：安裝 PWA 加到主畫面，或者用 embed 卡；

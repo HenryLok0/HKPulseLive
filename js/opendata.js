@@ -12,7 +12,7 @@
  * standing at home or on a hillside.
  */
 
-const VERSION = "20261223i";
+const VERSION = "20261223j";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
