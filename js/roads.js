@@ -48,7 +48,7 @@ export async function loadRoads() {
   // Graph ships split into 6 parts (scripts/split-data.py); concatenating
   // nodes/edges/adj in part order reproduces the original graph exactly.
   const parts = await Promise.all([1, 2, 3, 4, 5, 6].map((i) =>
-    fetch(`data/hk-roads-${i}.json?v=20261223e`).then((r) => r.json())));
+    fetch(`data/hk-roads-${i}.json?v=20261223f`).then((r) => r.json())));
   GRAPH = {
     meta: parts[0].meta,
     nodes: parts.flatMap((p) => p.nodes),
@@ -57,6 +57,15 @@ export async function loadRoads() {
   };
   nearestCache.clear();
   routeCache.clear();
+  buildNodeGrid();
+}
+
+// Test/QA injection of an already-parsed graph (same shape as parts).
+export function setRoadsGraph(graph) {
+  GRAPH = graph;
+  nearestCache.clear();
+  routeCache.clear();
+  tunnelCache = null;
   buildNodeGrid();
 }
 
@@ -193,8 +202,15 @@ function astar(start, goal, mode = "vehicle", cap = 9000, weight = 4) {
   }
   rev.reverse();
   for (const [from, edgeId] of rev) {
-    const [a, , geom] = GRAPH.edges[edgeId];
-    const line = a === from ? geom : [...geom].reverse();
+    const [a, b, geom] = GRAPH.edges[edgeId];
+    // Most edges ship without intermediate geometry (geom=[]); the
+    // edge endpoints are the geometry. Emitting node coordinates for
+    // every traversed edge keeps the path continuous and carries the
+    // tunnel/bridge flags along the whole route -- without this,
+    // vehicles appeared to cut chords and tunnel segments lost
+    // their tunnel flag.
+    const raw = geom && geom.length ? geom : [GRAPH.nodes[a], GRAPH.nodes[b]];
+    const line = a === from ? raw : [...raw].reverse();
     for (const [lat, lng] of line) path.push({ lat, lng, flags: edgeFlags(GRAPH.edges[edgeId]) });
   }
   return path;
@@ -220,7 +236,8 @@ export function routeOnRoads(from, to, mode = "vehicle") {
   const start = nearestNode(from, mode);
   const goal = nearestNode(to, mode);
   let mid = astar(start, goal, mode);
-  if (!mid && mode === "walk") mid = astar(start, goal, mode, 14000, 2.5);
+  if (!mid) mid = astar(start, goal, mode, 40000, 8); // greedy retry: long tunnel/expressway routes
+  if (!mid && mode === "walk") mid = astar(start, goal, mode, 60000, 1.2);
   mid = mid || []; // retry harder before any straight fallback
   let path = [{ lat: from.lat, lng: from.lng }, ...mid, { lat: to.lat, lng: to.lng }];
   if (mode === "walk") path = pavementOffset(path);
@@ -324,4 +341,22 @@ export function pavementOffset(path) {
     out[i] = { lat: path[i].lat + nLat * mLat, lng: path[i].lng + nLng * mLng, flags: path[i].flags };
   }
   return out;
+}
+
+// Vehicular tunnel alignments (OSM tunnel=yes, vehicle-allowed) for
+// faint dashed context rendering: tunnels are drawn as tunnels, and
+// vehicles inside them are not drawn on the surface at all. Bridges
+// (flag 16) are surface infrastructure and stay fully visible.
+let tunnelCache = null;
+export function tunnelAlignments() {
+  if (!GRAPH) return [];
+  if (tunnelCache) return tunnelCache;
+  tunnelCache = [];
+  for (const edge of GRAPH.edges) {
+    const f = edgeFlags(edge);
+    if ((f & EDGE_FLAGS.TUNNEL) && (f & EDGE_FLAGS.VEH)) {
+      tunnelCache.push(edge[2]?.length > 1 ? edge[2] : [GRAPH.nodes[edge[0]], GRAPH.nodes[edge[1]]]);
+    }
+  }
+  return tunnelCache;
 }

@@ -1,7 +1,8 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223e";
-import { isLand } from "./land.js?v=20261223e";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223f";
+import { isLand } from "./land.js?v=20261223f";
+import { tunnelAlignments } from "./roads.js?v=20261223f";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -11,6 +12,7 @@ export const VEHICLE_DIMS_M = {
   mtr: [80, 3.2, 3.8], lrt: [30, 2.7, 3.4], bus: [11, 2.6, 4.4],
   minibus: [7, 2.1, 2.9], ferry: [35, 9, 6], tram: [9, 2.2, 4.6],
   taxi: [4.7, 1.9, 1.6], car: [4.6, 1.9, 1.6], goods: [7.5, 2.5, 3.2],
+  fire: [8.5, 2.5, 3.2], police: [4.8, 1.9, 1.6], ambulance: [6.0, 2.2, 2.8],
 };
 // Ground footprint corners (lat/lng) of a vehicle centred at lat/lng,
 // oriented by heading (bearing-like atan2(dlng, dlat)). Corners lie ON
@@ -129,6 +131,7 @@ export class PulseRenderer {
     this.lastFollow = null;
     this.followHold = false;
     this.clickHandler = null;
+    this.highlight = null; // {path:[{lat,lng}], points:[{lat,lng,label}]} from search
     this.resize();
     window.addEventListener("resize", () => this.resize());
     window.addEventListener("orientationchange", () => setTimeout(() => this.resize(), 250));
@@ -381,6 +384,8 @@ export class PulseRenderer {
     if (this.showHeat) this.drawHeat();
     if (this.follow3d && this.showMtr && !(this.map3d && this.map3d.getLayer("mtr-lines"))) this.drawMtrLines();
     if (this.showFlowLines) this.drawCommuteFlows();
+    this.drawTunnelAlignments();
+    this.drawHighlight();
     // Real simulated vehicles only; riders are inside them, not drawn twice.
     if (this.showTraffic) this.drawVehicles();
     this.drawAgents();
@@ -545,6 +550,7 @@ export class PulseRenderer {
       // Riders are inside their vehicle entity; drawing them again would
       // put a person dot beside/inside the vehicle.
       if (a.segment && (a.segment.kind === "ride" || a.segment.kind === "drive")) continue;
+      if (a.underground) continue; // pedestrian subway / underground segment
       // In pitched 3D, people indoors (at home/work/school/mall) are
       // inside buildings: hide the dot rather than floating it at
       // building height; the follow card carries the info. Outdoor
@@ -590,6 +596,93 @@ export class PulseRenderer {
     ctx.globalAlpha = 1;
   }
 
+  // Tunnels as faint dashed alignments (clearly underground, not a
+  // surface road), with aggregate in-tunnel vehicle counts at the
+  // three cross-harbour tunnels. No individual markers underground.
+  drawTunnelAlignments() {
+    const zoom = this.getZoom();
+    if (zoom < 11) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.strokeStyle = "rgba(71,85,105,0.55)";
+    ctx.lineWidth = zoom >= 14 ? 5 : zoom >= 12 ? 3.5 : 2.5;
+    ctx.setLineDash([7, 6]);
+    ctx.lineCap = "round";
+    for (const geom of tunnelAlignments()) {
+      ctx.beginPath();
+      let started = false;
+      let onScreen = false;
+      for (const [lat, lng] of geom) {
+        const p = this.project(lat, lng);
+        if (p.x > -80 && p.y > -80 && p.x < this.w + 80 && p.y < this.h + 80) onScreen = true;
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+      }
+      if (onScreen) ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    if (zoom >= 12 && this.engine?.vehicles) {
+      const tunnels = [
+        ["西區海底隧道", 22.2935, 114.1525],
+        ["海底隧道", 22.2925, 114.1785],
+        ["東區海底隧道", 22.2935, 114.2215],
+      ];
+      ctx.font = "600 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      for (const [name, lat, lng] of tunnels) {
+        const p = this.project(lat, lng);
+        if (p.x < -60 || p.y < -60 || p.x > this.w + 60 || p.y > this.h + 60) continue;
+        let n = 0;
+        for (const v of this.engine.vehicles) {
+          if (v.underground && Math.abs(v.lat - lat) < 0.02 && Math.abs(v.lng - lng) < 0.02) n += 1;
+        }
+        const label = `${name} · 隧道內約 ${n} 架車`;
+        const w = ctx.measureText(label).width + 14;
+        ctx.fillStyle = "rgba(15,23,42,0.72)";
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(p.x - w / 2, p.y - 11, w, 22, 11);
+        else ctx.rect(p.x - w / 2, p.y - 11, w, 22);
+        ctx.fill();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillText(label, p.x, p.y + 4);
+      }
+    }
+    ctx.restore();
+  }
+
+  setHighlight(highlight) { this.highlight = highlight; this.draw(); }
+  clearHighlight() { this.highlight = null; this.draw(); }
+  flyToPoint(lat, lng, zoom = 15) {
+    if (this.follow3d) this.exitFollow();
+    this.map.flyTo([lat, lng], Math.max(this.map.getZoom(), zoom), { duration: 0.8 });
+  }
+  drawHighlight() {
+    const hl = this.highlight;
+    if (!hl) return;
+    const ctx = this.ctx;
+    ctx.save();
+    if (hl.path?.length > 1) {
+      ctx.strokeStyle = "rgba(0,229,195,0.9)";
+      ctx.lineWidth = 4;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      hl.path.forEach((pt, i) => {
+        const p = this.project(pt.lat, pt.lng);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+    }
+    for (const pt of hl.points || []) {
+      const p = this.project(pt.lat, pt.lng);
+      ctx.beginPath();
+      ctx.strokeStyle = "#00e5c3"; ctx.lineWidth = 2.5;
+      ctx.arc(p.x, p.y, 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.fillStyle = "#00e5c3";
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   drawVehicles() {
     if (this.follow3d && this.map3d) { this.drawVehicles3d(); return; }
     const ctx = this.ctx;
@@ -597,6 +690,7 @@ export class PulseRenderer {
     const scale = zoom >= 15 ? 1.5 : zoom >= 13 ? 1.15 : zoom >= 11 ? 0.85 : 0.65;
     ctx.globalAlpha = 0.96;
     for (const vehicle of this.engine.visibleVehicles()) {
+      if (vehicle.underground) continue; // in a tunnel: never drawn on sea/land surface
       // Small lane offset to the left of travel direction (HK drives on
       // the left), so opposing traffic does not overlap on one line.
       const lane = 0.000035;
@@ -607,6 +701,7 @@ export class PulseRenderer {
       const sizes = {
         mtr: [16, 4.6], lrt: [12, 4.2], bus: [11, 4.6], minibus: [9, 4.2],
         ferry: [13, 5], tram: [12, 4.2], taxi: [8, 3.8], car: [8, 3.8], goods: [10, 4.4],
+        fire: [12, 5], police: [8.5, 4], ambulance: [10, 4.6],
       };
       const [w0, h0] = sizes[vehicle.kind] || [8, 4];
       const w = w0 * scale;
@@ -618,6 +713,9 @@ export class PulseRenderer {
               : vehicle.kind === "lrt" ? "#00a651"
                 : vehicle.kind === "ferry" ? "#22d3ee"
                 : vehicle.kind === "tram" ? "#4ade80"
+                : vehicle.kind === "fire" ? "#dc2626"
+                : vehicle.kind === "police" ? "#2563eb"
+                : vehicle.kind === "ambulance" ? "#f8fafc"
                   : vehicle.kind === "goods" ? "#94a3b8"
                     : "#ff7a59";
       ctx.save();
@@ -644,6 +742,13 @@ export class PulseRenderer {
         ctx.fill();
       }
       ctx.restore();
+      if (vehicle.emergency && vehicle.phase !== "standby") {
+        const flash = Math.floor(performance.now() / 280) % 2 === 0;
+        ctx.beginPath();
+        ctx.fillStyle = flash ? "rgba(239,68,68,0.95)" : "rgba(59,130,246,0.95)";
+        ctx.arc(p.x, p.y - h / 2 - 3, 2.6 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -663,6 +768,7 @@ export class PulseRenderer {
       / Math.max(0.25, Math.cos(pitch * Math.PI / 180)));
     const items = [];
     for (const vehicle of this.engine.visibleVehicles()) {
+      if (vehicle.underground) continue; // in a tunnel: hidden until the portal
       const lane = 0.000035;
       const lat = vehicle.lat + Math.sin(vehicle.heading || 0) * lane;
       const lng = vehicle.lng - Math.cos(vehicle.heading || 0) * lane;
@@ -713,7 +819,7 @@ export class PulseRenderer {
 
   drawSelectedVehicle() {
     const vehicle = this.selectedVehicle;
-    if (!vehicle) return;
+    if (!vehicle || vehicle.underground) return; // card notes 隧道內 instead
     const p = this.project(vehicle.lat, vehicle.lng);
     const ctx = this.ctx;
     ctx.beginPath();
@@ -801,6 +907,7 @@ export class PulseRenderer {
   }
 
   drawSelected() {
+    if (this.selected?.underground) return; // banner/card carry the info underground
     const shown = this.displayPoint(this.selected);
     const p = this.project(shown.lat, shown.lng);
     const ctx = this.ctx;
@@ -871,6 +978,10 @@ export class PulseRenderer {
 
   async enterFollow(agent, resetView = true) {
     if (!agent) return;
+    // Generation token: a slow enterFollow for a previous agent must
+    // never jump the camera back after the user picks someone else
+    // (random citizen jumping back after ~2s).
+    const seq = (this._followSeq = (this._followSeq || 0) + 1);
     const keepView = this.follow3d && !resetView;
     if (!this.follow3d) {
       this.savedView = {
@@ -889,7 +1000,7 @@ export class PulseRenderer {
       this.exitFollow();
       throw err;
     }
-    if (!this.follow3d) return;
+    if (!this.follow3d || seq !== this._followSeq) return;
     this.map3d.resize();
     this.syncMtr3d();
     if (!keepView) {
@@ -904,6 +1015,7 @@ export class PulseRenderer {
   }
 
   exitFollow() {
+    this._followSeq = (this._followSeq || 0) + 1;
     if (!this.follow3d) return;
     this.follow3d = false;
     this.stage.classList.remove("follow-3d");

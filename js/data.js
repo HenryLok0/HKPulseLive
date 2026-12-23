@@ -646,6 +646,7 @@ export const SPEED_KMH = {
 // people, so only a sample of riders are individual agents).
 export const VEHICLE_CAPACITY = {
   mtr: 48, lrt: 20, bus: 14, minibus: 5, ferry: 24, tram: 16, car: 5, taxi: 5, goods: 3,
+  fire: 6, police: 5, ambulance: 4,
 };
 // Real-person vehicle capacities for the estimated passenger load shown
 // on the vehicle card: MTR 8-car train, LRT 2-car set, double-deck bus,
@@ -656,7 +657,7 @@ export const VEHICLE_CAPACITY = {
 // vessel information (see data/capacity-manifest.json).
 export const REAL_VEHICLE_CAPACITY = {
   mtr: 2496, lrt: 245, bus: 136, minibus: 19, ferry: 484, tram: 115,
-  car: 5, taxi: 5, goods: 2,
+  car: 5, taxi: 5, goods: 2, fire: 6, police: 5, ambulance: 4,
 };
 export const CAPACITY_BY_TYPE = {
   busDoubleDeck: 136, busSingleDeck: 70, busAirport: 126,
@@ -671,6 +672,7 @@ export const CAPACITY_DEFINITION = {
   bus: "座位＋企位（領牌載客量）", minibus: "座位（唔准企）",
   mtr: "座位＋企位（設計密度約6人/平方米）", lrt: "座位＋企位（設計密度）",
   ferry: "船隻核定載客量", tram: "座位＋企位", taxi: "座位", car: "座位",
+  fire: "消防員編制", police: "警員編制", ambulance: "救護員編制",
 };
 // Operator liveries (map colours).
 export const OPERATOR_COLORS = {

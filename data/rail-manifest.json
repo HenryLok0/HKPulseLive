@@ -1,0 +1,7791 @@
+{
+ "generated": "2026-12-23",
+ "source": {
+  "name": "OpenStreetMap Hong Kong extract (Geofabrik)",
+  "url": "https://download.geofabrik.de/asia/china/hong-kong-latest.osm.pbf",
+  "inputFile": "hong-kong-261222.osm.pbf",
+  "inputOrigin": "sibling hkpulselive-opendata-places cache",
+  "extractDate": "2026-12-22",
+  "retrieved": "2026-12-23",
+  "inputBytes": 38115355,
+  "inputSha256": "b1367997baa79b5db1b0e108c997f3e92df438a0de538be990d66252e8cdf3e9",
+  "licence": "ODbL 1.0 -- (c) OpenStreetMap contributors; attribution required, share-alike for derived databases",
+  "attribution": "(c) OpenStreetMap contributors"
+ },
+ "method": "Per route-direction: best-aligning OSM route relation (ref = MTR line code / LRT route number) supplies stop_position anchors on the track and preferred ways; A* over the railway=subway/light_rail/rail track graph (service=yard/siding/spur and other non-relation ways penalised; relation ways cost their length) routes each inter-station segment; Douglas-Peucker simplification at 12.0 m with station anchors kept. Chord fallback is per segment only and listed in fallbackSegments.",
+ "options": {
+  "simplifyM": 12.0
+ },
+ "osmCounts": {
+  "trackWaysKept": 2093,
+  "trackWaysByTypeAndService": {
+   "light_rail:branch": 10,
+   "light_rail:crossover": 8,
+   "light_rail:siding": 43,
+   "light_rail:spur": 6,
+   "light_rail:yard": 45,
+   "light_rail:None": 316,
+   "rail:crossover": 54,
+   "rail:siding": 81,
+   "rail:yard": 184,
+   "rail:None": 495,
+   "subway:crossover": 38,
+   "subway:siding": 92,
+   "subway:spur": 13,
+   "subway:yard": 291,
+   "subway:None": 417
+  },
+  "routeRelationsConsidered": 74,
+  "trackGraphNodes": 17162
+ },
+ "payload": {
+  "rail-geometry.jsonBytes": 62905,
+  "rail-geometry.jsonGzipBytes": 14847
+ },
+ "totals": {
+  "routes": 46,
+  "points": 2509,
+  "source:osm-route-relation": 46,
+  "fallbackSegments": 0
+ },
+ "lines": {
+  "mtr:AEL:博覽館>香港": {
+   "mode": "mtr",
+   "name": "AEL",
+   "from": "博覽館",
+   "to": "香港",
+   "stops": 5,
+   "source": "osm-route-relation",
+   "osmRelationId": 5317238,
+   "osmRelationFromTo": [
+    "博覽館 AsiaWorld-Expo",
+    "香港 Hong Kong"
+   ],
+   "relationStopsMatched": 5,
+   "anchorSources": {
+    "relation-stop": 5
+   },
+   "pointCount": 89,
+   "lengthKm": 34.848,
+   "chordKm": 29.441,
+   "lengthVsChord": 1.184,
+   "maxDeviationFromChordM": 3062.6,
+   "maxStationProjectionM": 144.9,
+   "maxStationAnchorDistanceM": 174.3,
+   "stationsAnchorOver150m": [
+    "青衣"
+   ],
+   "stopsWithoutTransitCoords": [
+    "博覽館",
+    "機場"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "博覽館",
+     "to": "機場",
+     "source": "relation",
+     "lengthKm": 1.13,
+     "chordKm": 0.887,
+     "maxDeviationM": 316.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "機場",
+     "to": "青衣",
+     "source": "relation",
+     "lengthKm": 22.31,
+     "chordKm": 18.201,
+     "maxDeviationM": 3062.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青衣",
+     "to": "九龍",
+     "source": "relation",
+     "lengthKm": 8.834,
+     "chordKm": 8.127,
+     "maxDeviationM": 1034.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍",
+     "to": "香港",
+     "source": "relation",
+     "lengthKm": 2.574,
+     "chordKm": 2.225,
+     "maxDeviationM": 556.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:AEL:香港>博覽館": {
+   "mode": "mtr",
+   "name": "AEL",
+   "from": "香港",
+   "to": "博覽館",
+   "stops": 5,
+   "source": "osm-route-relation",
+   "osmRelationId": 5317239,
+   "osmRelationFromTo": [
+    "香港 Hong Kong",
+    "博覽館 AsiaWorld-Expo"
+   ],
+   "relationStopsMatched": 5,
+   "anchorSources": {
+    "relation-stop": 5
+   },
+   "pointCount": 89,
+   "lengthKm": 34.866,
+   "chordKm": 29.444,
+   "lengthVsChord": 1.184,
+   "maxDeviationFromChordM": 3069.4,
+   "maxStationProjectionM": 144.9,
+   "maxStationAnchorDistanceM": 174.3,
+   "stationsAnchorOver150m": [
+    "青衣"
+   ],
+   "stopsWithoutTransitCoords": [
+    "機場",
+    "博覽館"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "香港",
+     "to": "九龍",
+     "source": "relation",
+     "lengthKm": 2.584,
+     "chordKm": 2.227,
+     "maxDeviationM": 561.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍",
+     "to": "青衣",
+     "source": "relation",
+     "lengthKm": 8.824,
+     "chordKm": 8.118,
+     "maxDeviationM": 1032.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青衣",
+     "to": "機場",
+     "source": "relation",
+     "lengthKm": 22.315,
+     "chordKm": 18.207,
+     "maxDeviationM": 3069.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "機場",
+     "to": "博覽館",
+     "source": "relation",
+     "lengthKm": 1.141,
+     "chordKm": 0.892,
+     "maxDeviationM": 320.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:DRL:欣澳>迪士尼": {
+   "mode": "mtr",
+   "name": "DRL",
+   "from": "欣澳",
+   "to": "迪士尼",
+   "stops": 2,
+   "source": "osm-route-relation",
+   "osmRelationId": 4709540,
+   "osmRelationFromTo": [
+    "欣澳 Sunny Bay",
+    "迪士尼 Disneyland Resort"
+   ],
+   "relationStopsMatched": 2,
+   "anchorSources": {
+    "relation-stop": 2
+   },
+   "pointCount": 14,
+   "lengthKm": 3.066,
+   "chordKm": 2.438,
+   "lengthVsChord": 1.258,
+   "maxDeviationFromChordM": 409.8,
+   "maxStationProjectionM": 135.7,
+   "maxStationAnchorDistanceM": 139.1,
+   "stationsAnchorOver150m": [],
+   "stopsWithoutTransitCoords": [],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "欣澳",
+     "to": "迪士尼",
+     "source": "relation",
+     "lengthKm": 3.066,
+     "chordKm": 2.438,
+     "maxDeviationM": 409.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:DRL:迪士尼>欣澳": {
+   "mode": "mtr",
+   "name": "DRL",
+   "from": "迪士尼",
+   "to": "欣澳",
+   "stops": 2,
+   "source": "osm-route-relation",
+   "osmRelationId": 4709541,
+   "osmRelationFromTo": [
+    "迪士尼 Disneyland Resort",
+    "欣澳 Sunny Bay"
+   ],
+   "relationStopsMatched": 2,
+   "anchorSources": {
+    "relation-stop": 2
+   },
+   "pointCount": 15,
+   "lengthKm": 3.069,
+   "chordKm": 2.438,
+   "lengthVsChord": 1.259,
+   "maxDeviationFromChordM": 409.8,
+   "maxStationProjectionM": 135.7,
+   "maxStationAnchorDistanceM": 139.1,
+   "stationsAnchorOver150m": [],
+   "stopsWithoutTransitCoords": [],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "迪士尼",
+     "to": "欣澳",
+     "source": "relation",
+     "lengthKm": 3.069,
+     "chordKm": 2.438,
+     "maxDeviationM": 409.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:EAL:羅湖>金鐘": {
+   "mode": "mtr",
+   "name": "EAL",
+   "from": "羅湖",
+   "to": "金鐘",
+   "stops": 14,
+   "source": "osm-route-relation",
+   "osmRelationId": 4248590,
+   "osmRelationFromTo": [
+    "羅湖 Lo Wu",
+    "金鐘 Admiralty"
+   ],
+   "relationStopsMatched": 14,
+   "anchorSources": {
+    "relation-stop": 14
+   },
+   "pointCount": 104,
+   "lengthKm": 37.3,
+   "chordKm": 33.482,
+   "lengthVsChord": 1.114,
+   "maxDeviationFromChordM": 1116.6,
+   "maxStationProjectionM": 258.7,
+   "maxStationAnchorDistanceM": 335.6,
+   "stationsAnchorOver150m": [
+    "大埔墟",
+    "大圍",
+    "九龍塘",
+    "金鐘"
+   ],
+   "stopsWithoutTransitCoords": [
+    "羅湖"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "羅湖",
+     "to": "上水",
+     "source": "relation",
+     "lengthKm": 3.541,
+     "chordKm": 3.343,
+     "maxDeviationM": 511.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "上水",
+     "to": "粉嶺",
+     "source": "relation",
+     "lengthKm": 1.48,
+     "chordKm": 1.48,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "粉嶺",
+     "to": "太和",
+     "source": "relation",
+     "lengthKm": 6.15,
+     "chordKm": 5.104,
+     "maxDeviationM": 1021.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "太和",
+     "to": "大埔墟",
+     "source": "relation",
+     "lengthKm": 1.267,
+     "chordKm": 1.201,
+     "maxDeviationM": 184.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大埔墟",
+     "to": "大學",
+     "source": "relation",
+     "lengthKm": 6.316,
+     "chordKm": 5.326,
+     "maxDeviationM": 1116.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大學",
+     "to": "火炭",
+     "source": "relation",
+     "lengthKm": 2.572,
+     "chordKm": 2.33,
+     "maxDeviationM": 394.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "火炭",
+     "to": "沙田",
+     "source": "relation",
+     "lengthKm": 1.775,
+     "chordKm": 1.768,
+     "maxDeviationM": 50.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "沙田",
+     "to": "大圍",
+     "source": "relation",
+     "lengthKm": 1.44,
+     "chordKm": 1.428,
+     "maxDeviationM": 81.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大圍",
+     "to": "九龍塘",
+     "source": "relation",
+     "lengthKm": 4.409,
+     "chordKm": 4.001,
+     "maxDeviationM": 793.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍塘",
+     "to": "旺角東",
+     "source": "relation",
+     "lengthKm": 1.766,
+     "chordKm": 1.698,
+     "maxDeviationM": 202.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "旺角東",
+     "to": "紅磡",
+     "source": "relation",
+     "lengthKm": 2.39,
+     "chordKm": 2.32,
+     "maxDeviationM": 131.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "紅磡",
+     "to": "會展",
+     "source": "relation",
+     "lengthKm": 3.121,
+     "chordKm": 2.46,
+     "maxDeviationM": 765.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "會展",
+     "to": "金鐘",
+     "source": "relation",
+     "lengthKm": 1.072,
+     "chordKm": 1.021,
+     "maxDeviationM": 146.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:EAL:落馬洲>金鐘": {
+   "mode": "mtr",
+   "name": "EAL",
+   "from": "落馬洲",
+   "to": "金鐘",
+   "stops": 14,
+   "source": "osm-route-relation",
+   "osmRelationId": 4248589,
+   "osmRelationFromTo": [
+    "落馬洲 Lok Ma Chau",
+    "金鐘 Admiralty"
+   ],
+   "relationStopsMatched": 14,
+   "anchorSources": {
+    "relation-stop": 14
+   },
+   "pointCount": 113,
+   "lengthKm": 41.14,
+   "chordKm": 36.733,
+   "lengthVsChord": 1.12,
+   "maxDeviationFromChordM": 1116.6,
+   "maxStationProjectionM": 258.7,
+   "maxStationAnchorDistanceM": 335.6,
+   "stationsAnchorOver150m": [
+    "大埔墟",
+    "大圍",
+    "九龍塘",
+    "金鐘"
+   ],
+   "stopsWithoutTransitCoords": [],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "落馬洲",
+     "to": "上水",
+     "source": "relation",
+     "lengthKm": 7.381,
+     "chordKm": 6.595,
+     "maxDeviationM": 741.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "上水",
+     "to": "粉嶺",
+     "source": "relation",
+     "lengthKm": 1.48,
+     "chordKm": 1.48,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "粉嶺",
+     "to": "太和",
+     "source": "relation",
+     "lengthKm": 6.15,
+     "chordKm": 5.104,
+     "maxDeviationM": 1021.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "太和",
+     "to": "大埔墟",
+     "source": "relation",
+     "lengthKm": 1.267,
+     "chordKm": 1.201,
+     "maxDeviationM": 184.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大埔墟",
+     "to": "大學",
+     "source": "relation",
+     "lengthKm": 6.316,
+     "chordKm": 5.326,
+     "maxDeviationM": 1116.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大學",
+     "to": "火炭",
+     "source": "relation",
+     "lengthKm": 2.572,
+     "chordKm": 2.33,
+     "maxDeviationM": 394.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "火炭",
+     "to": "沙田",
+     "source": "relation",
+     "lengthKm": 1.775,
+     "chordKm": 1.768,
+     "maxDeviationM": 50.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "沙田",
+     "to": "大圍",
+     "source": "relation",
+     "lengthKm": 1.44,
+     "chordKm": 1.428,
+     "maxDeviationM": 81.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大圍",
+     "to": "九龍塘",
+     "source": "relation",
+     "lengthKm": 4.409,
+     "chordKm": 4.001,
+     "maxDeviationM": 793.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍塘",
+     "to": "旺角東",
+     "source": "relation",
+     "lengthKm": 1.766,
+     "chordKm": 1.698,
+     "maxDeviationM": 202.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "旺角東",
+     "to": "紅磡",
+     "source": "relation",
+     "lengthKm": 2.39,
+     "chordKm": 2.32,
+     "maxDeviationM": 131.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "紅磡",
+     "to": "會展",
+     "source": "relation",
+     "lengthKm": 3.121,
+     "chordKm": 2.46,
+     "maxDeviationM": 765.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "會展",
+     "to": "金鐘",
+     "source": "relation",
+     "lengthKm": 1.072,
+     "chordKm": 1.021,
+     "maxDeviationM": 146.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:EAL:金鐘>落馬洲": {
+   "mode": "mtr",
+   "name": "EAL",
+   "from": "金鐘",
+   "to": "落馬洲",
+   "stops": 14,
+   "source": "osm-route-relation",
+   "osmRelationId": 4248591,
+   "osmRelationFromTo": [
+    "金鐘 Admiralty",
+    "落馬洲 Lok Ma Chau"
+   ],
+   "relationStopsMatched": 14,
+   "anchorSources": {
+    "relation-stop": 14
+   },
+   "pointCount": 107,
+   "lengthKm": 41.16,
+   "chordKm": 36.761,
+   "lengthVsChord": 1.12,
+   "maxDeviationFromChordM": 1123.4,
+   "maxStationProjectionM": 263.1,
+   "maxStationAnchorDistanceM": 339.5,
+   "stationsAnchorOver150m": [
+    "九龍塘",
+    "大圍",
+    "大埔墟",
+    "落馬洲"
+   ],
+   "stopsWithoutTransitCoords": [],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "金鐘",
+     "to": "會展",
+     "source": "relation",
+     "lengthKm": 1.12,
+     "chordKm": 1.075,
+     "maxDeviationM": 144.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "會展",
+     "to": "紅磡",
+     "source": "relation",
+     "lengthKm": 3.104,
+     "chordKm": 2.456,
+     "maxDeviationM": 756.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "紅磡",
+     "to": "旺角東",
+     "source": "relation",
+     "lengthKm": 2.387,
+     "chordKm": 2.313,
+     "maxDeviationM": 141.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "旺角東",
+     "to": "九龍塘",
+     "source": "relation",
+     "lengthKm": 1.765,
+     "chordKm": 1.697,
+     "maxDeviationM": 203.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍塘",
+     "to": "大圍",
+     "source": "relation",
+     "lengthKm": 4.412,
+     "chordKm": 4.005,
+     "maxDeviationM": 794.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大圍",
+     "to": "沙田",
+     "source": "relation",
+     "lengthKm": 1.438,
+     "chordKm": 1.427,
+     "maxDeviationM": 80.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "沙田",
+     "to": "火炭",
+     "source": "relation",
+     "lengthKm": 1.775,
+     "chordKm": 1.767,
+     "maxDeviationM": 62.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "火炭",
+     "to": "大學",
+     "source": "relation",
+     "lengthKm": 2.571,
+     "chordKm": 2.328,
+     "maxDeviationM": 397.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大學",
+     "to": "大埔墟",
+     "source": "relation",
+     "lengthKm": 6.31,
+     "chordKm": 5.307,
+     "maxDeviationM": 1123.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大埔墟",
+     "to": "太和",
+     "source": "relation",
+     "lengthKm": 1.276,
+     "chordKm": 1.216,
+     "maxDeviationM": 175.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "太和",
+     "to": "粉嶺",
+     "source": "relation",
+     "lengthKm": 6.149,
+     "chordKm": 5.104,
+     "maxDeviationM": 1020.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "粉嶺",
+     "to": "上水",
+     "source": "relation",
+     "lengthKm": 1.48,
+     "chordKm": 1.48,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "上水",
+     "to": "落馬洲",
+     "source": "relation",
+     "lengthKm": 7.372,
+     "chordKm": 6.586,
+     "maxDeviationM": 732.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:EAL:金鐘>羅湖": {
+   "mode": "mtr",
+   "name": "EAL",
+   "from": "金鐘",
+   "to": "羅湖",
+   "stops": 14,
+   "source": "osm-route-relation",
+   "osmRelationId": 4248592,
+   "osmRelationFromTo": [
+    "金鐘 Admiralty",
+    "羅湖 Lo Wu"
+   ],
+   "relationStopsMatched": 14,
+   "anchorSources": {
+    "relation-stop": 14
+   },
+   "pointCount": 99,
+   "lengthKm": 37.339,
+   "chordKm": 33.535,
+   "lengthVsChord": 1.113,
+   "maxDeviationFromChordM": 1123.4,
+   "maxStationProjectionM": 263.1,
+   "maxStationAnchorDistanceM": 339.5,
+   "stationsAnchorOver150m": [
+    "九龍塘",
+    "大圍",
+    "大埔墟"
+   ],
+   "stopsWithoutTransitCoords": [
+    "羅湖"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "金鐘",
+     "to": "會展",
+     "source": "relation",
+     "lengthKm": 1.12,
+     "chordKm": 1.075,
+     "maxDeviationM": 144.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "會展",
+     "to": "紅磡",
+     "source": "relation",
+     "lengthKm": 3.104,
+     "chordKm": 2.456,
+     "maxDeviationM": 756.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "紅磡",
+     "to": "旺角東",
+     "source": "relation",
+     "lengthKm": 2.387,
+     "chordKm": 2.313,
+     "maxDeviationM": 141.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "旺角東",
+     "to": "九龍塘",
+     "source": "relation",
+     "lengthKm": 1.765,
+     "chordKm": 1.697,
+     "maxDeviationM": 203.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍塘",
+     "to": "大圍",
+     "source": "relation",
+     "lengthKm": 4.412,
+     "chordKm": 4.005,
+     "maxDeviationM": 794.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大圍",
+     "to": "沙田",
+     "source": "relation",
+     "lengthKm": 1.438,
+     "chordKm": 1.427,
+     "maxDeviationM": 80.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "沙田",
+     "to": "火炭",
+     "source": "relation",
+     "lengthKm": 1.775,
+     "chordKm": 1.767,
+     "maxDeviationM": 62.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "火炭",
+     "to": "大學",
+     "source": "relation",
+     "lengthKm": 2.571,
+     "chordKm": 2.328,
+     "maxDeviationM": 397.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大學",
+     "to": "大埔墟",
+     "source": "relation",
+     "lengthKm": 6.31,
+     "chordKm": 5.307,
+     "maxDeviationM": 1123.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大埔墟",
+     "to": "太和",
+     "source": "relation",
+     "lengthKm": 1.276,
+     "chordKm": 1.216,
+     "maxDeviationM": 175.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "太和",
+     "to": "粉嶺",
+     "source": "relation",
+     "lengthKm": 6.149,
+     "chordKm": 5.104,
+     "maxDeviationM": 1020.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "粉嶺",
+     "to": "上水",
+     "source": "relation",
+     "lengthKm": 1.48,
+     "chordKm": 1.48,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "上水",
+     "to": "羅湖",
+     "source": "relation",
+     "lengthKm": 3.551,
+     "chordKm": 3.36,
+     "maxDeviationM": 498.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:ISL:柴灣>堅尼地城": {
+   "mode": "mtr",
+   "name": "ISL",
+   "from": "柴灣",
+   "to": "堅尼地城",
+   "stops": 17,
+   "source": "osm-route-relation",
+   "osmRelationId": 4432665,
+   "osmRelationFromTo": [
+    "柴灣 Chai Wan",
+    "堅尼地城 Kennedy Town"
+   ],
+   "relationStopsMatched": 17,
+   "anchorSources": {
+    "relation-stop": 17
+   },
+   "pointCount": 65,
+   "lengthKm": 14.899,
+   "chordKm": 14.107,
+   "lengthVsChord": 1.056,
+   "maxDeviationFromChordM": 239.7,
+   "maxStationProjectionM": 248.2,
+   "maxStationAnchorDistanceM": 716.0,
+   "stationsAnchorOver150m": [
+    "杏花邨",
+    "鰂魚涌",
+    "中環",
+    "上環",
+    "堅尼地城"
+   ],
+   "stopsWithoutTransitCoords": [
+    "銅鑼灣",
+    "灣仔"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "柴灣",
+     "to": "杏花邨",
+     "source": "relation",
+     "lengthKm": 1.46,
+     "chordKm": 1.353,
+     "maxDeviationM": 229.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "杏花邨",
+     "to": "筲箕灣",
+     "source": "relation",
+     "lengthKm": 1.267,
+     "chordKm": 1.148,
+     "maxDeviationM": 239.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "筲箕灣",
+     "to": "西灣河",
+     "source": "relation",
+     "lengthKm": 0.761,
+     "chordKm": 0.75,
+     "maxDeviationM": 44.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "西灣河",
+     "to": "太古",
+     "source": "relation",
+     "lengthKm": 0.755,
+     "chordKm": 0.7,
+     "maxDeviationM": 132.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "太古",
+     "to": "鰂魚涌",
+     "source": "relation",
+     "lengthKm": 1.042,
+     "chordKm": 0.954,
+     "maxDeviationM": 200.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鰂魚涌",
+     "to": "北角",
+     "source": "relation",
+     "lengthKm": 0.896,
+     "chordKm": 0.835,
+     "maxDeviationM": 135.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "北角",
+     "to": "炮台山",
+     "source": "relation",
+     "lengthKm": 0.862,
+     "chordKm": 0.81,
+     "maxDeviationM": 139.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "炮台山",
+     "to": "天后",
+     "source": "relation",
+     "lengthKm": 0.623,
+     "chordKm": 0.608,
+     "maxDeviationM": 58.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天后",
+     "to": "銅鑼灣",
+     "source": "relation",
+     "lengthKm": 0.872,
+     "chordKm": 0.838,
+     "maxDeviationM": 89.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "銅鑼灣",
+     "to": "灣仔",
+     "source": "relation",
+     "lengthKm": 1.18,
+     "chordKm": 1.173,
+     "maxDeviationM": 49.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "灣仔",
+     "to": "金鐘",
+     "source": "relation",
+     "lengthKm": 0.823,
+     "chordKm": 0.807,
+     "maxDeviationM": 75.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "金鐘",
+     "to": "中環",
+     "source": "relation",
+     "lengthKm": 0.845,
+     "chordKm": 0.824,
+     "maxDeviationM": 72.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "中環",
+     "to": "上環",
+     "source": "relation",
+     "lengthKm": 0.805,
+     "chordKm": 0.783,
+     "maxDeviationM": 85.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "上環",
+     "to": "西營盤",
+     "source": "relation",
+     "lengthKm": 1.074,
+     "chordKm": 0.972,
+     "maxDeviationM": 205.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "西營盤",
+     "to": "香港大學",
+     "source": "relation",
+     "lengthKm": 0.83,
+     "chordKm": 0.771,
+     "maxDeviationM": 134.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "香港大學",
+     "to": "堅尼地城",
+     "source": "relation",
+     "lengthKm": 0.803,
+     "chordKm": 0.782,
+     "maxDeviationM": 54.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:ISL:堅尼地城>柴灣": {
+   "mode": "mtr",
+   "name": "ISL",
+   "from": "堅尼地城",
+   "to": "柴灣",
+   "stops": 17,
+   "source": "osm-route-relation",
+   "osmRelationId": 4432666,
+   "osmRelationFromTo": [
+    "堅尼地城 Kennedy Town",
+    "柴灣 Chai Wan"
+   ],
+   "relationStopsMatched": 17,
+   "anchorSources": {
+    "relation-stop": 17
+   },
+   "pointCount": 64,
+   "lengthKm": 14.981,
+   "chordKm": 14.137,
+   "lengthVsChord": 1.06,
+   "maxDeviationFromChordM": 259.5,
+   "maxStationProjectionM": 245.0,
+   "maxStationAnchorDistanceM": 539.8,
+   "stationsAnchorOver150m": [
+    "堅尼地城",
+    "香港大學",
+    "上環",
+    "中環",
+    "鰂魚涌",
+    "杏花邨"
+   ],
+   "stopsWithoutTransitCoords": [
+    "灣仔",
+    "銅鑼灣"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "堅尼地城",
+     "to": "香港大學",
+     "source": "relation",
+     "lengthKm": 0.978,
+     "chordKm": 0.948,
+     "maxDeviationM": 92.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "香港大學",
+     "to": "西營盤",
+     "source": "relation",
+     "lengthKm": 0.651,
+     "chordKm": 0.595,
+     "maxDeviationM": 121.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "西營盤",
+     "to": "上環",
+     "source": "relation",
+     "lengthKm": 1.083,
+     "chordKm": 0.982,
+     "maxDeviationM": 201.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "上環",
+     "to": "中環",
+     "source": "relation",
+     "lengthKm": 0.81,
+     "chordKm": 0.786,
+     "maxDeviationM": 88.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "中環",
+     "to": "金鐘",
+     "source": "relation",
+     "lengthKm": 0.845,
+     "chordKm": 0.824,
+     "maxDeviationM": 72.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "金鐘",
+     "to": "灣仔",
+     "source": "relation",
+     "lengthKm": 0.821,
+     "chordKm": 0.805,
+     "maxDeviationM": 78.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "灣仔",
+     "to": "銅鑼灣",
+     "source": "relation",
+     "lengthKm": 1.177,
+     "chordKm": 1.171,
+     "maxDeviationM": 43.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "銅鑼灣",
+     "to": "天后",
+     "source": "relation",
+     "lengthKm": 0.875,
+     "chordKm": 0.841,
+     "maxDeviationM": 91.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天后",
+     "to": "炮台山",
+     "source": "relation",
+     "lengthKm": 0.623,
+     "chordKm": 0.607,
+     "maxDeviationM": 56.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "炮台山",
+     "to": "北角",
+     "source": "relation",
+     "lengthKm": 0.882,
+     "chordKm": 0.83,
+     "maxDeviationM": 137.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "北角",
+     "to": "鰂魚涌",
+     "source": "relation",
+     "lengthKm": 1.096,
+     "chordKm": 1.003,
+     "maxDeviationM": 192.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鰂魚涌",
+     "to": "太古",
+     "source": "relation",
+     "lengthKm": 0.86,
+     "chordKm": 0.776,
+     "maxDeviationM": 172.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "太古",
+     "to": "西灣河",
+     "source": "relation",
+     "lengthKm": 0.781,
+     "chordKm": 0.721,
+     "maxDeviationM": 142.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "西灣河",
+     "to": "筲箕灣",
+     "source": "relation",
+     "lengthKm": 0.742,
+     "chordKm": 0.732,
+     "maxDeviationM": 44.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "筲箕灣",
+     "to": "杏花邨",
+     "source": "relation",
+     "lengthKm": 1.284,
+     "chordKm": 1.154,
+     "maxDeviationM": 259.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "杏花邨",
+     "to": "柴灣",
+     "source": "relation",
+     "lengthKm": 1.472,
+     "chordKm": 1.362,
+     "maxDeviationM": 235.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:KTL:調景嶺>黃埔": {
+   "mode": "mtr",
+   "name": "KTL",
+   "from": "調景嶺",
+   "to": "黃埔",
+   "stops": 17,
+   "source": "osm-route-relation",
+   "osmRelationId": 272125,
+   "osmRelationFromTo": [
+    "調景嶺 Tiu Keng Leng",
+    "黃埔 Whampoa"
+   ],
+   "relationStopsMatched": 17,
+   "anchorSources": {
+    "relation-stop": 17
+   },
+   "pointCount": 61,
+   "lengthKm": 17.275,
+   "chordKm": 15.756,
+   "lengthVsChord": 1.096,
+   "maxDeviationFromChordM": 520.4,
+   "maxStationProjectionM": 225.0,
+   "maxStationAnchorDistanceM": 448.9,
+   "stationsAnchorOver150m": [
+    "油塘",
+    "觀塘",
+    "九龍灣",
+    "彩虹",
+    "黃大仙",
+    "樂富",
+    "九龍塘"
+   ],
+   "stopsWithoutTransitCoords": [
+    "油麻地",
+    "黃埔"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "調景嶺",
+     "to": "油塘",
+     "source": "relation",
+     "lengthKm": 2.12,
+     "chordKm": 1.701,
+     "maxDeviationM": 520.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "油塘",
+     "to": "藍田",
+     "source": "relation",
+     "lengthKm": 1.09,
+     "chordKm": 1.073,
+     "maxDeviationM": 43.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "藍田",
+     "to": "觀塘",
+     "source": "relation",
+     "lengthKm": 0.916,
+     "chordKm": 0.904,
+     "maxDeviationM": 70.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "觀塘",
+     "to": "牛頭角",
+     "source": "relation",
+     "lengthKm": 0.823,
+     "chordKm": 0.823,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "牛頭角",
+     "to": "九龍灣",
+     "source": "relation",
+     "lengthKm": 1.166,
+     "chordKm": 1.036,
+     "maxDeviationM": 240.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍灣",
+     "to": "彩虹",
+     "source": "relation",
+     "lengthKm": 1.49,
+     "chordKm": 1.432,
+     "maxDeviationM": 183.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "彩虹",
+     "to": "鑽石山",
+     "source": "relation",
+     "lengthKm": 0.882,
+     "chordKm": 0.879,
+     "maxDeviationM": 31.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鑽石山",
+     "to": "黃大仙",
+     "source": "relation",
+     "lengthKm": 0.908,
+     "chordKm": 0.881,
+     "maxDeviationM": 105.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "黃大仙",
+     "to": "樂富",
+     "source": "relation",
+     "lengthKm": 0.91,
+     "chordKm": 0.878,
+     "maxDeviationM": 61.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "樂富",
+     "to": "九龍塘",
+     "source": "relation",
+     "lengthKm": 0.901,
+     "chordKm": 0.894,
+     "maxDeviationM": 55.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍塘",
+     "to": "石硤尾",
+     "source": "relation",
+     "lengthKm": 1.326,
+     "chordKm": 1.065,
+     "maxDeviationM": 361.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石硤尾",
+     "to": "太子",
+     "source": "relation",
+     "lengthKm": 0.74,
+     "chordKm": 0.731,
+     "maxDeviationM": 48.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "太子",
+     "to": "旺角",
+     "source": "relation",
+     "lengthKm": 0.586,
+     "chordKm": 0.586,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "旺角",
+     "to": "油麻地",
+     "source": "relation",
+     "lengthKm": 0.696,
+     "chordKm": 0.696,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "油麻地",
+     "to": "何文田",
+     "source": "relation",
+     "lengthKm": 1.847,
+     "chordKm": 1.306,
+     "maxDeviationM": 513.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "何文田",
+     "to": "黃埔",
+     "source": "relation",
+     "lengthKm": 0.871,
+     "chordKm": 0.871,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:KTL:黃埔>調景嶺": {
+   "mode": "mtr",
+   "name": "KTL",
+   "from": "黃埔",
+   "to": "調景嶺",
+   "stops": 17,
+   "source": "osm-route-relation",
+   "osmRelationId": 6452935,
+   "osmRelationFromTo": [
+    "黃埔 Whampoa",
+    "調景嶺 Tiu Keng Leng"
+   ],
+   "relationStopsMatched": 17,
+   "anchorSources": {
+    "relation-stop": 17
+   },
+   "pointCount": 61,
+   "lengthKm": 17.344,
+   "chordKm": 15.895,
+   "lengthVsChord": 1.091,
+   "maxDeviationFromChordM": 532.9,
+   "maxStationProjectionM": 230.2,
+   "maxStationAnchorDistanceM": 614.2,
+   "stationsAnchorOver150m": [
+    "九龍塘",
+    "彩虹",
+    "九龍灣",
+    "觀塘",
+    "油塘"
+   ],
+   "stopsWithoutTransitCoords": [
+    "黃埔",
+    "油麻地"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "黃埔",
+     "to": "何文田",
+     "source": "relation",
+     "lengthKm": 0.872,
+     "chordKm": 0.872,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "何文田",
+     "to": "油麻地",
+     "source": "relation",
+     "lengthKm": 1.83,
+     "chordKm": 1.296,
+     "maxDeviationM": 506.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "油麻地",
+     "to": "旺角",
+     "source": "relation",
+     "lengthKm": 0.696,
+     "chordKm": 0.696,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "旺角",
+     "to": "太子",
+     "source": "relation",
+     "lengthKm": 0.586,
+     "chordKm": 0.586,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "太子",
+     "to": "石硤尾",
+     "source": "relation",
+     "lengthKm": 0.949,
+     "chordKm": 0.941,
+     "maxDeviationM": 44.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石硤尾",
+     "to": "九龍塘",
+     "source": "relation",
+     "lengthKm": 1.138,
+     "chordKm": 0.973,
+     "maxDeviationM": 261.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍塘",
+     "to": "樂富",
+     "source": "relation",
+     "lengthKm": 1.093,
+     "chordKm": 1.081,
+     "maxDeviationM": 77.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "樂富",
+     "to": "黃大仙",
+     "source": "relation",
+     "lengthKm": 0.914,
+     "chordKm": 0.861,
+     "maxDeviationM": 123.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "黃大仙",
+     "to": "鑽石山",
+     "source": "relation",
+     "lengthKm": 0.719,
+     "chordKm": 0.699,
+     "maxDeviationM": 79.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鑽石山",
+     "to": "彩虹",
+     "source": "relation",
+     "lengthKm": 1.059,
+     "chordKm": 1.058,
+     "maxDeviationM": 23.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "彩虹",
+     "to": "九龍灣",
+     "source": "relation",
+     "lengthKm": 1.322,
+     "chordKm": 1.276,
+     "maxDeviationM": 151.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍灣",
+     "to": "牛頭角",
+     "source": "relation",
+     "lengthKm": 1.172,
+     "chordKm": 1.037,
+     "maxDeviationM": 247.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "牛頭角",
+     "to": "觀塘",
+     "source": "relation",
+     "lengthKm": 0.825,
+     "chordKm": 0.824,
+     "maxDeviationM": 19.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "觀塘",
+     "to": "藍田",
+     "source": "relation",
+     "lengthKm": 0.92,
+     "chordKm": 0.911,
+     "maxDeviationM": 62.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "藍田",
+     "to": "油塘",
+     "source": "relation",
+     "lengthKm": 1.11,
+     "chordKm": 1.076,
+     "maxDeviationM": 97.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "油塘",
+     "to": "調景嶺",
+     "source": "relation",
+     "lengthKm": 2.139,
+     "chordKm": 1.708,
+     "maxDeviationM": 532.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:SIL:海怡半島>金鐘": {
+   "mode": "mtr",
+   "name": "SIL",
+   "from": "海怡半島",
+   "to": "金鐘",
+   "stops": 5,
+   "source": "osm-route-relation",
+   "osmRelationId": 6827212,
+   "osmRelationFromTo": [
+    "海怡半島 South Horizons",
+    "金鐘 Admiralty"
+   ],
+   "relationStopsMatched": 5,
+   "anchorSources": {
+    "relation-stop": 5
+   },
+   "pointCount": 24,
+   "lengthKm": 6.895,
+   "chordKm": 6.174,
+   "lengthVsChord": 1.117,
+   "maxDeviationFromChordM": 415.3,
+   "maxStationProjectionM": 213.9,
+   "maxStationAnchorDistanceM": 228.7,
+   "stationsAnchorOver150m": [
+    "利東"
+   ],
+   "stopsWithoutTransitCoords": [],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "海怡半島",
+     "to": "利東",
+     "source": "relation",
+     "lengthKm": 0.856,
+     "chordKm": 0.704,
+     "maxDeviationM": 206.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "利東",
+     "to": "黃竹坑",
+     "source": "relation",
+     "lengthKm": 1.421,
+     "chordKm": 1.354,
+     "maxDeviationM": 199.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "黃竹坑",
+     "to": "海洋公園",
+     "source": "relation",
+     "lengthKm": 0.721,
+     "chordKm": 0.711,
+     "maxDeviationM": 30.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "海洋公園",
+     "to": "金鐘",
+     "source": "relation",
+     "lengthKm": 3.898,
+     "chordKm": 3.404,
+     "maxDeviationM": 415.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:SIL:金鐘>海怡半島": {
+   "mode": "mtr",
+   "name": "SIL",
+   "from": "金鐘",
+   "to": "海怡半島",
+   "stops": 5,
+   "source": "osm-route-relation",
+   "osmRelationId": 6827211,
+   "osmRelationFromTo": [
+    "金鐘 Admiralty",
+    "海怡半島 South Horizons"
+   ],
+   "relationStopsMatched": 5,
+   "anchorSources": {
+    "relation-stop": 5
+   },
+   "pointCount": 25,
+   "lengthKm": 6.918,
+   "chordKm": 6.175,
+   "lengthVsChord": 1.12,
+   "maxDeviationFromChordM": 418.6,
+   "maxStationProjectionM": 232.5,
+   "maxStationAnchorDistanceM": 241.3,
+   "stationsAnchorOver150m": [
+    "利東"
+   ],
+   "stopsWithoutTransitCoords": [],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "金鐘",
+     "to": "海洋公園",
+     "source": "relation",
+     "lengthKm": 3.899,
+     "chordKm": 3.392,
+     "maxDeviationM": 418.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "海洋公園",
+     "to": "黃竹坑",
+     "source": "relation",
+     "lengthKm": 0.72,
+     "chordKm": 0.711,
+     "maxDeviationM": 32.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "黃竹坑",
+     "to": "利東",
+     "source": "relation",
+     "lengthKm": 1.42,
+     "chordKm": 1.347,
+     "maxDeviationM": 208.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "利東",
+     "to": "海怡半島",
+     "source": "relation",
+     "lengthKm": 0.878,
+     "chordKm": 0.724,
+     "maxDeviationM": 210.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:TCL:東涌>香港": {
+   "mode": "mtr",
+   "name": "TCL",
+   "from": "東涌",
+   "to": "香港",
+   "stops": 8,
+   "source": "osm-route-relation",
+   "osmRelationId": 5317704,
+   "osmRelationFromTo": [
+    "東涌 Tung Chung",
+    "香港 Hong Kong"
+   ],
+   "relationStopsMatched": 8,
+   "anchorSources": {
+    "relation-stop": 8
+   },
+   "pointCount": 70,
+   "lengthKm": 30.724,
+   "chordKm": 29.544,
+   "lengthVsChord": 1.04,
+   "maxDeviationFromChordM": 562.9,
+   "maxStationProjectionM": 146.0,
+   "maxStationAnchorDistanceM": 170.1,
+   "stationsAnchorOver150m": [
+    "青衣",
+    "南昌"
+   ],
+   "stopsWithoutTransitCoords": [
+    "茘景"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "東涌",
+     "to": "欣澳",
+     "source": "relation",
+     "lengthKm": 10.483,
+     "chordKm": 10.163,
+     "maxDeviationM": 375.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "欣澳",
+     "to": "青衣",
+     "source": "relation",
+     "lengthKm": 8.819,
+     "chordKm": 8.61,
+     "maxDeviationM": 488.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青衣",
+     "to": "茘景",
+     "source": "relation",
+     "lengthKm": 2.263,
+     "chordKm": 2.21,
+     "maxDeviationM": 187.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "茘景",
+     "to": "南昌",
+     "source": "relation",
+     "lengthKm": 3.918,
+     "chordKm": 3.757,
+     "maxDeviationM": 516.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "南昌",
+     "to": "奧運",
+     "source": "relation",
+     "lengthKm": 1.181,
+     "chordKm": 1.173,
+     "maxDeviationM": 60.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "奧運",
+     "to": "九龍",
+     "source": "relation",
+     "lengthKm": 1.487,
+     "chordKm": 1.422,
+     "maxDeviationM": 195.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍",
+     "to": "香港",
+     "source": "relation",
+     "lengthKm": 2.573,
+     "chordKm": 2.208,
+     "maxDeviationM": 562.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:TCL:香港>東涌": {
+   "mode": "mtr",
+   "name": "TCL",
+   "from": "香港",
+   "to": "東涌",
+   "stops": 8,
+   "source": "osm-route-relation",
+   "osmRelationId": 5317706,
+   "osmRelationFromTo": [
+    "香港 Hong Kong",
+    "東涌 Tung Chung"
+   ],
+   "relationStopsMatched": 8,
+   "anchorSources": {
+    "relation-stop": 8
+   },
+   "pointCount": 69,
+   "lengthKm": 30.7,
+   "chordKm": 29.54,
+   "lengthVsChord": 1.039,
+   "maxDeviationFromChordM": 556.5,
+   "maxStationProjectionM": 172.4,
+   "maxStationAnchorDistanceM": 184.4,
+   "stationsAnchorOver150m": [
+    "南昌",
+    "青衣"
+   ],
+   "stopsWithoutTransitCoords": [
+    "茘景"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "香港",
+     "to": "九龍",
+     "source": "relation",
+     "lengthKm": 2.585,
+     "chordKm": 2.24,
+     "maxDeviationM": 556.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "九龍",
+     "to": "奧運",
+     "source": "relation",
+     "lengthKm": 1.475,
+     "chordKm": 1.408,
+     "maxDeviationM": 199.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "奧運",
+     "to": "南昌",
+     "source": "relation",
+     "lengthKm": 1.168,
+     "chordKm": 1.157,
+     "maxDeviationM": 63.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "南昌",
+     "to": "茘景",
+     "source": "relation",
+     "lengthKm": 3.917,
+     "chordKm": 3.751,
+     "maxDeviationM": 522.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "茘景",
+     "to": "青衣",
+     "source": "relation",
+     "lengthKm": 2.27,
+     "chordKm": 2.213,
+     "maxDeviationM": 191.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青衣",
+     "to": "欣澳",
+     "source": "relation",
+     "lengthKm": 8.809,
+     "chordKm": 8.603,
+     "maxDeviationM": 492.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "欣澳",
+     "to": "東涌",
+     "source": "relation",
+     "lengthKm": 10.478,
+     "chordKm": 10.167,
+     "maxDeviationM": 381.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:TKL:寶琳>北角": {
+   "mode": "mtr",
+   "name": "TKL",
+   "from": "寶琳",
+   "to": "北角",
+   "stops": 7,
+   "source": "osm-route-relation",
+   "osmRelationId": 9736611,
+   "osmRelationFromTo": [
+    "寶琳 Po Lam",
+    "北角 North Point"
+   ],
+   "relationStopsMatched": 7,
+   "anchorSources": {
+    "relation-stop": 7
+   },
+   "pointCount": 38,
+   "lengthKm": 9.551,
+   "chordKm": 8.619,
+   "lengthVsChord": 1.108,
+   "maxDeviationFromChordM": 527.4,
+   "maxStationProjectionM": 516.5,
+   "maxStationAnchorDistanceM": 665.8,
+   "stationsAnchorOver150m": [
+    "油塘",
+    "鰂魚涌"
+   ],
+   "stopsWithoutTransitCoords": [],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "寶琳",
+     "to": "坑口",
+     "source": "relation",
+     "lengthKm": 1.024,
+     "chordKm": 1.018,
+     "maxDeviationM": 41.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "坑口",
+     "to": "將軍澳",
+     "source": "relation",
+     "lengthKm": 1.191,
+     "chordKm": 1.017,
+     "maxDeviationM": 240.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "將軍澳",
+     "to": "調景嶺",
+     "source": "relation",
+     "lengthKm": 0.87,
+     "chordKm": 0.86,
+     "maxDeviationM": 56.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "調景嶺",
+     "to": "油塘",
+     "source": "relation",
+     "lengthKm": 2.151,
+     "chordKm": 1.725,
+     "maxDeviationM": 527.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "油塘",
+     "to": "鰂魚涌",
+     "source": "relation",
+     "lengthKm": 3.465,
+     "chordKm": 3.207,
+     "maxDeviationM": 376.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鰂魚涌",
+     "to": "北角",
+     "source": "relation",
+     "lengthKm": 0.848,
+     "chordKm": 0.793,
+     "maxDeviationM": 104.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:TKL:康城>調景嶺": {
+   "mode": "mtr",
+   "name": "TKL",
+   "from": "康城",
+   "to": "調景嶺",
+   "stops": 3,
+   "source": "osm-route-relation",
+   "osmRelationId": 13352938,
+   "osmRelationFromTo": [
+    "康城 LOHAS Park",
+    "北角 North Point"
+   ],
+   "relationStopsMatched": 3,
+   "anchorSources": {
+    "relation-stop": 3
+   },
+   "pointCount": 16,
+   "lengthKm": 3.848,
+   "chordKm": 2.435,
+   "lengthVsChord": 1.581,
+   "maxDeviationFromChordM": 1011.8,
+   "maxStationProjectionM": 87.0,
+   "maxStationAnchorDistanceM": 124.3,
+   "stationsAnchorOver150m": [],
+   "stopsWithoutTransitCoords": [],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "康城",
+     "to": "將軍澳",
+     "source": "relation",
+     "lengthKm": 2.978,
+     "chordKm": 1.575,
+     "maxDeviationM": 1011.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "將軍澳",
+     "to": "調景嶺",
+     "source": "relation",
+     "lengthKm": 0.87,
+     "chordKm": 0.86,
+     "maxDeviationM": 56.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:TKL:調景嶺>康城": {
+   "mode": "mtr",
+   "name": "TKL",
+   "from": "調景嶺",
+   "to": "康城",
+   "stops": 3,
+   "source": "osm-route-relation",
+   "osmRelationId": 13352937,
+   "osmRelationFromTo": [
+    "北角 North Point",
+    "康城 LOHAS Park"
+   ],
+   "relationStopsMatched": 3,
+   "anchorSources": {
+    "alt-anchor-repair": 1,
+    "relation-stop": 2
+   },
+   "pointCount": 18,
+   "lengthKm": 4.059,
+   "chordKm": 2.469,
+   "lengthVsChord": 1.644,
+   "maxDeviationFromChordM": 1048.6,
+   "maxStationProjectionM": 101.5,
+   "maxStationAnchorDistanceM": 115.4,
+   "stationsAnchorOver150m": [],
+   "stopsWithoutTransitCoords": [],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "調景嶺",
+     "to": "將軍澳",
+     "source": "relation",
+     "lengthKm": 0.877,
+     "chordKm": 0.866,
+     "maxDeviationM": 55.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "將軍澳",
+     "to": "康城",
+     "source": "relation",
+     "lengthKm": 3.182,
+     "chordKm": 1.603,
+     "maxDeviationM": 1048.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:TKL:北角>寶琳": {
+   "mode": "mtr",
+   "name": "TKL",
+   "from": "北角",
+   "to": "寶琳",
+   "stops": 7,
+   "source": "osm-route-relation",
+   "osmRelationId": 269672,
+   "osmRelationFromTo": [
+    "北角 North Point",
+    "寶琳 Po Lam"
+   ],
+   "relationStopsMatched": 7,
+   "anchorSources": {
+    "relation-stop": 7
+   },
+   "pointCount": 35,
+   "lengthKm": 9.517,
+   "chordKm": 8.582,
+   "lengthVsChord": 1.109,
+   "maxDeviationFromChordM": 526.2,
+   "maxStationProjectionM": 524.2,
+   "maxStationAnchorDistanceM": 585.5,
+   "stationsAnchorOver150m": [
+    "鰂魚涌",
+    "油塘"
+   ],
+   "stopsWithoutTransitCoords": [],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "北角",
+     "to": "鰂魚涌",
+     "source": "relation",
+     "lengthKm": 1.015,
+     "chordKm": 0.945,
+     "maxDeviationM": 88.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鰂魚涌",
+     "to": "油塘",
+     "source": "relation",
+     "lengthKm": 3.294,
+     "chordKm": 3.037,
+     "maxDeviationM": 383.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "油塘",
+     "to": "調景嶺",
+     "source": "relation",
+     "lengthKm": 2.141,
+     "chordKm": 1.717,
+     "maxDeviationM": 526.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "調景嶺",
+     "to": "將軍澳",
+     "source": "relation",
+     "lengthKm": 0.877,
+     "chordKm": 0.866,
+     "maxDeviationM": 55.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "將軍澳",
+     "to": "坑口",
+     "source": "relation",
+     "lengthKm": 1.167,
+     "chordKm": 1.0,
+     "maxDeviationM": 242.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "坑口",
+     "to": "寶琳",
+     "source": "relation",
+     "lengthKm": 1.024,
+     "chordKm": 1.017,
+     "maxDeviationM": 44.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:TML:屯門>烏溪沙": {
+   "mode": "mtr",
+   "name": "TML",
+   "from": "屯門",
+   "to": "烏溪沙",
+   "stops": 27,
+   "source": "osm-route-relation",
+   "osmRelationId": 6102298,
+   "osmRelationFromTo": [
+    "屯門 Tuen Mun",
+    "烏溪沙 Wu Kai Sha"
+   ],
+   "relationStopsMatched": 27,
+   "anchorSources": {
+    "relation-stop": 27
+   },
+   "pointCount": 146,
+   "lengthKm": 56.09,
+   "chordKm": 53.325,
+   "lengthVsChord": 1.052,
+   "maxDeviationFromChordM": 723.5,
+   "maxStationProjectionM": 352.8,
+   "maxStationAnchorDistanceM": 428.2,
+   "stationsAnchorOver150m": [
+    "兆康",
+    "天水圍",
+    "朗屏",
+    "美孚",
+    "啟德",
+    "車公廟",
+    "沙田圍"
+   ],
+   "stopsWithoutTransitCoords": [
+    "土瓜灣",
+    "恆安",
+    "馬鞍山"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "屯門",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 1.921,
+     "chordKm": 1.918,
+     "maxDeviationM": 18.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆康",
+     "to": "天水圍",
+     "source": "relation",
+     "lengthKm": 4.957,
+     "chordKm": 4.809,
+     "maxDeviationM": 513.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天水圍",
+     "to": "朗屏",
+     "source": "relation",
+     "lengthKm": 2.336,
+     "chordKm": 2.149,
+     "maxDeviationM": 362.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "朗屏",
+     "to": "元朗",
+     "source": "relation",
+     "lengthKm": 1.04,
+     "chordKm": 1.025,
+     "maxDeviationM": 47.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "元朗",
+     "to": "錦上路",
+     "source": "relation",
+     "lengthKm": 3.514,
+     "chordKm": 3.157,
+     "maxDeviationM": 723.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "錦上路",
+     "to": "荃灣西",
+     "source": "relation",
+     "lengthKm": 8.913,
+     "chordKm": 8.8,
+     "maxDeviationM": 579.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "荃灣西",
+     "to": "美孚",
+     "source": "relation",
+     "lengthKm": 4.363,
+     "chordKm": 4.239,
+     "maxDeviationM": 411.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "美孚",
+     "to": "南昌",
+     "source": "relation",
+     "lengthKm": 2.407,
+     "chordKm": 2.251,
+     "maxDeviationM": 310.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "南昌",
+     "to": "柯士甸",
+     "source": "relation",
+     "lengthKm": 2.82,
+     "chordKm": 2.789,
+     "maxDeviationM": 167.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "柯士甸",
+     "to": "尖東",
+     "source": "relation",
+     "lengthKm": 1.642,
+     "chordKm": 1.28,
+     "maxDeviationM": 439.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "尖東",
+     "to": "紅磡",
+     "source": "relation",
+     "lengthKm": 1.164,
+     "chordKm": 1.101,
+     "maxDeviationM": 153.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "紅磡",
+     "to": "何文田",
+     "source": "relation",
+     "lengthKm": 0.746,
+     "chordKm": 0.721,
+     "maxDeviationM": 77.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "何文田",
+     "to": "土瓜灣",
+     "source": "relation",
+     "lengthKm": 1.044,
+     "chordKm": 0.964,
+     "maxDeviationM": 155.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "土瓜灣",
+     "to": "宋皇臺",
+     "source": "relation",
+     "lengthKm": 1.175,
+     "chordKm": 1.061,
+     "maxDeviationM": 209.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "宋皇臺",
+     "to": "啟德",
+     "source": "relation",
+     "lengthKm": 0.961,
+     "chordKm": 0.944,
+     "maxDeviationM": 85.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "啟德",
+     "to": "鑽石山",
+     "source": "relation",
+     "lengthKm": 1.394,
+     "chordKm": 1.103,
+     "maxDeviationM": 392.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鑽石山",
+     "to": "顯徑",
+     "source": "relation",
+     "lengthKm": 4.321,
+     "chordKm": 4.039,
+     "maxDeviationM": 450.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "顯徑",
+     "to": "大圍",
+     "source": "relation",
+     "lengthKm": 1.329,
+     "chordKm": 1.29,
+     "maxDeviationM": 148.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大圍",
+     "to": "車公廟",
+     "source": "relation",
+     "lengthKm": 0.799,
+     "chordKm": 0.781,
+     "maxDeviationM": 62.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "車公廟",
+     "to": "沙田圍",
+     "source": "relation",
+     "lengthKm": 0.96,
+     "chordKm": 0.93,
+     "maxDeviationM": 113.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "沙田圍",
+     "to": "第一城",
+     "source": "relation",
+     "lengthKm": 1.153,
+     "chordKm": 1.146,
+     "maxDeviationM": 34.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "第一城",
+     "to": "石門",
+     "source": "relation",
+     "lengthKm": 0.721,
+     "chordKm": 0.721,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石門",
+     "to": "大水坑",
+     "source": "relation",
+     "lengthKm": 2.896,
+     "chordKm": 2.717,
+     "maxDeviationM": 376.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大水坑",
+     "to": "恆安",
+     "source": "relation",
+     "lengthKm": 1.048,
+     "chordKm": 1.039,
+     "maxDeviationM": 35.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "恆安",
+     "to": "馬鞍山",
+     "source": "relation",
+     "lengthKm": 1.102,
+     "chordKm": 1.021,
+     "maxDeviationM": 189.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "馬鞍山",
+     "to": "烏溪沙",
+     "source": "relation",
+     "lengthKm": 1.36,
+     "chordKm": 1.331,
+     "maxDeviationM": 107.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:TML:烏溪沙>屯門": {
+   "mode": "mtr",
+   "name": "TML",
+   "from": "烏溪沙",
+   "to": "屯門",
+   "stops": 27,
+   "source": "osm-route-relation",
+   "osmRelationId": 6102299,
+   "osmRelationFromTo": [
+    "烏溪沙 Wu Kai Sha",
+    "屯門 Tuen Mun"
+   ],
+   "relationStopsMatched": 27,
+   "anchorSources": {
+    "relation-stop": 27
+   },
+   "pointCount": 146,
+   "lengthKm": 56.054,
+   "chordKm": 53.407,
+   "lengthVsChord": 1.05,
+   "maxDeviationFromChordM": 739.7,
+   "maxStationProjectionM": 360.1,
+   "maxStationAnchorDistanceM": 425.5,
+   "stationsAnchorOver150m": [
+    "沙田圍",
+    "車公廟",
+    "啟德",
+    "何文田",
+    "美孚",
+    "朗屏",
+    "天水圍",
+    "兆康"
+   ],
+   "stopsWithoutTransitCoords": [
+    "馬鞍山",
+    "恆安",
+    "土瓜灣"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "烏溪沙",
+     "to": "馬鞍山",
+     "source": "relation",
+     "lengthKm": 1.364,
+     "chordKm": 1.333,
+     "maxDeviationM": 118.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "馬鞍山",
+     "to": "恆安",
+     "source": "relation",
+     "lengthKm": 1.108,
+     "chordKm": 1.034,
+     "maxDeviationM": 181.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "恆安",
+     "to": "大水坑",
+     "source": "relation",
+     "lengthKm": 1.045,
+     "chordKm": 1.037,
+     "maxDeviationM": 28.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大水坑",
+     "to": "石門",
+     "source": "relation",
+     "lengthKm": 2.89,
+     "chordKm": 2.714,
+     "maxDeviationM": 365.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石門",
+     "to": "第一城",
+     "source": "relation",
+     "lengthKm": 0.719,
+     "chordKm": 0.719,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "第一城",
+     "to": "沙田圍",
+     "source": "relation",
+     "lengthKm": 1.149,
+     "chordKm": 1.141,
+     "maxDeviationM": 44.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "沙田圍",
+     "to": "車公廟",
+     "source": "relation",
+     "lengthKm": 0.957,
+     "chordKm": 0.925,
+     "maxDeviationM": 117.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "車公廟",
+     "to": "大圍",
+     "source": "relation",
+     "lengthKm": 0.802,
+     "chordKm": 0.784,
+     "maxDeviationM": 62.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大圍",
+     "to": "顯徑",
+     "source": "relation",
+     "lengthKm": 1.334,
+     "chordKm": 1.294,
+     "maxDeviationM": 151.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "顯徑",
+     "to": "鑽石山",
+     "source": "relation",
+     "lengthKm": 4.51,
+     "chordKm": 4.231,
+     "maxDeviationM": 458.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鑽石山",
+     "to": "啟德",
+     "source": "relation",
+     "lengthKm": 1.18,
+     "chordKm": 0.989,
+     "maxDeviationM": 289.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "啟德",
+     "to": "宋皇臺",
+     "source": "relation",
+     "lengthKm": 0.953,
+     "chordKm": 0.936,
+     "maxDeviationM": 87.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "宋皇臺",
+     "to": "土瓜灣",
+     "source": "relation",
+     "lengthKm": 1.179,
+     "chordKm": 1.075,
+     "maxDeviationM": 203.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "土瓜灣",
+     "to": "何文田",
+     "source": "relation",
+     "lengthKm": 1.035,
+     "chordKm": 0.962,
+     "maxDeviationM": 149.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "何文田",
+     "to": "紅磡",
+     "source": "relation",
+     "lengthKm": 0.746,
+     "chordKm": 0.714,
+     "maxDeviationM": 90.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "紅磡",
+     "to": "尖東",
+     "source": "relation",
+     "lengthKm": 1.177,
+     "chordKm": 1.124,
+     "maxDeviationM": 139.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "尖東",
+     "to": "柯士甸",
+     "source": "relation",
+     "lengthKm": 1.658,
+     "chordKm": 1.306,
+     "maxDeviationM": 438.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "柯士甸",
+     "to": "南昌",
+     "source": "relation",
+     "lengthKm": 2.817,
+     "chordKm": 2.785,
+     "maxDeviationM": 167.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "南昌",
+     "to": "美孚",
+     "source": "relation",
+     "lengthKm": 2.414,
+     "chordKm": 2.256,
+     "maxDeviationM": 314.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "美孚",
+     "to": "荃灣西",
+     "source": "relation",
+     "lengthKm": 4.358,
+     "chordKm": 4.234,
+     "maxDeviationM": 410.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "荃灣西",
+     "to": "錦上路",
+     "source": "relation",
+     "lengthKm": 8.886,
+     "chordKm": 8.776,
+     "maxDeviationM": 569.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "錦上路",
+     "to": "元朗",
+     "source": "relation",
+     "lengthKm": 3.529,
+     "chordKm": 3.16,
+     "maxDeviationM": 739.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "元朗",
+     "to": "朗屏",
+     "source": "relation",
+     "lengthKm": 1.041,
+     "chordKm": 1.025,
+     "maxDeviationM": 54.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "朗屏",
+     "to": "天水圍",
+     "source": "relation",
+     "lengthKm": 2.324,
+     "chordKm": 2.136,
+     "maxDeviationM": 365.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天水圍",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 4.955,
+     "chordKm": 4.8,
+     "maxDeviationM": 526.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆康",
+     "to": "屯門",
+     "source": "relation",
+     "lengthKm": 1.922,
+     "chordKm": 1.917,
+     "maxDeviationM": 26.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:TWL:荃灣>中環": {
+   "mode": "mtr",
+   "name": "TWL",
+   "from": "荃灣",
+   "to": "中環",
+   "stops": 16,
+   "source": "osm-route-relation",
+   "osmRelationId": 269669,
+   "osmRelationFromTo": [
+    "荃灣 Tsuen Wan",
+    "中環 Central"
+   ],
+   "relationStopsMatched": 16,
+   "anchorSources": {
+    "relation-stop": 16
+   },
+   "pointCount": 52,
+   "lengthKm": 15.562,
+   "chordKm": 14.686,
+   "lengthVsChord": 1.06,
+   "maxDeviationFromChordM": 405.6,
+   "maxStationProjectionM": 327.6,
+   "maxStationAnchorDistanceM": 327.6,
+   "stationsAnchorOver150m": [
+    "長沙灣",
+    "旺角",
+    "中環"
+   ],
+   "stopsWithoutTransitCoords": [
+    "茘景",
+    "茘枝角",
+    "油麻地",
+    "尖沙咀"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "荃灣",
+     "to": "大窩口",
+     "source": "relation",
+     "lengthKm": 0.843,
+     "chordKm": 0.812,
+     "maxDeviationM": 96.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大窩口",
+     "to": "葵興",
+     "source": "relation",
+     "lengthKm": 1.284,
+     "chordKm": 1.064,
+     "maxDeviationM": 321.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "葵興",
+     "to": "葵芳",
+     "source": "relation",
+     "lengthKm": 0.803,
+     "chordKm": 0.771,
+     "maxDeviationM": 104.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "葵芳",
+     "to": "茘景",
+     "source": "relation",
+     "lengthKm": 1.051,
+     "chordKm": 0.932,
+     "maxDeviationM": 220.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "茘景",
+     "to": "美孚",
+     "source": "relation",
+     "lengthKm": 1.794,
+     "chordKm": 1.768,
+     "maxDeviationM": 122.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "美孚",
+     "to": "茘枝角",
+     "source": "relation",
+     "lengthKm": 0.998,
+     "chordKm": 0.948,
+     "maxDeviationM": 144.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "茘枝角",
+     "to": "長沙灣",
+     "source": "relation",
+     "lengthKm": 0.908,
+     "chordKm": 0.828,
+     "maxDeviationM": 176.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "長沙灣",
+     "to": "深水埗",
+     "source": "relation",
+     "lengthKm": 0.843,
+     "chordKm": 0.843,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "深水埗",
+     "to": "太子",
+     "source": "relation",
+     "lengthKm": 0.941,
+     "chordKm": 0.907,
+     "maxDeviationM": 106.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "太子",
+     "to": "旺角",
+     "source": "relation",
+     "lengthKm": 0.586,
+     "chordKm": 0.586,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "旺角",
+     "to": "油麻地",
+     "source": "relation",
+     "lengthKm": 0.696,
+     "chordKm": 0.696,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "油麻地",
+     "to": "佐敦",
+     "source": "relation",
+     "lengthKm": 0.889,
+     "chordKm": 0.888,
+     "maxDeviationM": 18.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "佐敦",
+     "to": "尖沙咀",
+     "source": "relation",
+     "lengthKm": 0.878,
+     "chordKm": 0.878,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "尖沙咀",
+     "to": "金鐘",
+     "source": "relation",
+     "lengthKm": 2.378,
+     "chordKm": 2.1,
+     "maxDeviationM": 405.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "金鐘",
+     "to": "中環",
+     "source": "relation",
+     "lengthKm": 0.67,
+     "chordKm": 0.664,
+     "maxDeviationM": 22.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "mtr:TWL:中環>荃灣": {
+   "mode": "mtr",
+   "name": "TWL",
+   "from": "中環",
+   "to": "荃灣",
+   "stops": 16,
+   "source": "osm-route-relation",
+   "osmRelationId": 9736530,
+   "osmRelationFromTo": [
+    "中環 Central",
+    "荃灣 Tsuen Wan"
+   ],
+   "relationStopsMatched": 16,
+   "anchorSources": {
+    "relation-stop": 16
+   },
+   "pointCount": 52,
+   "lengthKm": 15.553,
+   "chordKm": 14.691,
+   "lengthVsChord": 1.059,
+   "maxDeviationFromChordM": 398.8,
+   "maxStationProjectionM": 327.6,
+   "maxStationAnchorDistanceM": 327.6,
+   "stationsAnchorOver150m": [
+    "中環",
+    "旺角",
+    "長沙灣"
+   ],
+   "stopsWithoutTransitCoords": [
+    "尖沙咀",
+    "油麻地",
+    "茘枝角",
+    "茘景"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "中環",
+     "to": "金鐘",
+     "source": "relation",
+     "lengthKm": 0.673,
+     "chordKm": 0.664,
+     "maxDeviationM": 32.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "金鐘",
+     "to": "尖沙咀",
+     "source": "relation",
+     "lengthKm": 2.367,
+     "chordKm": 2.096,
+     "maxDeviationM": 398.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "尖沙咀",
+     "to": "佐敦",
+     "source": "relation",
+     "lengthKm": 0.876,
+     "chordKm": 0.876,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "佐敦",
+     "to": "油麻地",
+     "source": "relation",
+     "lengthKm": 0.888,
+     "chordKm": 0.887,
+     "maxDeviationM": 18.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "油麻地",
+     "to": "旺角",
+     "source": "relation",
+     "lengthKm": 0.696,
+     "chordKm": 0.696,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "旺角",
+     "to": "太子",
+     "source": "relation",
+     "lengthKm": 0.586,
+     "chordKm": 0.586,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "太子",
+     "to": "深水埗",
+     "source": "relation",
+     "lengthKm": 0.935,
+     "chordKm": 0.905,
+     "maxDeviationM": 97.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "深水埗",
+     "to": "長沙灣",
+     "source": "relation",
+     "lengthKm": 0.843,
+     "chordKm": 0.843,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "長沙灣",
+     "to": "茘枝角",
+     "source": "relation",
+     "lengthKm": 0.895,
+     "chordKm": 0.817,
+     "maxDeviationM": 172.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "茘枝角",
+     "to": "美孚",
+     "source": "relation",
+     "lengthKm": 1.007,
+     "chordKm": 0.957,
+     "maxDeviationM": 147.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "美孚",
+     "to": "茘景",
+     "source": "relation",
+     "lengthKm": 1.801,
+     "chordKm": 1.772,
+     "maxDeviationM": 143.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "茘景",
+     "to": "葵芳",
+     "source": "relation",
+     "lengthKm": 1.071,
+     "chordKm": 0.955,
+     "maxDeviationM": 219.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "葵芳",
+     "to": "葵興",
+     "source": "relation",
+     "lengthKm": 0.8,
+     "chordKm": 0.769,
+     "maxDeviationM": 104.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "葵興",
+     "to": "大窩口",
+     "source": "relation",
+     "lengthKm": 1.261,
+     "chordKm": 1.052,
+     "maxDeviationM": 311.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大窩口",
+     "to": "荃灣",
+     "source": "relation",
+     "lengthKm": 0.854,
+     "chordKm": 0.817,
+     "maxDeviationM": 102.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:505:三聖>兆康": {
+   "mode": "lrt",
+   "name": "505",
+   "from": "三聖",
+   "to": "兆康",
+   "stops": 16,
+   "source": "osm-route-relation",
+   "osmRelationId": 6481282,
+   "osmRelationFromTo": [
+    "三聖 Sam Shing",
+    "兆康 Siu Hong"
+   ],
+   "relationStopsMatched": 16,
+   "anchorSources": {
+    "relation-stop": 16
+   },
+   "pointCount": 49,
+   "lengthKm": 5.832,
+   "chordKm": 5.162,
+   "lengthVsChord": 1.13,
+   "maxDeviationFromChordM": 128.7,
+   "maxStationProjectionM": 189.6,
+   "maxStationAnchorDistanceM": 214.7,
+   "stationsAnchorOver150m": [
+    "兆麟",
+    "兆康"
+   ],
+   "stopsWithoutTransitCoords": [
+    "安定",
+    "山景(南)",
+    "山景(北)",
+    "良景",
+    "建生",
+    "青松"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "三聖",
+     "to": "兆麟",
+     "source": "relation",
+     "lengthKm": 0.407,
+     "chordKm": 0.285,
+     "maxDeviationM": 125.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆麟",
+     "to": "安定",
+     "source": "relation",
+     "lengthKm": 0.331,
+     "chordKm": 0.331,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "安定",
+     "to": "市中心",
+     "source": "relation",
+     "lengthKm": 0.414,
+     "chordKm": 0.413,
+     "maxDeviationM": 17.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "市中心",
+     "to": "屯門",
+     "source": "relation",
+     "lengthKm": 0.437,
+     "chordKm": 0.333,
+     "maxDeviationM": 122.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屯門",
+     "to": "建安",
+     "source": "relation",
+     "lengthKm": 0.463,
+     "chordKm": 0.455,
+     "maxDeviationM": 25.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "建安",
+     "to": "山景(南)",
+     "source": "relation",
+     "lengthKm": 0.399,
+     "chordKm": 0.337,
+     "maxDeviationM": 56.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "山景(南)",
+     "to": "山景(北)",
+     "source": "relation",
+     "lengthKm": 0.211,
+     "chordKm": 0.206,
+     "maxDeviationM": 13.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "山景(北)",
+     "to": "石排",
+     "source": "relation",
+     "lengthKm": 0.366,
+     "chordKm": 0.343,
+     "maxDeviationM": 28.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石排",
+     "to": "新圍",
+     "source": "relation",
+     "lengthKm": 0.583,
+     "chordKm": 0.539,
+     "maxDeviationM": 94.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新圍",
+     "to": "良景",
+     "source": "relation",
+     "lengthKm": 0.259,
+     "chordKm": 0.186,
+     "maxDeviationM": 81.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "良景",
+     "to": "田景",
+     "source": "relation",
+     "lengthKm": 0.344,
+     "chordKm": 0.317,
+     "maxDeviationM": 61.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "田景",
+     "to": "建生",
+     "source": "relation",
+     "lengthKm": 0.301,
+     "chordKm": 0.301,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "建生",
+     "to": "青松",
+     "source": "relation",
+     "lengthKm": 0.358,
+     "chordKm": 0.351,
+     "maxDeviationM": 29.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青松",
+     "to": "麒麟",
+     "source": "relation",
+     "lengthKm": 0.614,
+     "chordKm": 0.564,
+     "maxDeviationM": 107.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "麒麟",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 0.344,
+     "chordKm": 0.202,
+     "maxDeviationM": 128.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:505:兆康>三聖": {
+   "mode": "lrt",
+   "name": "505",
+   "from": "兆康",
+   "to": "三聖",
+   "stops": 14,
+   "source": "osm-route-relation",
+   "osmRelationId": 3515354,
+   "osmRelationFromTo": [
+    "兆康 Siu Hong",
+    "三聖 Sam Shing"
+   ],
+   "relationStopsMatched": 14,
+   "anchorSources": {
+    "relation-stop": 14
+   },
+   "pointCount": 37,
+   "lengthKm": 5.6,
+   "chordKm": 5.002,
+   "lengthVsChord": 1.119,
+   "maxDeviationFromChordM": 175.7,
+   "maxStationProjectionM": 185.5,
+   "maxStationAnchorDistanceM": 211.3,
+   "stationsAnchorOver150m": [
+    "兆康",
+    "兆麟",
+    "三聖"
+   ],
+   "stopsWithoutTransitCoords": [
+    "青松",
+    "建生",
+    "良景",
+    "安定"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "兆康",
+     "to": "青松",
+     "source": "relation",
+     "lengthKm": 0.895,
+     "chordKm": 0.76,
+     "maxDeviationM": 175.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青松",
+     "to": "建生",
+     "source": "relation",
+     "lengthKm": 0.361,
+     "chordKm": 0.353,
+     "maxDeviationM": 30.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "建生",
+     "to": "田景",
+     "source": "relation",
+     "lengthKm": 0.3,
+     "chordKm": 0.3,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "田景",
+     "to": "良景",
+     "source": "relation",
+     "lengthKm": 0.338,
+     "chordKm": 0.313,
+     "maxDeviationM": 60.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "良景",
+     "to": "新圍",
+     "source": "relation",
+     "lengthKm": 0.25,
+     "chordKm": 0.179,
+     "maxDeviationM": 79.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新圍",
+     "to": "石排",
+     "source": "relation",
+     "lengthKm": 0.591,
+     "chordKm": 0.545,
+     "maxDeviationM": 98.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石排",
+     "to": "鳴琴",
+     "source": "relation",
+     "lengthKm": 0.476,
+     "chordKm": 0.474,
+     "maxDeviationM": 23.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鳴琴",
+     "to": "建安",
+     "source": "relation",
+     "lengthKm": 0.335,
+     "chordKm": 0.272,
+     "maxDeviationM": 97.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "建安",
+     "to": "屯門",
+     "source": "relation",
+     "lengthKm": 0.463,
+     "chordKm": 0.455,
+     "maxDeviationM": 25.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屯門",
+     "to": "市中心",
+     "source": "relation",
+     "lengthKm": 0.432,
+     "chordKm": 0.342,
+     "maxDeviationM": 119.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "市中心",
+     "to": "安定",
+     "source": "relation",
+     "lengthKm": 0.419,
+     "chordKm": 0.419,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "安定",
+     "to": "兆麟",
+     "source": "relation",
+     "lengthKm": 0.331,
+     "chordKm": 0.331,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆麟",
+     "to": "三聖",
+     "source": "relation",
+     "lengthKm": 0.407,
+     "chordKm": 0.26,
+     "maxDeviationM": 141.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:507:屯門碼頭>田景": {
+   "mode": "lrt",
+   "name": "507",
+   "from": "屯門碼頭",
+   "to": "田景",
+   "stops": 16,
+   "source": "osm-route-relation",
+   "osmRelationId": 3679916,
+   "osmRelationFromTo": [
+    "屯門碼頭 Tuen Mun Ferry Pier",
+    "田景 Tin King"
+   ],
+   "relationStopsMatched": 16,
+   "anchorSources": {
+    "relation-stop": 16
+   },
+   "pointCount": 50,
+   "lengthKm": 6.516,
+   "chordKm": 5.358,
+   "lengthVsChord": 1.216,
+   "maxDeviationFromChordM": 189.2,
+   "maxStationProjectionM": 189.6,
+   "maxStationAnchorDistanceM": 214.7,
+   "stationsAnchorOver150m": [
+    "兆麟"
+   ],
+   "stopsWithoutTransitCoords": [
+    "兆禧",
+    "海皇路",
+    "安定",
+    "河田",
+    "蔡意橋",
+    "銀圍",
+    "大興(南)",
+    "大興(北)",
+    "良景"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "屯門碼頭",
+     "to": "兆禧",
+     "source": "relation",
+     "lengthKm": 0.766,
+     "chordKm": 0.293,
+     "maxDeviationM": 189.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆禧",
+     "to": "海皇路",
+     "source": "relation",
+     "lengthKm": 0.842,
+     "chordKm": 0.757,
+     "maxDeviationM": 121.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "海皇路",
+     "to": "豐景園",
+     "source": "relation",
+     "lengthKm": 0.49,
+     "chordKm": 0.36,
+     "maxDeviationM": 165.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐景園",
+     "to": "兆麟",
+     "source": "relation",
+     "lengthKm": 0.328,
+     "chordKm": 0.246,
+     "maxDeviationM": 107.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆麟",
+     "to": "安定",
+     "source": "relation",
+     "lengthKm": 0.331,
+     "chordKm": 0.331,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "安定",
+     "to": "市中心",
+     "source": "relation",
+     "lengthKm": 0.414,
+     "chordKm": 0.413,
+     "maxDeviationM": 17.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "市中心",
+     "to": "屯門",
+     "source": "relation",
+     "lengthKm": 0.437,
+     "chordKm": 0.333,
+     "maxDeviationM": 122.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屯門",
+     "to": "河田",
+     "source": "relation",
+     "lengthKm": 0.389,
+     "chordKm": 0.327,
+     "maxDeviationM": 83.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "河田",
+     "to": "蔡意橋",
+     "source": "relation",
+     "lengthKm": 0.365,
+     "chordKm": 0.361,
+     "maxDeviationM": 27.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "蔡意橋",
+     "to": "銀圍",
+     "source": "relation",
+     "lengthKm": 0.356,
+     "chordKm": 0.298,
+     "maxDeviationM": 70.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "銀圍",
+     "to": "大興(南)",
+     "source": "relation",
+     "lengthKm": 0.3,
+     "chordKm": 0.297,
+     "maxDeviationM": 19.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大興(南)",
+     "to": "大興(北)",
+     "source": "relation",
+     "lengthKm": 0.219,
+     "chordKm": 0.207,
+     "maxDeviationM": 29.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大興(北)",
+     "to": "新圍",
+     "source": "relation",
+     "lengthKm": 0.685,
+     "chordKm": 0.633,
+     "maxDeviationM": 82.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新圍",
+     "to": "良景",
+     "source": "relation",
+     "lengthKm": 0.259,
+     "chordKm": 0.186,
+     "maxDeviationM": 81.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "良景",
+     "to": "田景",
+     "source": "relation",
+     "lengthKm": 0.334,
+     "chordKm": 0.319,
+     "maxDeviationM": 49.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:507:田景>屯門碼頭": {
+   "mode": "lrt",
+   "name": "507",
+   "from": "田景",
+   "to": "屯門碼頭",
+   "stops": 16,
+   "source": "osm-route-relation",
+   "osmRelationId": 6481316,
+   "osmRelationFromTo": [
+    "田景 Tin King",
+    "屯門碼頭 Tuen Mun Ferry Pier"
+   ],
+   "relationStopsMatched": 16,
+   "anchorSources": {
+    "relation-stop": 16
+   },
+   "pointCount": 47,
+   "lengthKm": 6.472,
+   "chordKm": 5.347,
+   "lengthVsChord": 1.211,
+   "maxDeviationFromChordM": 193.6,
+   "maxStationProjectionM": 185.5,
+   "maxStationAnchorDistanceM": 211.3,
+   "stationsAnchorOver150m": [
+    "兆麟"
+   ],
+   "stopsWithoutTransitCoords": [
+    "良景",
+    "大興(北)",
+    "大興(南)",
+    "銀圍",
+    "蔡意橋",
+    "河田",
+    "安定",
+    "海皇路",
+    "兆禧"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "田景",
+     "to": "良景",
+     "source": "relation",
+     "lengthKm": 0.486,
+     "chordKm": 0.317,
+     "maxDeviationM": 65.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "良景",
+     "to": "新圍",
+     "source": "relation",
+     "lengthKm": 0.25,
+     "chordKm": 0.179,
+     "maxDeviationM": 79.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新圍",
+     "to": "大興(北)",
+     "source": "relation",
+     "lengthKm": 0.602,
+     "chordKm": 0.57,
+     "maxDeviationM": 47.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大興(北)",
+     "to": "大興(南)",
+     "source": "relation",
+     "lengthKm": 0.304,
+     "chordKm": 0.29,
+     "maxDeviationM": 33.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大興(南)",
+     "to": "銀圍",
+     "source": "relation",
+     "lengthKm": 0.24,
+     "chordKm": 0.24,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "銀圍",
+     "to": "蔡意橋",
+     "source": "relation",
+     "lengthKm": 0.347,
+     "chordKm": 0.253,
+     "maxDeviationM": 108.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "蔡意橋",
+     "to": "河田",
+     "source": "relation",
+     "lengthKm": 0.358,
+     "chordKm": 0.353,
+     "maxDeviationM": 31.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "河田",
+     "to": "屯門",
+     "source": "relation",
+     "lengthKm": 0.461,
+     "chordKm": 0.397,
+     "maxDeviationM": 84.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屯門",
+     "to": "市中心",
+     "source": "relation",
+     "lengthKm": 0.432,
+     "chordKm": 0.342,
+     "maxDeviationM": 119.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "市中心",
+     "to": "安定",
+     "source": "relation",
+     "lengthKm": 0.419,
+     "chordKm": 0.419,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "安定",
+     "to": "兆麟",
+     "source": "relation",
+     "lengthKm": 0.331,
+     "chordKm": 0.331,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆麟",
+     "to": "豐景園",
+     "source": "relation",
+     "lengthKm": 0.338,
+     "chordKm": 0.252,
+     "maxDeviationM": 111.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐景園",
+     "to": "海皇路",
+     "source": "relation",
+     "lengthKm": 0.487,
+     "chordKm": 0.359,
+     "maxDeviationM": 164.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "海皇路",
+     "to": "兆禧",
+     "source": "relation",
+     "lengthKm": 0.832,
+     "chordKm": 0.749,
+     "maxDeviationM": 121.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆禧",
+     "to": "屯門碼頭",
+     "source": "relation",
+     "lengthKm": 0.585,
+     "chordKm": 0.295,
+     "maxDeviationM": 193.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:610:屯門碼頭>元朗": {
+   "mode": "lrt",
+   "name": "610",
+   "from": "屯門碼頭",
+   "to": "元朗",
+   "stops": 26,
+   "source": "osm-route-relation",
+   "osmRelationId": 3680161,
+   "osmRelationFromTo": [
+    "屯門碼頭 Tuen Mun Ferry Pier",
+    "元朗 Yuen Long"
+   ],
+   "relationStopsMatched": 26,
+   "anchorSources": {
+    "relation-stop": 26
+   },
+   "pointCount": 56,
+   "lengthKm": 13.658,
+   "chordKm": 13.067,
+   "lengthVsChord": 1.045,
+   "maxDeviationFromChordM": 290.4,
+   "maxStationProjectionM": 3320.5,
+   "maxStationAnchorDistanceM": 7785.6,
+   "stationsAnchorOver150m": [
+    "屯門醫院",
+    "兆康",
+    "鍾屋村",
+    "豐年路"
+   ],
+   "stopsWithoutTransitCoords": [
+    "美樂",
+    "青山村",
+    "大興(北)",
+    "大興(南)",
+    "銀圍",
+    "澤豐"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "屯門碼頭",
+     "to": "美樂",
+     "source": "relation",
+     "lengthKm": 0.647,
+     "chordKm": 0.617,
+     "maxDeviationM": 72.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "美樂",
+     "to": "蝴蝶",
+     "source": "relation",
+     "lengthKm": 0.422,
+     "chordKm": 0.349,
+     "maxDeviationM": 111.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "蝴蝶",
+     "to": "輕鐵車廠",
+     "source": "relation",
+     "lengthKm": 0.445,
+     "chordKm": 0.439,
+     "maxDeviationM": 37.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "輕鐵車廠",
+     "to": "龍門",
+     "source": "relation",
+     "lengthKm": 0.418,
+     "chordKm": 0.417,
+     "maxDeviationM": 13.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "龍門",
+     "to": "青山村",
+     "source": "relation",
+     "lengthKm": 0.601,
+     "chordKm": 0.599,
+     "maxDeviationM": 15.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青山村",
+     "to": "青雲",
+     "source": "relation",
+     "lengthKm": 0.45,
+     "chordKm": 0.443,
+     "maxDeviationM": 33.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青雲",
+     "to": "鳴琴",
+     "source": "relation",
+     "lengthKm": 0.309,
+     "chordKm": 0.309,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鳴琴",
+     "to": "石排",
+     "source": "relation",
+     "lengthKm": 0.477,
+     "chordKm": 0.475,
+     "maxDeviationM": 23.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石排",
+     "to": "大興(北)",
+     "source": "relation",
+     "lengthKm": 0.75,
+     "chordKm": 0.417,
+     "maxDeviationM": 290.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大興(北)",
+     "to": "大興(南)",
+     "source": "relation",
+     "lengthKm": 0.304,
+     "chordKm": 0.29,
+     "maxDeviationM": 33.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大興(南)",
+     "to": "銀圍",
+     "source": "relation",
+     "lengthKm": 0.24,
+     "chordKm": 0.24,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "銀圍",
+     "to": "澤豐",
+     "source": "relation",
+     "lengthKm": 0.245,
+     "chordKm": 0.181,
+     "maxDeviationM": 82.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "澤豐",
+     "to": "屯門醫院",
+     "source": "relation",
+     "lengthKm": 0.492,
+     "chordKm": 0.492,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屯門醫院",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 0.479,
+     "chordKm": 0.479,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆康",
+     "to": "藍地",
+     "source": "relation",
+     "lengthKm": 0.803,
+     "chordKm": 0.797,
+     "maxDeviationM": 33.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "藍地",
+     "to": "泥圍",
+     "source": "relation",
+     "lengthKm": 0.742,
+     "chordKm": 0.741,
+     "maxDeviationM": 18.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "泥圍",
+     "to": "鍾屋村",
+     "source": "relation",
+     "lengthKm": 0.902,
+     "chordKm": 0.902,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鍾屋村",
+     "to": "洪水橋",
+     "source": "relation",
+     "lengthKm": 0.695,
+     "chordKm": 0.694,
+     "maxDeviationM": 12.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "洪水橋",
+     "to": "塘坊村",
+     "source": "relation",
+     "lengthKm": 1.223,
+     "chordKm": 1.222,
+     "maxDeviationM": 18.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "塘坊村",
+     "to": "屏山",
+     "source": "relation",
+     "lengthKm": 0.568,
+     "chordKm": 0.567,
+     "maxDeviationM": 12.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屏山",
+     "to": "水邊圍",
+     "source": "relation",
+     "lengthKm": 0.86,
+     "chordKm": 0.857,
+     "maxDeviationM": 37.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "水邊圍",
+     "to": "豐年路",
+     "source": "relation",
+     "lengthKm": 0.411,
+     "chordKm": 0.41,
+     "maxDeviationM": 14.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐年路",
+     "to": "康樂路",
+     "source": "relation",
+     "lengthKm": 0.286,
+     "chordKm": 0.286,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "康樂路",
+     "to": "大棠路",
+     "source": "relation",
+     "lengthKm": 0.239,
+     "chordKm": 0.239,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大棠路",
+     "to": "元朗",
+     "source": "relation",
+     "lengthKm": 0.65,
+     "chordKm": 0.605,
+     "maxDeviationM": 65.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:610:元朗>屯門碼頭": {
+   "mode": "lrt",
+   "name": "610",
+   "from": "元朗",
+   "to": "屯門碼頭",
+   "stops": 26,
+   "source": "osm-route-relation",
+   "osmRelationId": 6481420,
+   "osmRelationFromTo": [
+    "元朗 Yuen Long",
+    "屯門碼頭 Tuen Mun Ferry Pier"
+   ],
+   "relationStopsMatched": 26,
+   "anchorSources": {
+    "relation-stop": 26
+   },
+   "pointCount": 59,
+   "lengthKm": 14.014,
+   "chordKm": 13.036,
+   "lengthVsChord": 1.075,
+   "maxDeviationFromChordM": 318.7,
+   "maxStationProjectionM": 3185.5,
+   "maxStationAnchorDistanceM": 7783.9,
+   "stationsAnchorOver150m": [
+    "大棠路",
+    "豐年路",
+    "鍾屋村",
+    "兆康",
+    "屯門醫院"
+   ],
+   "stopsWithoutTransitCoords": [
+    "澤豐",
+    "銀圍",
+    "大興(南)",
+    "大興(北)",
+    "青山村",
+    "美樂"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "元朗",
+     "to": "大棠路",
+     "source": "relation",
+     "lengthKm": 0.877,
+     "chordKm": 0.501,
+     "maxDeviationM": 145.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大棠路",
+     "to": "康樂路",
+     "source": "relation",
+     "lengthKm": 0.278,
+     "chordKm": 0.278,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "康樂路",
+     "to": "豐年路",
+     "source": "relation",
+     "lengthKm": 0.354,
+     "chordKm": 0.354,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐年路",
+     "to": "水邊圍",
+     "source": "relation",
+     "lengthKm": 0.351,
+     "chordKm": 0.351,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "水邊圍",
+     "to": "屏山",
+     "source": "relation",
+     "lengthKm": 0.854,
+     "chordKm": 0.85,
+     "maxDeviationM": 28.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屏山",
+     "to": "塘坊村",
+     "source": "relation",
+     "lengthKm": 0.568,
+     "chordKm": 0.567,
+     "maxDeviationM": 17.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "塘坊村",
+     "to": "洪水橋",
+     "source": "relation",
+     "lengthKm": 1.287,
+     "chordKm": 1.287,
+     "maxDeviationM": 18.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "洪水橋",
+     "to": "鍾屋村",
+     "source": "relation",
+     "lengthKm": 0.695,
+     "chordKm": 0.695,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鍾屋村",
+     "to": "泥圍",
+     "source": "relation",
+     "lengthKm": 0.835,
+     "chordKm": 0.835,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "泥圍",
+     "to": "藍地",
+     "source": "relation",
+     "lengthKm": 0.756,
+     "chordKm": 0.756,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "藍地",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 0.854,
+     "chordKm": 0.848,
+     "maxDeviationM": 35.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆康",
+     "to": "屯門醫院",
+     "source": "relation",
+     "lengthKm": 0.479,
+     "chordKm": 0.479,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屯門醫院",
+     "to": "澤豐",
+     "source": "relation",
+     "lengthKm": 0.492,
+     "chordKm": 0.492,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "澤豐",
+     "to": "銀圍",
+     "source": "relation",
+     "lengthKm": 0.199,
+     "chordKm": 0.16,
+     "maxDeviationM": 55.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "銀圍",
+     "to": "大興(南)",
+     "source": "relation",
+     "lengthKm": 0.3,
+     "chordKm": 0.297,
+     "maxDeviationM": 19.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大興(南)",
+     "to": "大興(北)",
+     "source": "relation",
+     "lengthKm": 0.219,
+     "chordKm": 0.207,
+     "maxDeviationM": 29.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大興(北)",
+     "to": "石排",
+     "source": "relation",
+     "lengthKm": 0.816,
+     "chordKm": 0.39,
+     "maxDeviationM": 318.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石排",
+     "to": "鳴琴",
+     "source": "relation",
+     "lengthKm": 0.476,
+     "chordKm": 0.474,
+     "maxDeviationM": 23.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鳴琴",
+     "to": "青雲",
+     "source": "relation",
+     "lengthKm": 0.309,
+     "chordKm": 0.309,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青雲",
+     "to": "青山村",
+     "source": "relation",
+     "lengthKm": 0.383,
+     "chordKm": 0.381,
+     "maxDeviationM": 17.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青山村",
+     "to": "龍門",
+     "source": "relation",
+     "lengthKm": 0.669,
+     "chordKm": 0.667,
+     "maxDeviationM": 18.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "龍門",
+     "to": "輕鐵車廠",
+     "source": "relation",
+     "lengthKm": 0.417,
+     "chordKm": 0.417,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "輕鐵車廠",
+     "to": "蝴蝶",
+     "source": "relation",
+     "lengthKm": 0.447,
+     "chordKm": 0.441,
+     "maxDeviationM": 37.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "蝴蝶",
+     "to": "美樂",
+     "source": "relation",
+     "lengthKm": 0.416,
+     "chordKm": 0.344,
+     "maxDeviationM": 110.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "美樂",
+     "to": "屯門碼頭",
+     "source": "relation",
+     "lengthKm": 0.682,
+     "chordKm": 0.658,
+     "maxDeviationM": 80.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:614P:屯門碼頭>兆康": {
+   "mode": "lrt",
+   "name": "614P",
+   "from": "屯門碼頭",
+   "to": "兆康",
+   "stops": 13,
+   "source": "osm-route-relation",
+   "osmRelationId": 5955257,
+   "osmRelationFromTo": [
+    "屯門碼頭 Tuen Mun Ferry Pier",
+    "兆康 Siu Hong"
+   ],
+   "relationStopsMatched": 13,
+   "anchorSources": {
+    "relation-stop": 13
+   },
+   "pointCount": 37,
+   "lengthKm": 5.56,
+   "chordKm": 4.776,
+   "lengthVsChord": 1.164,
+   "maxDeviationFromChordM": 165.6,
+   "maxStationProjectionM": 189.6,
+   "maxStationAnchorDistanceM": 214.7,
+   "stationsAnchorOver150m": [
+    "兆麟",
+    "兆康"
+   ],
+   "stopsWithoutTransitCoords": [
+    "兆禧",
+    "海皇路",
+    "安定",
+    "杯渡",
+    "何福堂",
+    "新墟",
+    "景峰"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "屯門碼頭",
+     "to": "兆禧",
+     "source": "track-graph",
+     "lengthKm": 0.536,
+     "chordKm": 0.298,
+     "maxDeviationM": 150.2,
+     "nonRelationKm": 0.101,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆禧",
+     "to": "海皇路",
+     "source": "relation",
+     "lengthKm": 0.842,
+     "chordKm": 0.757,
+     "maxDeviationM": 121.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "海皇路",
+     "to": "豐景園",
+     "source": "relation",
+     "lengthKm": 0.49,
+     "chordKm": 0.36,
+     "maxDeviationM": 165.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐景園",
+     "to": "兆麟",
+     "source": "relation",
+     "lengthKm": 0.328,
+     "chordKm": 0.246,
+     "maxDeviationM": 107.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆麟",
+     "to": "安定",
+     "source": "relation",
+     "lengthKm": 0.331,
+     "chordKm": 0.331,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "安定",
+     "to": "市中心",
+     "source": "relation",
+     "lengthKm": 0.414,
+     "chordKm": 0.413,
+     "maxDeviationM": 17.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "市中心",
+     "to": "杯渡",
+     "source": "relation",
+     "lengthKm": 0.535,
+     "chordKm": 0.424,
+     "maxDeviationM": 157.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "杯渡",
+     "to": "何福堂",
+     "source": "relation",
+     "lengthKm": 0.365,
+     "chordKm": 0.307,
+     "maxDeviationM": 86.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "何福堂",
+     "to": "新墟",
+     "source": "relation",
+     "lengthKm": 0.326,
+     "chordKm": 0.32,
+     "maxDeviationM": 31.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新墟",
+     "to": "景峰",
+     "source": "relation",
+     "lengthKm": 0.351,
+     "chordKm": 0.351,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "景峰",
+     "to": "鳳地",
+     "source": "relation",
+     "lengthKm": 0.426,
+     "chordKm": 0.406,
+     "maxDeviationM": 38.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鳳地",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 0.617,
+     "chordKm": 0.562,
+     "maxDeviationM": 86.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:614P:兆康>屯門碼頭": {
+   "mode": "lrt",
+   "name": "614P",
+   "from": "兆康",
+   "to": "屯門碼頭",
+   "stops": 13,
+   "source": "osm-route-relation",
+   "osmRelationId": 5955256,
+   "osmRelationFromTo": [
+    "兆康 Siu Hong",
+    "屯門碼頭 Tuen Mun Ferry Pier"
+   ],
+   "relationStopsMatched": 12,
+   "anchorSources": {
+    "relation-stop": 12,
+    "same-ref-stop-pool": 1
+   },
+   "pointCount": 35,
+   "lengthKm": 5.565,
+   "chordKm": 4.77,
+   "lengthVsChord": 1.167,
+   "maxDeviationFromChordM": 164.2,
+   "maxStationProjectionM": 185.5,
+   "maxStationAnchorDistanceM": 211.3,
+   "stationsAnchorOver150m": [
+    "兆康",
+    "兆麟"
+   ],
+   "stopsWithoutTransitCoords": [
+    "景峰",
+    "新墟",
+    "何福堂",
+    "杯渡",
+    "安定",
+    "海皇路",
+    "兆禧"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "兆康",
+     "to": "鳳地",
+     "source": "relation",
+     "lengthKm": 0.622,
+     "chordKm": 0.566,
+     "maxDeviationM": 86.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鳳地",
+     "to": "景峰",
+     "source": "relation",
+     "lengthKm": 0.427,
+     "chordKm": 0.407,
+     "maxDeviationM": 39.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "景峰",
+     "to": "新墟",
+     "source": "relation",
+     "lengthKm": 0.351,
+     "chordKm": 0.351,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新墟",
+     "to": "何福堂",
+     "source": "relation",
+     "lengthKm": 0.324,
+     "chordKm": 0.318,
+     "maxDeviationM": 30.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "何福堂",
+     "to": "杯渡",
+     "source": "relation",
+     "lengthKm": 0.372,
+     "chordKm": 0.312,
+     "maxDeviationM": 88.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "杯渡",
+     "to": "市中心",
+     "source": "relation",
+     "lengthKm": 0.518,
+     "chordKm": 0.405,
+     "maxDeviationM": 158.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "市中心",
+     "to": "安定",
+     "source": "relation",
+     "lengthKm": 0.419,
+     "chordKm": 0.419,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "安定",
+     "to": "兆麟",
+     "source": "relation",
+     "lengthKm": 0.331,
+     "chordKm": 0.331,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆麟",
+     "to": "豐景園",
+     "source": "relation",
+     "lengthKm": 0.338,
+     "chordKm": 0.252,
+     "maxDeviationM": 111.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐景園",
+     "to": "海皇路",
+     "source": "relation",
+     "lengthKm": 0.487,
+     "chordKm": 0.359,
+     "maxDeviationM": 164.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "海皇路",
+     "to": "兆禧",
+     "source": "relation",
+     "lengthKm": 0.832,
+     "chordKm": 0.749,
+     "maxDeviationM": 121.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆禧",
+     "to": "屯門碼頭",
+     "source": "track-graph",
+     "lengthKm": 0.545,
+     "chordKm": 0.3,
+     "maxDeviationM": 154.7,
+     "nonRelationKm": 0.045,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:614:屯門碼頭>元朗": {
+   "mode": "lrt",
+   "name": "614",
+   "from": "屯門碼頭",
+   "to": "元朗",
+   "stops": 24,
+   "source": "osm-route-relation",
+   "osmRelationId": 6485194,
+   "osmRelationFromTo": [
+    "屯門碼頭 Tuen Mun Ferry Pier",
+    "元朗 Yuen Long"
+   ],
+   "relationStopsMatched": 24,
+   "anchorSources": {
+    "relation-stop": 24
+   },
+   "pointCount": 58,
+   "lengthKm": 12.965,
+   "chordKm": 12.115,
+   "lengthVsChord": 1.07,
+   "maxDeviationFromChordM": 165.6,
+   "maxStationProjectionM": 3314.4,
+   "maxStationAnchorDistanceM": 7785.6,
+   "stationsAnchorOver150m": [
+    "兆麟",
+    "兆康",
+    "鍾屋村",
+    "豐年路"
+   ],
+   "stopsWithoutTransitCoords": [
+    "兆禧",
+    "海皇路",
+    "安定",
+    "杯渡",
+    "何福堂",
+    "新墟",
+    "景峰"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "屯門碼頭",
+     "to": "兆禧",
+     "source": "track-graph",
+     "lengthKm": 0.536,
+     "chordKm": 0.298,
+     "maxDeviationM": 150.2,
+     "nonRelationKm": 0.101,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆禧",
+     "to": "海皇路",
+     "source": "relation",
+     "lengthKm": 0.842,
+     "chordKm": 0.757,
+     "maxDeviationM": 121.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "海皇路",
+     "to": "豐景園",
+     "source": "relation",
+     "lengthKm": 0.49,
+     "chordKm": 0.36,
+     "maxDeviationM": 165.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐景園",
+     "to": "兆麟",
+     "source": "relation",
+     "lengthKm": 0.328,
+     "chordKm": 0.246,
+     "maxDeviationM": 107.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆麟",
+     "to": "安定",
+     "source": "relation",
+     "lengthKm": 0.331,
+     "chordKm": 0.331,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "安定",
+     "to": "市中心",
+     "source": "relation",
+     "lengthKm": 0.414,
+     "chordKm": 0.413,
+     "maxDeviationM": 17.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "市中心",
+     "to": "杯渡",
+     "source": "relation",
+     "lengthKm": 0.535,
+     "chordKm": 0.424,
+     "maxDeviationM": 157.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "杯渡",
+     "to": "何福堂",
+     "source": "relation",
+     "lengthKm": 0.365,
+     "chordKm": 0.307,
+     "maxDeviationM": 86.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "何福堂",
+     "to": "新墟",
+     "source": "relation",
+     "lengthKm": 0.326,
+     "chordKm": 0.32,
+     "maxDeviationM": 31.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新墟",
+     "to": "景峰",
+     "source": "relation",
+     "lengthKm": 0.351,
+     "chordKm": 0.351,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "景峰",
+     "to": "鳳地",
+     "source": "relation",
+     "lengthKm": 0.426,
+     "chordKm": 0.406,
+     "maxDeviationM": 38.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鳳地",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 0.636,
+     "chordKm": 0.577,
+     "maxDeviationM": 102.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆康",
+     "to": "藍地",
+     "source": "relation",
+     "lengthKm": 0.803,
+     "chordKm": 0.797,
+     "maxDeviationM": 33.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "藍地",
+     "to": "泥圍",
+     "source": "relation",
+     "lengthKm": 0.742,
+     "chordKm": 0.741,
+     "maxDeviationM": 18.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "泥圍",
+     "to": "鍾屋村",
+     "source": "relation",
+     "lengthKm": 0.902,
+     "chordKm": 0.902,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鍾屋村",
+     "to": "洪水橋",
+     "source": "relation",
+     "lengthKm": 0.695,
+     "chordKm": 0.694,
+     "maxDeviationM": 12.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "洪水橋",
+     "to": "塘坊村",
+     "source": "relation",
+     "lengthKm": 1.223,
+     "chordKm": 1.222,
+     "maxDeviationM": 18.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "塘坊村",
+     "to": "屏山",
+     "source": "relation",
+     "lengthKm": 0.568,
+     "chordKm": 0.567,
+     "maxDeviationM": 12.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屏山",
+     "to": "水邊圍",
+     "source": "relation",
+     "lengthKm": 0.86,
+     "chordKm": 0.857,
+     "maxDeviationM": 37.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "水邊圍",
+     "to": "豐年路",
+     "source": "relation",
+     "lengthKm": 0.411,
+     "chordKm": 0.41,
+     "maxDeviationM": 14.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐年路",
+     "to": "康樂路",
+     "source": "relation",
+     "lengthKm": 0.286,
+     "chordKm": 0.286,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "康樂路",
+     "to": "大棠路",
+     "source": "relation",
+     "lengthKm": 0.239,
+     "chordKm": 0.239,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大棠路",
+     "to": "元朗",
+     "source": "relation",
+     "lengthKm": 0.658,
+     "chordKm": 0.609,
+     "maxDeviationM": 61.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:614:元朗>屯門碼頭": {
+   "mode": "lrt",
+   "name": "614",
+   "from": "元朗",
+   "to": "屯門碼頭",
+   "stops": 24,
+   "source": "osm-route-relation",
+   "osmRelationId": 3680323,
+   "osmRelationFromTo": [
+    "元朗 Yuen Long",
+    "屯門碼頭 Tuen Mun Ferry Pier"
+   ],
+   "relationStopsMatched": 24,
+   "anchorSources": {
+    "relation-stop": 24
+   },
+   "pointCount": 60,
+   "lengthKm": 13.282,
+   "chordKm": 12.106,
+   "lengthVsChord": 1.097,
+   "maxDeviationFromChordM": 164.2,
+   "maxStationProjectionM": 3183.8,
+   "maxStationAnchorDistanceM": 7783.9,
+   "stationsAnchorOver150m": [
+    "大棠路",
+    "豐年路",
+    "鍾屋村",
+    "兆康",
+    "兆麟"
+   ],
+   "stopsWithoutTransitCoords": [
+    "景峰",
+    "新墟",
+    "何福堂",
+    "杯渡",
+    "安定",
+    "海皇路",
+    "兆禧"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "元朗",
+     "to": "大棠路",
+     "source": "relation",
+     "lengthKm": 0.87,
+     "chordKm": 0.505,
+     "maxDeviationM": 136.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大棠路",
+     "to": "康樂路",
+     "source": "relation",
+     "lengthKm": 0.278,
+     "chordKm": 0.278,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "康樂路",
+     "to": "豐年路",
+     "source": "relation",
+     "lengthKm": 0.354,
+     "chordKm": 0.354,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐年路",
+     "to": "水邊圍",
+     "source": "relation",
+     "lengthKm": 0.351,
+     "chordKm": 0.351,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "水邊圍",
+     "to": "屏山",
+     "source": "relation",
+     "lengthKm": 0.854,
+     "chordKm": 0.85,
+     "maxDeviationM": 28.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屏山",
+     "to": "塘坊村",
+     "source": "relation",
+     "lengthKm": 0.568,
+     "chordKm": 0.567,
+     "maxDeviationM": 17.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "塘坊村",
+     "to": "洪水橋",
+     "source": "relation",
+     "lengthKm": 1.287,
+     "chordKm": 1.287,
+     "maxDeviationM": 18.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "洪水橋",
+     "to": "鍾屋村",
+     "source": "relation",
+     "lengthKm": 0.695,
+     "chordKm": 0.695,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鍾屋村",
+     "to": "泥圍",
+     "source": "relation",
+     "lengthKm": 0.835,
+     "chordKm": 0.835,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "泥圍",
+     "to": "藍地",
+     "source": "relation",
+     "lengthKm": 0.756,
+     "chordKm": 0.756,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "藍地",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 0.854,
+     "chordKm": 0.848,
+     "maxDeviationM": 35.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆康",
+     "to": "鳳地",
+     "source": "relation",
+     "lengthKm": 0.636,
+     "chordKm": 0.577,
+     "maxDeviationM": 101.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鳳地",
+     "to": "景峰",
+     "source": "relation",
+     "lengthKm": 0.427,
+     "chordKm": 0.407,
+     "maxDeviationM": 39.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "景峰",
+     "to": "新墟",
+     "source": "relation",
+     "lengthKm": 0.351,
+     "chordKm": 0.351,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新墟",
+     "to": "何福堂",
+     "source": "relation",
+     "lengthKm": 0.324,
+     "chordKm": 0.318,
+     "maxDeviationM": 30.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "何福堂",
+     "to": "杯渡",
+     "source": "relation",
+     "lengthKm": 0.372,
+     "chordKm": 0.312,
+     "maxDeviationM": 88.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "杯渡",
+     "to": "市中心",
+     "source": "relation",
+     "lengthKm": 0.518,
+     "chordKm": 0.405,
+     "maxDeviationM": 158.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "市中心",
+     "to": "安定",
+     "source": "relation",
+     "lengthKm": 0.419,
+     "chordKm": 0.419,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "安定",
+     "to": "兆麟",
+     "source": "relation",
+     "lengthKm": 0.331,
+     "chordKm": 0.331,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆麟",
+     "to": "豐景園",
+     "source": "relation",
+     "lengthKm": 0.338,
+     "chordKm": 0.252,
+     "maxDeviationM": 111.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐景園",
+     "to": "海皇路",
+     "source": "relation",
+     "lengthKm": 0.487,
+     "chordKm": 0.359,
+     "maxDeviationM": 164.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "海皇路",
+     "to": "兆禧",
+     "source": "relation",
+     "lengthKm": 0.832,
+     "chordKm": 0.749,
+     "maxDeviationM": 121.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆禧",
+     "to": "屯門碼頭",
+     "source": "relation",
+     "lengthKm": 0.545,
+     "chordKm": 0.3,
+     "maxDeviationM": 154.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:615P:屯門碼頭>兆康": {
+   "mode": "lrt",
+   "name": "615P",
+   "from": "屯門碼頭",
+   "to": "兆康",
+   "stops": 16,
+   "source": "osm-route-relation",
+   "osmRelationId": 5955259,
+   "osmRelationFromTo": [
+    "屯門碼頭 Tuen Mun Ferry Pier",
+    "兆康 Siu Hong"
+   ],
+   "relationStopsMatched": 16,
+   "anchorSources": {
+    "relation-stop": 16
+   },
+   "pointCount": 42,
+   "lengthKm": 6.559,
+   "chordKm": 6.095,
+   "lengthVsChord": 1.076,
+   "maxDeviationFromChordM": 128.7,
+   "maxStationProjectionM": 179.4,
+   "maxStationAnchorDistanceM": 179.0,
+   "stationsAnchorOver150m": [
+    "兆康"
+   ],
+   "stopsWithoutTransitCoords": [
+    "美樂",
+    "青山村",
+    "良景",
+    "建生",
+    "青松"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "屯門碼頭",
+     "to": "美樂",
+     "source": "relation",
+     "lengthKm": 0.634,
+     "chordKm": 0.604,
+     "maxDeviationM": 72.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "美樂",
+     "to": "蝴蝶",
+     "source": "relation",
+     "lengthKm": 0.422,
+     "chordKm": 0.349,
+     "maxDeviationM": 111.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "蝴蝶",
+     "to": "輕鐵車廠",
+     "source": "relation",
+     "lengthKm": 0.445,
+     "chordKm": 0.439,
+     "maxDeviationM": 37.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "輕鐵車廠",
+     "to": "龍門",
+     "source": "relation",
+     "lengthKm": 0.418,
+     "chordKm": 0.417,
+     "maxDeviationM": 13.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "龍門",
+     "to": "青山村",
+     "source": "relation",
+     "lengthKm": 0.601,
+     "chordKm": 0.599,
+     "maxDeviationM": 15.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青山村",
+     "to": "青雲",
+     "source": "relation",
+     "lengthKm": 0.45,
+     "chordKm": 0.443,
+     "maxDeviationM": 33.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青雲",
+     "to": "鳴琴",
+     "source": "relation",
+     "lengthKm": 0.309,
+     "chordKm": 0.309,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鳴琴",
+     "to": "石排",
+     "source": "relation",
+     "lengthKm": 0.477,
+     "chordKm": 0.475,
+     "maxDeviationM": 23.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石排",
+     "to": "新圍",
+     "source": "relation",
+     "lengthKm": 0.583,
+     "chordKm": 0.539,
+     "maxDeviationM": 94.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新圍",
+     "to": "良景",
+     "source": "relation",
+     "lengthKm": 0.259,
+     "chordKm": 0.186,
+     "maxDeviationM": 81.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "良景",
+     "to": "田景",
+     "source": "relation",
+     "lengthKm": 0.344,
+     "chordKm": 0.317,
+     "maxDeviationM": 61.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "田景",
+     "to": "建生",
+     "source": "relation",
+     "lengthKm": 0.301,
+     "chordKm": 0.301,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "建生",
+     "to": "青松",
+     "source": "relation",
+     "lengthKm": 0.358,
+     "chordKm": 0.351,
+     "maxDeviationM": 29.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青松",
+     "to": "麒麟",
+     "source": "relation",
+     "lengthKm": 0.614,
+     "chordKm": 0.564,
+     "maxDeviationM": 107.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "麒麟",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 0.344,
+     "chordKm": 0.202,
+     "maxDeviationM": 128.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:615P:兆康>屯門碼頭": {
+   "mode": "lrt",
+   "name": "615P",
+   "from": "兆康",
+   "to": "屯門碼頭",
+   "stops": 16,
+   "source": "osm-route-relation",
+   "osmRelationId": 5955258,
+   "osmRelationFromTo": [
+    "兆康 Siu Hong",
+    "屯門碼頭 Tuen Mun Ferry Pier"
+   ],
+   "relationStopsMatched": 16,
+   "anchorSources": {
+    "relation-stop": 16
+   },
+   "pointCount": 41,
+   "lengthKm": 6.594,
+   "chordKm": 6.134,
+   "lengthVsChord": 1.075,
+   "maxDeviationFromChordM": 152.3,
+   "maxStationProjectionM": 177.1,
+   "maxStationAnchorDistanceM": 177.4,
+   "stationsAnchorOver150m": [
+    "兆康"
+   ],
+   "stopsWithoutTransitCoords": [
+    "青松",
+    "建生",
+    "良景",
+    "青山村",
+    "美樂"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "兆康",
+     "to": "麒麟",
+     "source": "relation",
+     "lengthKm": 0.401,
+     "chordKm": 0.234,
+     "maxDeviationM": 152.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "麒麟",
+     "to": "青松",
+     "source": "relation",
+     "lengthKm": 0.552,
+     "chordKm": 0.521,
+     "maxDeviationM": 82.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青松",
+     "to": "建生",
+     "source": "relation",
+     "lengthKm": 0.361,
+     "chordKm": 0.353,
+     "maxDeviationM": 30.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "建生",
+     "to": "田景",
+     "source": "relation",
+     "lengthKm": 0.3,
+     "chordKm": 0.3,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "田景",
+     "to": "良景",
+     "source": "relation",
+     "lengthKm": 0.338,
+     "chordKm": 0.313,
+     "maxDeviationM": 60.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "良景",
+     "to": "新圍",
+     "source": "relation",
+     "lengthKm": 0.25,
+     "chordKm": 0.179,
+     "maxDeviationM": 79.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新圍",
+     "to": "石排",
+     "source": "relation",
+     "lengthKm": 0.591,
+     "chordKm": 0.545,
+     "maxDeviationM": 98.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石排",
+     "to": "鳴琴",
+     "source": "relation",
+     "lengthKm": 0.476,
+     "chordKm": 0.474,
+     "maxDeviationM": 23.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鳴琴",
+     "to": "青雲",
+     "source": "relation",
+     "lengthKm": 0.309,
+     "chordKm": 0.309,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青雲",
+     "to": "青山村",
+     "source": "relation",
+     "lengthKm": 0.383,
+     "chordKm": 0.381,
+     "maxDeviationM": 17.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青山村",
+     "to": "龍門",
+     "source": "relation",
+     "lengthKm": 0.669,
+     "chordKm": 0.667,
+     "maxDeviationM": 18.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "龍門",
+     "to": "輕鐵車廠",
+     "source": "relation",
+     "lengthKm": 0.417,
+     "chordKm": 0.417,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "輕鐵車廠",
+     "to": "蝴蝶",
+     "source": "relation",
+     "lengthKm": 0.447,
+     "chordKm": 0.441,
+     "maxDeviationM": 37.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "蝴蝶",
+     "to": "美樂",
+     "source": "relation",
+     "lengthKm": 0.416,
+     "chordKm": 0.344,
+     "maxDeviationM": 110.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "美樂",
+     "to": "屯門碼頭",
+     "source": "relation",
+     "lengthKm": 0.682,
+     "chordKm": 0.658,
+     "maxDeviationM": 80.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:615:屯門碼頭>元朗": {
+   "mode": "lrt",
+   "name": "615",
+   "from": "屯門碼頭",
+   "to": "元朗",
+   "stops": 26,
+   "source": "osm-route-relation",
+   "osmRelationId": 6481434,
+   "osmRelationFromTo": [
+    "屯門碼頭 Tuen Mun Ferry Pier",
+    "元朗 Yuen Long"
+   ],
+   "relationStopsMatched": 26,
+   "anchorSources": {
+    "relation-stop": 26
+   },
+   "pointCount": 60,
+   "lengthKm": 13.869,
+   "chordKm": 13.433,
+   "lengthVsChord": 1.032,
+   "maxDeviationFromChordM": 161.5,
+   "maxStationProjectionM": 3328.5,
+   "maxStationAnchorDistanceM": 7785.6,
+   "stationsAnchorOver150m": [
+    "兆康",
+    "鍾屋村",
+    "豐年路"
+   ],
+   "stopsWithoutTransitCoords": [
+    "美樂",
+    "青山村",
+    "良景",
+    "建生",
+    "青松"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "屯門碼頭",
+     "to": "美樂",
+     "source": "relation",
+     "lengthKm": 0.634,
+     "chordKm": 0.604,
+     "maxDeviationM": 72.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "美樂",
+     "to": "蝴蝶",
+     "source": "relation",
+     "lengthKm": 0.422,
+     "chordKm": 0.349,
+     "maxDeviationM": 111.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "蝴蝶",
+     "to": "輕鐵車廠",
+     "source": "relation",
+     "lengthKm": 0.445,
+     "chordKm": 0.439,
+     "maxDeviationM": 37.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "輕鐵車廠",
+     "to": "龍門",
+     "source": "relation",
+     "lengthKm": 0.418,
+     "chordKm": 0.417,
+     "maxDeviationM": 13.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "龍門",
+     "to": "青山村",
+     "source": "relation",
+     "lengthKm": 0.601,
+     "chordKm": 0.599,
+     "maxDeviationM": 15.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青山村",
+     "to": "青雲",
+     "source": "relation",
+     "lengthKm": 0.45,
+     "chordKm": 0.443,
+     "maxDeviationM": 33.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青雲",
+     "to": "鳴琴",
+     "source": "relation",
+     "lengthKm": 0.309,
+     "chordKm": 0.309,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鳴琴",
+     "to": "石排",
+     "source": "relation",
+     "lengthKm": 0.477,
+     "chordKm": 0.475,
+     "maxDeviationM": 23.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石排",
+     "to": "新圍",
+     "source": "relation",
+     "lengthKm": 0.583,
+     "chordKm": 0.539,
+     "maxDeviationM": 94.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新圍",
+     "to": "良景",
+     "source": "relation",
+     "lengthKm": 0.259,
+     "chordKm": 0.186,
+     "maxDeviationM": 81.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "良景",
+     "to": "田景",
+     "source": "relation",
+     "lengthKm": 0.344,
+     "chordKm": 0.317,
+     "maxDeviationM": 61.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "田景",
+     "to": "建生",
+     "source": "relation",
+     "lengthKm": 0.301,
+     "chordKm": 0.301,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "建生",
+     "to": "青松",
+     "source": "relation",
+     "lengthKm": 0.358,
+     "chordKm": 0.351,
+     "maxDeviationM": 29.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青松",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 0.897,
+     "chordKm": 0.789,
+     "maxDeviationM": 161.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆康",
+     "to": "藍地",
+     "source": "relation",
+     "lengthKm": 0.803,
+     "chordKm": 0.797,
+     "maxDeviationM": 33.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "藍地",
+     "to": "泥圍",
+     "source": "relation",
+     "lengthKm": 0.742,
+     "chordKm": 0.741,
+     "maxDeviationM": 18.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "泥圍",
+     "to": "鍾屋村",
+     "source": "relation",
+     "lengthKm": 0.902,
+     "chordKm": 0.902,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鍾屋村",
+     "to": "洪水橋",
+     "source": "relation",
+     "lengthKm": 0.695,
+     "chordKm": 0.694,
+     "maxDeviationM": 12.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "洪水橋",
+     "to": "塘坊村",
+     "source": "relation",
+     "lengthKm": 1.223,
+     "chordKm": 1.222,
+     "maxDeviationM": 18.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "塘坊村",
+     "to": "屏山",
+     "source": "relation",
+     "lengthKm": 0.568,
+     "chordKm": 0.567,
+     "maxDeviationM": 12.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屏山",
+     "to": "水邊圍",
+     "source": "relation",
+     "lengthKm": 0.86,
+     "chordKm": 0.857,
+     "maxDeviationM": 37.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "水邊圍",
+     "to": "豐年路",
+     "source": "relation",
+     "lengthKm": 0.411,
+     "chordKm": 0.41,
+     "maxDeviationM": 14.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐年路",
+     "to": "康樂路",
+     "source": "relation",
+     "lengthKm": 0.286,
+     "chordKm": 0.286,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "康樂路",
+     "to": "大棠路",
+     "source": "relation",
+     "lengthKm": 0.239,
+     "chordKm": 0.239,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大棠路",
+     "to": "元朗",
+     "source": "relation",
+     "lengthKm": 0.643,
+     "chordKm": 0.6,
+     "maxDeviationM": 69.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:615:元朗>屯門碼頭": {
+   "mode": "lrt",
+   "name": "615",
+   "from": "元朗",
+   "to": "屯門碼頭",
+   "stops": 26,
+   "source": "osm-route-relation",
+   "osmRelationId": 3680520,
+   "osmRelationFromTo": [
+    "元朗 Yuen Long",
+    "屯門碼頭 Tuen Mun Ferry Pier"
+   ],
+   "relationStopsMatched": 26,
+   "anchorSources": {
+    "relation-stop": 26
+   },
+   "pointCount": 62,
+   "lengthKm": 14.265,
+   "chordKm": 13.49,
+   "lengthVsChord": 1.058,
+   "maxDeviationFromChordM": 168.7,
+   "maxStationProjectionM": 3185.5,
+   "maxStationAnchorDistanceM": 7783.9,
+   "stationsAnchorOver150m": [
+    "大棠路",
+    "豐年路",
+    "鍾屋村",
+    "兆康"
+   ],
+   "stopsWithoutTransitCoords": [
+    "青松",
+    "建生",
+    "良景",
+    "青山村",
+    "美樂"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "元朗",
+     "to": "大棠路",
+     "source": "relation",
+     "lengthKm": 0.884,
+     "chordKm": 0.497,
+     "maxDeviationM": 153.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大棠路",
+     "to": "康樂路",
+     "source": "relation",
+     "lengthKm": 0.278,
+     "chordKm": 0.278,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "康樂路",
+     "to": "豐年路",
+     "source": "relation",
+     "lengthKm": 0.354,
+     "chordKm": 0.354,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐年路",
+     "to": "水邊圍",
+     "source": "relation",
+     "lengthKm": 0.351,
+     "chordKm": 0.351,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "水邊圍",
+     "to": "屏山",
+     "source": "relation",
+     "lengthKm": 0.854,
+     "chordKm": 0.85,
+     "maxDeviationM": 28.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屏山",
+     "to": "塘坊村",
+     "source": "relation",
+     "lengthKm": 0.568,
+     "chordKm": 0.567,
+     "maxDeviationM": 17.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "塘坊村",
+     "to": "洪水橋",
+     "source": "relation",
+     "lengthKm": 1.287,
+     "chordKm": 1.287,
+     "maxDeviationM": 18.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "洪水橋",
+     "to": "鍾屋村",
+     "source": "relation",
+     "lengthKm": 0.695,
+     "chordKm": 0.695,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鍾屋村",
+     "to": "泥圍",
+     "source": "relation",
+     "lengthKm": 0.835,
+     "chordKm": 0.835,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "泥圍",
+     "to": "藍地",
+     "source": "relation",
+     "lengthKm": 0.756,
+     "chordKm": 0.756,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "藍地",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 0.854,
+     "chordKm": 0.848,
+     "maxDeviationM": 35.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆康",
+     "to": "青松",
+     "source": "relation",
+     "lengthKm": 0.908,
+     "chordKm": 0.793,
+     "maxDeviationM": 168.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青松",
+     "to": "建生",
+     "source": "relation",
+     "lengthKm": 0.361,
+     "chordKm": 0.353,
+     "maxDeviationM": 30.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "建生",
+     "to": "田景",
+     "source": "relation",
+     "lengthKm": 0.3,
+     "chordKm": 0.3,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "田景",
+     "to": "良景",
+     "source": "relation",
+     "lengthKm": 0.338,
+     "chordKm": 0.313,
+     "maxDeviationM": 60.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "良景",
+     "to": "新圍",
+     "source": "relation",
+     "lengthKm": 0.25,
+     "chordKm": 0.179,
+     "maxDeviationM": 79.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "新圍",
+     "to": "石排",
+     "source": "relation",
+     "lengthKm": 0.591,
+     "chordKm": 0.545,
+     "maxDeviationM": 98.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "石排",
+     "to": "鳴琴",
+     "source": "relation",
+     "lengthKm": 0.476,
+     "chordKm": 0.474,
+     "maxDeviationM": 23.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鳴琴",
+     "to": "青雲",
+     "source": "relation",
+     "lengthKm": 0.309,
+     "chordKm": 0.309,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青雲",
+     "to": "青山村",
+     "source": "relation",
+     "lengthKm": 0.383,
+     "chordKm": 0.381,
+     "maxDeviationM": 17.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "青山村",
+     "to": "龍門",
+     "source": "relation",
+     "lengthKm": 0.669,
+     "chordKm": 0.667,
+     "maxDeviationM": 18.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "龍門",
+     "to": "輕鐵車廠",
+     "source": "relation",
+     "lengthKm": 0.417,
+     "chordKm": 0.417,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "輕鐵車廠",
+     "to": "蝴蝶",
+     "source": "relation",
+     "lengthKm": 0.447,
+     "chordKm": 0.441,
+     "maxDeviationM": 37.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "蝴蝶",
+     "to": "美樂",
+     "source": "relation",
+     "lengthKm": 0.416,
+     "chordKm": 0.344,
+     "maxDeviationM": 110.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "美樂",
+     "to": "屯門碼頭",
+     "source": "relation",
+     "lengthKm": 0.682,
+     "chordKm": 0.658,
+     "maxDeviationM": 80.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:705:天水圍>天榮": {
+   "mode": "lrt",
+   "name": "705",
+   "from": "天水圍",
+   "to": "天榮",
+   "stops": 5,
+   "source": "osm-route-relation",
+   "osmRelationId": 2941692,
+   "osmRelationFromTo": [
+    "天水圍 Tin Shui Wai",
+    "天水圍 Tin Shui Wai"
+   ],
+   "relationStopsMatched": 5,
+   "anchorSources": {
+    "relation-stop": 5
+   },
+   "pointCount": 14,
+   "lengthKm": 1.42,
+   "chordKm": 1.262,
+   "lengthVsChord": 1.125,
+   "maxDeviationFromChordM": 119.2,
+   "maxStationProjectionM": 418.4,
+   "maxStationAnchorDistanceM": 418.3,
+   "stationsAnchorOver150m": [
+    "天水圍"
+   ],
+   "stopsWithoutTransitCoords": [
+    "天湖",
+    "天榮"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "天水圍",
+     "to": "天慈",
+     "source": "relation",
+     "lengthKm": 0.437,
+     "chordKm": 0.36,
+     "maxDeviationM": 119.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天慈",
+     "to": "天湖",
+     "source": "relation",
+     "lengthKm": 0.259,
+     "chordKm": 0.245,
+     "maxDeviationM": 40.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天湖",
+     "to": "銀座",
+     "source": "relation",
+     "lengthKm": 0.332,
+     "chordKm": 0.297,
+     "maxDeviationM": 69.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "銀座",
+     "to": "天榮",
+     "source": "relation",
+     "lengthKm": 0.392,
+     "chordKm": 0.359,
+     "maxDeviationM": 47.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:705:天榮>天水圍": {
+   "mode": "lrt",
+   "name": "705",
+   "from": "天榮",
+   "to": "天水圍",
+   "stops": 12,
+   "source": "osm-route-relation",
+   "osmRelationId": 2941692,
+   "osmRelationFromTo": [
+    "天水圍 Tin Shui Wai",
+    "天水圍 Tin Shui Wai"
+   ],
+   "relationStopsMatched": 12,
+   "anchorSources": {
+    "relation-stop": 12
+   },
+   "pointCount": 24,
+   "lengthKm": 4.39,
+   "chordKm": 4.007,
+   "lengthVsChord": 1.096,
+   "maxDeviationFromChordM": 211.7,
+   "maxStationProjectionM": 174.8,
+   "maxStationAnchorDistanceM": 418.3,
+   "stationsAnchorOver150m": [
+    "天恒",
+    "天水圍"
+   ],
+   "stopsWithoutTransitCoords": [
+    "天榮",
+    "天悅",
+    "天秀",
+    "天逸",
+    "天富",
+    "頌富",
+    "樂湖"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "天榮",
+     "to": "天悅",
+     "source": "relation",
+     "lengthKm": 0.356,
+     "chordKm": 0.344,
+     "maxDeviationM": 24.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天悅",
+     "to": "天秀",
+     "source": "relation",
+     "lengthKm": 0.339,
+     "chordKm": 0.332,
+     "maxDeviationM": 33.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天秀",
+     "to": "濕地公園",
+     "source": "relation",
+     "lengthKm": 0.483,
+     "chordKm": 0.446,
+     "maxDeviationM": 89.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "濕地公園",
+     "to": "天恒",
+     "source": "relation",
+     "lengthKm": 0.271,
+     "chordKm": 0.18,
+     "maxDeviationM": 93.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天恒",
+     "to": "天逸",
+     "source": "relation",
+     "lengthKm": 0.36,
+     "chordKm": 0.36,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天逸",
+     "to": "天富",
+     "source": "relation",
+     "lengthKm": 0.296,
+     "chordKm": 0.296,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天富",
+     "to": "頌富",
+     "source": "relation",
+     "lengthKm": 0.291,
+     "chordKm": 0.291,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "頌富",
+     "to": "天瑞",
+     "source": "relation",
+     "lengthKm": 0.74,
+     "chordKm": 0.719,
+     "maxDeviationM": 68.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天瑞",
+     "to": "樂湖",
+     "source": "relation",
+     "lengthKm": 0.357,
+     "chordKm": 0.357,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "樂湖",
+     "to": "天耀",
+     "source": "relation",
+     "lengthKm": 0.346,
+     "chordKm": 0.346,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天耀",
+     "to": "天水圍",
+     "source": "relation",
+     "lengthKm": 0.55,
+     "chordKm": 0.336,
+     "maxDeviationM": 211.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:706:天水圍>天榮": {
+   "mode": "lrt",
+   "name": "706",
+   "from": "天水圍",
+   "to": "天榮",
+   "stops": 12,
+   "source": "osm-route-relation",
+   "osmRelationId": 2941790,
+   "osmRelationFromTo": [
+    "天水圍 Tin Shui Wai",
+    "天水圍 Tin Shui Wai"
+   ],
+   "relationStopsMatched": 12,
+   "anchorSources": {
+    "relation-stop": 12
+   },
+   "pointCount": 23,
+   "lengthKm": 4.457,
+   "chordKm": 4.073,
+   "lengthVsChord": 1.094,
+   "maxDeviationFromChordM": 213.5,
+   "maxStationProjectionM": 168.8,
+   "maxStationAnchorDistanceM": 418.9,
+   "stationsAnchorOver150m": [
+    "天水圍",
+    "天恒"
+   ],
+   "stopsWithoutTransitCoords": [
+    "樂湖",
+    "頌富",
+    "天富",
+    "天逸",
+    "天秀",
+    "天悅",
+    "天榮"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "天水圍",
+     "to": "天耀",
+     "source": "relation",
+     "lengthKm": 0.57,
+     "chordKm": 0.356,
+     "maxDeviationM": 213.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天耀",
+     "to": "樂湖",
+     "source": "relation",
+     "lengthKm": 0.345,
+     "chordKm": 0.345,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "樂湖",
+     "to": "天瑞",
+     "source": "relation",
+     "lengthKm": 0.358,
+     "chordKm": 0.358,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天瑞",
+     "to": "頌富",
+     "source": "relation",
+     "lengthKm": 0.744,
+     "chordKm": 0.722,
+     "maxDeviationM": 70.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "頌富",
+     "to": "天富",
+     "source": "relation",
+     "lengthKm": 0.29,
+     "chordKm": 0.29,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天富",
+     "to": "天逸",
+     "source": "relation",
+     "lengthKm": 0.297,
+     "chordKm": 0.297,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天逸",
+     "to": "天恒",
+     "source": "relation",
+     "lengthKm": 0.361,
+     "chordKm": 0.361,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天恒",
+     "to": "濕地公園",
+     "source": "relation",
+     "lengthKm": 0.282,
+     "chordKm": 0.187,
+     "maxDeviationM": 97.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "濕地公園",
+     "to": "天秀",
+     "source": "relation",
+     "lengthKm": 0.487,
+     "chordKm": 0.448,
+     "maxDeviationM": 90.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天秀",
+     "to": "天悅",
+     "source": "relation",
+     "lengthKm": 0.338,
+     "chordKm": 0.331,
+     "maxDeviationM": 33.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天悅",
+     "to": "天榮",
+     "source": "relation",
+     "lengthKm": 0.386,
+     "chordKm": 0.379,
+     "maxDeviationM": 35.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:706:天榮>天水圍": {
+   "mode": "lrt",
+   "name": "706",
+   "from": "天榮",
+   "to": "天水圍",
+   "stops": 5,
+   "source": "osm-route-relation",
+   "osmRelationId": 2941790,
+   "osmRelationFromTo": [
+    "天水圍 Tin Shui Wai",
+    "天水圍 Tin Shui Wai"
+   ],
+   "relationStopsMatched": 5,
+   "anchorSources": {
+    "relation-stop": 5
+   },
+   "pointCount": 11,
+   "lengthKm": 1.348,
+   "chordKm": 1.227,
+   "lengthVsChord": 1.098,
+   "maxDeviationFromChordM": 115.2,
+   "maxStationProjectionM": 418.3,
+   "maxStationAnchorDistanceM": 418.9,
+   "stationsAnchorOver150m": [
+    "天水圍"
+   ],
+   "stopsWithoutTransitCoords": [
+    "天榮",
+    "天湖"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "天榮",
+     "to": "銀座",
+     "source": "relation",
+     "lengthKm": 0.312,
+     "chordKm": 0.309,
+     "maxDeviationM": 18.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "銀座",
+     "to": "天湖",
+     "source": "relation",
+     "lengthKm": 0.338,
+     "chordKm": 0.301,
+     "maxDeviationM": 70.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天湖",
+     "to": "天慈",
+     "source": "relation",
+     "lengthKm": 0.255,
+     "chordKm": 0.243,
+     "maxDeviationM": 39.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天慈",
+     "to": "天水圍",
+     "source": "relation",
+     "lengthKm": 0.442,
+     "chordKm": 0.375,
+     "maxDeviationM": 115.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:751:友愛>天逸": {
+   "mode": "lrt",
+   "name": "751",
+   "from": "友愛",
+   "to": "天逸",
+   "stops": 23,
+   "source": "osm-route-relation",
+   "osmRelationId": 6485218,
+   "osmRelationFromTo": [
+    "友愛 Yau Oi",
+    "天逸 Tin Yat"
+   ],
+   "relationStopsMatched": 23,
+   "anchorSources": {
+    "relation-stop": 23
+   },
+   "pointCount": 56,
+   "lengthKm": 11.633,
+   "chordKm": 10.682,
+   "lengthVsChord": 1.089,
+   "maxDeviationFromChordM": 291.0,
+   "maxStationProjectionM": 6214.7,
+   "maxStationAnchorDistanceM": 7785.6,
+   "stationsAnchorOver150m": [
+    "屯門醫院",
+    "兆康",
+    "鍾屋村",
+    "坑尾村",
+    "天水圍"
+   ],
+   "stopsWithoutTransitCoords": [
+    "友愛",
+    "安定",
+    "河田",
+    "蔡意橋",
+    "澤豐",
+    "天湖",
+    "天榮",
+    "頌富",
+    "天富",
+    "天逸"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "友愛",
+     "to": "安定",
+     "source": "relation",
+     "lengthKm": 0.238,
+     "chordKm": 0.182,
+     "maxDeviationM": 74.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "安定",
+     "to": "市中心",
+     "source": "relation",
+     "lengthKm": 0.414,
+     "chordKm": 0.413,
+     "maxDeviationM": 17.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "市中心",
+     "to": "屯門",
+     "source": "relation",
+     "lengthKm": 0.437,
+     "chordKm": 0.333,
+     "maxDeviationM": 122.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屯門",
+     "to": "河田",
+     "source": "relation",
+     "lengthKm": 0.389,
+     "chordKm": 0.327,
+     "maxDeviationM": 83.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "河田",
+     "to": "蔡意橋",
+     "source": "relation",
+     "lengthKm": 0.365,
+     "chordKm": 0.361,
+     "maxDeviationM": 27.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "蔡意橋",
+     "to": "澤豐",
+     "source": "relation",
+     "lengthKm": 0.452,
+     "chordKm": 0.446,
+     "maxDeviationM": 37.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "澤豐",
+     "to": "屯門醫院",
+     "source": "relation",
+     "lengthKm": 0.492,
+     "chordKm": 0.492,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屯門醫院",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 0.479,
+     "chordKm": 0.479,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆康",
+     "to": "藍地",
+     "source": "relation",
+     "lengthKm": 0.803,
+     "chordKm": 0.797,
+     "maxDeviationM": 33.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "藍地",
+     "to": "泥圍",
+     "source": "relation",
+     "lengthKm": 0.742,
+     "chordKm": 0.741,
+     "maxDeviationM": 18.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "泥圍",
+     "to": "鍾屋村",
+     "source": "relation",
+     "lengthKm": 0.902,
+     "chordKm": 0.902,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鍾屋村",
+     "to": "洪水橋",
+     "source": "relation",
+     "lengthKm": 0.695,
+     "chordKm": 0.694,
+     "maxDeviationM": 12.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "洪水橋",
+     "to": "坑尾村",
+     "source": "relation",
+     "lengthKm": 1.645,
+     "chordKm": 1.517,
+     "maxDeviationM": 291.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "坑尾村",
+     "to": "天水圍",
+     "source": "relation",
+     "lengthKm": 0.589,
+     "chordKm": 0.477,
+     "maxDeviationM": 167.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天水圍",
+     "to": "天慈",
+     "source": "relation",
+     "lengthKm": 0.436,
+     "chordKm": 0.369,
+     "maxDeviationM": 113.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天慈",
+     "to": "天湖",
+     "source": "relation",
+     "lengthKm": 0.259,
+     "chordKm": 0.245,
+     "maxDeviationM": 40.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天湖",
+     "to": "銀座",
+     "source": "relation",
+     "lengthKm": 0.332,
+     "chordKm": 0.297,
+     "maxDeviationM": 69.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "銀座",
+     "to": "天榮",
+     "source": "relation",
+     "lengthKm": 0.392,
+     "chordKm": 0.359,
+     "maxDeviationM": 47.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天榮",
+     "to": "翠湖",
+     "source": "relation",
+     "lengthKm": 0.402,
+     "chordKm": 0.288,
+     "maxDeviationM": 114.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "翠湖",
+     "to": "頌富",
+     "source": "relation",
+     "lengthKm": 0.583,
+     "chordKm": 0.374,
+     "maxDeviationM": 195.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "頌富",
+     "to": "天富",
+     "source": "relation",
+     "lengthKm": 0.29,
+     "chordKm": 0.29,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天富",
+     "to": "天逸",
+     "source": "relation",
+     "lengthKm": 0.297,
+     "chordKm": 0.297,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:751:天逸>友愛": {
+   "mode": "lrt",
+   "name": "751",
+   "from": "天逸",
+   "to": "友愛",
+   "stops": 22,
+   "source": "osm-route-relation",
+   "osmRelationId": 2926506,
+   "osmRelationFromTo": [
+    "天逸 Tin Yat",
+    "友愛 Yau Oi"
+   ],
+   "relationStopsMatched": 22,
+   "anchorSources": {
+    "relation-stop": 22
+   },
+   "pointCount": 53,
+   "lengthKm": 11.695,
+   "chordKm": 10.621,
+   "lengthVsChord": 1.101,
+   "maxDeviationFromChordM": 292.5,
+   "maxStationProjectionM": 6209.6,
+   "maxStationAnchorDistanceM": 7783.9,
+   "stationsAnchorOver150m": [
+    "天水圍",
+    "坑尾村",
+    "鍾屋村",
+    "兆康",
+    "屯門醫院"
+   ],
+   "stopsWithoutTransitCoords": [
+    "天逸",
+    "天富",
+    "頌富",
+    "天榮",
+    "天湖",
+    "澤豐",
+    "蔡意橋",
+    "河田",
+    "友愛"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "天逸",
+     "to": "天富",
+     "source": "relation",
+     "lengthKm": 0.316,
+     "chordKm": 0.295,
+     "maxDeviationM": 45.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天富",
+     "to": "頌富",
+     "source": "relation",
+     "lengthKm": 0.291,
+     "chordKm": 0.291,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "頌富",
+     "to": "翠湖",
+     "source": "relation",
+     "lengthKm": 0.566,
+     "chordKm": 0.367,
+     "maxDeviationM": 188.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "翠湖",
+     "to": "天榮",
+     "source": "relation",
+     "lengthKm": 0.445,
+     "chordKm": 0.336,
+     "maxDeviationM": 137.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天榮",
+     "to": "銀座",
+     "source": "relation",
+     "lengthKm": 0.312,
+     "chordKm": 0.309,
+     "maxDeviationM": 18.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "銀座",
+     "to": "天湖",
+     "source": "relation",
+     "lengthKm": 0.338,
+     "chordKm": 0.301,
+     "maxDeviationM": 70.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天湖",
+     "to": "天慈",
+     "source": "relation",
+     "lengthKm": 0.255,
+     "chordKm": 0.243,
+     "maxDeviationM": 39.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天慈",
+     "to": "天水圍",
+     "source": "relation",
+     "lengthKm": 0.442,
+     "chordKm": 0.375,
+     "maxDeviationM": 115.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天水圍",
+     "to": "坑尾村",
+     "source": "relation",
+     "lengthKm": 0.575,
+     "chordKm": 0.473,
+     "maxDeviationM": 158.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "坑尾村",
+     "to": "洪水橋",
+     "source": "relation",
+     "lengthKm": 1.65,
+     "chordKm": 1.521,
+     "maxDeviationM": 292.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "洪水橋",
+     "to": "鍾屋村",
+     "source": "relation",
+     "lengthKm": 0.695,
+     "chordKm": 0.695,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "鍾屋村",
+     "to": "泥圍",
+     "source": "relation",
+     "lengthKm": 0.835,
+     "chordKm": 0.835,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "泥圍",
+     "to": "藍地",
+     "source": "relation",
+     "lengthKm": 0.756,
+     "chordKm": 0.756,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "藍地",
+     "to": "兆康",
+     "source": "relation",
+     "lengthKm": 0.854,
+     "chordKm": 0.848,
+     "maxDeviationM": 35.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "兆康",
+     "to": "屯門醫院",
+     "source": "relation",
+     "lengthKm": 0.479,
+     "chordKm": 0.479,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屯門醫院",
+     "to": "澤豐",
+     "source": "relation",
+     "lengthKm": 0.492,
+     "chordKm": 0.492,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "澤豐",
+     "to": "蔡意橋",
+     "source": "relation",
+     "lengthKm": 0.38,
+     "chordKm": 0.376,
+     "maxDeviationM": 26.5,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "蔡意橋",
+     "to": "河田",
+     "source": "relation",
+     "lengthKm": 0.358,
+     "chordKm": 0.353,
+     "maxDeviationM": 31.8,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "河田",
+     "to": "屯門",
+     "source": "relation",
+     "lengthKm": 0.461,
+     "chordKm": 0.397,
+     "maxDeviationM": 84.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屯門",
+     "to": "市中心",
+     "source": "relation",
+     "lengthKm": 0.432,
+     "chordKm": 0.342,
+     "maxDeviationM": 119.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "市中心",
+     "to": "友愛",
+     "source": "relation",
+     "lengthKm": 0.761,
+     "chordKm": 0.538,
+     "maxDeviationM": 113.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:761P:天逸>元朗": {
+   "mode": "lrt",
+   "name": "761P",
+   "from": "天逸",
+   "to": "元朗",
+   "stops": 14,
+   "source": "osm-route-relation",
+   "osmRelationId": 6485221,
+   "osmRelationFromTo": [
+    "天逸 Tin Yat",
+    "元朗 Yuen Long"
+   ],
+   "relationStopsMatched": 14,
+   "anchorSources": {
+    "relation-stop": 14
+   },
+   "pointCount": 27,
+   "lengthKm": 6.796,
+   "chordKm": 6.188,
+   "lengthVsChord": 1.098,
+   "maxDeviationFromChordM": 335.3,
+   "maxStationProjectionM": 226.8,
+   "maxStationAnchorDistanceM": 278.8,
+   "stationsAnchorOver150m": [
+    "坑尾村",
+    "豐年路"
+   ],
+   "stopsWithoutTransitCoords": [
+    "天逸",
+    "天富",
+    "頌富",
+    "樂湖"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "天逸",
+     "to": "天富",
+     "source": "relation",
+     "lengthKm": 0.315,
+     "chordKm": 0.294,
+     "maxDeviationM": 39.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天富",
+     "to": "頌富",
+     "source": "relation",
+     "lengthKm": 0.291,
+     "chordKm": 0.291,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "頌富",
+     "to": "天瑞",
+     "source": "relation",
+     "lengthKm": 0.74,
+     "chordKm": 0.719,
+     "maxDeviationM": 68.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天瑞",
+     "to": "樂湖",
+     "source": "relation",
+     "lengthKm": 0.357,
+     "chordKm": 0.357,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "樂湖",
+     "to": "天耀",
+     "source": "relation",
+     "lengthKm": 0.346,
+     "chordKm": 0.346,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天耀",
+     "to": "坑尾村",
+     "source": "relation",
+     "lengthKm": 0.649,
+     "chordKm": 0.649,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "坑尾村",
+     "to": "塘坊村",
+     "source": "relation",
+     "lengthKm": 1.099,
+     "chordKm": 0.576,
+     "maxDeviationM": 335.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "塘坊村",
+     "to": "屏山",
+     "source": "relation",
+     "lengthKm": 0.568,
+     "chordKm": 0.567,
+     "maxDeviationM": 12.6,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屏山",
+     "to": "水邊圍",
+     "source": "relation",
+     "lengthKm": 0.86,
+     "chordKm": 0.857,
+     "maxDeviationM": 37.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "水邊圍",
+     "to": "豐年路",
+     "source": "relation",
+     "lengthKm": 0.411,
+     "chordKm": 0.41,
+     "maxDeviationM": 14.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐年路",
+     "to": "康樂路",
+     "source": "relation",
+     "lengthKm": 0.286,
+     "chordKm": 0.286,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "康樂路",
+     "to": "大棠路",
+     "source": "relation",
+     "lengthKm": 0.239,
+     "chordKm": 0.239,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大棠路",
+     "to": "元朗",
+     "source": "relation",
+     "lengthKm": 0.635,
+     "chordKm": 0.598,
+     "maxDeviationM": 73.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  },
+  "lrt:761P:元朗>天逸": {
+   "mode": "lrt",
+   "name": "761P",
+   "from": "元朗",
+   "to": "天逸",
+   "stops": 14,
+   "source": "osm-route-relation",
+   "osmRelationId": 2942633,
+   "osmRelationFromTo": [
+    "元朗 Yuen Long",
+    "天逸 Tin Yat"
+   ],
+   "relationStopsMatched": 14,
+   "anchorSources": {
+    "relation-stop": 14
+   },
+   "pointCount": 36,
+   "lengthKm": 7.356,
+   "chordKm": 6.116,
+   "lengthVsChord": 1.203,
+   "maxDeviationFromChordM": 409.7,
+   "maxStationProjectionM": 220.0,
+   "maxStationAnchorDistanceM": 276.3,
+   "stationsAnchorOver150m": [
+    "大棠路",
+    "豐年路",
+    "坑尾村"
+   ],
+   "stopsWithoutTransitCoords": [
+    "樂湖",
+    "頌富",
+    "天富",
+    "天逸"
+   ],
+   "fallbackSegments": [],
+   "segments": [
+    {
+     "from": "元朗",
+     "to": "大棠路",
+     "source": "relation",
+     "lengthKm": 0.892,
+     "chordKm": 0.495,
+     "maxDeviationM": 161.3,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "大棠路",
+     "to": "康樂路",
+     "source": "relation",
+     "lengthKm": 0.278,
+     "chordKm": 0.278,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "康樂路",
+     "to": "豐年路",
+     "source": "relation",
+     "lengthKm": 0.354,
+     "chordKm": 0.354,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "豐年路",
+     "to": "水邊圍",
+     "source": "relation",
+     "lengthKm": 0.351,
+     "chordKm": 0.351,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "水邊圍",
+     "to": "屏山",
+     "source": "relation",
+     "lengthKm": 0.854,
+     "chordKm": 0.85,
+     "maxDeviationM": 28.9,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "屏山",
+     "to": "塘坊村",
+     "source": "relation",
+     "lengthKm": 0.568,
+     "chordKm": 0.567,
+     "maxDeviationM": 17.2,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "塘坊村",
+     "to": "坑尾村",
+     "source": "relation",
+     "lengthKm": 1.181,
+     "chordKm": 0.562,
+     "maxDeviationM": 409.7,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "坑尾村",
+     "to": "天耀",
+     "source": "relation",
+     "lengthKm": 0.649,
+     "chordKm": 0.649,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天耀",
+     "to": "樂湖",
+     "source": "relation",
+     "lengthKm": 0.345,
+     "chordKm": 0.345,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "樂湖",
+     "to": "天瑞",
+     "source": "relation",
+     "lengthKm": 0.358,
+     "chordKm": 0.358,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天瑞",
+     "to": "頌富",
+     "source": "relation",
+     "lengthKm": 0.744,
+     "chordKm": 0.722,
+     "maxDeviationM": 70.1,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "頌富",
+     "to": "天富",
+     "source": "relation",
+     "lengthKm": 0.29,
+     "chordKm": 0.29,
+     "maxDeviationM": 0.0,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    },
+    {
+     "from": "天富",
+     "to": "天逸",
+     "source": "relation",
+     "lengthKm": 0.492,
+     "chordKm": 0.296,
+     "maxDeviationM": 89.4,
+     "nonRelationKm": 0.0,
+     "wrongTypeKm": 0.0
+    }
+   ]
+  }
+ },
+ "validation": "passed (see validate() in scripts/build-rail-geometry.py)"
+}

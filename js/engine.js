@@ -7,15 +7,15 @@ import {
   HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, mtrPaths,
-} from "./data.js?v=20261223e";
+} from "./data.js?v=20261223f";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261223e";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223e";
+} from "./land.js?v=20261223f";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223f";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261223e";
+} from "./opendata.js?v=20261223f";
 
 function mulberry32(seed) {
   return function rand() {
@@ -72,12 +72,95 @@ function pointAtKm(path, cum, km) {
   const i = Math.max(1, lo);
   const seg = cum[i] - cum[i - 1] || 1e-9;
   const k = (d - cum[i - 1]) / seg;
+  // Segment classification: road-graph points carry edge flags
+  // (8 tunnel, 16 bridge); rail points carry an explicit underground
+  // marker per station-to-station segment. AND-ing endpoint flags
+  // keeps the portal segment itself visible and hides only the
+  // genuinely underground part.
+  const fa = path[i - 1].flags; const fb = path[i].flags;
+  const flags = fa !== undefined && fb !== undefined ? (fa & fb) : (fa ?? fb ?? 0);
   return {
     lat: path[i - 1].lat + (path[i].lat - path[i - 1].lat) * k,
     lng: path[i - 1].lng + (path[i].lng - path[i - 1].lng) * k,
     segKm: seg,
+    flags,
+    underground: !!(flags & 8) || !!(path[i].underground ?? path[i - 1].underground),
     heading: Math.atan2(path[i].lng - path[i - 1].lng, path[i].lat - path[i - 1].lat),
   };
+}
+
+// Which MTR station-to-station segments run underground. Road tunnels
+// come from OSM tunnel=yes flags in the road graph; rail geometry is
+// station-to-station, so underground sections are classified by line
+// with the real elevated/surface exceptions named. Trains on bridges
+// (Airport Express / Tung Chung Line harbour bridges) stay visible.
+const RAIL_UNDERGROUND_LINES = new Set(["ISL", "TWL", "KTL", "TKL"]);
+const RAIL_SURFACE_SEGMENTS = new Set([
+  "柴灣|杏花邨", // Island Line east end is elevated
+  "荃灣|大窩口", "大窩口|葵興", "葵興|葵芳", "葵芳|茘景", // Tsuen Wan Line viaduct
+  "藍田|觀塘", "觀塘|牛頭角", "牛頭角|九龍灣", // Kwun Tong Line elevated
+]);
+const RAIL_UNDERGROUND_SEGMENTS = new Set([
+  // South Island Line: elevated Ocean Park-Wong Chuk Hang only
+  "金鐘|海洋公園", "黃竹坑|利東", "利東|海怡半島",
+  // East Rail: Beacon Hill tunnel + harbour crossing to Admiralty
+  "大圍|九龍塘", "紅磡|會展", "會展|金鐘",
+  // Tuen Ma Line: Tai Lam tunnel through to Diamond Hill
+  "元朗|錦上路", "錦上路|荃灣西", "荃灣西|美孚", "美孚|南昌", "南昌|柯士甸",
+  "柯士甸|尖東", "尖東|紅磡", "紅磡|何文田", "何文田|土瓜灣", "土瓜灣|宋皇臺",
+  "宋皇臺|啟德", "啟德|鑽石山", "鑽石山|顯徑",
+  // Tung Chung / Airport Express: urban tunnel section only; the
+  // Tsing Ma / Kap Shui Mun bridges stay visible
+  "香港|九龍", "九龍|奧運", "奧運|南昌", "南昌|茘景",
+]);
+export function railSegmentUnderground(lineCode, fromName, toName) {
+  const key = `${fromName}|${toName}`;
+  const rev = `${toName}|${fromName}`;
+  if (RAIL_SURFACE_SEGMENTS.has(key) || RAIL_SURFACE_SEGMENTS.has(rev)) return false;
+  if (RAIL_UNDERGROUND_SEGMENTS.has(key) || RAIL_UNDERGROUND_SEGMENTS.has(rev)) return true;
+  return RAIL_UNDERGROUND_LINES.has(lineCode);
+}
+
+// Ferry fairway path on water: A* over a coarse grid using the land
+// mask; piers may sit on the shoreline. Direct line only when it is
+// already entirely water (genuinely straight fairway segment).
+export function waterPath(a, b) {
+  const crossesLand = [0.15,0.3,0.45,0.6,0.75,0.9].some((t) =>
+    isLand(a.lat + (b.lat-a.lat)*t, a.lng + (b.lng-a.lng)*t));
+  if (!crossesLand) {
+    return [0,0.25,0.5,0.75,1].map((t) => ({ lat: a.lat+(b.lat-a.lat)*t, lng: a.lng+(b.lng-a.lng)*t }));
+  }
+  const step = 0.008;
+  const start = [Math.round(a.lat/step), Math.round(a.lng/step)];
+  const goal = [Math.round(b.lat/step), Math.round(b.lng/step)];
+  const open = [[0, start]];
+  const came = new Map([[`${start[0]},${start[1]}`, null]]);
+  const gScore = new Map([[`${start[0]},${start[1]}`, 0]]);
+  let found = null; let guard = 0;
+  while (open.length && guard < 20000) {
+    guard += 1;
+    open.sort((x,y) => x[0]-y[0]);
+    const [, cur] = open.shift();
+    if (cur[0] === goal[0] && cur[1] === goal[1]) { found = cur; break; }
+    for (const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]) {
+      const nb = [cur[0]+di, cur[1]+dj];
+      const isGoal = nb[0]===goal[0] && nb[1]===goal[1];
+      if (!isGoal && isLand(nb[0]*step, nb[1]*step)) continue;
+      const k = `${nb[0]},${nb[1]}`;
+      const g = (gScore.get(`${cur[0]},${cur[1]}`) || 0) + Math.hypot(di,dj);
+      if (g < (gScore.get(k) ?? Infinity)) {
+        gScore.set(k,g);
+        came.set(k, cur);
+        open.push([g + Math.hypot(nb[0]-goal[0], nb[1]-goal[1]), nb]);
+      }
+    }
+  }
+  if (!found) return [a, b];
+  const cells = [];
+  let cur = found;
+  while (cur) { cells.push(cur); cur = came.get(`${cur[0]},${cur[1]}`); }
+  cells.reverse();
+  return [{lat:a.lat,lng:a.lng}, ...cells.slice(1,-1).map(([i,j]) => ({lat:i*step,lng:j*step})), {lat:b.lat,lng:b.lng}];
 }
 
 function nearestDistrict(lat, lng) {
@@ -206,6 +289,7 @@ function pickAge(rand, role) {
 
 export class PulseEngine {
   constructor(options = {}) {
+    this.options = options;
     // Fresh seed per page load so every visit produces a different population.
     this.rand = mulberry32((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
     this.seed = Math.random() * Math.PI * 2;
@@ -247,6 +331,10 @@ export class PulseEngine {
   }
 
   spawnCount() {
+    if (this.options?.agentCount) {
+      this.scale = HK_POPULATION / this.options.agentCount;
+      return this.options.agentCount;
+    }
     const mobile = window.innerWidth < 800;
     // Low-end devices get a smaller population so animation stays smooth.
     const cores = navigator.hardwareConcurrency || 4;
@@ -884,6 +972,7 @@ export class PulseEngine {
     agent.lng = pt.lng;
     seg.distKm = within * (cum[cum.length - 1] || 0);
     seg.cum = cum;
+    agent.underground = !!pt.underground;
     agent.currentKmh = agent.walkKmh;
   }
 
@@ -1835,6 +1924,7 @@ export class PulseEngine {
       case "lrt": return 30;
       case "ferry": return 22;
       case "tram": return 16;
+      case "fire": case "police": case "ambulance": return 52 * vary;
       default: return 25;
     }
   }
@@ -2120,6 +2210,10 @@ export class PulseEngine {
       headwayMins: fields.headwayMins || HEADWAY_MINS[fields.kind] || 10,
       dwellSec: fields.dwellSec ?? 25,
       terminusDwellSec: fields.terminusDwellSec ?? 180,
+      emergency: fields.emergency || null,
+      stationName: fields.stationName || "",
+      incidentType: fields.incidentType || "",
+      crew: fields.crew || 0,
       targetPoint: fields.targetPoint || null,
       targetName: fields.targetName || "",
     };
@@ -2179,6 +2273,7 @@ export class PulseEngine {
   }
 
   estimatedPassengers(vehicle) {
+    if (vehicle.emergency) return vehicle.crew || vehicle.realCapacity || 0;
     if (vehicle.kind === "taxi") {
       return vehicle.state === "occupied" ? Math.max(1, vehicle.occupantCount || vehicle.passengers.size) : 0;
     }
@@ -2225,6 +2320,10 @@ export class PulseEngine {
     vehicle.lng = pt.lng;
     vehicle.heading = pt.heading || 0;
     vehicle.segKm = pt.segKm || 0;
+    // Underground vehicles (road tunnel / MTR tunnel) are simulated
+    // normally but never drawn on the surface; bridges stay visible.
+    vehicle.underground = !!pt.underground;
+    vehicle.onBridge = !!((pt.flags || 0) & 16);
     let next = null;
     for (const st of vehicle.stops) { if (st.distKm > vehicle.distKm + 0.02) { next = st; break; } }
     vehicle.nextStopName = vehicle.atStop ? vehicle.atStop.name : (next ? next.name : vehicle.destName);
@@ -2273,7 +2372,28 @@ export class PulseEngine {
     const stops = route.stops.map((idx) => openRegistry.stops[idx]);
     let path = null;
     let stopDist = null;
-    if (route.shape && route.shape.length > 1) {
+    const railLine = (route.mode === "mtr" || route.mode === "lrt")
+      ? openRegistry.railGeometry?.[`${route.mode}:${route.name}:${route.from}>${route.to}`]
+      : null;
+    if (railLine?.points?.length > 1) {
+      // Real OSM track geometry: trains follow the rails (arc-length
+      // interpolation), not station-to-station chords. Underground
+      // flag per point from the station segment it lies in.
+      const sd = railLine.stopDistKm || [];
+      let acc = 0;
+      path = railLine.points.map(([lat, lng], i) => {
+        if (i > 0) acc += kmBetween({ lat: railLine.points[i-1][0], lng: railLine.points[i-1][1] }, { lat, lng });
+        let seg = 0;
+        while (seg < sd.length - 1 && acc > sd[seg + 1]) seg += 1;
+        return {
+          lat, lng,
+          underground: route.mode === "mtr" && stops[seg + 1]
+            ? railSegmentUnderground(route.name, stops[seg].name, stops[seg + 1].name)
+            : false,
+        };
+      });
+      stopDist = sd.slice(0, stops.length);
+    } else if (route.shape && route.shape.length > 1) {
       path = route.shape.map((pt) => (Array.isArray(pt) ? { lat: pt[0], lng: pt[1] } : pt));
     } else if (["bus", "minibus", "tram"].includes(route.mode)) {
       path = [];
@@ -2289,16 +2409,15 @@ export class PulseEngine {
         const legKey = `${stops[i - 1].idx}>${stops[i].idx}`;
         let leg = this._legCache.get(legKey);
         if (!leg) {
-          const straightKm = kmBetween(stops[i - 1], stops[i]);
-          const mid = { lat: (stops[i - 1].lat + stops[i].lat) / 2, lng: (stops[i - 1].lng + stops[i].lng) / 2 };
-          // Short inter-stop legs: both stops sit on the road, the
-          // straight segment follows the street closely enough and
-          // avoids thousands of A* searches at spawn. Long legs or
-          // legs crossing water are road-routed properly.
-          leg = straightKm < 0.9 && isLand(mid.lat, mid.lng)
-            ? [stops[i - 1], stops[i]]
-            : routeOnRoads(snapToRoad(stops[i - 1], 0.01), snapToRoad(stops[i], 0.01));
-          if (this._legCache.size > 8000) this._legCache.clear();
+          // Every inter-stop leg is map-matched onto the classified
+          // road graph. NO straight chords for any bus/minibus/tram
+          // route: vehicles follow their actual road route.
+          leg = routeOnRoads(snapToRoad(stops[i - 1], 0.01), snapToRoad(stops[i], 0.01));
+          if (!leg || leg.length < 3 || !leg.some((pt) => pt.flags !== undefined)) {
+            leg = leg && leg.length >= 2 ? leg : [stops[i - 1], stops[i]];
+            leg = leg.map((pt) => ({ ...pt, chordFallback: true }));
+          }
+          if (this._legCache.size > 12000) this._legCache.clear();
           this._legCache.set(legKey, leg);
         }
         const legCum = pathCumKm(leg);
@@ -2307,8 +2426,25 @@ export class PulseEngine {
         path.push({ lat: stops[i].lat, lng: stops[i].lng });
         stopDist.push(acc);
       }
+    } else if (route.mode === "ferry") {
+      path = [];
+      stopDist = [];
+      let acc = 0;
+      for (let i = 0; i < stops.length; i += 1) {
+        if (i === 0) { path.push({ lat: stops[0].lat, lng: stops[0].lng }); stopDist.push(0); continue; }
+        const leg = waterPath(stops[i - 1], stops[i]);
+        const legCum = pathCumKm(leg);
+        acc += legCum[legCum.length - 1] || kmBetween(stops[i - 1], stops[i]);
+        for (let j = 1; j < leg.length; j += 1) path.push(leg[j]);
+        stopDist.push(acc);
+      }
     } else {
-      path = stops.map((st) => ({ lat: st.lat, lng: st.lng }));
+      path = stops.map((st, i) => ({
+        lat: st.lat, lng: st.lng,
+        underground: route.mode === "mtr" && i > 0
+          ? railSegmentUnderground(route.name, stops[i - 1].name, st.name)
+          : false,
+      }));
     }
     if (!path || path.length < 2) path = stops.map((st) => ({ lat: st.lat, lng: st.lng }));
     const cum = pathCumKm(path);
@@ -2330,6 +2466,7 @@ export class PulseEngine {
       if (stopDist.length) stopDist[stopDist.length - 1] = Math.min(total, Math.max(stopDist[stopDist.length - 1], total - 0.01));
     }
     const geometry = {
+      chordLegs: path.filter((pt) => pt.chordFallback).length,
       path,
       stops: stops.map((st, i) => ({
         name: st.name, lat: st.lat, lng: st.lng,
@@ -2458,6 +2595,7 @@ export class PulseEngine {
         });
       }
       this.spawnStreetLifeVehicles();
+      this.spawnEmergencyVehicles();
       return;
     }
     const hour = hourFloat(this.simTime);
@@ -2602,6 +2740,98 @@ export class PulseEngine {
       add("minibus", "紅色小巴（代表性路線）", "紅色小巴", "#ef4444", b, a, 16, i * 3 + 2);
       add("goods", "垃圾車（清晨收集）", "食環署", "#84cc16", a, b, 2, i * 3 + 3);
     });
+  }
+
+  // Emergency vehicles from real stations (registry fire_station /
+  // police / hospital places). Calibration: FSD handles roughly
+  // 2,000+ ambulance calls and ~100 fire calls a day territory-wide;
+  // the simulated fleet is a sample, so simultaneous active units are
+  // kept in the dozens, dispatched station -> scene -> (hospital) ->
+  // station, police patrol between calls. Aggregate only, no victim
+  // details. Road-graph movement like other vehicles; tunnel hidden.
+  spawnEmergencyVehicles() {
+    const places = openRegistry.places || [];
+    const byType = (t) => places.filter((pl) => pl.type === t && pl.named);
+    const fireStations = byType("fire_station");
+    const policeStations = byType("police");
+    const hospitals = byType("hospital");
+    if (!fireStations.length && !policeStations.length) return;
+    this._emergencyBases = { fireStations, policeStations, hospitals };
+    const pick = (arr, i) => arr[Math.floor(this.hash(i * 37 + arr.length) * arr.length) % arr.length];
+    const add = (kind, label, operator, color, station, crew, salt) => {
+      if (!station) return;
+      const path = [snapToRoad(station, 0.01), snapToRoad(station, 0.01)];
+      const v = this.makeVehicle({
+        kind, operator, routeLabel: label, fromName: station.name, toName: station.name,
+        destName: station.name, path, state: "standby", color, dwellSec: 0,
+        realCapacity: crew, crew, emergency: kind, stationName: station.name,
+        cruiseKmh: 52, stops: [],
+      });
+      v.baseStation = station;
+      v.phase = "standby";
+      v.dwellLeft = 20 + this.hash(salt) * 240;
+    };
+    for (let i = 0; i < 14; i += 1) add("fire", "消防車", "消防處", "#dc2626", pick(fireStations, i + 1), 6, i + 11);
+    for (let i = 0; i < 22; i += 1) add("ambulance", "救護車", "消防處救護", "#f8fafc", pick(fireStations, i + 101), 4, i + 211);
+    for (let i = 0; i < 18; i += 1) add("police", "警車", "香港警察", "#2563eb", pick(policeStations, i + 201), 5, i + 311);
+  }
+
+  emergencyNextLeg(vehicle) {
+    const places = openRegistry.places || [];
+    const nearPlace = (from, maxKm = 7) => {
+      for (let tries = 0; tries < 24; tries += 1) {
+        const pl = places[Math.floor(Math.random() * places.length)];
+        if (pl?.named && kmBetween(from, pl) < maxKm && kmBetween(from, pl) > 0.4) return pl;
+      }
+      return vehicle.baseStation;
+    };
+    const go = (target, phase, label) => {
+      vehicle.path = routeOnRoads({ lat: vehicle.lat, lng: vehicle.lng }, snapToRoad(target, 0.01));
+      vehicle.cum = pathCumKm(vehicle.path);
+      vehicle.totalKm = vehicle.cum[vehicle.cum.length - 1] || 0;
+      vehicle.distKm = 0;
+      vehicle.phase = phase;
+      vehicle.state = phase;
+      vehicle.destName = target.name || label;
+      vehicle.dwellLeft = 0;
+    };
+    const incidents = {
+      fire: ["樓宇火警", "交通意外救援", "山火監察", "特別服務"],
+      ambulance: ["醫療緊急事故", "交通意外傷者", "市民不適求助"],
+      police: ["交通意外", "市民求助", "可疑人物報告", "噪音投訴"],
+    };
+    if (vehicle.phase === "standby" || vehicle.phase === "patrol") {
+      if (vehicle.kind === "police" && Math.random() < 0.45) {
+        vehicle.incidentType = "巡邏";
+        go(nearPlace(vehicle.baseStation, 5), "patrol", "巡邏");
+      } else {
+        const scene = nearPlace(vehicle.baseStation);
+        vehicle.scenePlace = scene;
+        vehicle.incidentType = incidents[vehicle.kind][Math.floor(Math.random() * incidents[vehicle.kind].length)];
+        go(scene, "toScene", scene.name);
+      }
+    } else if (vehicle.phase === "toScene") {
+      vehicle.phase = "atScene"; vehicle.state = "atScene";
+      vehicle.dwellLeft = vehicle.kind === "fire" ? 900 + Math.random() * 1800
+        : vehicle.kind === "police" ? 600 + Math.random() * 1500 : 420 + Math.random() * 600;
+    } else if (vehicle.phase === "atScene" && vehicle.kind === "ambulance") {
+      const hospitals = this._emergencyBases?.hospitals || [];
+      let best = null; let bestD = Infinity;
+      for (const h of hospitals) { const d = kmBetween(vehicle, h); if (d < bestD) { bestD = d; best = h; } }
+      if (best) { vehicle.incidentType = "送院"; go(best, "toHospital", best.name); }
+      else go(vehicle.baseStation, "return", vehicle.baseStation.name);
+    } else if (vehicle.phase === "toHospital") {
+      vehicle.phase = "atHospital"; vehicle.state = "atHospital";
+      vehicle.dwellLeft = 600 + Math.random() * 900;
+    } else {
+      vehicle.incidentType = vehicle.kind === "police" ? "巡邏" : "回署候命";
+      go(vehicle.baseStation, "return", vehicle.baseStation.name);
+      if (vehicle.phase === "return" && vehicle.distKm >= vehicle.totalKm - 0.01) vehicle.phase = "standby";
+    }
+    if (vehicle.phase === "return" && vehicle.totalKm < 0.05) {
+      vehicle.phase = "standby"; vehicle.state = "standby";
+      vehicle.dwellLeft = 120 + Math.random() * 600;
+    }
   }
 
   placeByName(name) {
@@ -2763,6 +2993,7 @@ export class PulseEngine {
       if (vehicle.dwellLeft <= 0) {
         vehicle.atStop = null;
         if (vehicle.state === "terminus") this.flipService(vehicle);
+        else if (vehicle.emergency) this.emergencyNextLeg(vehicle);
       }
       this.syncVehiclePosition(vehicle);
       return;
@@ -2772,9 +3003,10 @@ export class PulseEngine {
     let target = vehicle.cruiseKmh * this.congestionFactor(vehicle.kind, from, to);
     // Expressway-length straight segments allow the higher road limit;
     // short urban segments cap speed like a city street.
-    if (["car", "taxi", "goods", "bus", "minibus"].includes(vehicle.kind)) {
+    if (["car", "taxi", "goods", "bus", "minibus", "fire", "police", "ambulance"].includes(vehicle.kind)) {
       const limit = vehicle.segKm > 1.5 ? 100 : vehicle.segKm > 0.8 ? 80 : vehicle.segKm > 0.45 ? 70 : 50;
       target = Math.min(Math.max(target, limit * 0.55 * this.congestionFactor(vehicle.kind, from, to)), limit);
+      if (vehicle.emergency) target = Math.min(limit + 10, target * 1.18); // lights/siren, traffic yields
       if (vehicle.kind === "bus") target = Math.min(target, 70);
       if (vehicle.kind === "minibus") target = Math.min(target, 80);
     }
@@ -2810,7 +3042,9 @@ export class PulseEngine {
     if (vehicle.distKm >= vehicle.totalKm - 0.001) {
       vehicle.distKm = vehicle.totalKm;
       vehicle.speedKmh = 0;
-      if (vehicle.serviceKey) {
+      if (vehicle.emergency) {
+        this.emergencyNextLeg(vehicle);
+      } else if (vehicle.serviceKey) {
         // Terminus: dwell, then depart as the next service in the other
         // direction. No instant ping-pong U-turn.
         vehicle.state = "terminus";
@@ -2915,6 +3149,12 @@ export class PulseEngine {
       delayMins: vehicle.delayMins || 0,
       etaMins: vehicle.etaMins,
       state: vehicle.state,
+      underground: !!vehicle.underground,
+      emergency: vehicle.emergency || null,
+      stationName: vehicle.stationName || "",
+      incidentType: vehicle.incidentType || "",
+      crew: vehicle.crew || 0,
+      onBridge: !!vehicle.onBridge,
       lat: vehicle.lat,
       lng: vehicle.lng,
     };
@@ -2924,6 +3164,7 @@ export class PulseEngine {
     let best = null;
     let bestD = maxDeg * maxDeg;
     for (const vehicle of this.vehicles) {
+      if (vehicle.underground) continue; // hidden underground: not a surface tap target
       const d = dist2(vehicle, { lat, lng });
       if (d < bestD) { bestD = d; best = vehicle; }
     }
@@ -3450,6 +3691,7 @@ export class PulseEngine {
       return;
     }
     if (seg.kind === "walk" || seg.kind === "walkToStop" || seg.kind === "walkToDest") {
+      agent.underground = false;
       const speed = agent.walkKmh * this.congestionFactor("walk", agent, agent.dest);
       agent.currentKmh = speed;
       seg.distKm = (seg.distKm || 0) + (speed / 3600) * dtSim;
@@ -3466,11 +3708,13 @@ export class PulseEngine {
         agent.lat = pt.lat;
         agent.lng = pt.lng;
         agent.heading = pt.heading || 0;
+        agent.underground = !!pt.underground; // pedestrian subway/underpass
       }
       return;
     }
     if (seg.kind === "wait") {
       agent.currentKmh = 0;
+      agent.underground = false;
       agent.activity = "wait";
       seg.waitCheck = (seg.waitCheck || 0) + dtSim;
       if (seg.waitCheck < 2) return;
@@ -3522,6 +3766,7 @@ export class PulseEngine {
       }
       agent.lat = vehicle.lat;
       agent.lng = vehicle.lng;
+      agent.underground = !!vehicle.underground;
       agent.currentKmh = vehicle.speedKmh;
       agent.activity = "commute";
       if (seg.serviceKey) {
