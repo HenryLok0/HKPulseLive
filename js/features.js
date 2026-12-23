@@ -4,7 +4,9 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-export const APP_VERSION = "20261223j";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS } from "./data.js?v=20261223k";
+
+export const APP_VERSION = "20261223k";
 
 const STR = {
   "zh-HK": {
@@ -47,20 +49,29 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261223j", date: "2026-12-23",
+    version: "20261223k", date: "2026-12-23",
     items: [
-      "「探索」新面板：導賞、真實 ETA、即時圖層、市民人生、15 分鐘生活圈",
-      "規劃／年代對照、城市日報、聽日預測、異常偵測、我的通勤",
-      "地下城市、海空交通、微氣候、氣候適應、生態、房屋小店、關懷城市、語言景觀、飲食地圖",
-      "城市明信片、成就、課室模式、電視模式、低階裝置模式、研究匯出",
-      "公開 API／嵌入卡、社區修正、開源治理文件、SEO 強化",
+      "活動分佈逐小時校準：23:00 瞓覺由約 85% 修正到約三成，大部分人喺屋企休息／休閒",
+      "車輛數量跟真實班次：繁忙時間約 7,300 架公共交通車輛行駛中，分層模擬同渲染",
+      "市民同車輛平衡顯示：市民按代表人口、車輛按載客量加權，唔會變成巴士模擬器",
+      "電車標籤修正；廣東話介面英文詞彙全面清理（預計到站、空氣質素健康指數等）",
     ],
   },
   {
-    version: "20261223j", date: "2026-12-23",
+    version: "20261223k", date: "2026-12-23",
+    items: [
+      "「探索」新面板：導賞、真實預計到站、即時圖層、市民人生、15 分鐘生活圈",
+      "規劃／年代對照、城市日報、聽日預測、異常偵測、我的通勤",
+      "地下城市、海空交通、微氣候、氣候適應、生態、房屋小店、關懷城市、語言景觀、飲食地圖",
+      "城市明信片、成就、課室模式、電視模式、低階裝置模式、研究匯出",
+      "公開數據介面／嵌入卡、社區修正、開源治理文件、搜尋引擎優化",
+    ],
+  },
+  {
+    version: "20261223k", date: "2026-12-23",
     items: [
       "校準面板：模擬數字同真實基準並排，偏差一目了然",
-      "數據新鮮度面板：每個來源、更新日期、即時 feed 健康狀態",
+      "數據新鮮度面板：每個來源、更新日期、即時數據來源健康狀態",
       "分享連結：時間、種子、地圖、追蹤對象一條連結重現同一畫面",
       "時間回放：拖去今日朝早、聽日、週末或者公眾假期",
       "「如果」情境：八號風球、港鐵停駛、過海隧道封閉、演唱會散場",
@@ -69,7 +80,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223j", date: "2026-12-23",
+    version: "20261223k", date: "2026-12-23",
     items: ["隧道車輛唔再喺海面行", "港鐵跟真軌道、巴士跟真路線", "統一搜尋", "緊急車輛", "人口檔位 6,000–20,000"],
   },
 ];
@@ -182,6 +193,21 @@ function renderCalibration(body) {
   }
   const loadRow = (kind, label, bench) => load[kind]?.n
     ? calibRow(label, 100 * load[kind].sum / load[kind].n, bench, "%", 15, "模擬估計") : "";
+  const hour = e.simTime.getHours();
+  const dow = e.simTime.getDay();
+  const weekend = dow === 0 || dow === 6 || e.world.holiday;
+  const activityTargetLabel = `${weekend ? "週末／假期" : "平日"} ${String(hour).padStart(2, "0")}:00`;
+  const targetRow = ACTIVITY_TARGETS[weekend ? "weekend" : "weekday"][hour];
+  const activityRows = ACTIVITY_ORDER.map((id, i) =>
+    calibRow(ACTIVITIES[id]?.label || id, act(id), targetRow[i], "%", 6, "估計目標")).join("");
+  const fleet = e.fleetStats ? e.fleetStats() : {};
+  const balance = e.representedStats ? e.representedStats() : { citizens: total, scale: 753, representedPopulation: 7530000, publicVehicles: 0, vehicles: e.vehicles.length, passengersAboard: 0, aboardSharePct: 0, passengersPerVehicle: 0, travellingRepresented: 0, travellingSharePct: 0 };
+  const fleetRows = Object.entries(FLEET_BENCHMARKS).map(([kind, bench]) => {
+    const sim = fleet[kind]?.vehicles || 0;
+    return `<tr><td>${esc(bench.label)}</td><td>${sim.toLocaleString()}</td>
+      <td>${bench.peakInService.toLocaleString()}</td><td>${bench.fleet.toLocaleString()}</td>
+      <td class="hint">${esc(bench.note)}${fleet[kind]?.lightweight ? `；輕量模擬 ${fleet[kind].lightweight.toLocaleString()} 架` : ""}</td></tr>`;
+  }).join("");
   const districtRows = ctx.districts.map((d) => {
     const simShare = pct(e.agents.filter((a) => a.districtId === d.id).length, total);
     const benchShare = pct(d.pop, ctx.districts.reduce((x, y) => x + y.pop, 0));
@@ -191,12 +217,28 @@ function renderCalibration(body) {
     <p class="hint">模擬時間 ${esc(e.simTime.toLocaleString("zh-HK"))} · ${total.toLocaleString()} 位模擬市民。
     基準來源：2021 人口普查、運輸署／港鐵 2024 乘客量、旅發局 2025 訪港數字（見 data/*-manifest.json）。
     活動分佈冇官方即時基準，用合理範圍對照，標明係估計。</p>
-    <h3>活動分佈（估計基準）</h3>
-    <table class="calib"><thead><tr><th>項目</th><th>模擬</th><th>基準</th><th>偏差</th><th></th></tr></thead><tbody>
-      ${calibRow("瞓覺（深夜應高、日間應低）", act("sleep"), e.simTime.getHours() < 6 ? 55 : 4, "%", 18, "估計")}
-      ${calibRow("返工（平日日間）", act("work"), 22, "%", 14, "估計")}
-      ${calibRow("通勤＋等車（繁忙時間）", act("commute") + act("wait"), 18, "%", 14, "估計")}
-      ${calibRow("喺屋企（休息＋家務）", act("home") + act("chores"), 30, "%", 16, "估計")}
+    <h3>活動分佈：逐小時目標對比（${activityTargetLabel}）</h3>
+    <p class="hint">目標曲線由香港睡眠調查（瞓覺時間偏夜，23:00 大部分成人仲醒緊）、
+    人口普查／綜合住戶統計勞動結構、學校時間、港鐵／巴士逐小時乘客量同零售餐飲營業時間推導；
+    香港冇官方逐小時時間運用表，所以標明係估計。自動測試會檢查 00/03/06/08/10/13/18/20/23 時檢查點。</p>
+    <table class="calib"><thead><tr><th>活動</th><th>模擬</th><th>目標</th><th>偏差</th><th></th></tr></thead><tbody>
+      ${activityRows}
+    </tbody></table>
+    <h3>行駛中車隊數量（現實班次推導）</h3>
+    <p class="hint">每條路線方向架數＝（單程時間＋總站停留）÷ 當時班距，頭尾班車同服務日跟運輸署數據；
+    港鐵各線班距用已公布服務頻率估計。基準係營辦商／運輸署公布車隊約數。</p>
+    <table class="calib"><thead><tr><th>交通工具</th><th>模擬行駛中</th><th>繁忙時間基準</th><th>車隊總數</th><th>備註</th></tr></thead><tbody>
+      ${fleetRows}
+    </tbody></table>
+    <h3>市民同車輛點樣平衡（代表人口）</h3>
+    <p class="hint">公平唔係標記數量一樣，而係代表嘅人數一樣：每位模擬市民代表約 ${balance.scale.toLocaleString()} 人，
+    車輛就係真實班次全數，載客係按容量同乘客量推算嘅總數。活動百分比按代表人口計，唔係按標記數。
+    「平衡顯示」開住嗰陣，市民點按代表人口加權、車輛按載客量加權，唔會變成巴士模擬器。</p>
+    <table class="calib"><tbody>
+      <tr><td>模擬市民／代表人口</td><td>${balance.citizens.toLocaleString()} 位</td><td>${balance.representedPopulation.toLocaleString()} 人</td><td class="hint">每位約代表 ${balance.scale.toLocaleString()} 人</td></tr>
+      <tr><td>行駛中車輛（公共交通）</td><td>${balance.publicVehicles.toLocaleString()} 架</td><td>全部車輛 ${balance.vehicles.toLocaleString()} 架</td><td class="hint">真實班次數量</td></tr>
+      <tr><td>車上乘客（推算總數）</td><td>${balance.passengersAboard.toLocaleString()} 人</td><td>佔人口 ${balance.aboardSharePct}%</td><td class="hint">平均每架 ${balance.passengersPerVehicle} 人</td></tr>
+      <tr><td>出行中市民（通勤＋等車，代表人口）</td><td>${balance.travellingRepresented.toLocaleString()} 人</td><td>佔人口 ${balance.travellingSharePct}%</td><td class="hint">同車上乘客對照，唔重複計算</td></tr>
     </tbody></table>
     <h3>通勤交通工具比例（2021 普查表 6.21）</h3>
     <table class="calib"><tbody>
@@ -249,9 +291,9 @@ async function renderFreshness(body) {
     return `<tr><td>${esc(name)}</td><td class="${v.ok && ageMin <= 5 ? "dev ok" : "dev warn"}">${health}</td><td>${esc(v.detail || "")}</td></tr>`;
   }).join("");
   body.innerHTML = `
-    <h3>即時數據 feed</h3>
+    <h3>即時數據來源</h3>
     <table class="calib"><thead><tr><th>來源</th><th>狀態</th><th>備註</th></tr></thead>
-    <tbody>${liveRows || `<tr><td colspan="3">尚未有 feed 狀態</td></tr>`}</tbody></table>
+    <tbody>${liveRows || `<tr><td colspan="3">尚未有數據來源狀態</td></tr>`}</tbody></table>
     <h3>靜態數據集</h3>
     <table class="calib"><thead><tr><th>數據</th><th>檔案</th><th>生成日期</th></tr></thead>
     <tbody>${rows.join("")}</tbody></table>

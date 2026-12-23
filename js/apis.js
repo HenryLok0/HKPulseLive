@@ -4,7 +4,7 @@
  * labelled in the UI. Sources: HKO, EPD AQHI, MTR, KMB, Citybus,
  * Transport Department, Immigration Department, Hospital Authority. */
 
-import { LIVE_FEEDS, STATIONS } from "./data.js?v=20261223j";
+import { LIVE_FEEDS, STATIONS } from "./data.js?v=20261223k";
 
 const status = {};
 
@@ -57,10 +57,10 @@ export async function fetchAqhi() {
   try {
     const rows = await getJson("https://dashboard.data.gov.hk/api/aqhi-individual?format=json", "aqhi");
     const avg = rows.reduce((s, r) => s + Number(r.aqhi || 0), 0) / Math.max(rows.length, 1);
-    mark("空氣質素 AQHI", true, `平均 ${avg.toFixed(1)}`);
+    mark("空氣質素健康指數", true, `平均 ${avg.toFixed(1)}`);
     return { rows, avg };
   } catch {
-    mark("空氣質素 AQHI", false, "未能連接");
+    mark("空氣質素健康指數", false, "未能連接");
     return null;
   }
 }

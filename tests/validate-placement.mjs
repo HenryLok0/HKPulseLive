@@ -13,9 +13,9 @@ import { fileURLToPath } from "url";
 // Without the query they would be separate copies and loadLand()/loadRoads()
 // here would not populate the engine's mask/graph. Keep in sync with the
 // version bump described in README.
-import { loadLand, isSleepOk, isActivityOk, isLand } from "../js/land.js?v=20261223j";
-import { loadRoads } from "../js/roads.js?v=20261223j";
-import { PulseEngine, hkNow } from "../js/engine.js?v=20261223j";
+import { loadLand, isSleepOk, isActivityOk, isLand } from "../js/land.js?v=20261223k";
+import { loadRoads } from "../js/roads.js?v=20261223k";
+import { PulseEngine, hkNow } from "../js/engine.js?v=20261223k";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");

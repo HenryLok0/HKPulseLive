@@ -201,7 +201,7 @@ function unavailable(label, note) {
 async function etaMtr(q) {
   const line = str(q.line).toUpperCase();
   const sta = str(q.sta || q.stationId || q.stopId).toUpperCase();
-  if (!line || !sta) return unavailable("未能取得 ETA · 港鐵", "缺少路線或車站編號");
+  if (!line || !sta) return unavailable("未能取得預計到站時間 · 港鐵", "缺少路線或車站編號");
   try {
     const data = await getJson(
       `https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=${enc(line)}&sta=${enc(sta)}&lang=TC`,
@@ -226,27 +226,27 @@ async function etaMtr(q) {
     }
     const message = str(data?.message);
     if (!arrivals.length && (Number(data?.status) === 0 || message)) {
-      mark("港鐵 ETA", false, message || "暫無班次");
-      return unavailable("未能取得 ETA · 港鐵", message || "港鐵暫時未有班次資料");
+      mark("港鐵預計到站", false, message || "暫無班次");
+      return unavailable("未能取得預計到站時間 · 港鐵", message || "港鐵暫時未有班次資料");
     }
     const delay = data?.isdelay === "Y";
-    mark("港鐵 ETA", true, delay ? "有延誤" : "正常");
+    mark("港鐵預計到站", true, delay ? "有延誤" : "正常");
     return {
       source: "real",
-      label: "真實 ETA · 港鐵",
+      label: "真實預計到站 · 港鐵",
       updatedAt: toIso(data?.curr_time || data?.sys_time),
       arrivals: sortArrivals(arrivals),
       note: delay ? "港鐵公布此綫有延誤，時間可能變動" : (arrivals.length ? "" : "暫無班次資料"),
     };
   } catch {
-    mark("港鐵 ETA", false, "未能連接");
-    return unavailable("未能取得 ETA · 港鐵", "未能連接港鐵實時到站服務，請稍後再試");
+    mark("港鐵預計到站", false, "未能連接");
+    return unavailable("未能取得預計到站時間 · 港鐵", "未能連接港鐵實時到站服務，請稍後再試");
   }
 }
 
 async function etaLrt(q) {
   const id = str(q.stationId || q.stopId || q.sta || q.id);
-  if (!/^\d+$/.test(id)) return unavailable("未能取得 ETA · 輕鐵", "缺少輕鐵站編號");
+  if (!/^\d+$/.test(id)) return unavailable("未能取得預計到站時間 · 輕鐵", "缺少輕鐵站編號");
   try {
     const data = await getJson(
       `https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=${enc(id)}`,
@@ -273,17 +273,17 @@ async function etaLrt(q) {
         });
       }
     }
-    mark("輕鐵 ETA", true, "已更新");
+    mark("輕鐵預計到站", true, "已更新");
     return {
       source: "real",
-      label: "真實 ETA · 輕鐵",
+      label: "真實預計到站 · 輕鐵",
       updatedAt: toIso(data?.system_time || data?.curr_time),
       arrivals: sortArrivals(arrivals),
       note: arrivals.length ? "" : "暫無班次資料",
     };
   } catch {
-    mark("輕鐵 ETA", false, "未能連接");
-    return unavailable("未能取得 ETA · 輕鐵", "未能連接輕鐵實時到站服務，請稍後再試");
+    mark("輕鐵預計到站", false, "未能連接");
+    return unavailable("未能取得預計到站時間 · 輕鐵", "未能連接輕鐵實時到站服務，請稍後再試");
   }
 }
 
@@ -310,13 +310,13 @@ async function etaBus(q) {
   const stopId = str(q.stopId || q.stationId);
   const route = str(q.route).toUpperCase();
   const operator = str(q.operator).toUpperCase();
-  if (!stopId || !route) return unavailable("未能取得 ETA · 巴士", "缺少巴士站或路線編號");
+  if (!stopId || !route) return unavailable("未能取得預計到站時間 · 巴士", "缺少巴士站或路線編號");
 
   // NLB needs its internal numeric routeId, not the route number.
   if (operator === "NLB" || operator === "嶼巴") {
     const routeId = str(q.routeId || q.nlbId);
     if (!routeId) {
-      return unavailable("未能取得 ETA · 嶼巴", "嶼巴實時到站需要內部路線編號，現時未有提供");
+      return unavailable("未能取得預計到站時間 · 嶼巴", "嶼巴實時到站需要內部路線編號，現時未有提供");
     }
     try {
       const data = await getJson(
@@ -331,17 +331,17 @@ async function etaBus(q) {
         const minutes = minutesUntil(when);
         arrivals.push({ dest, minutes, text: etaText(dest, minutes), route });
       }
-      mark("嶼巴 ETA", true, "已更新");
+      mark("嶼巴預計到站", true, "已更新");
       return {
         source: "real",
-        label: "真實 ETA · 嶼巴",
+        label: "真實預計到站 · 嶼巴",
         updatedAt: new Date().toISOString(),
         arrivals: sortArrivals(arrivals),
         note: arrivals.length ? "" : "暫無班次資料",
       };
     } catch {
-      mark("嶼巴 ETA", false, "未能連接");
-      return unavailable("未能取得 ETA · 嶼巴", "未能連接嶼巴實時到站服務，請稍後再試");
+      mark("嶼巴預計到站", false, "未能連接");
+      return unavailable("未能取得預計到站時間 · 嶼巴", "未能連接嶼巴實時到站服務，請稍後再試");
     }
   }
 
@@ -350,7 +350,7 @@ async function etaBus(q) {
   const isCtb = ["CTB", "NWFB", "城巴", "新巴"].includes(operator)
     || (!operator && /^\d{6}$/.test(stopId));
   if (!isKmb && !isCtb) {
-    return unavailable("未能取得 ETA · 巴士", "未能判斷巴士公司，暫時未有實時到站資料");
+    return unavailable("未能取得預計到站時間 · 巴士", "未能判斷巴士公司，暫時未有實時到站資料");
   }
 
   const company = isKmb ? "九巴" : "城巴";
@@ -360,17 +360,17 @@ async function etaBus(q) {
   try {
     const data = await getJson(url);
     const arrivals = busArrivals(data?.data, route);
-    mark(`${company} ETA`, true, "已更新");
+    mark(`${company}預計到站`, true, "已更新");
     return {
       source: "real",
-      label: `真實 ETA · ${company}`,
+      label: `真實預計到站 · ${company}`,
       updatedAt: toIso(data?.generated_timestamp),
       arrivals,
       note: arrivals.length ? "" : "暫無班次或未有預報時間",
     };
   } catch {
-    mark(`${company} ETA`, false, "未能連接");
-    return unavailable(`未能取得 ETA · ${company}`, `未能連接${company}實時到站服務，請稍後再試`);
+    mark(`${company}預計到站`, false, "未能連接");
+    return unavailable(`未能取得預計到站時間 · ${company}`, `未能連接${company}實時到站服務，請稍後再試`);
   }
 }
 
@@ -425,10 +425,10 @@ function extractGmb(data, q) {
 async function etaMinibus(q) {
   const operator = str(q.operator).toUpperCase();
   if (["RMB", "紅色小巴", "紅Van", "紅VAN"].includes(operator)) {
-    return unavailable("未能取得 ETA · 紅色小巴", "紅色小巴未有公開實時到站 API");
+    return unavailable("未能取得預計到站時間 · 紅色小巴", "紅色小巴未有公開實時到站數據服務");
   }
   const stopId = str(q.stopId || q.stationId);
-  if (!stopId) return unavailable("未能取得 ETA · 專線小巴", "缺少小巴站編號");
+  if (!stopId) return unavailable("未能取得預計到站時間 · 專線小巴", "缺少小巴站編號");
   const urls = [
     `https://rt.data.gov.hk/v2/transport/gmb/eta/stop/${enc(stopId)}`,
     `https://data.etagmb.gov.hk/eta/stop/${enc(stopId)}`,
@@ -438,13 +438,13 @@ async function etaMinibus(q) {
       const data = await getJson(url);
       const { arrivals, sawEnabled, sawDisabled } = extractGmb(data?.data ?? data, q);
       if (!arrivals.length && sawDisabled && !sawEnabled) {
-        mark("專線小巴 ETA", true, "路線未提供 ETA");
-        return unavailable("未有實時 ETA · 專線小巴", "此站路線未有提供實時到站資料");
+        mark("專線小巴預計到站", true, "路線未提供到站資料");
+        return unavailable("未有實時到站資料 · 專線小巴", "此站路線未有提供實時到站資料");
       }
-      mark("專線小巴 ETA", true, "已更新");
+      mark("專線小巴預計到站", true, "已更新");
       return {
         source: "real",
-        label: "真實 ETA · 綠色專線小巴",
+        label: "真實預計到站 · 綠色專線小巴",
         updatedAt: toIso(data?.generated_timestamp),
         arrivals,
         note: arrivals.length
@@ -453,8 +453,8 @@ async function etaMinibus(q) {
       };
     } catch { /* try the mirror host */ }
   }
-  mark("專線小巴 ETA", false, "未能連接");
-  return unavailable("未能取得 ETA · 專線小巴", "未能連接專線小巴實時到站服務，請稍後再試");
+  mark("專線小巴預計到站", false, "未能連接");
+  return unavailable("未能取得預計到站時間 · 專線小巴", "未能連接專線小巴實時到站服務，請稍後再試");
 }
 
 /* Ferries have no general live ETA API, so this is a timetable-density
@@ -490,7 +490,7 @@ function etaFerry(q) {
     label: "模擬估計 · 渡輪班次（非實時）",
     updatedAt: new Date().toISOString(),
     arrivals,
-    note: `渡輪未有公開實時 ETA，按約每 ${headway} 分鐘一班估計，實際以碼頭公布為準。${lateNote}`,
+    note: `渡輪未有公開實時到站資料，按約每 ${headway} 分鐘一班估計，實際以碼頭公布為準。${lateNote}`,
   };
 }
 
@@ -519,10 +519,10 @@ export async function fetchEtaForStop(query = {}) {
         case "minibus": return await etaMinibus(q);
         case "ferry": return etaFerry(q);
         default:
-          return unavailable("未能取得 ETA", "未支援的交通工具類別");
+          return unavailable("未能取得預計到站時間", "未支援的交通工具類別");
       }
     } catch {
-      return unavailable("未能取得 ETA", "取得到站資料時發生錯誤，請稍後再試");
+      return unavailable("未能取得預計到站時間", "取得到站資料時發生錯誤，請稍後再試");
     }
   })();
 
@@ -703,14 +703,14 @@ async function fetchAqhiLayer() {
       const found = AQHI_STATIONS.find(([en, tc]) =>
         en.toLowerCase() === nameEn.toLowerCase() || tc.replace("（路邊）", "") === nameEn);
       const label = found ? found[1] : (nameEn || "監測站");
-      const detail = `AQHI ${aqhiRaw || "—"} · 健康風險 ${risk || "—"}`;
+      const detail = `空氣質素健康指數 ${aqhiRaw || "—"} · 健康風險 ${risk || "—"}`;
       items.push({ label, detail, value: aqhi });
       const lat = num(row.latitude ?? row.lat) ?? found?.[2];
       const lng = num(row.longitude ?? row.lng ?? row.long) ?? found?.[3];
       if (inHongKong(lat, lng)) points.push({ lat, lng, label, detail, value: aqhi });
     }
     if (!items.length) throw new Error("empty");
-    mark("空氣質素 AQHI", true, `${items.length} 個監測站`);
+    mark("空氣質素健康指數", true, `${items.length} 個監測站`);
     return layerResult({
       points,
       items,
@@ -718,8 +718,8 @@ async function fetchAqhiLayer() {
       note: "真實資料 · 環保署空氣質素健康指數（每小時更新；站點位置為監測站約略位置）",
     });
   } catch {
-    mark("空氣質素 AQHI", false, "未能連接");
-    return layerResult({ note: "未能取得 AQHI 資料" });
+    mark("空氣質素健康指數", false, "未能連接");
+    return layerResult({ note: "未能取得空氣質素健康指數資料" });
   }
 }
 
@@ -1093,7 +1093,7 @@ export const LIVE_LAYERS = [
   },
   {
     id: "aqhi",
-    label: "空氣質素 AQHI",
+    label: "空氣質素健康指數",
     source: "環保署（城市儀表板）",
     updatedNote: "每小時更新",
     kind: "points",
@@ -1110,7 +1110,7 @@ export const LIVE_LAYERS = [
   {
     id: "carpark-vacancy",
     label: "停車場空位",
-    source: "運輸署停車場空位 API",
+    source: "運輸署停車場空位數據",
     updatedNote: "實時至每小時不等（視乎停車場）",
     kind: "points",
     fetch: cachedLayer("carpark-vacancy", 60 * 1000, fetchCarparks),

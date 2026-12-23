@@ -6,16 +6,16 @@ import {
   CAPACITY_BY_TYPE, CAPACITY_DEFINITION, HEADWAY_MINS, OPERATOR_COLORS, REAL_VEHICLE_CAPACITY, SPEED_KMH, TAXI_STANDS, TERMINI, VEHICLE_CAPACITY,
   HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
-  ATTRACTIONS, EVENT_VENUES, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, mtrPaths,
-} from "./data.js?v=20261223j";
+  ATTRACTIONS, EVENT_VENUES, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, mtrPaths, operatorLabel,
+} from "./data.js?v=20261223k";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261223j";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223j";
+} from "./land.js?v=20261223k";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223k";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261223j";
+} from "./opendata.js?v=20261223k";
 
 function mulberry32(seed) {
   return function rand() {
@@ -61,6 +61,7 @@ function pathCumKm(path) {
 }
 function pointAtKm(path, cum, km) {
   if (!path.length) return { lat: 0, lng: 0 };
+  if (path.length === 1) return { lat: path[0].lat, lng: path[0].lng, segKm: 0, flags: path[0].flags || 0, underground: false, heading: 0 };
   const total = cum[cum.length - 1];
   const d = Math.max(0, Math.min(total, km));
   let lo = 1;
@@ -802,6 +803,11 @@ export class PulseEngine {
       return;
     }
     this._frame = (this._frame || 0) + 1;
+    const fleetBucket = Math.floor(this.simTime.getTime() / 900000);
+    if (this._fleetBucket !== fleetBucket) {
+      this._fleetBucket = fleetBucket;
+      if (this.vehicles.length) this.rebalanceFleet();
+    }
     this.updateVehicles(step);
     const budget = Math.min(n, this.speed > 20 ? 260 : 90); // frame-budgeted replanning
     let planned = 0;
@@ -1310,7 +1316,7 @@ export class PulseEngine {
     const h = hourFloat(date);
     const rest = isRestDay(date, this.world);
     const w = this.world;
-    const home = { ...agent.home, place: this.homeLabel(agent), activity: h < 6.5 || h >= 23.2 ? "sleep" : "home" };
+    const home = { ...agent.home, place: this.homeLabel(agent), activity: h < 6.5 || h >= 24.6 ? "sleep" : "home" };
 
     if (w.typhoon >= 8 || w.rainstorm >= 3) {
       if (scheduleOf(agent) === "driver" && w.typhoon < 10) {
@@ -1319,7 +1325,7 @@ export class PulseEngine {
       if (h > 7 && h < 11 && w.typhoon === 8 && this.dayHash(agent, 51) < 0.08) {
         return this.spot(this.nudge(agent, POIS.supermarket.lat, POIS.supermarket.lng, 0.03, 51), "shop", "超市 / 街市");
       }
-      return { ...home, activity: h < 7 || h > 22 ? "sleep" : "shelter", place: `${agent.homeName}室內` };
+      return { ...home, activity: this.isSleepTime(agent, h, rest, 7.2) ? "sleep" : "shelter", place: `${agent.homeName}室內` };
     }
 
     const base = this.roleIntent(agent, h, rest, w);
@@ -1335,28 +1341,31 @@ export class PulseEngine {
     const homeLike = ["retiree", "home", "helper"].includes(agent.role);
     const roll = this.dayHash(agent, 61);
     const mall = () => this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 82);
-    if (homeLike && roll < 0.22 && h >= 7.6 && h < 9.6 && !rest) {
+    if (homeLike && roll < 0.06 && h >= 7.6 && h < 9.6 && !rest) {
       return this.spot(mall(), "meals", `${agent.homeName}茶樓`);
     }
-    if (homeLike && roll >= 0.22 && roll < 0.34 && h >= 10 && h < 12) {
+    if (homeLike && roll >= 0.12 && roll < 0.18 && h >= 10 && h < 12) {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.016, 83), "shop", `${agent.homeName}街市`);
     }
-    if (roll >= 0.34 && roll < 0.42 && h >= 9.4 && h < 11.6) {
+    if (roll >= 0.24 && roll < 0.29 && h >= 9.4 && h < 11.6) {
       return this.spot(mall(), "shop", `${agent.homeName}便利店`);
     }
-    if (roll >= 0.42 && roll < 0.48 && h >= 14 && h < 16.4) {
+    if (roll >= 0.29 && roll < 0.315 && h >= 14 && h < 16.4) {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.02, 84), "hospital", `${agent.homeName}診所`);
     }
-    if (roll >= 0.48 && roll < 0.56 && h >= 15 && h < 17.2) {
+    if (roll >= 0.315 && roll < 0.335 && h >= 15 && h < 17.2) {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.018, 85), "leisure", `${agent.homeName}社區中心`);
     }
-    if (roll >= 0.56 && roll < 0.63 && h >= 19.4 && h < 21.6) {
+    if (roll >= 0.355 && roll < 0.375 && h >= 19.4 && h < 21.6) {
       return this.spot(agent.mallPos, "shop", agent.mall);
     }
-    if (roll >= 0.63 && roll < 0.69 && h >= 16.4 && h < 18.2) {
+    if (roll >= 0.39 && roll < 0.42 && h >= 16.4 && h < 18.2) {
       return this.spot(agent.parkPos, "exercise", agent.park);
     }
-    if (roll >= 0.69 && roll < 0.74 && h >= 20 && h < 22.2 && agent.hobby === "sport") {
+    if (roll >= 0.445 && roll < 0.485 && h >= 10 && h < 20) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.02, 86), "outing", `${agent.homeName}探親訪友`);
+    }
+    if (roll >= 0.42 && roll < 0.445 && h >= 20 && h < 22.2 && agent.hobby === "sport") {
       return this.spot(agent.parkPos, "exercise", agent.park);
     }
     return null;
@@ -1405,9 +1414,9 @@ export class PulseEngine {
   }
 
   maybeFamily(agent, h, rest) {
-    if (rest || !agent.hasKids || h < 15.45 || h >= 16.8) return null;
+    if (rest || !agent.hasKids || h < 15.6 || h >= 16.7 || this.dayHash(agent, 88) >= 0.45) return null;
     const school = this.nudge(agent, agent.home.lat, agent.home.lng, 0.008, 71);
-    if (h < 16.15) return this.commuteSpot(agent, school, "接小朋友放學");
+    if (h < 16.2) return this.commuteSpot(agent, school, "接小朋友放學");
     return this.commuteSpot(agent, agent.home, "接完放學返屋企");
   }
 
@@ -1464,7 +1473,7 @@ export class PulseEngine {
     // Calendar events: ingress surge 90 min before, event, egress after.
     for (const ev of this.eventsToday()) {
       if (h < ev.start - 1.5 || h > ev.end + 1) continue;
-      const share = Math.min(0.09, ev.attendance / HK_POPULATION * 1.6);
+      const share = Math.min(0.05, ev.attendance / HK_POPULATION * 0.9);
       const attendeeBias = agent.role === "tourist" ? 1.8
         : agent.age >= 16 && agent.age <= 45 ? 1.3 : 0.55;
       if (this.dayHash(agent, 61 + ev.venue.capacity % 97) >= share * attendeeBias) continue;
@@ -1515,14 +1524,15 @@ export class PulseEngine {
   }
 
   officeIntent(agent, h, rest, w) {
-    const wake = 6.7 + agent.wakeBias * 0.6 + this.dayOffset(agent, 11, 0.45);
-    if (h < wake) return this.spot(agent.home, "sleep", this.homeLabel(agent));
-    const depart = Math.max(wake + 0.35, 7.4 + this.dayOffset(agent, 12, 0.55));
+    const wake = 7.15 + agent.wakeBias * 0.5 + this.dayOffset(agent, 11, 2.4) + (rest ? 1.05 : 0);
+    if (this.isSleepTime(agent, h, rest, wake)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    if (h >= 20.5) return this.afterWorkIntent(agent, h, w, rest);
+    const depart = Math.max(wake + 0.3, 7.55 + this.dayOffset(agent, 12, 2.2));
     if (h < depart) return this.spot(agent.home, "home", this.homeLabel(agent));
     if (rest) {
-      const lieIn = 8.4 + agent.wakeBias * 0.7 + this.dayOffset(agent, 13, 0.8);
+      const lieIn = 8.7 + agent.wakeBias * 0.7 + this.dayOffset(agent, 13, 2.0);
       if (h < lieIn + 0.8) return this.spot(agent.home, h < lieIn ? "sleep" : "home", this.homeLabel(agent));
-      return this.afterWorkIntent(agent, h, w);
+      return this.afterWorkIntent(agent, h, w, rest);
     }
     // Rare day types: a few people work from home, call in sick, leave
     // early, or stay late, instead of everyone following the same script.
@@ -1532,34 +1542,37 @@ export class PulseEngine {
       if (h < 12.3 + this.dayOffset(agent, 14, 0.4)) return this.spot(agent.home, "work", this.homeLabel(agent));
       if (h < 13.4) return this.spot(agent.home, "meals", this.homeLabel(agent));
       if (h < 17.6 + this.dayOffset(agent, 1, 0.7)) return this.spot(agent.home, "work", this.homeLabel(agent));
-      return this.afterWorkIntent(agent, h, w);
+      return this.afterWorkIntent(agent, h, w, rest);
     }
     if (dayType < 0.045) {
       // Sick day: mostly resting at home.
-      return this.spot(agent.home, h < 10.5 || h >= 22 ? "sleep" : "home", this.homeLabel(agent));
+      return this.spot(agent.home, h < 10.5 ? "sleep" : "home", this.homeLabel(agent));
     }
-    let leave = 18.0 + this.dayOffset(agent, 1, 1.05);
+    let leave = 17.95 + this.dayOffset(agent, 1, 3.3);
     if (dayType < 0.075) leave += 1.3; // overtime
     else if (dayType < 0.095) leave -= 1.8; // half day / early finish
     const toWork = this.commuteHours(agent, agent.home, agent.work);
     const toHome = this.commuteHours(agent, agent.work, agent.home);
     if (h < depart + toWork) return this.commuteSpot(agent, agent.work, "返工途中");
-    const lunchStart = 12.3 + this.dayOffset(agent, 14, 0.45);
-    const lunchEnd = lunchStart + 0.95 + this.dayOffset(agent, 15, 0.35);
+    const lunchStart = 12.35 + this.dayOffset(agent, 14, 2.6);
+    const lunchEnd = lunchStart + 0.75 + this.dayOffset(agent, 15, 0.5);
     if (h < lunchStart) return this.spot(agent.work, "work", agent.work.name);
     if (h < lunchEnd) {
+      // Not everyone eats at once: some work through, shop, or stroll.
+      const lunchRoll = this.dayHash(agent, 930);
+      if (lunchRoll < 0.36) return this.spot(agent.work, "work", agent.work.name);
       const lunch = this.nudge(agent, agent.work.lat, agent.work.lng, 0.008, 56);
+      if (lunchRoll < 0.48) return this.spot(lunch, "shop", `${agent.work.name}附近`);
       return this.spot(lunch, "meals", `${agent.work.name}附近`);
     }
     if (h < leave) return this.spot(agent.work, "work", agent.work.name);
     if (h < leave + toHome) return this.commuteSpot(agent, agent.home, "放工途中");
-    if (h >= 23.4 + this.dayOffset(agent, 16, 0.6)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
-    return this.afterWorkIntent(agent, h, w);
+    return this.afterWorkIntent(agent, h, w, rest);
   }
 
   retailIntent(agent, h, rest, w) {
-    const wake = 6.8 + agent.wakeBias * 0.6 + this.dayOffset(agent, 21, 0.45);
-    if (h < wake) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    const wake = 7.1 + agent.wakeBias * 0.5 + this.dayOffset(agent, 21, 1.5) + (rest ? 0.6 : 0);
+    if (this.isSleepTime(agent, h, rest, wake)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < wake + 0.7) return this.spot(agent.home, "home", this.homeLabel(agent));
     const shift = this.dayHash(agent, 4);
     const start = (shift < 0.42 ? 8.0 : shift < 0.74 ? 11.0 : 14.5) + this.dayOffset(agent, 22, 0.35);
@@ -1567,28 +1580,35 @@ export class PulseEngine {
     const toWork = this.commuteHours(agent, agent.home, agent.work);
     const toHome = this.commuteHours(agent, agent.work, agent.home);
     if (rest && shift < 0.22) {
-      if (h < 10) return this.spot(agent.home, h < 8.6 ? "sleep" : "home", this.homeLabel(agent));
-      return this.afterWorkIntent(agent, h, w);
+      if (h < 10.5) return this.spot(agent.home, h < 9.2 ? "sleep" : "home", this.homeLabel(agent));
+      return this.afterWorkIntent(agent, h, w, rest);
     }
     if (h < start) return this.spot(agent.home, "home", this.homeLabel(agent));
     if (h < start + toWork) return this.commuteSpot(agent, agent.work, "返工途中");
-    if (h < end) return this.spot(agent.work, "work", agent.work.name);
+    if (h < end) {
+      // Meal break mid-shift for most retail/catering/medical staff.
+      const mealAt = start + (end - start) * (0.42 + this.dayHash(agent, 931) * 0.2);
+      if (h >= mealAt && h < mealAt + 0.55 && this.dayHash(agent, 932) < 0.48) {
+        return this.spot(this.nudge(agent, agent.work.lat, agent.work.lng, 0.006, 57), "meals", `${agent.work.name}附近`);
+      }
+      return this.spot(agent.work, "work", agent.work.name);
+    }
     if (h < end + toHome) return this.commuteSpot(agent, agent.home, "放工途中");
-    if (h >= 23.6 + this.dayOffset(agent, 24, 0.5)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
-    return this.afterWorkIntent(agent, h, w);
+    return this.afterWorkIntent(agent, h, w, rest);
   }
 
   driverIntent(agent, h, rest, w) {
-    const wake = 6.2 + agent.wakeBias * 0.5 + this.dayOffset(agent, 31, 0.4);
-    if (h < wake) return this.spot(agent.home, "sleep", this.homeLabel(agent));
-    const depart = Math.max(wake + 0.3, 6.8 + this.dayOffset(agent, 32, 0.4));
+    const wake = 6.5 + agent.wakeBias * 0.5 + this.dayOffset(agent, 31, 1.3) + (rest ? 0.7 : 0);
+    if (this.isSleepTime(agent, h, rest, wake)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    if (h >= 20.5) return this.afterWorkIntent(agent, h, w, rest);
+    const depart = Math.max(wake + 0.3, 7.1 + this.dayOffset(agent, 32, 1.3));
     if (h < depart) return this.spot(agent.home, "home", this.homeLabel(agent));
-    const end = 18.3 + this.dayOffset(agent, 6, 1.0);
+    const end = 18.4 + this.dayOffset(agent, 6, 2.0);
     const toWork = this.commuteHours(agent, agent.home, agent.work);
     const toHome = this.commuteHours(agent, agent.work, agent.home);
     if (rest && this.hash(agent.id + 8) < 0.45) {
-      if (h < 9.5) return this.spot(agent.home, h < 8 ? "sleep" : "home", this.homeLabel(agent));
-      return this.afterWorkIntent(agent, h, w);
+      if (h < 10) return this.spot(agent.home, h < 8.8 ? "sleep" : "home", this.homeLabel(agent));
+      return this.afterWorkIntent(agent, h, w, rest);
     }
     if (h < depart + toWork) return this.commuteSpot(agent, agent.work, "返工途中");
     const lunchStart = 12.2 + this.dayOffset(agent, 33, 0.45);
@@ -1596,62 +1616,80 @@ export class PulseEngine {
     if (h < lunchStart + 0.9 + this.dayOffset(agent, 34, 0.3)) return this.spot(agent.work, "meals", `${agent.work.name}附近`);
     if (h < end) return this.spot(agent.work, "work", agent.work.name);
     if (h < end + toHome) return this.commuteSpot(agent, agent.home, "放工途中");
-    if (h >= 23.1 + this.dayOffset(agent, 35, 0.55)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
-    return this.afterWorkIntent(agent, h, w);
+    return this.afterWorkIntent(agent, h, w, rest);
   }
 
-  afterWorkIntent(agent, h, w) {
+  afterWorkIntent(agent, h, w, rest = false) {
     const indoorBias = w.cold || w.hot || w.rainstorm >= 1 || w.rainMax >= 10;
-    if (h >= 21.2 && h < 23.2 && this.dayHash(agent, 9) < 0.14) {
+    const dow = this.simTime.getDay();
+    const friSatNight = dow === 5 || dow === 6;
+    // Nightlife is a small share of the whole population (~1-3% late
+    // evening, higher Fri/Sat), not one in seven workers.
+    if ((h >= 21.2 || h < 1.5) && this.dayHash(agent, 9) < (friSatNight ? 0.07 : 0.03)) {
       return this.spot(this.nudge(agent, POIS.lkf.lat, POIS.lkf.lng, 0.01, 61), "nightlife", "蘭桂坊 / 酒吧區");
     }
-    if (h < 22.05) {
-      let roll = this.dayHash(agent, 5);
-      // A livelier district-day pulls more people out in the evening.
-      roll = Math.max(0.05, Math.min(0.95, roll - this.cityMood(agent) * 0.06));
-      if (agent.personality === "homebody" || agent.energy < 35) roll = Math.min(0.92, roll + 0.12);
-      if (agent.personality === "outgoing") roll = Math.max(0.08, roll - 0.08);
-      if (agent.hobby === "game") roll = Math.min(0.94, roll + 0.08);
-      if (agent.hobby === "sport" && !indoorBias) roll = Math.max(0.08, roll - 0.06);
-      if (agent.wealth === "high") roll = Math.max(0.08, roll - 0.04);
-      if (h < 18.7 && roll < 0.78) return this.spot(agent.home, "home", this.homeLabel(agent));
-      // Dinner is staggered 18:00-20:00, and about 60% eat at home.
-      const dinnerOut = this.dayHash(agent, 12);
-      if (roll < 0.66) {
-        const dinnerStart = 19.0 + this.dayOffset(agent, 8, 0.95);
-        const dinnerEnd = dinnerStart + 0.65 + this.dayOffset(agent, 18, 0.25);
-        if (h < dinnerStart) return this.spot(agent.home, "home", this.homeLabel(agent));
-        if (h < dinnerEnd) {
-          if (dinnerOut < 0.6) return this.spot(agent.home, "meals", this.homeLabel(agent));
-          const spot = dinnerOut < 0.84 ? agent.mall : agent.market;
-          return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 91), "meals", `${spot}附近`);
-        }
-        return this.spot(agent.home, "home", this.homeLabel(agent));
-      }
-      if (h >= 19.0 && h < 21.45 && roll < 0.685) {
-        return this.spot(agent.parkPos, "exercise", agent.park);
-      }
-      if (indoorBias) {
-        if (roll < 0.92) return this.spot(agent.mallPos, "shop", agent.mall);
-        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 59), "meals", `${agent.mall}附近`);
-      }
-      if (roll < 0.84) {
-        return this.spot(agent.mallPos, "shop", agent.mall);
-      }
-      const fun = roll < 0.94 ? POIS.mongKok : POIS.cwb;
-      return this.spot(this.nudge(agent, fun.lat, fun.lng, 0.012, 60), this.hash(agent.id + 3) < 0.5 ? "meals" : "leisure", fun.name);
+    // People who went out return home staggered through the evening,
+    // not in one 22:05 cliff that floods transport at 22:00-23:00.
+    const outUntil = 20.9 + this.dayHash(agent, 933) * 2.6;
+    if (h >= outUntil || h < 5) return this.eveningHome(agent, h);
+    let roll = this.dayHash(agent, 5);
+    roll = Math.max(0.05, Math.min(0.95, roll - this.cityMood(agent) * 0.06));
+    if (agent.personality === "homebody" || agent.energy < 35) roll = Math.min(0.92, roll + 0.12);
+    if (agent.personality === "outgoing") roll = Math.max(0.08, roll - 0.08);
+    if (agent.hobby === "game") roll = Math.min(0.94, roll + 0.08);
+    if (agent.hobby === "sport" && !indoorBias) roll = Math.max(0.08, roll - 0.06);
+    if (agent.wealth === "high") roll = Math.max(0.08, roll - 0.04);
+    if (rest) roll = Math.max(0.05, roll - 0.1); // weekends: more out
+    if (rest && h >= 10 && h < 19) {
+      const day = this.dayHash(agent, 944);
+      if (day < 0.2) return this.eveningHome(agent, h);
+      if (day < 0.44) return this.spot(agent.mallPos, "shop", agent.mall);
+      if (day < 0.64) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.016, 95), "leisure", agent.homeName);
+      if (day < 0.84) return this.spot(agent.parkPos, "exercise", agent.park);
+      if (day < 0.93) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.02, 96), "outing", `${agent.homeName}探親訪友`);
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 97), "meals", `${agent.homeName}附近`);
     }
-    return this.spot(agent.home, h >= 23.0 ? "sleep" : "home", this.homeLabel(agent));
+    if (h < 18.7 && roll >= 0.55 && roll < 0.8) {
+      // Pre-dinner errands / mall / park instead of everyone home.
+      return roll < 0.68
+        ? this.spot(agent.mallPos, "shop", agent.mall)
+        : this.spot(agent.parkPos, "exercise", agent.park);
+    }
+    if (h < 18.7 && roll < 0.55) return this.eveningHome(agent, h);
+    // Dinner staggered roughly 18:30-21:00; about half eat at home.
+    const dinnerOut = this.dayHash(agent, 12);
+    if (roll < 0.78) {
+      const dinnerStart = 19.2 + this.dayOffset(agent, 8, 3.1);
+      const dinnerEnd = dinnerStart + 0.65 + this.dayOffset(agent, 18, 0.5);
+      if (h < dinnerStart) return this.eveningHome(agent, h);
+      if (h < dinnerEnd) {
+        if (dinnerOut < 0.52) return this.spot(agent.home, "meals", this.homeLabel(agent));
+        const spot = dinnerOut < 0.8 ? agent.mall : agent.market;
+        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 91), "meals", `${spot}附近`);
+      }
+      return this.eveningHome(agent, h);
+    }
+    if (h >= 18.6 && h < 21.6 && roll < 0.805) {
+      return this.spot(agent.parkPos, "exercise", agent.park);
+    }
+    if (indoorBias) {
+      if (roll < 0.93) return this.spot(agent.mallPos, "shop", agent.mall);
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 59), "meals", `${agent.mall}附近`);
+    }
+    if (roll < 0.9) return this.spot(agent.mallPos, "shop", agent.mall);
+    const fun = roll < 0.95 ? POIS.mongKok : POIS.cwb;
+    return this.spot(this.nudge(agent, fun.lat, fun.lng, 0.012, 60), this.hash(agent.id + 3) < 0.45 ? "meals" : "leisure", fun.name);
   }
 
   studentIntent(agent, h, rest, w) {
-    const wake = 7.0 + agent.wakeBias * 0.5 + this.dayOffset(agent, 41, 0.4);
-    const bed = (agent.age <= 10 ? 20.35 : agent.age <= 13 ? 21.4 : 22.6) + this.dayOffset(agent, 42, 0.5);
-    if (h < wake || h >= bed) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    const wakeBase = agent.age <= 11 ? 7.0 : agent.age <= 17 ? 7.15 : 8.0;
+    const wake = wakeBase + agent.wakeBias * 0.5 + this.dayOffset(agent, 41, 1.3) + (rest ? 0.9 : 0);
+    if (this.isSleepTime(agent, h, rest, wake)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    if (h >= 20.5 || h < 5) return this.eveningHome(agent, h);
     const toSchool = this.commuteHours(agent, agent.home, agent.work);
     const toHome = this.commuteHours(agent, agent.work, agent.home);
-    const depart = Math.max(wake + 0.15, 7.15 + this.dayOffset(agent, 43, 0.35));
-    const dismissal = 15.8 + this.dayOffset(agent, 44, 0.4);
+    const depart = Math.max(wake + 0.12, (agent.age >= 18 ? 8.1 : 7.0) + this.dayOffset(agent, 43, agent.age >= 18 ? 1.8 : 0.7));
+    const dismissal = (agent.age <= 11 ? 15.5 : agent.age <= 17 ? 15.95 : 16.3) + this.dayOffset(agent, 44, agent.age >= 18 ? 2.8 : 1.2);
     if (!rest && w.typhoon < 8 && h < depart + toSchool) return this.commuteSpot(agent, agent.work, "返學途中");
     if (!rest && w.typhoon < 3 && h < dismissal) return this.spot(agent.work, "school", agent.work.name);
     if (!rest && h < dismissal + toHome) return this.commuteSpot(agent, agent.home, "放學途中");
@@ -1666,90 +1704,98 @@ export class PulseEngine {
     }
     if (h < 20.5) {
       // Secondary students often go out again after dinner; younger ones stay home.
-      if (rest) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 64), "leisure", this.homeLabel(agent));
+      if (rest && this.dayHash(agent, 934) < 0.34) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 64), "leisure", this.homeLabel(agent));
       if (agent.age >= 12 && h >= 18.2 && this.dayHash(agent, 14) < 0.32) {
         const roll = this.dayHash(agent, 15);
         if (roll < 0.28) return this.spot(agent.parkPos, "exercise", agent.park);
         if (roll < 0.62) return this.spot(agent.mallPos, "shop", agent.mall);
         return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 94), "meals", `${agent.homeName}附近`);
       }
-      return this.spot(agent.home, "home", this.homeLabel(agent));
+      return this.eveningHome(agent, h);
     }
-    return this.spot(agent.home, "home", this.homeLabel(agent));
+    return this.eveningHome(agent, h);
   }
 
   retireeIntent(agent, h, rest, w) {
-    const bed = 21.65 + this.dayOffset(agent, 13, 0.75);
-    const wake = 6.2 + agent.wakeBias * 0.6 + this.dayOffset(agent, 51, 0.5);
-    if (h < wake || h >= bed) return this.spot(agent.home, "sleep", this.homeLabel(agent));
-    if (h < 8.5 + this.dayOffset(agent, 52, 0.5)) return this.spot(agent.parkPos, "exercise", agent.park);
+    const wake = 6.55 + agent.wakeBias * 0.5 + this.dayOffset(agent, 51, 1.4) + (rest ? 0.3 : 0);
+    if (this.isSleepTime(agent, h, rest, wake)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    if (h >= 20.5 || h < 5) return this.eveningHome(agent, h);
+    if (h < 8.5 + this.dayOffset(agent, 52, 1.2)) {
+      // Morning exercise is common but not universal among retirees.
+      const morning = this.dayHash(agent, 935);
+      if (morning < 0.2) return this.spot(agent.parkPos, "exercise", agent.park);
+      if (morning < 0.38) return this.spot(agent.home, "meals", this.homeLabel(agent));
+      if (morning < 0.52) return this.spot(agent.marketPos, "shop", agent.market);
+      return this.eveningHome(agent, h);
+    }
     if (h < 11.5 + this.dayOffset(agent, 53, 0.45)) {
       // Morning is split between dim sum, the wet market, and staying in.
       const roll = this.dayHash(agent, 21);
-      if (roll < 0.34) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 101), "meals", `${agent.homeName}茶樓`);
-      if (roll < 0.62) return this.spot(agent.marketPos, "shop", agent.market);
-      if (roll < 0.8) return this.spot(agent.mallPos, "leisure", agent.mall);
+      if (roll < 0.18) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 101), "meals", `${agent.homeName}茶樓`);
+      if (roll < 0.36) return this.spot(agent.marketPos, "shop", agent.market);
+      if (roll < 0.48) return this.spot(agent.mallPos, "leisure", agent.mall);
       return this.spot(agent.home, "home", this.homeLabel(agent));
     }
-    if (h < 13.4) return this.spot(agent.home, "meals", this.homeLabel(agent));
-    if (h < 15.1 && this.hash(agent.id + 14) < 0.38) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    if (h < 13.4 && this.dayHash(agent, 936) < 0.36) return this.spot(agent.home, "meals", this.homeLabel(agent));
+    if (h >= 13.2 && h < 15.1 && this.hash(agent.id + 14) < 0.14) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < 18) {
       // Afternoon is a mix of resting at home, tea, park, and mall time.
       const roll = this.dayHash(agent, 23);
-      if (w.hot || w.cold || roll < 0.34) return this.spot(agent.home, "home", this.homeLabel(agent));
-      if (roll < 0.56) return this.spot(agent.mallPos, "leisure", agent.mall);
-      if (roll < 0.74) return this.spot(agent.parkPos, "exercise", agent.park);
+      if (w.hot || w.cold || roll < 0.52) return this.eveningHome(agent, h);
+      if (roll < 0.66) return this.spot(agent.mallPos, "leisure", agent.mall);
+      if (roll < 0.46) return this.spot(agent.parkPos, "exercise", agent.park);
       if (roll < 0.88) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 107), "meals", `${agent.homeName}附近`);
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 67), "leisure", agent.homeName);
     }
-    if (h < 19.5 && this.hash(agent.id + 19) < 0.34) return this.spot(agent.home, "meals", this.homeLabel(agent));
+    if (h < 19.5 && this.hash(agent.id + 19) < 0.26) return this.spot(agent.home, "meals", this.homeLabel(agent));
     // Retirees in HK commonly walk the park, sit in the mall, or meet neighbours after dinner.
     if (h >= 18.4 && h < 21.15) {
       const roll = this.dayHash(agent, 17);
-      if (roll < 0.12) return this.spot(agent.parkPos, "exercise", agent.park);
-      if (roll < 0.4) return this.spot(agent.mallPos, "leisure", agent.mall);
-      if (roll < 0.6) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 96), "meals", `${agent.homeName}附近`);
-      if (roll < 0.76) return this.spot(agent.marketPos, "shop", agent.market);
-      return this.spot(agent.home, "home", this.homeLabel(agent));
+      if (roll < 0.06) return this.spot(agent.parkPos, "exercise", agent.park);
+      if (roll < 0.3) return this.spot(agent.mallPos, "leisure", agent.mall);
+      if (roll < 0.44) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 96), "meals", `${agent.homeName}附近`);
+      if (roll < 0.54) return this.spot(agent.marketPos, "shop", agent.market);
+      return this.eveningHome(agent, h);
     }
-    return this.spot(agent.home, "home", this.homeLabel(agent));
+    return this.eveningHome(agent, h);
   }
 
   homeIntent(agent, h, rest) {
-    const wake = 6.5 + agent.wakeBias * 0.6 + this.dayOffset(agent, 61, 0.5);
-    if (h < wake || h >= 22.8 + this.dayOffset(agent, 62, 0.6)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
-    if (h >= 13.2 && h < 14.8 && this.hash(agent.id + 15) < 0.16) {
+    const wake = 7.0 + agent.wakeBias * 0.5 + this.dayOffset(agent, 61, 1.4) + (rest ? 0.6 : 0);
+    if (this.isSleepTime(agent, h, rest, wake)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    if (h >= 20.5 || h < 5) return this.eveningHome(agent, h);
+    if (h >= 13.2 && h < 14.8 && this.hash(agent.id + 15) < 0.06) {
       return this.spot(agent.home, "sleep", this.homeLabel(agent));
     }
     if (h < 8.2) return this.spot(agent.home, "home", this.homeLabel(agent));
     if (h < 11) {
       // Home-makers also split the morning: market run, breakfast out, or chores at home.
       const roll = this.dayHash(agent, 22);
-      if (roll < 0.38) return this.spot(agent.marketPos, "shop", agent.market);
-      if (roll < 0.6) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 103), "meals", `${agent.homeName}茶餐廳`);
-      if (roll < 0.78) return this.spot(agent.parkPos, "exercise", agent.park);
+      if (roll < 0.2) return this.spot(agent.marketPos, "shop", agent.market);
+      if (roll < 0.34) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 103), "meals", `${agent.homeName}茶餐廳`);
+      if (roll < 0.56) return this.spot(agent.parkPos, "exercise", agent.park);
       return this.spot(agent.home, "home", this.homeLabel(agent));
     }
     if (h < 15.5) {
       // Chores, errands, or a quiet break at home during the afternoon.
       const roll = this.dayHash(agent, 24);
-      if (roll < 0.42) return this.spot(agent.home, "home", this.homeLabel(agent));
-      if (roll < 0.64) return this.spot(agent.marketPos, "shop", agent.market);
-      if (roll < 0.8) return this.spot(agent.parkPos, "exercise", agent.park);
+      if (roll < 0.62) return this.eveningHome(agent, h);
+      if (roll < 0.72) return this.spot(agent.marketPos, "shop", agent.market);
+      if (roll < 0.84) return this.spot(agent.parkPos, "exercise", agent.park);
       return this.spot(agent.mallPos, "leisure", agent.mall);
     }
-    if (!rest && h < 17.5) return this.spot(this.nudge(agent, agent.work.lat, agent.work.lng, 0.02, 70), "wait", `${agent.work.name}附近`);
-    if (h < 21.35 && this.hash(agent.id + 16) < 0.28) {
+    if (!rest && agent.hasKids && h >= 15.9 && h < 16.9 && this.dayHash(agent, 937) < 0.35) return this.spot(this.nudge(agent, agent.work.lat, agent.work.lng, 0.02, 70), "wait", `${agent.work.name}附近`);
+    if (h >= 17.5 && h < 20.5 && this.hash(agent.id + 16) < 0.14) {
       return this.spot(agent.marketPos, "shop", agent.market);
     }
     if (h >= 18.2 && h < 21.55) {
       const roll = this.dayHash(agent, 18);
-      if (roll < 0.5) return this.spot(agent.home, "meals", this.homeLabel(agent));
-      if (roll < 0.68) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 98), "meals", `${agent.homeName}附近`);
+      if (roll < 0.38) return this.spot(agent.home, "meals", this.homeLabel(agent));
+      if (roll < 0.52) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 98), "meals", `${agent.homeName}附近`);
       if (roll < 0.78) return this.spot(agent.parkPos, "exercise", agent.park);
-      if (roll < 0.92) return this.spot(agent.mallPos, "leisure", agent.mall);
+      if (roll < 0.72) return this.spot(agent.mallPos, "leisure", agent.mall);
     }
-    return this.spot(agent.home, "home", this.homeLabel(agent));
+    return this.eveningHome(agent, h);
   }
 
   nightIntent(agent, h) {
@@ -1835,12 +1881,13 @@ export class PulseEngine {
     if (isDepartureDay && !t.sameDay && h >= 10 && h < 12) {
       return this.spot(hotel, "home", `${agent.homeName}退房`);
     }
-    if (isDepartureDay && h >= (t.sameDay ? 19.5 : 12)) {
+    if (isDepartureDay && h >= (t.sameDay ? 18.6 + this.dayHash(agent, 943) * 2.2 : 12)) {
       return this.spot(this.nudge(agent, arrival.lat, arrival.lng, 0.004, 71), "outing", `${arrival.name}離境`);
     }
-    const wake = (t.purpose === "business" ? 7.6 : 8.4) + agent.wakeBias * 0.6;
-    if (!t.sameDay && (h < wake || h >= 23.2)) return this.spot(hotel, "sleep", agent.homeName);
-    if (!t.sameDay && h < wake + 0.8) return this.spot(hotel, "meals", `${agent.homeName}早餐`);
+    const wake = (t.purpose === "business" ? 7.7 : 8.6) + agent.wakeBias * 0.5 + this.dayOffset(agent, 941, 1.4);
+    if (!t.sameDay && this.isSleepTime(agent, h, false, wake)) return this.spot(hotel, "sleep", agent.homeName);
+    if (!t.sameDay && h >= 22.6 && this.dayHash(agent, 942) < 0.78) return this.spot(hotel, "home", agent.homeName);
+    if (!t.sameDay && h < wake + 0.55) return this.spot(hotel, "meals", `${agent.homeName}早餐`);
     if (t.purpose === "business" && h >= 9 && h < 17.5) {
       const venues = [
         { name: "香港會議展覽中心", lat: 22.2830, lng: 114.1730 },
@@ -1874,7 +1921,7 @@ export class PulseEngine {
   commuteSpot(agent, dest, place) {
     const delayed = this.world.mtrDelay || this.world.jam || this.world.rainstorm >= 2;
     // Some riders are always waiting at stops, even without a delay event.
-    const waiting = this.hash(agent.id + 23) < (delayed ? 0.35 : 0.12);
+    const waiting = this.hash(agent.id + 23) < (delayed ? 0.3 : 0.09);
     return {
       lat: dest.lat,
       lng: dest.lng,
@@ -2141,6 +2188,53 @@ export class PulseEngine {
     return (mean - 0.5) * 2 * spread;
   }
 
+  // Bedtime (hour float, may exceed 24 = after midnight) by age/role/
+  // day-type, with a wide realistic spread. HK bedtimes are late:
+  // working people commonly 23:00-00:00+, mean adult bedtime ~00:55
+  // in sleep-survey data, adolescents ~23:24 school nights, children
+  // and elderly earlier, weekends later. dayOffset spread 2.3 gives
+  // sd ~0.77h (the old 0.5-0.6 spreads had sd ~0.2h, so the whole
+  // city fell asleep within minutes of each other at 23:00).
+  bedtime(agent, rest) {
+    let base;
+    if (agent.age <= 10) base = 21.3;
+    else if (agent.age <= 13) base = 22.3;
+    else if (agent.age <= 17) base = rest ? 24.3 : 23.4;
+    else if (agent.age <= 24) base = 24.8;
+    else if (agent.role === "retiree") base = 22.6;
+    else if (agent.role === "helper") base = 23.6;
+    else if (agent.role === "tourist") base = 24.4;
+    else if (scheduleOf(agent) === "retail") base = 24.7;
+    else if (scheduleOf(agent) === "driver") base = 23.9;
+    else if (scheduleOf(agent) === "home") base = 23.9;
+    else base = 24.5;
+    if (rest && agent.age > 17) base += agent.role === "retiree" ? 0.25 : 0.55;
+    const bed = base + this.dayOffset(agent, 910, 3.1);
+    return Math.max(agent.age <= 10 ? 20.0 : 21.2, Math.min(27.6, bed));
+  }
+
+  // True during the citizen's sleep window. Handles bedtimes after
+  // midnight: at 00:30 a 00:45-bedtime citizen is still awake
+  // (evening home activity), not asleep since 23:00.
+  isSleepTime(agent, h, rest, wake) {
+    const bed = this.bedtime(agent, rest);
+    if (h >= 12) return h >= bed;
+    return h < wake && h >= bed - 24;
+  }
+
+  // Evening/night at home before bed: mostly 屋企休息, some chores,
+  // a little late supper / home entertainment. This is what most of
+  // Hong Kong is doing at 23:00 — not sleeping yet.
+  eveningHome(agent, h) {
+    const roll = this.dayHash(agent, 920 + Math.floor(h));
+    const helper = agent.role === "helper";
+    const late = h >= 22 || h < 5;
+    if (roll < (helper ? 0.28 : 0.045)) return this.spot(agent.home, "chores", this.homeLabel(agent));
+    if (roll < (helper ? 0.36 : late ? 0.1 : 0.1)) return this.spot(agent.home, "meals", this.homeLabel(agent));
+    if (roll < (helper ? 0.5 : late ? 0.36 : 0.3)) return this.spot(agent.home, "leisure", this.homeLabel(agent));
+    return this.spot(agent.home, "home", this.homeLabel(agent));
+  }
+
   // Correlated daily factor per district, -1..1: some district-days are
   // simply livelier or quieter, so variation is not pure independent noise.
   cityMood(agent) {
@@ -2227,6 +2321,9 @@ export class PulseEngine {
       crew: fields.crew || 0,
       targetPoint: fields.targetPoint || null,
       targetName: fields.targetName || "",
+      lightweight: !!fields.lightweight,
+      retiring: false,
+      _pendingDt: 0,
     };
     this.syncVehiclePosition(vehicle);
     if (vehicle.serviceKey) vehicle.baselineLoad = this.targetLoad(vehicle);
@@ -2522,80 +2619,278 @@ export class PulseEngine {
     }
   }
 
-  ensureService(route, { maxVehicles = 4 } = {}) {
-    const key = `${route.mode}:${route.idx}:1`;
-    if (this.serviceVehicles.has(key) && this.serviceVehicles.get(key).size) return key;
-    const serviceCount = this.vehicles.length;
-    if (serviceCount > 3200) return null;
-    // First/last service and service days from GTFS (rail defaults are
-    // labelled assumptions in opendata.js where the CSV has no timetable).
+  // Realistic fleet size for one route-direction at the current sim
+  // time: vehicles = (one-way run time + terminus layover) / headway
+  // for the current period. Headways/run times come from GTFS and
+  // operator data (MTR per-line frequencies are labelled estimates in
+  // data.js). First/last service and service days are respected:
+  // outside service hours the target is zero (overnight routes with
+  // last > 24:00 keep running). No arbitrary per-mode caps.
+  fleetPlan(route, atHour = null) {
+    const hour = atHour ?? hourFloat(this.simTime);
     const parseTime = (t) => {
       if (!t) return null;
       const [hh, mm] = t.split(":").map(Number);
       return hh + (mm || 0) / 60;
     };
-    const hour = hourFloat(this.simTime);
+    if (route.serviceDays && !route.serviceDays[(this.simTime.getDay() + 6) % 7]) {
+      return { count: 0, headway: null, oneWayMins: 0, inService: false };
+    }
     const first = parseTime(route.first);
     const last = parseTime(route.last);
-    if (route.serviceDays && !route.serviceDays[(this.simTime.getDay() + 6) % 7]) {
-      // Not a service day (e.g. weekend-only kaito on a weekday): still
-      // instantiate so the route exists, but only one vehicle.
-      maxVehicles = Math.min(maxVehicles, 1);
+    const h24 = hour < 4 ? hour + 24 : hour;
+    if (first !== null && last !== null && last === first
+      && (h24 < first - 0.25 || h24 > first + 1.5)) {
+      // Single-trip special routes (first == last in GTFS).
+      return { count: 0, headway: null, oneWayMins: 0, inService: false };
     }
-    if (first !== null && last !== null && last > first) {
-      const h = hour < 4 ? hour + 24 : hour;
-      if (h < first - 0.5 || h > last + 0.5) maxVehicles = Math.min(maxVehicles, 1);
+    if (first !== null && last !== null && last > first
+      && (h24 < first - 0.25 || h24 > last + 0.25)) {
+      return { count: 0, headway: null, oneWayMins: 0, inService: false };
     }
-    if (route.mode === "ferry" && this.world.typhoon >= 8) maxVehicles = Math.min(maxVehicles, 1);
+    if (route.mode === "ferry" && this.world.typhoon >= 8) {
+      return { count: 0, headway: null, oneWayMins: 0, inService: false };
+    }
+    const peak = (hour >= 7.3 && hour < 9.6) || (hour >= 17 && hour < 19.6);
+    const late = hour >= 23 || hour < 5.5;
+    const evening = hour >= 19.6 && hour < 23;
+    const early = hour >= 5.5 && hour < 7.3;
+    let headway = (peak ? route.headwayPeakMin : route.headwayOffpeakMin)
+      || (route.headwayMins || 12) * (peak ? 0.75 : 1);
+    if (evening) headway *= 1.15;
+    if (late) headway *= 1.6;
+    if (early) headway *= 1.3;
+    headway = Math.max(route.mode === "mtr" ? 1.8 : 2, headway);
+    // One-way run time: GTFS runMin when present, else stop-polyline
+    // length (circuity-adjusted) at the mode's average speed.
+    let oneWayMins = route.runMin || 0;
+    if (!oneWayMins) {
+      const stops = route.stops.map((idx) => openRegistry.stops[idx]).filter(Boolean);
+      let km = 0;
+      for (let i = 1; i < stops.length; i += 1) km += kmBetween(stops[i - 1], stops[i]);
+      km *= route.mode === "ferry" ? 1.05 : 1.22;
+      const avg = this.avgKmh(route.mode, null, stops[0], stops[stops.length - 1]);
+      oneWayMins = (km / Math.max(6, avg)) * 60;
+    }
+    const layoverMins = route.mode === "mtr" ? 4 : route.mode === "ferry" ? 8 : 5;
+    // Fleet builds up after first departure and winds down before
+    // last arrival instead of appearing/disappearing all at once.
+    let ramp = 1;
+    if (first !== null) ramp = Math.min(ramp, Math.max(0.15, (h24 - first + 0.5) / Math.max(0.5, oneWayMins / 60)));
+    if (last !== null) ramp = Math.min(ramp, Math.max(0.15, (last + 0.25 - h24 + oneWayMins / 60) / Math.max(0.5, oneWayMins / 60)));
+    const count = Math.max(1, Math.round(((oneWayMins + layoverMins) / headway) * ramp));
+    return { count, headway, oneWayMins, inService: true };
+  }
+
+  // Lightweight geometry: stop polyline only. Vehicles on it advance
+  // by schedule mathematics (position along route + dwell) and are
+  // drawn as density at territory zoom. Before a lightweight vehicle
+  // is drawn at street zoom, clicked, searched or boarded, its whole
+  // service is promoted to the real road/track geometry
+  // (promoteService), so no vehicle is ever seen travelling a
+  // straight stop-to-stop chord.
+  lightGeometry(route) {
+    if (route._lightGeometry) return route._lightGeometry;
+    const stops = route.stops.map((idx) => openRegistry.stops[idx]).filter(Boolean);
+    const path = stops.map((st) => ({ lat: st.lat, lng: st.lng }));
+    const cum = pathCumKm(path);
+    const total = cum[cum.length - 1] || 0;
+    route._lightGeometry = {
+      path,
+      stops: stops.map((st, i) => ({
+        name: st.name, lat: st.lat, lng: st.lng, canonicalIdx: i, distKm: cum[i] || 0,
+      })),
+      totalKm: total,
+    };
+    return route._lightGeometry;
+  }
+
+  promoteService(serviceKey) {
+    const set = this.serviceVehicles.get(serviceKey);
+    if (!set || !set.size) return false;
+    const sample = [...set][0];
+    if (!sample.lightweight) return true;
+    const route = openRegistry.routes[sample.routeIdx];
+    if (!route) return false;
     const { path, stops } = this.routeGeometry(route);
     const cum = pathCumKm(path);
     const totalKm = cum[cum.length - 1] || 0;
+    if (totalKm < 0.2) return false;
+    for (const vehicle of set) {
+      const frac = vehicle.totalKm > 0 ? vehicle.distKm / vehicle.totalKm : 0;
+      // A flipped vehicle travels the reverse direction; reverse the
+      // promoted geometry to match its current heading.
+      const reversed = vehicle.dirSign === -1;
+      vehicle.path = reversed ? [...path].reverse() : path;
+      vehicle.cum = pathCumKm(vehicle.path);
+      vehicle.totalKm = vehicle.cum[vehicle.cum.length - 1] || totalKm;
+      vehicle.stops = reversed
+        ? [...stops].reverse().map((st) => ({ ...st, distKm: vehicle.totalKm - st.distKm }))
+          .sort((a, b) => a.distKm - b.distKm)
+        : stops;
+      vehicle.distKm = frac * vehicle.totalKm;
+      vehicle.lightweight = false;
+      this.syncVehiclePosition(vehicle);
+    }
+    return true;
+  }
+
+  spawnServiceVehicles(route, n, { lightweight = false, atTerminus = false } = {}) {
+    const key = `${route.mode}:${route.idx}:1`;
+    const plan = this.fleetPlan(route);
+    const geom = lightweight ? this.lightGeometry(route) : this.routeGeometry(route);
+    const { path, stops } = geom;
+    const cum = pathCumKm(path);
+    const totalKm = cum[cum.length - 1] || 0;
     if (totalKm < 0.2) return key;
-    const peak = (hour >= 7.3 && hour < 9.6) || (hour >= 17 && hour < 19.6);
-    const headway = Math.max(2, (peak ? route.headwayPeakMin : route.headwayOffpeakMin)
-      || (route.headwayMins || 12) * (peak ? 0.75 : 1));
-    const avg = this.avgKmh(route.mode === "tram" ? "tram" : route.mode, null, path[0], path[path.length - 1]);
-    const oneWayMins = route.runMin || (totalKm / Math.max(6, avg)) * 60;
-    const capByMode = { mtr: 8, lrt: 4, ferry: 2, tram: 4, bus: 3, minibus: 2 };
-    const perDirection = Math.max(1, Math.min(maxVehicles, capByMode[route.mode] || 3,
-      Math.round(oneWayMins / headway)));
     const colors = { bus: "#ffd166", minibus: "#8ac926", mtr: "#9bd1ff", lrt: "#00a651", ferry: "#22d3ee", tram: "#007a3d" };
-    for (let i = 0; i < perDirection; i += 1) {
+    const existing = this.serviceVehicles.get(key)?.size || 0;
+    for (let i = 0; i < n; i += 1) {
+      const slot = existing + i;
       this.makeVehicle({
         kind: route.mode, routeId: route.id, routeIdx: route.idx, operator: route.operator,
         routeLabel: route.mode === "mtr" || route.mode === "lrt"
-          ? route.name : `${route.operator} ${route.name}`.trim(),
+          ? route.name : `${operatorLabel(route.operator)} ${route.name}`.trim(),
         fromName: route.from, toName: route.to,
         path, stops, dirSign: 1,
-        distKm: totalKm * ((i + 0.5) / perDirection),
-        headwayMins: headway,
+        // Even headway spacing along the route (schedule phase), with
+        // a small deterministic jitter so services are not metronomic.
+        distKm: atTerminus ? 0
+          : totalKm * (((slot + 0.5) / Math.max(1, existing + n))
+            + (this.hash(route.idx * 31 + slot * 7) - 0.5) * 0.02),
+        headwayMins: plan.headway || route.headwayMins || 12,
         color: route.color || OPERATOR_COLORS[route.operator] || colors[route.mode] || "#ffb020",
         dwellSec: route.mode === "mtr" ? 32 : route.mode === "ferry" ? 240 : route.mode === "bus" ? 22 : 18,
         terminusDwellSec: route.mode === "mtr" ? 240 : 300,
         serviceKey: key, realCapacity: this.capacityFor(route),
+        lightweight,
       });
     }
     return key;
   }
 
+  ensureService(route, { promote = false } = {}) {
+    const key = `${route.mode}:${route.idx}:1`;
+    const existing = this.serviceVehicles.get(key);
+    if (existing && existing.size) {
+      if (promote) this.promoteService(key);
+      return key;
+    }
+    const plan = this.fleetPlan(route);
+    if (!plan.inService || plan.count < 1) return null;
+    const lightweight = route.mode === "bus" || route.mode === "minibus";
+    this.spawnServiceVehicles(route, plan.count, { lightweight: lightweight && !promote });
+    return key;
+  }
+
+  // Keep fleet sizes following the time of day: as headways widen
+  // after the peak, excess vehicles retire at the terminus (never
+  // vanish mid-route, never with simulated passengers aboard); as
+  // service builds up, new vehicles depart from the terminus.
+  rebalanceFleet() {
+    if (!openRegistry.routes.length) return;
+    for (const route of openRegistry.routes) {
+      const key = `${route.mode}:${route.idx}:1`;
+      const set = this.serviceVehicles.get(key);
+      const current = set ? [...set].filter((v) => !v.retiring).length : 0;
+      const plan = this.fleetPlan(route);
+      const target = plan.inService ? plan.count : 0;
+      if (target > current) {
+        const lightweight = route.mode === "bus" || route.mode === "minibus";
+        this.spawnServiceVehicles(route, target - current,
+          { lightweight, atTerminus: current > 0 });
+      } else if (target < current && set) {
+        let excess = current - target;
+        const candidates = [...set]
+          .filter((v) => !v.retiring && v.passengers.size === 0)
+          .sort((a, b) => (b.lightweight - a.lightweight));
+        for (const v of candidates) {
+          if (excess <= 0) break;
+          v.retiring = true;
+          excess -= 1;
+        }
+      }
+      if (set) for (const v of set) v.headwayMins = plan.headway || v.headwayMins;
+    }
+  }
+
+  // Represented-mass balance: each simulated citizen represents
+  // `scale` real people (~753 at the 10k tier), while vehicles are
+  // at full scheduled count with aggregate passenger loads. These
+  // ratios let the UI show people and vehicles fairly side by side
+  // instead of comparing marker counts.
+  representedStats() {
+    const fleet = this.fleetStats();
+    let passengers = 0;
+    let publicVehicles = 0;
+    for (const kind of ["bus", "minibus", "mtr", "lrt", "tram", "ferry"]) {
+      passengers += fleet[kind]?.passengers || 0;
+      publicVehicles += fleet[kind]?.vehicles || 0;
+    }
+    const counts = {};
+    for (const a of this.agents) counts[a.activity] = (counts[a.activity] || 0) + 1;
+    const travellingCitizens = ((counts.commute || 0) + (counts.wait || 0)) * this.scale;
+    return {
+      citizens: this.agents.length,
+      scale: Math.round(this.scale),
+      representedPopulation: HK_POPULATION,
+      vehicles: this.vehicles.length,
+      publicVehicles,
+      passengersAboard: Math.round(passengers),
+      passengersPerVehicle: publicVehicles ? Math.round(passengers / publicVehicles) : 0,
+      travellingRepresented: Math.round(travellingCitizens),
+      travellingSharePct: +(100 * travellingCitizens / HK_POPULATION).toFixed(1),
+      aboardSharePct: +(100 * passengers / HK_POPULATION).toFixed(1),
+      fleet,
+    };
+  }
+
+  // Simulated fleet in service by mode, for the calibration panel.
+  fleetStats() {
+    const byKind = {};
+    for (const v of this.vehicles) {
+      const b = byKind[v.kind] || (byKind[v.kind] = {
+        vehicles: 0, lightweight: 0, underground: 0, passengers: 0, capacity: 0,
+      });
+      b.vehicles += 1;
+      if (v.lightweight) b.lightweight += 1;
+      if (v.underground) b.underground += 1;
+      if (v.serviceKey && v.state === "inService") {
+        b.passengers += this.estimatedPassengers(v);
+        b.capacity += v.realCapacity || 0;
+      }
+    }
+    for (const b of Object.values(byKind)) {
+      b.meanLoadFactor = b.capacity ? +(b.passengers / b.capacity).toFixed(3) : 0;
+    }
+    return byKind;
+  }
+
   initVehicles() {
     if (this.vehicles.length) return;
     if (openRegistry.routes.length) {
-      // Rail/ferry/tram: every real line. Bus/minibus: pre-spawn the most
-      // frequent routes so streets are alive; the rest spawn on demand
-      // when a citizen's planned trip needs them (ensureService).
-      const rail = openRegistry.routes.filter((r) => ["mtr", "lrt", "ferry", "tram"].includes(r.mode));
-      for (const route of rail) this.ensureService(route, { maxVehicles: route.mode === "mtr" ? 8 : route.mode === "ferry" ? 2 : 4 });
-      const road = openRegistry.routes
-        .filter((r) => r.mode === "bus" || r.mode === "minibus")
-        .sort((a, b) => (a.headwayMins || 99) - (b.headwayMins || 99))
-        .slice(0, 90);
-      for (const route of road) this.ensureService(route, { maxVehicles: 2 });
-      // Purposeful vacant taxis cruising between stands/hotspots.
-      for (let i = 0; i < 36; i += 1) {
+      // Every real route-direction at its realistic fleet size
+      // (cycle time / headway for the current period). Rail, ferry
+      // and tram spawn on full geometry; bus/minibus spawn
+      // lightweight and promote to road geometry on demand.
+      for (const route of openRegistry.routes) this.ensureService(route);
+      // Purposeful vacant taxis cruising between stands/hotspots,
+      // scaled by time of day (full taxi fleet ~18k; this is the
+      // individually simulated cruising subset, the rest is in the
+      // calibration panel's modelled totals).
+      const hour = hourFloat(this.simTime);
+      const taxiCount = (hour >= 7.3 && hour < 9.6) || (hour >= 17 && hour < 19.6) ? 180
+        : hour >= 23 || hour < 5.5 ? 40 : hour >= 19.6 ? 90 : 120;
+      this._taxiPathCache = new Map();
+      for (let i = 0; i < taxiCount; i += 1) {
         const stand = TAXI_STANDS[i % TAXI_STANDS.length];
         const target = TAXI_STANDS[Math.floor(this.hash(i * 17 + 3) * TAXI_STANDS.length)];
-        const path = routeOnRoads(snapToRoad(stand, 0.01), snapToRoad(target, 0.01));
+        const cacheKey = `${stand.name}>${target.name}`;
+        let path = this._taxiPathCache.get(cacheKey);
+        if (!path) {
+          path = routeOnRoads(snapToRoad(stand, 0.01), snapToRoad(target, 0.01));
+          this._taxiPathCache.set(cacheKey, path);
+        }
         const cum = pathCumKm(path);
         this.makeVehicle({
           kind: "taxi", operator: "的士", routeLabel: "的士（空車）",
@@ -2682,7 +2977,7 @@ export class PulseEngine {
       const path = routeOnRoads(snapToRoad(a, 0.02), snapToRoad(b, 0.02));
       spawnService({
         kind, routeId: route.id, operator: route.operator,
-        routeLabel: `${route.operator} ${route.id}`,
+        routeLabel: `${operatorLabel(route.operator)} ${route.id}`,
         fromName: route.from, toName: route.to, path,
         headway: kind === "bus" ? HEADWAY_MINS.bus : HEADWAY_MINS.minibus,
         color: route.color, dwellSec: kind === "bus" ? 22 : 15,
@@ -2977,12 +3272,35 @@ export class PulseEngine {
 
   updateVehicles(dtSim) {
     if (!this.vehicles.length || dtSim <= 0) return;
-    // Sub-step so dwell/stop logic stays correct at high time acceleration.
-    let remaining = dtSim;
-    while (remaining > 0) {
-      const step = Math.min(remaining, 30);
-      remaining -= step;
-      for (const vehicle of [...this.vehicles]) this.advanceVehicle(vehicle, step);
+    // Layered simulation: vehicles carrying simulated passengers,
+    // emergency units and non-service vehicles advance every call.
+    // Lightweight scheduled vehicles (the bulk of the realistic
+    // fleet) advance in rotating buckets with accumulated dt — same
+    // schedule mathematics, a sixth of the per-frame cost, and no
+    // per-passenger work. Large time jumps advance everything.
+    this._vehicleFrame = (this._vehicleFrame || 0) + 1;
+    const bucket = this._vehicleFrame % 6;
+    const advance = (vehicle, dt) => {
+      let remaining = dt;
+      while (remaining > 0) {
+        const step = Math.min(remaining, 30);
+        remaining -= step;
+        this.advanceVehicle(vehicle, step);
+      }
+    };
+    for (const vehicle of [...this.vehicles]) {
+      const priority = !vehicle.lightweight || vehicle.passengers.size > 0
+        || vehicle.emergency || dtSim > 20;
+      if (priority) {
+        advance(vehicle, dtSim + (vehicle._pendingDt || 0));
+        vehicle._pendingDt = 0;
+      } else {
+        vehicle._pendingDt = (vehicle._pendingDt || 0) + dtSim;
+        if (vehicle.id % 6 === bucket) {
+          advance(vehicle, vehicle._pendingDt);
+          vehicle._pendingDt = 0;
+        }
+      }
     }
     // Riders' positions are exactly their vehicle's position.
     for (const vehicle of this.vehicles) {
@@ -3090,6 +3408,13 @@ export class PulseEngine {
   }
 
   flipService(vehicle) {
+    if (vehicle.retiring && vehicle.passengers.size === 0) {
+      this.serviceVehicles.get(vehicle.serviceKey)?.delete(vehicle);
+      this.vehicleMap.delete(vehicle.id);
+      const i = this.vehicles.indexOf(vehicle);
+      if (i >= 0) this.vehicles.splice(i, 1);
+      return;
+    }
     vehicle.baselineLoad = Math.max(2, (vehicle.realCapacity || 10) * this.demandFactor(vehicle.kind) * 0.2);
     vehicle.path = [...vehicle.path].reverse();
     vehicle.cum = pathCumKm(vehicle.path);
@@ -3111,7 +3436,7 @@ export class PulseEngine {
       if (reverse) {
         vehicle.routeId = reverse.id;
         vehicle.routeLabel = reverse.mode === "mtr" || reverse.mode === "lrt"
-          ? reverse.name : `${reverse.operator} ${reverse.name}`.trim();
+          ? reverse.name : `${operatorLabel(reverse.operator)} ${reverse.name}`.trim();
       }
       vehicle.serviceKey = `${kind}:${reverseIdx}:1`;
     } else {
@@ -3144,7 +3469,7 @@ export class PulseEngine {
     return {
       id: vehicle.id,
       kind: vehicle.kind,
-      title: vehicle.routeLabel || vehicle.operator,
+      title: vehicle.routeLabel || operatorLabel(vehicle.operator),
       operator: vehicle.operator,
       routeId: vehicle.routeId,
       direction,
@@ -3276,7 +3601,7 @@ export class PulseEngine {
         let serviceOk = true;
         for (const leg of legs) {
           const route = leg.route;
-          if (!this.ensureService(route)) { serviceOk = false; break; }
+          if (!this.ensureService(route, { promote: true })) { serviceOk = false; break; }
           if (kmBetween(cursor, leg.boardStop) > 0.08) {
             segments.push(walkSeg(cursor, leg.boardStop, "walkToStop"));
           }

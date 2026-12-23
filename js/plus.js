@@ -8,9 +8,9 @@
  * anomaly detection, personalised commute, TV mode, widget equivalent,
  * community corrections, research export, low-end mode, governance.
  * Cantonese UI; modelled/estimated values are labelled as such. */
-import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261223j";
-import { nearestPlaces } from "./opendata.js?v=20261223j";
-import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261223j";
+import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261223k";
+import { nearestPlaces } from "./opendata.js?v=20261223k";
+import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261223k";
 
 let ctx = null;
 const $ = (id) => document.getElementById(id);
@@ -222,14 +222,14 @@ function renderLive(body) {
     { label: "渡輪 中環–尖沙咀（天星小輪）", q: { kind: "ferry", name: "中環–尖沙咀" } },
     { label: "渡輪 三家村–西灣河", q: { kind: "ferry", name: "三家村–西灣河" } },
   ];
-  body.innerHTML = `<h3>真實 ETA 融合</h3>
-    <p class="hint">有公開即時 API 嘅（港鐵／輕鐵／九巴／城巴／專線小巴）顯示「真實 ETA」；
+  body.innerHTML = `<h3>真實預計到站 融合</h3>
+    <p class="hint">有公開即時數據嘅（港鐵／輕鐵／九巴／城巴／專線小巴）顯示「真實預計到站」；
     冇即時 API 嘅（例如渡輪）顯示班次推算並標明「模擬推算」。30 秒快取，失敗自動後備。</p>
     <label>車站／路線<select id="etaPreset">${presets.map((p, i) => `<option value="${i}">${esc(p.label)}</option>`).join("")}</select></label>
     <div class="row-btns"><button type="button" id="etaGo">查下一班</button></div>
     <div id="etaOut" class="live-list"></div>
     <h3>即時城市圖層</h3>
-    <p class="hint">交通攝影機、天氣雷達、AQHI、道路工程、停車場空位、口岸等候，連同微氣候／氣候／生態／飲食等專題圖層；每層標明來源同更新時間，失敗唔影響地圖。</p>
+    <p class="hint">交通攝影機、天氣雷達、空氣質素健康指數、道路工程、停車場空位、口岸等候，連同微氣候／氣候／生態／飲食等專題圖層；每層標明來源同更新時間，失敗唔影響地圖。</p>
     <div class="feat-scenarios">${(LIVE_LAYERS || []).map((l) => `<button type="button" data-layer="${esc(l.id)}">${esc(l.label)}</button>`).join("")}
       <button type="button" id="layerClear" class="ghost">清除圖層</button></div>
     <div id="layerOut" class="live-list"></div>`;
@@ -237,9 +237,9 @@ function renderLive(body) {
     const p = presets[Number($("etaPreset").value)];
     $("etaOut").innerHTML = "查詢中…";
     const r = await fetchEtaForStop(p.q).catch(() => null);
-    if (!r) { $("etaOut").innerHTML = "未能取得 ETA（已後備至模擬班次）。"; return; }
+    if (!r) { $("etaOut").innerHTML = "未能取得預計到站時間（已後備至模擬班次）。"; return; }
     $("etaOut").innerHTML = `<div class="live-item"><b>${esc(r.label || p.label)}</b>
-      <span>${r.source === "real" ? "🟢 真實 ETA" : r.source === "simulated" ? "🟡 模擬推算" : "⚪ 暫無數據"}</span></div>
+      <span>${r.source === "real" ? "🟢 真實預計到站" : r.source === "simulated" ? "🟡 模擬推算" : "⚪ 暫無數據"}</span></div>
       ${(r.arrivals || []).map((a) => `<div class="live-item"><b>${esc(a.dest || "")}</b><span>${esc(a.text || (a.minutes != null ? `${a.minutes} 分鐘` : ""))}</span></div>`).join("") || "<p class='hint'>暫無班次資料。</p>"}
       <p class="hint">更新：${esc(r.updatedAt || "—")}${r.note ? ` · ${esc(r.note)}` : ""}</p>`;
   };
@@ -417,7 +417,7 @@ function renderPlan(body) {
     <div id="eraOut"></div>
     <h3>碳排放（估計）</h3>
     <p class="hint">按車輛速度×排放系數估算（環保署清單量級），模擬車隊比例放大前嘅相對比較；揀港鐵／巴士／步行，人均排放遠低過私家車。</p>
-    ${table(["交通工具", "估計 kg CO₂/小時（模擬車隊）"],
+    ${table(["交通工具", "估計公斤二氧化碳／小時（模擬車隊）"],
       Object.entries(carbon.byKind).sort((a, b) => b[1] - a[1])
         .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.toFixed(0)}</td></tr>`))}
     <p class="hint">合計約 ${carbon.totalKgH.toFixed(0)} kg CO₂/小時（模擬車隊，未按代表比例放大）。</p>`;
@@ -484,7 +484,7 @@ function anomalyList() {
     out.push({ title: "深夜瞓覺比例偏低", detail: `模擬 ${sleepShare.toFixed(1)}%，檢查作息模型。` });
   const status = { ...(ctx.apiStatus?.() || {}), ...getLiveStatus() };
   for (const [name, v] of Object.entries(status)) if (!v.ok)
-    out.push({ title: `即時 feed 中斷：${name}`, detail: "已改用後備／模擬值，數字要打折睇。" });
+    out.push({ title: `即時數據來源中斷：${name}`, detail: "已改用後備／模擬值，數字要打折睇。" });
   const empty = e.vehicles.filter((v) => v.realCapacity && v.state !== "terminus" && e.estimatedPassengers(v) <= 0).length;
   if (empty > 0) out.push({ title: `${empty} 架營運中車輛零乘客`, detail: "同現實載客校準唔符，值得檢查。" });
   return out;
@@ -521,7 +521,7 @@ function renderReport(body) {
     <p>${esc(f.hint)}</p>
     <h3>異常偵測</h3>
     ${anomalies.length ? anomalies.map((a) => `<div class="live-item"><b>⚠️ ${esc(a.title)}</b><span>${esc(a.detail)}</span></div>`).join("")
-      : "<p>冇偵測到大偏差：feed、載客同活動比例都喺預期範圍。</p>"}
+      : "<p>冇偵測到大偏差：數據來源、載客同活動比例都喺預期範圍。</p>"}
     <h3>研究數據匯出</h3>
     <p class="hint">匯出模擬聚合數據 CSV（活動／地區／交通載客），附方法說明同引用格式，啱研究同教學用。</p>
     <div class="row-btns"><button type="button" id="exportCsv">匯出 CSV</button>
@@ -697,7 +697,7 @@ function renderCity(body) {
     },
     climate() {
       out.innerHTML = districtTable("微氣候／舒適度（模型估計）",
-        ["地區", "熱島 +°C", "樹蔭 %", "噪音 dB", "光污染", "水浸風險", "山泥傾瀉風險"],
+        ["地區", "熱島 +°C", "樹蔭 %", "噪音（分貝）", "光污染", "水浸風險", "山泥傾瀉風險"],
         (d, m) => `<tr><td>${esc(d.name)}</td><td>${m.heat}</td><td>${m.shade}</td><td>${m.noise}</td><td>${m.light}</td><td>${m.flood}</td><td>${m.slide}</td></tr>`,
         "來源／模型：天文台氣候、環保署噪音、渠務署水浸黑點、土力工程處斜坡資料校準；估計值，唔係逐街實測。") +
         `<h3>氣候適應情境（2050 推算）</h3>
@@ -784,8 +784,8 @@ function renderTools(body) {
   let frames = 0; const t0 = performance.now();
   const sample = () => { frames += 1; if (performance.now() - t0 < 1000) requestAnimationFrame(sample);
     else { const el = $("perfNote"); if (el) el.textContent =
-      `市民 ${ctx.engine().agents.length.toLocaleString()} · 車輛 ${ctx.engine().vehicles.length.toLocaleString()} · 約 ${frames} FPS（1 秒抽樣）。` +
-      `渲染用 Canvas 分色批次繪製＋視野裁剪；WebGPU／自架向量瓦片喺靜態托管下未採用（見 PR 說明），以批次繪製同檔位自動降級保流暢。`; } };
+      `市民 ${ctx.engine().agents.length.toLocaleString()} · 車輛 ${ctx.engine().vehicles.length.toLocaleString()} · 約 ${frames} 幀率（1 秒抽樣）。` +
+      `渲染用分色批次繪製＋視野裁剪；更進階嘅圖形加速喺靜態托管下未採用，以批次繪製同檔位自動降級保流暢。`; } };
   requestAnimationFrame(sample);
 }
 

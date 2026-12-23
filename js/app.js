@@ -1,19 +1,19 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261223j";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, operatorLabel,
+} from "./data.js?v=20261223k";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261223j";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223j";
-import { PulseRenderer } from "./render.js?v=20261223j";
-import { loadLand } from "./land.js?v=20261223j";
-import { loadRoads } from "./roads.js?v=20261223j";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261223j";
-import { initFeatures, parseShareParams, showScenarioBanner } from "./features.js?v=20261223j";
-import { initPlus } from "./plus.js?v=20261223j";
+} from "./apis.js?v=20261223k";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223k";
+import { PulseRenderer } from "./render.js?v=20261223k";
+import { loadLand } from "./land.js?v=20261223k";
+import { loadRoads } from "./roads.js?v=20261223k";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261223k";
+import { initFeatures, parseShareParams, showScenarioBanner } from "./features.js?v=20261223k";
+import { initPlus } from "./plus.js?v=20261223k";
 
 const shareParams = parseShareParams();
 
@@ -111,7 +111,8 @@ function renderLegend() {
     `<span><i class="shape car" style="background:#2563eb" aria-hidden="true"></i>警車</span>`,
     `<span><i class="shape bus" style="background:#f8fafc" aria-hidden="true"></i>救護車</span>`,
   ];
-  $("legend").innerHTML = [...acts, ...transport].join("");
+  $("legend").innerHTML = [...acts, ...transport].join("")
+    + `<span class="legend-note">每位模擬市民代表約 ${Math.round(7530000 / Math.max(1, engine?.agents?.length || 10000)).toLocaleString()} 人；車輛係真實班次數量，載客係推算總數</span>`;
 }
 
 function renderFilters() {
@@ -420,7 +421,7 @@ function nowTextBase(agent) {
   const seg = agent.segment || {};
   if (seg.kind === "walkToStop") return `步行去車站，準備去${agent.goingTo || place}`;
   if (seg.kind === "walkToDest") return `落咗車，步行去${agent.goingTo || place}`;
-  if (seg.kind === "walk") return `步行前往${agent.goingTo || place}（${Math.round(agent.currentKmh || 0)} km/h）`;
+  if (seg.kind === "walk") return `步行前往${agent.goingTo || place}（${Math.round(agent.currentKmh || 0)} 公里／小時）`;
   if (agent.activity === "sleep") return `喺${stayLabel(agent)}瞓緊覺`;
   if (agent.activity === "home") return `喺${stayLabel(agent)}${agent.subActivity || "休息"}，暫時未出門`;
   if (agent.activity === "chores") return `喺${stayLabel(agent)}${agent.subActivity || "做家務"}`;
@@ -504,6 +505,9 @@ function nowText(agent) {
 }
 
 function showVehicle(vehicle) {
+  // Clicking/searching a lightweight vehicle promotes its service to
+  // full road/track geometry immediately.
+  if (vehicle?.lightweight) engine.promoteService?.(vehicle.serviceKey);
   state.selectedVehicle = vehicle;
   renderer.selectedVehicle = vehicle;
   state.selected = null;
@@ -528,7 +532,7 @@ function showVehicle(vehicle) {
       <div><span>任務</span><span>${escapeHtml(info.incidentType || "")} · ${escapeHtml({standby:"候命",toScene:"前往現場",atScene:"現場處理",toHospital:"送院",atHospital:"醫院交接",return:"回署",patrol:"巡邏"}[info.state] || info.state)}</span></div>
       <div><span>人員</span><span>${info.crew} 人（總體資料，唔顯示傷者資料）</span></div>` : ""}
       <div><span>下一站</span><span class="hl-place">${escapeHtml(info.nextStop)}</span></div>
-      <div><span>速度</span><span class="mono">${info.speedKmh} km/h</span></div>
+      <div><span>速度</span><span class="mono">${info.speedKmh} 公里／小時</span></div>
       <div><span>估計乘客（模擬）</span><span>${escapeHtml(crowding)}</span></div>
       <div><span>延誤</span><span>${info.delayMins ? `約 ${info.delayMins} 分鐘` : "正常"}</span></div>
       ${info.etaMins ? `<div><span>到下一站</span><span>約 ${info.etaMins} 分鐘</span></div>` : ""}
@@ -594,7 +598,7 @@ function showPerson(agent) {
   const travelLine = seg.kind === "wait"
     ? `喺${seg.stop?.name || "站"}等${seg.mode === "taxi" ? "的士" : "車"}`
     : ["ride", "drive", "walk", "walkToStop", "walkToDest"].includes(seg.kind)
-      ? `去緊${agent.goingTo || agent.destPlace || "目的地"}${vInfo ? ` · ${vInfo.title} 往${vInfo.destName}，下一站 ${vInfo.nextStop}` : ""} · ${Math.round(agent.currentKmh || 0)} km/h`
+      ? `去緊${agent.goingTo || agent.destPlace || "目的地"}${vInfo ? ` · ${vInfo.title} 往${vInfo.destName}，下一站 ${vInfo.nextStop}` : ""} · ${Math.round(agent.currentKmh || 0)} 公里／小時`
       : "";
   const weatherAffects = engine.world.typhoon >= 8 ? "風球影響：留喺室內／交通受阻"
     : engine.world.rainstorm >= 2 ? "暴雨影響：行程可能延誤" : "";
@@ -900,14 +904,14 @@ async function refreshSlow() {
   const weather = await fetchWeather();
   if (weather) {
     state.lastLive.weather = weather;
-    $("weatherChip").textContent = `${weather.temp ?? "?"}°C · 濕度 ${weather.humidity ?? "?"}% · 雨量 ${weather.rainMax}mm`;
+    $("weatherChip").textContent = `${weather.temp ?? "?"}°C · 濕度 ${weather.humidity ?? "?"}% · 雨量 ${weather.rainMax} 毫米`;
     const names = (weather.warnings || []).map((w) => w.name);
     $("warnChip").textContent = names.length ? names.join("、") : "現時無警告";
     applyLiveWorld(weather);
     if (!state.manual && names.length) engine.replanAll(false);
   }
   const aqhi = await fetchAqhi();
-  if (aqhi) $("moodChip").textContent = `${moodText()} · AQHI ${aqhi.avg.toFixed(1)}`;
+  if (aqhi) $("moodChip").textContent = `${moodText()} · 空氣質素健康指數 ${aqhi.avg.toFixed(1)}`;
   else $("moodChip").textContent = moodText();
 
   const journey = await fetchJourney();
@@ -1155,7 +1159,7 @@ function routeTitle(route) {
   if (route.mode === "mtr") return `${MTR_LINE_ZH[route.name] || route.longName || route.name}（${route.name}）`;
   if (route.mode === "lrt") return `輕鐵 ${route.name} 線`;
   if (route.mode === "ferry" || route.mode === "tram") return route.name;
-  return `${route.operator} ${route.name}`.trim();
+  return `${operatorLabel(route.operator)} ${route.name}`.trim();
 }
 
 function searchAll(query) {
@@ -1229,7 +1233,7 @@ function searchAll(query) {
     && score(v.routeLabel) >= 0).slice(0, 6);
   if (vehicles.length) {
     groups.push({ label: "行駛中車輛", items: vehicles.map((vehicle) => ({
-      kind: "vehicle", vehicle, title: vehicle.routeLabel || vehicle.operator,
+      kind: "vehicle", vehicle, title: vehicle.routeLabel || operatorLabel(vehicle.operator),
       sub: `往 ${vehicle.destName || ""} · 下一站 ${vehicle.nextStopName || ""}`,
     })) });
   }
@@ -1299,7 +1303,7 @@ function openSearchResult(item) {
   }
   if (item.kind === "route") {
     const route = item.route;
-    engine.ensureService?.(route, { maxVehicles: 4 });
+    engine.ensureService?.(route, { promote: true });
     const geom = engine.routeGeometry(route);
     renderer.setHighlight({ path: geom.path, points: geom.stops.slice(0, 60) });
     const mid = geom.path[Math.floor(geom.path.length / 2)] || geom.stops[0];
@@ -1311,7 +1315,7 @@ function openSearchResult(item) {
         <div><span>站數</span><span>${geom.stops.length} 站</span></div>
       </div>
       <div class="now-block"><small>行駛中車輛（${live.length}）</small>
-      ${live.length ? live.map((v) => `<button type="button" class="search-item" data-vehicle-id="${v.id}"><b>${escapeHtml(v.routeLabel || routeTitle(route))}${v.underground ? "（隧道內）" : ""}</b><small>下一站 ${escapeHtml(v.nextStopName || "")} · ${Math.round(v.speedKmh)} km/h · 約 ${engine.estimatedPassengers(v)}/${v.realCapacity} 人</small></button>`).join("") : "<b>暫時冇車行駛中</b>"}
+      ${live.length ? live.map((v) => `<button type="button" class="search-item" data-vehicle-id="${v.id}"><b>${escapeHtml(v.routeLabel || routeTitle(route))}${v.underground ? "（隧道內）" : ""}</b><small>下一站 ${escapeHtml(v.nextStopName || "")} · ${Math.round(v.speedKmh)} 公里／小時 · 約 ${engine.estimatedPassengers(v)}/${v.realCapacity} 人</small></button>`).join("") : "<b>暫時冇車行駛中</b>"}
       </div>`);
     return;
   }
@@ -1515,6 +1519,7 @@ function bindUi() {
   $("togRain").onchange = (e) => { renderer.showRain = e.target.checked; };
   $("togFlow").onchange = (e) => { renderer.showFlowLines = e.target.checked; };
   $("togTraffic").onchange = (e) => { renderer.showTraffic = e.target.checked; };
+  $("togBalance").onchange = (e) => { renderer.balanceMode = e.target.checked; };
   $("togMtr").onchange = (e) => renderer.toggleMtr(e.target.checked);
 
   for (const btn of document.querySelectorAll(".speed [data-speed]")) {

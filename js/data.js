@@ -58,6 +58,138 @@ export const ROLES = [
   { id: "tourist", label: "旅客", weight: 3.4, schedule: "tourist", ageMin: 16, ageMax: 72, female: 0.52, work: "hotel" },
 ];
 
+
+// Activity-by-hour calibration targets (% of population, rows = hour
+// 0..23, columns in ACTIVITY_ORDER). Derived transparently from Hong
+// Kong evidence — there is no official HK time-use table at this
+// granularity, so these are labelled estimates, not measurements:
+//  - Sleep: HK sleep surveys (working people commonly in bed
+//    23:00-00:00, average adult sleep ~6.5-7h, mean bedtime around
+//    00:55 / wake 07:57 in global sleep-survey data; adolescents
+//    ~23:24 on school nights, later at weekends; children and
+//    elderly earlier). Sleep therefore peaks 03:00-05:00, NOT 23:00.
+//  - Work/school: Census 2021 + GHS labour structure, school hours,
+//    shift-work shares (retail/catering/medical/night).
+//  - Commute/wait: MTR/bus patronage-by-hour peak profiles
+//    (07:30-09:30 and 17:30-19:30 peaks, late-evening taper to
+//    last-train levels).
+//  - Meals/shop/leisure/nightlife: retail & catering trading hours,
+//    dinner 19:00-21:00 concentration, small Fri/Sat nightlife.
+// tests/validate-activity.mjs asserts simulated shares stay within
+// tolerance bands of these curves at checkpoint hours.
+export const ACTIVITY_ORDER = [
+  "sleep", "home", "meals", "chores", "work", "school", "commute",
+  "wait", "shop", "exercise", "leisure", "nightlife", "hospital",
+  "outing", "shelter",
+];
+export const ACTIVITY_TARGETS = {
+  weekday: [
+    [52.0, 33.0, 1.8, 0.8, 2.2, 0.0, 1.6, 0.3, 0.5, 0.1, 5.2, 1.5, 0.2, 0.8, 0.0],
+    [74.0, 12.0, 1.2, 0.4, 2.3, 0.0, 1.6, 0.3, 0.4, 0.0, 4.2, 1.9, 0.2, 1.5, 0.0],
+    [85.0, 6.5, 0.7, 0.3, 2.1, 0.0, 0.9, 0.2, 0.2, 0.0, 2.3, 1.0, 0.2, 0.6, 0.0],
+    [92.5, 2.0, 0.4, 0.2, 2.0, 0.0, 0.6, 0.1, 0.1, 0.0, 0.7, 0.4, 0.2, 0.8, 0.0],
+    [92.0, 3.0, 0.5, 0.2, 2.1, 0.0, 0.8, 0.1, 0.1, 0.2, 0.6, 0.2, 0.2, 0.0, 0.0],
+    [87.9, 4.5, 0.9, 0.3, 2.5, 0.0, 1.7, 0.3, 0.4, 0.7, 0.5, 0.1, 0.2, 0.0, 0.0],
+    [84.0, 5.5, 1.6, 0.5, 2.6, 0.0, 2.2, 0.4, 0.6, 1.2, 1.0, 0.0, 0.2, 0.2, 0.0],
+    [39.8, 21.0, 6.3, 2.1, 5.2, 2.1, 11.5, 2.1, 1.7, 3.6, 2.5, 0.1, 0.3, 1.7, 0.0],
+    [12.0, 32.0, 6.5, 1.8, 9.0, 9.0, 15.0, 2.0, 2.8, 3.2, 3.4, 0.0, 0.5, 2.8, 0.0],
+    [7.5, 15.9, 5.3, 4.2, 31.7, 13.8, 4.2, 0.7, 6.3, 1.9, 4.8, 0.1, 1.1, 2.5, 0.0],
+    [4.1, 14.7, 3.7, 4.7, 35.7, 14.2, 2.1, 0.4, 7.9, 1.9, 5.8, 0.1, 1.5, 3.2, 0.0],
+    [3.2, 13.9, 5.3, 4.3, 36.4, 14.4, 2.4, 0.4, 7.5, 1.7, 5.9, 0.1, 1.3, 3.2, 0.0],
+    [3.2, 12.1, 17.6, 3.3, 28.6, 13.2, 3.3, 0.6, 6.6, 1.7, 5.5, 0.1, 0.9, 3.3, 0.0],
+    [4.3, 12.0, 19.6, 3.3, 26.1, 13.6, 3.3, 0.5, 6.0, 1.6, 5.4, 0.1, 0.9, 3.3, 0.0],
+    [5.4, 13.1, 4.4, 4.4, 36.0, 13.1, 2.6, 0.4, 7.1, 2.2, 6.6, 0.1, 1.3, 3.3, 0.0],
+    [5.0, 13.2, 3.8, 4.4, 36.3, 9.9, 4.4, 0.8, 7.1, 2.9, 7.1, 0.1, 1.3, 3.7, 0.0],
+    [3.9, 14.7, 4.5, 5.1, 32.7, 3.4, 10.1, 1.8, 6.8, 3.8, 7.9, 0.1, 1.1, 4.1, 0.0],
+    [3.0, 19.0, 6.0, 4.6, 29.0, 1.0, 9.5, 1.8, 4.5, 3.6, 8.7, 0.1, 0.9, 8.3, 0.0],
+    [2.0, 30.0, 11.0, 3.8, 18.5, 0.6, 9.5, 1.6, 4.5, 3.0, 9.0, 0.1, 0.6, 5.8, 0.0],
+    [2.5, 24.6, 20.9, 4.3, 8.6, 0.6, 7.4, 1.2, 8.6, 4.2, 11.1, 0.5, 0.6, 4.9, 0.0],
+    [2.7, 30.7, 15.3, 4.5, 6.4, 0.6, 5.1, 0.9, 10.2, 3.8, 12.8, 0.9, 0.5, 5.6, 0.0],
+    [4.8, 37.5, 9.4, 4.7, 5.4, 0.4, 4.0, 0.7, 9.4, 2.9, 13.4, 1.3, 0.5, 5.6, 0.0],
+    [12.7, 44.0, 5.2, 3.9, 4.4, 0.3, 3.4, 0.5, 5.8, 1.6, 11.0, 2.1, 0.4, 4.7, 0.0],
+    [28.0, 40.0, 3.5, 2.8, 2.4, 0.0, 1.8, 0.3, 1.6, 0.4, 13.0, 2.4, 0.3, 3.5, 0.0],
+  ],
+  weekend: [
+    [41.0, 42.0, 2.0, 1.4, 2.0, 0.0, 1.4, 0.3, 0.5, 0.1, 5.8, 2.8, 0.2, 0.5, 0.0],
+    [73.5, 11.6, 1.6, 0.5, 2.1, 0.0, 2.1, 0.4, 0.6, 0.0, 2.7, 3.6, 0.2, 1.1, 0.0],
+    [83.2, 7.3, 0.8, 0.3, 2.0, 0.0, 1.2, 0.2, 0.3, 0.0, 1.9, 2.1, 0.2, 0.5, 0.0],
+    [88.5, 5.1, 0.5, 0.2, 1.8, 0.0, 0.8, 0.1, 0.2, 0.0, 1.2, 1.0, 0.2, 0.4, 0.0],
+    [90.2, 4.1, 0.5, 0.2, 1.9, 0.0, 0.8, 0.1, 0.1, 0.1, 1.0, 0.5, 0.2, 0.3, 0.0],
+    [85.1, 6.1, 1.0, 0.4, 2.2, 0.0, 1.4, 0.3, 0.4, 0.7, 1.4, 0.2, 0.2, 0.6, 0.0],
+    [88.0, 4.0, 1.4, 0.5, 2.2, 0.0, 1.2, 0.3, 0.5, 0.8, 0.8, 0.0, 0.2, 0.1, 0.0],
+    [53.3, 19.1, 5.3, 1.9, 3.6, 0.1, 4.2, 0.7, 1.7, 4.2, 3.8, 0.1, 0.3, 1.7, 0.0],
+    [38.0, 28.0, 7.5, 2.6, 4.5, 0.1, 3.4, 0.7, 3.4, 4.2, 6.2, 0.0, 0.5, 0.9, 0.0],
+    [16.5, 26.1, 9.5, 4.3, 8.3, 0.4, 5.9, 1.2, 8.3, 4.3, 10.7, 0.1, 0.8, 3.6, 0.0],
+    [5.0, 32.0, 7.4, 3.4, 6.0, 0.3, 3.4, 0.7, 13.0, 4.4, 16.0, 0.1, 1.1, 7.2, 0.0],
+    [6.5, 22.6, 8.8, 5.0, 11.3, 0.5, 6.0, 1.1, 13.8, 4.0, 14.4, 0.1, 1.1, 4.8, 0.0],
+    [4.7, 19.5, 19.5, 4.3, 11.0, 0.5, 5.4, 1.0, 11.6, 3.4, 13.4, 0.1, 1.0, 4.6, 0.0],
+    [3.5, 27.0, 20.0, 3.6, 6.0, 0.3, 3.2, 0.7, 8.5, 3.6, 16.5, 0.1, 1.0, 6.0, 0.0],
+    [7.8, 22.0, 6.5, 5.2, 11.7, 0.5, 5.7, 1.0, 13.0, 4.4, 15.6, 0.1, 1.3, 5.2, 0.0],
+    [7.0, 21.8, 5.8, 5.1, 12.2, 0.5, 5.9, 1.0, 12.8, 5.1, 16.0, 0.1, 1.3, 5.4, 0.0],
+    [5.8, 22.9, 6.4, 5.3, 12.1, 0.4, 6.4, 1.1, 12.1, 5.8, 15.2, 0.1, 1.1, 5.3, 0.0],
+    [4.9, 23.8, 7.5, 5.3, 10.7, 0.3, 6.8, 1.3, 11.3, 6.0, 15.7, 0.1, 1.0, 5.3, 0.0],
+    [2.0, 32.0, 11.0, 3.6, 6.0, 0.2, 2.6, 0.6, 8.5, 6.5, 19.0, 0.3, 0.7, 7.0, 0.0],
+    [3.6, 23.6, 20.0, 4.1, 6.5, 0.2, 5.9, 1.1, 9.4, 4.7, 14.1, 0.7, 0.7, 5.4, 0.0],
+    [3.2, 27.3, 14.9, 4.3, 5.6, 0.2, 5.2, 0.9, 10.6, 4.2, 15.5, 1.5, 0.6, 6.0, 0.0],
+    [5.2, 33.5, 9.0, 4.5, 5.1, 0.1, 4.4, 0.8, 9.7, 3.3, 15.4, 2.6, 0.5, 5.9, 0.0],
+    [13.4, 39.2, 5.5, 3.7, 4.2, 0.1, 3.7, 0.6, 6.7, 1.7, 12.2, 3.7, 0.4, 4.9, 0.0],
+    [23.0, 46.0, 3.8, 3.4, 2.4, 0.0, 1.6, 0.3, 1.2, 0.4, 10.5, 3.6, 0.3, 3.5, 0.0],
+  ],
+};
+
+// Operator display names for the Cantonese UI. Internal operator
+// codes (TRAM, KMB, GMB...) stay in data/code; only labels localise.
+export const OPERATOR_LABELS = {
+  TRAM: "電車", PTRAM: "山頂纜車", KMB: "九巴", CTB: "城巴",
+  "KMB+CTB": "九巴／城巴", "LWB+CTB": "龍運／城巴", LWB: "龍運巴士",
+  NLB: "嶼巴", GMB: "專線小巴", FERRY: "渡輪", MTR: "港鐵",
+  LRTFeeder: "港鐵巴士", XB: "跨境巴士", DB: "愉景灣巴士", PI: "珀麗灣巴士",
+};
+export const OPERATOR_LABELS_BY_LANG = {
+  "zh-HK": OPERATOR_LABELS,
+  "zh-CN": {
+    TRAM: "电车", PTRAM: "山顶缆车", KMB: "九巴", CTB: "城巴",
+    "KMB+CTB": "九巴／城巴", "LWB+CTB": "龙运／城巴", LWB: "龙运巴士",
+    NLB: "屿巴", GMB: "专线小巴", FERRY: "渡轮", MTR: "港铁",
+    LRTFeeder: "港铁巴士", XB: "跨境巴士", DB: "愉景湾巴士", PI: "珀丽湾巴士",
+  },
+  en: {
+    TRAM: "Tram", PTRAM: "Peak Tram", KMB: "KMB", CTB: "Citybus",
+    "KMB+CTB": "KMB/Citybus", "LWB+CTB": "Long Win/Citybus", LWB: "Long Win Bus",
+    NLB: "New Lantao Bus", GMB: "Green minibus", FERRY: "Ferry", MTR: "MTR",
+    LRTFeeder: "MTR Bus", XB: "Cross-boundary bus", DB: "Discovery Bay bus", PI: "Park Island bus",
+  },
+};
+export function operatorLabel(code, lang = "zh-HK") {
+  return (OPERATOR_LABELS_BY_LANG[lang] || OPERATOR_LABELS)[code] || code || "";
+}
+
+// MTR/LRT service headways (minutes) by line: [peak, off-peak].
+// The MTR open-data CSVs carry no timetable, so these are labelled
+// estimates from published service frequencies (urban lines ~2-2.5
+// min at peak, Airport Express ~10 min). Fleet size per direction =
+// (one-way run + terminus layover) / headway, so e.g. the Tsuen Wan
+// Line runs ~15-17 trains per direction at peak (~30+ total), not a
+// capped sample. Evening/late periods scale off-peak headways.
+export const RAIL_HEADWAYS = {
+  TWL: [2.1, 3.6], ISL: [2.2, 3.8], KTL: [2.4, 4.0], EAL: [3.0, 5.0],
+  TML: [3.2, 5.5], TCL: [3.5, 6.0], TKL: [2.8, 5.0], SIL: [3.5, 6.0],
+  AEL: [10, 12], DRL: [6, 10],
+};
+export const LRT_HEADWAY = [9, 13];
+
+// Published fleet/patronage benchmarks for the calibration panel
+// (labelled approximations from operator/TD published figures).
+export const FLEET_BENCHMARKS = {
+  bus: { label: "巴士", fleet: 6100, peakInService: 5000, note: "專營巴士車隊約 6,100 架，繁忙時間約 5,000 架行駛中" },
+  minibus: { label: "小巴", fleet: 4300, peakInService: 3600, note: "公共小巴約 4,300 架（綠色約 3,300、紅色約 1,000）" },
+  mtr: { label: "港鐵", fleet: 360, peakInService: 300, note: "港鐵列車約 360 列，繁忙時間約 300 列行駛中" },
+  lrt: { label: "輕鐵", fleet: 140, peakInService: 110, note: "輕鐵車輛約 140 架（部分重聯行駛）" },
+  tram: { label: "電車", fleet: 165, peakInService: 120, note: "電車約 165 架，繁忙時間約 120 架行駛中" },
+  ferry: { label: "渡輪", fleet: 110, peakInService: 80, note: "持牌渡輪約 110 艘（連街渡）" },
+  taxi: { label: "的士", fleet: 18163, peakInService: 13000, note: "的士牌照 18,163 個，繁忙時間約 13,000 架行駛中" },
+};
+
 export const SURNAMES = [
   "陳", "李", "張", "黃", "何", "林", "梁", "吳", "劉", "鄭",
   "王", "蔡", "楊", "周", "徐", "葉", "蘇", "潘", "鄧", "馮",

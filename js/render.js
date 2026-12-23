@@ -1,8 +1,8 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223j";
-import { isLand } from "./land.js?v=20261223j";
-import { tunnelAlignments } from "./roads.js?v=20261223j";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223k";
+import { isLand } from "./land.js?v=20261223k";
+import { tunnelAlignments } from "./roads.js?v=20261223k";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -142,6 +142,7 @@ export class PulseRenderer {
     this.ctx = this.canvas.getContext("2d");
     this.showHeat = false;
     this.showTraffic = true;
+    this.balanceMode = true; // weighted people/vehicles (fairness)
     this.selectedVehicle = null;
     this.qualityStride = 1;
     this.showRain = true;
@@ -582,7 +583,10 @@ export class PulseRenderer {
   drawAgents() {
     const ctx = this.ctx;
     const zoom = this.getZoom();
-    const r = zoom >= 14 ? 3.2 : zoom >= 12 ? 2.4 : 1.8;
+    // Citizen dot carries represented-population weight: at lower
+    // tiers each dot is more people, so it draws larger.
+    const weight = Math.sqrt(10000 / Math.max(1000, this.engine.agents.length));
+    const r = (zoom >= 14 ? 3.2 : zoom >= 12 ? 2.4 : 1.8) * Math.min(1.5, Math.max(0.75, weight));
     const awake = new Map();
     const asleep = [];
     let strideI = 0;
@@ -727,13 +731,67 @@ export class PulseRenderer {
     ctx.restore();
   }
 
+  // Territory-zoom vehicle density: one batched dot per vehicle,
+  // coloured by mode. Underground vehicles stay hidden.
+  drawVehicleDensity() {
+    const ctx = this.ctx;
+    const colors = {
+      bus: "#ffd166", minibus: "#8ac926", mtr: "#9bd1ff", lrt: "#00a651",
+      ferry: "#22d3ee", tram: "#4ade80", taxi: "#f2f4f7", car: "#ff7a59",
+      goods: "#94a3b8", fire: "#dc2626", police: "#2563eb", ambulance: "#f8fafc",
+    };
+    const byColor = new Map();
+    let i = 0;
+    for (const vehicle of this.engine.visibleVehicles()) {
+      i += 1;
+      if (vehicle.underground) continue;
+      if (this.qualityStride > 1 && i % this.qualityStride !== 0
+        && vehicle !== this.selectedVehicle) continue;
+      const p = this.project(vehicle.lat, vehicle.lng);
+      if (p.x < -6 || p.y < -6 || p.x > this.w + 6 || p.y > this.h + 6) continue;
+      const color = colors[vehicle.kind] || "#ffb020";
+      // Balance mode: dot prominence follows passengers aboard, so
+      // a full train outweighs an empty bus and people density
+      // stays the dominant layer. Full-display mode: uniform dots.
+      const load = vehicle.realCapacity
+        ? Math.min(1, (vehicle.baselineLoad || 0) / vehicle.realCapacity) : 0.4;
+      const radius = this.balanceMode ? 1.1 + load * 1.5 : 1.9;
+      if (!byColor.has(color)) byColor.set(color, []);
+      byColor.get(color).push({ ...p, radius });
+    }
+    ctx.globalAlpha = this.balanceMode ? 0.62 : 0.9;
+    for (const [color, points] of byColor) {
+      ctx.beginPath();
+      ctx.fillStyle = color;
+      for (const p of points) {
+        ctx.moveTo(p.x + p.radius, p.y);
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   drawVehicles() {
     if (this.follow3d && this.map3d) { this.drawVehicles3d(); return; }
     const ctx = this.ctx;
     const zoom = this.getZoom();
-    const scale = zoom >= 15 ? 1.5 : zoom >= 13 ? 1.15 : zoom >= 11 ? 0.85 : 0.65;
+    // Layered rendering for the realistic fleet (~6-7k vehicles at
+    // peak): territory zoom draws batched density dots; street zoom
+    // draws individual vehicles, promoting lightweight services in
+    // view to real road geometry (a few per frame, so no hitch and
+    // no vehicle is ever seen on a stop-to-stop chord).
+    if (zoom < 12) { this.drawVehicleDensity(); return; }
+    const scale = zoom >= 15 ? 1.5 : zoom >= 13 ? 1.15 : 0.85;
     ctx.globalAlpha = 0.96;
+    let promotions = 0;
     for (const vehicle of this.engine.visibleVehicles()) {
+      if (vehicle.lightweight && !vehicle.underground) {
+        const p0 = this.project(vehicle.lat, vehicle.lng);
+        if (p0.x < -40 || p0.y < -40 || p0.x > this.w + 40 || p0.y > this.h + 40) continue;
+        if (promotions < 4 && this.engine.promoteService?.(vehicle.serviceKey)) promotions += 1;
+        else if (vehicle.lightweight) continue; // promote next frames
+      }
       if (vehicle.underground) continue; // in a tunnel: never drawn on sea/land surface
       // Small lane offset to the left of travel direction (HK drives on
       // the left), so opposing traffic does not overlap on one line.
@@ -763,6 +821,10 @@ export class PulseRenderer {
                   : vehicle.kind === "goods" ? "#94a3b8"
                     : "#ff7a59";
       ctx.save();
+      if (this.balanceMode && vehicle.realCapacity) {
+        const load = Math.min(1, (vehicle.baselineLoad || 0) / vehicle.realCapacity);
+        ctx.globalAlpha = 0.55 + load * 0.45;
+      }
       ctx.translate(p.x, p.y);
       // Heading is bearing-like (atan2 dlng, dlat); screen y points south.
       ctx.rotate(Math.atan2(-Math.cos(vehicle.heading || 0), Math.sin(vehicle.heading || 0)));
