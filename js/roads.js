@@ -54,6 +54,44 @@ function buildNodeGrid() {
 // Repeat visits are made fast by the service worker + immutable HTTP
 // cache instead of by deferring bands. onProgress(fraction) is called
 // as each part lands so the boot bar can move within its roads share.
+// Compact schema (scripts/compact-data.py): node coordinates are flat
+// delta ints at 1e-5 degrees, edges are [deltaA, b-a, flags, flat geom
+// delta ints], and adjacency is rebuilt from the edges. Old schema
+// (plain nodes/edges/adj) is still accepted.
+export function decodeRoadsPart(part) {
+  if (!part?.q) return part;
+  const q = part.q;
+  const nodes = [];
+  let lat = 0; let lng = 0;
+  for (let i = 0; i < part.nodes.length; i += 2) {
+    lat += part.nodes[i]; lng += part.nodes[i + 1];
+    nodes.push([lat / q, lng / q]);
+  }
+  const edges = [];
+  let a = 0;
+  for (const [da, db, flags, gd] of part.edges) {
+    a += da;
+    const geom = [];
+    let glat = 0; let glng = 0;
+    for (let i = 0; i < gd.length; i += 2) {
+      glat += gd[i]; glng += gd[i + 1];
+      geom.push([glat / q, glng / q]);
+    }
+    edges.push([a, a + db, geom, flags]);
+  }
+  return { meta: part.meta, nodes, edges, adj: null };
+}
+
+export function buildAdjacency(nodes, edges, offset = 0) {
+  const adj = Array.from({ length: nodes }, () => []);
+  edges.forEach((edge, i) => {
+    const id = offset + i;
+    if (adj[edge[0]]) adj[edge[0]].push(id);
+    if (adj[edge[1]]) adj[edge[1]].push(id);
+  });
+  return adj;
+}
+
 let roadsPromise = null;
 export function loadRoads(onProgress = () => {}) {
   if (GRAPH) {
@@ -62,22 +100,37 @@ export function loadRoads(onProgress = () => {}) {
   }
   if (!roadsPromise) {
     let done = 0;
-    roadsPromise = Promise.all([1, 2, 3, 4, 5, 6].map(async (i) => {
-      const res = await fetch(`data/hk-roads-${i}.json?v=20261223l`, { priority: "high" });
+    // Bands are latitude slices; the initial viewport (whole city,
+    // centred ~22.35) needs the middle bands first for routing near
+    // the centre, outer bands stream right behind. All bands still
+    // land before spawn planning (correctness over partial graphs).
+    const bandOrder = [3, 4, 2, 5, 1, 6];
+    const partsByBand = new Array(7);
+    roadsPromise = Promise.all(bandOrder.map(async (i, rank) => {
+      const res = await fetch(`data/hk-roads-${i}.json?v=20261223m`,
+        { priority: rank < 3 ? "high" : "low" });
       if (!res.ok) throw new Error(`data/hk-roads-${i}.json ${res.status}`);
-      const part = await res.json();
+      const part = decodeRoadsPart(await res.json());
+      partsByBand[i] = part;
       done += 1;
       onProgress(done / 6);
       return part;
-    })).then((parts) => {
+    })).then(() => {
+      const parts = [1, 2, 3, 4, 5, 6].map((i) => partsByBand[i]);
       // Graph ships split into 6 parts (scripts/split-data.py);
       // concatenating nodes/edges/adj in part order reproduces the
       // original graph exactly.
+      const nodes = parts.flatMap((p) => p.nodes);
+      const edges = parts.flatMap((p) => p.edges);
       GRAPH = {
         meta: parts[0].meta,
-        nodes: parts.flatMap((p) => p.nodes),
-        edges: parts.flatMap((p) => p.edges),
-        adj: parts.flatMap((p) => p.adj),
+        nodes,
+        edges,
+        // Compact parts ship no adjacency; rebuild it from the edges
+        // (identical membership to the shipped lists).
+        adj: parts[0].adj
+          ? parts.flatMap((p) => p.adj)
+          : buildAdjacency(nodes.length, edges),
       };
       nearestCache.clear();
       routeCache.clear();

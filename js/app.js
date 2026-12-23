@@ -2,18 +2,59 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261223l";
+} from "./data.js?v=20261223m";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261223l";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223l";
-import { PulseRenderer } from "./render.js?v=20261223l";
-import { loadLand } from "./land.js?v=20261223l";
-import { loadRoads } from "./roads.js?v=20261223l";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261223l";
-import { initFeatures, parseShareParams, showScenarioBanner } from "./features.js?v=20261223l";
-import { initPlus } from "./plus.js?v=20261223l";
+} from "./apis.js?v=20261223m";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223m";
+import { PulseRenderer } from "./render.js?v=20261223m";
+import { loadLand } from "./land.js?v=20261223m";
+import { loadRoads } from "./roads.js?v=20261223m";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261223m";
+// Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
+// dynamic-imported after the city is interactive, so their code does
+// not block first paint. Buttons exist from the start; if tapped
+// before the chunk lands, the import is awaited on demand.
+let panelsPromise = null;
+function loadPanels() {
+  if (!panelsPromise) {
+    panelsPromise = Promise.all([
+      import("./features.js?v=20261223m"),
+      import("./plus.js?v=20261223m"),
+    ]).then(([features, plus]) => {
+      const ctx = {
+        engine: () => engine, renderer: () => renderer, state: () => state,
+        districts: DISTRICTS, activities: ACTIVITIES, apiStatus: getApiStatus,
+        applyScenario, exitScenario,
+        jumpTo: (date) => { engine.jumpTo(date); $("timeSlider").value = String(date.getHours() * 60 + date.getMinutes()); updateStats(); },
+        onPaletteChange: () => { renderLegend(); },
+        randomFollow: () => $("btnFollow")?.click(),
+      };
+      features.initFeatures(ctx);
+      plus.initPlus(ctx);
+      return features;
+    }).catch((err) => { panelsPromise = null; throw err; });
+  }
+  return panelsPromise;
+}
+function showScenarioBanner(text) {
+  loadPanels().then((f) => f.showScenarioBanner?.(text)).catch(() => {});
+}
+function parseShareParams() {
+  const p = new URLSearchParams(location.search);
+  const num = (k) => { const v = Number(p.get(k)); return Number.isFinite(v) && p.has(k) ? v : null; };
+  return {
+    seed: num("seed"), time: p.get("t"), lat: num("lat"), lng: num("lng"), zoom: num("z"),
+    tier: num("tier"), sel: num("sel"), follow: num("follow"), vehicle: p.get("veh"),
+    scenario: p.get("sc"), lang: p.get("lang"),
+  };
+}
+import {
+  carriedItem, clothingCue, festivalOn, habitLabel, innerVoice, liveliness,
+  nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
+  signageCharacter, stationCrowding,
+} from "./details.js?v=20261223m";
 
 const shareParams = parseShareParams();
 
@@ -567,7 +608,7 @@ function showPerson(agent) {
     agent.id, agent.activity, agent.place, agent.subActivity, Math.round(agent.currentKmh || 0), agent.segment?.kind, agent.nextActivity, agent.nextPlace, agent.nextWhen,
     agent.laterActivity, agent.laterPlace, agent.laterWhen, agent._planKey,
     Math.round(agent.mood), Math.round(agent.energy), Math.round(agent.hunger),
-    isFav(agent) ? 1 : 0,
+    isFav(agent) ? 1 : 0, engine.simTime.getHours(),
   ].join("|");
   // The UI loop runs twice a second; skip rebuilding identical HTML.
   const sheetClosed = isMobile() && !$("personSheet").classList.contains("open");
@@ -611,11 +652,25 @@ function showPerson(agent) {
     : engine.world.rainstorm >= 2 ? "暴雨影響：行程可能延誤" : "";
   const householdLine = agent.householdSize > 1
     ? `同住 ${agent.householdSize} 人${agent.hasKids ? " · 要接送小朋友" : ""}` : "獨居";
+  const hourNow = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
+  const loadRatio = vInfo?.capacity ? vInfo.passengers / vInfo.capacity : 0;
+  const voice = innerVoice(agent, engine.world, hourNow, loadRatio);
+  const cloth = clothingCue(agent, engine.world, engine.simTime.getMonth() + 1);
+  const carried = carriedItem(agent, hourNow);
+  const habitsLine = (agent.habits || []).map((id) => habitLabel(id)).join("、");
+  const members = engine.householdMembers ? engine.householdMembers(agent) : [];
+  const companion = engine.companionOf ? engine.companionOf(agent) : null;
+  const memberBtn = (m, note) => `<button type="button" class="member-btn" data-agent-id="${m.id}">${escapeHtml(m.name)}（${escapeHtml(note)}）· ${escapeHtml(activityLabel(m.activity))} · ${escapeHtml(m.place || "")}</button>`;
+  const householdHtml = members.length
+    ? `<div class="member-list"><span>屋企人</span>${members.map((m) => memberBtn(m, m.relation || "家人")).join("")}</div>` : "";
+  const companionHtml = companion
+    ? `<div class="member-list"><span>同行</span>${memberBtn(companion, companion.householdId && companion.householdId === agent.householdId ? "家人同行" : "朋友同行")}</div>` : "";
   $("personCard").className = "person";
   $("personCard").innerHTML = `
     <h3>${escapeHtml(agent.name)}</h3>
     <div class="who">${escapeHtml(agent.jobLabel || agent.roleLabel)} · ${escapeHtml(agent.gender)} · ${agent.age} 歲 · ${escapeHtml(agent.district)}</div>
-    <div class="chips"><span>${moodChip}</span><span>${energyChip}</span><span>${hungerChip}</span></div>
+    <div class="chips"><span>${moodChip}</span><span>${energyChip}</span><span>${hungerChip}</span>${cloth ? `<span>${escapeHtml(cloth.label)}</span>` : ""}${carried ? `<span>${escapeHtml(carried.label)}</span>` : ""}</div>
+    <div class="voice">「${escapeHtml(voice)}」</div>
     <div class="now-block">
       <small>而家 <time class="hl-time">${clockLabel(engine.simTime)}</time> · ${escapeHtml(activityLabel(agent.activity))}${agent.subActivity ? ` · ${escapeHtml(agent.subActivity)}` : ""}</small>
       <b>${highlightCardText(nowText(agent), places)}</b>
@@ -629,18 +684,27 @@ function showPerson(agent) {
       ${agent.role === "tourist" ? touristFacts(agent) : `<div><span>${dutyName}</span><span class="hl-place">${escapeHtml(dutyValue)}</span></div>`}
       <div><span>家庭</span><span>${escapeHtml(householdLine)}</span></div>
       <div><span>生活習慣</span><span>${escapeHtml(traitLine(agent))} · ${escapeHtml(engine.ritualFor(agent))}</span></div>
+      ${habitsLine ? `<div><span>個人習慣</span><span>${escapeHtml(habitsLine)}</span></div>` : ""}
       <div><span>交通</span><span class="hl-place">${escapeHtml(transport)}</span></div>
     </div>
     <div class="row-btns">
       <button type="button" class="btnFollowThis">追蹤呢位市民</button>
       <button type="button" class="btnFavThis ghost">${isFav(agent) ? "已收藏" : "收藏"}</button>
     </div>
+    ${householdHtml}
+    ${companionHtml}
     ${dayPlanHtml(agent)}
     <p class="hint">模擬市民，約代表 ${agent.represents.toLocaleString("zh-HK")} 位行程相近嘅人；唔係真人追蹤。</p>
   `;
   const bindCard = (root) => {
     root.querySelector(".btnFollowThis")?.addEventListener("click", () => followAgent(agent));
     root.querySelector(".btnFavThis")?.addEventListener("click", () => toggleFav(agent));
+    for (const btn of root.querySelectorAll("[data-agent-id]")) {
+      btn.addEventListener("click", () => {
+        const other = engine.agents.find((a) => a.id === Number(btn.dataset.agentId));
+        if (other) { presentedCardKey = ""; followAgent(other); }
+      });
+    }
   };
   bindCard($("personCard"));
   $("sheetName").textContent = agent.name;
@@ -766,11 +830,12 @@ function dayPlanHtml(agent) {
     if (item.row.mins <= nowMins) currentIdx = i;
   });
   const html = seen.map((item, i) => {
-    const cls = i === currentIdx ? "now" : item.row.mins < nowMins ? "past" : "";
+    const cls = i === currentIdx ? "now" : item.row.mins < nowMins ? "past" : "planned";
+    const tag = cls === "now" ? "而家" : cls === "past" ? "已發生" : "計劃中";
     const until = item.until ? `至 ${item.until}` : "";
-    return `<li class="${cls}"><time>${item.row.stamp}</time><span>${highlightCardText(item.text, cardPlaces(agent))}${until ? ` <em>${until}</em>` : ""}</span></li>`;
+    return `<li class="${cls}"><time>${item.row.stamp}</time><span>${highlightCardText(item.text, cardPlaces(agent))}${until ? ` <em>${until}</em>` : ""} <em class="story-tag">${tag}</em></span></li>`;
   }).join("");
-  return `<div class="dayplan"><b>今日行程</b><ol>${html}</ol></div>`;
+  return `<div class="dayplan"><b>今日故事</b><ol>${html}</ol></div>`;
 }
 
 function updateStats() {
@@ -870,8 +935,17 @@ function renderPulseAndMoments(s) {
     "觀塘": "工業商貿", "沙田": "新市鎮屋苑生活", "屯門": "新市鎮屋苑生活",
     "灣仔": "會展辦公", "深水埗": "街市小店",
   };
+  const notices = engine.announcementsNow ? engine.announcementsNow() : [];
+  const fest = festivalOn(engine.simTime);
+  const sea = seaWeather(engine.world, engine.simTime.getMonth() + 1);
+  const lively = topDistrict ? liveliness(topDistrict[0], h, engine.simTime.getDay() === 0 || engine.simTime.getDay() === 6) : null;
   pulse.innerHTML = [
+    ...notices.map((n) => `<div class="live-item notice"><b>告示${n.simulated ? "（模擬）" : ""}</b><span>${escapeHtml(n.text)}</span></div>`),
+    fest ? `<div class="live-item"><b>${escapeHtml(fest.label)}</b><span>${escapeHtml(fest.place)}</span></div>` : "",
     `<div class="live-item"><b>${rhythmPhase(h)}</b><span>${clockLabel(engine.simTime)}</span></div>`,
+    lively ? `<div class="live-item"><b>熱鬧程度</b><span>${escapeHtml(topDistrict[0])} ${lively.label} · 約 ${lively.db} 分貝（視覺估計）· ${escapeHtml(signageCharacter(topDistrict[0], engine.simTime.getMonth() + 1, h))}</span></div>` : "",
+    `<div class="live-item"><b>海況天氣</b><span>${escapeHtml(sea.waveLabel)} · 浪高約 ${sea.waveM} 米 · ${escapeHtml(sea.fogLabel)}${sea.umbrellaShare > 0.1 ? ` · 擔遮市民約 ${Math.round(sea.umbrellaShare * 100)}%` : ""}</span></div>`,
+    ...nightRhythm(h).map((t) => `<div class="live-item"><b>深夜城市</b><span>${escapeHtml(t)}</span></div>`),
     topDistrict ? `<div class="live-item"><b>最熱鬧：${topDistrict[0]}</b><span>${character[topDistrict[0]] || "日常節奏"}</span></div>` : "",
     liveEvent ? `<div class="live-item"><b>${escapeHtml(liveEvent.label)}</b><span>${escapeHtml(liveEvent.venue.name)} · 預計 ${liveEvent.attendance.toLocaleString("zh-HK")} 人</span></div>` : "",
     engine.world.typhoon >= 8 ? `<div class="live-item"><b>颱風天</b><span>街道冷清，室內避風</span></div>` : "",
@@ -1295,8 +1369,17 @@ function openSearchResult(item) {
     const p = item.place || item.district;
     renderer.setHighlight({ points: [{ lat: p.lat, lng: p.lng }] });
     renderer.flyToPoint(p.lat, p.lng, item.kind === "district" ? 13 : 16);
+    const hh = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
+    const restDay = engine.simTime.getDay() === 0 || engine.simTime.getDay() === 6;
+    const busy = placeBusy(p.type || p.name, hh, restDay);
+    const live2 = liveliness(p.district || p.name, hh, restDay);
     showInfoCard(p.name, item.kind === "district" ? "地區" : `${p.district || ""} · ${p.type || ""}`,
-      `<div class="now-block"><small>位置</small><b>${escapeHtml(p.district || p.name)}${p.buildingClass ? ` · ${escapeHtml(p.buildingClass)}` : ""}</b></div>`);
+      `<div class="now-block"><small>位置</small><b>${escapeHtml(p.district || p.name)}${p.buildingClass ? ` · ${escapeHtml(p.buildingClass)}` : ""}</b></div>
+       <div class="facts">
+         <div><span>而家人氣</span><span>${escapeHtml(busy.label)}${busy.queue ? ` · 門口約 ${busy.queue} 人排隊（估計）` : ""}</span></div>
+         <div><span>熱鬧程度</span><span>${escapeHtml(live2.label)} · 約 ${live2.db} 分貝（視覺估計）</span></div>
+         <div><span>招牌燈光</span><span>${escapeHtml(signageCharacter(p.district || p.name, engine.simTime.getMonth() + 1, hh))}</span></div>
+       </div>`);
     return;
   }
   if (item.kind === "stop") {
@@ -1304,8 +1387,19 @@ function openSearchResult(item) {
     const serving = registry.routes.filter((r) => r.stops.some((i) => registry.stops[i]?.name === stop.name)).slice(0, 12);
     renderer.setHighlight({ points: [{ lat: stop.lat, lng: stop.lng }] });
     renderer.flyToPoint(stop.lat, stop.lng, 16);
+    const hh2 = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
+    const rest2 = engine.simTime.getDay() === 0 || engine.simTime.getDay() === 6;
+    const crowd = stationCrowding(stop.name, hh2, rest2, engine.world.mtrDelay);
+    const flow = pedestrianFlow(hh2, rest2);
+    const headway = serving[0]?.headwayMins || 8;
+    const queue = queueLength(stop.mode === "mtr" || stop.mode === "lrt" ? "lift" : "busStop", hh2, headway);
     showInfoCard(stop.name, MODE_LABEL[stop.mode] || "站點",
-      `<div class="facts">${serving.map((r) => `<div><span>${escapeHtml(MODE_LABEL[r.mode] || r.mode)}</span><span>${escapeHtml(routeTitle(r))} · ${escapeHtml(r.from)} → ${escapeHtml(r.to)}${r.headwayMins ? ` · 約 ${Math.round(r.headwayMins)} 分鐘一班` : ""}</span></div>`).join("") || "<div><span>路線</span><span>暫無資料</span></div>"}</div>`);
+      `<div class="facts">
+         <div><span>月台／站內</span><span>${escapeHtml(crowd.label)}</span></div>
+         <div><span>排隊估計</span><span>約 ${queue} 人（按班距同繁忙程度推算）</span></div>
+         <div><span>行人天橋／隧道</span><span>${escapeHtml(flow.direction)} · 屋苑升降機約 ${flow.liftQueue} 人等候</span></div>
+       </div>
+       <div class="facts">${serving.map((r) => `<div><span>${escapeHtml(MODE_LABEL[r.mode] || r.mode)}</span><span>${escapeHtml(routeTitle(r))} · ${escapeHtml(r.from)} → ${escapeHtml(r.to)}${r.headwayMins ? ` · 約 ${Math.round(r.headwayMins)} 分鐘一班` : ""}</span></div>`).join("") || "<div><span>路線</span><span>暫無資料</span></div>"}</div>`);
     return;
   }
   if (item.kind === "route") {
@@ -1811,27 +1905,30 @@ async function boot() {
     const total = engine.spawnCount();
     setLoadingProgress(35, `正在生成 ${total.toLocaleString()} 位模擬市民…`);
     await nextPaint();
-    await engine.spawnChunked((frac) => {
-      setLoadingProgress(35 + frac * 50, `正在生成 ${total.toLocaleString()} 位模擬市民…`);
-    });
+    // Progressive: first citizen batch renders and the city becomes
+    // interactive; remaining citizens grow in the background with
+    // honest progress in the ticker until the full tier is present.
+    let interactiveResolve;
+    const interactive = new Promise((resolve) => { interactiveResolve = resolve; });
+    const spawnDone = engine.spawnChunked((frac) => {
+      const pct = 35 + frac * 50;
+      if ($("loadingOverlay").classList.contains("hidden")) {
+        if (frac < 1) $("ticker").textContent = `市民生成中 ${Math.round(frac * 100)}%（${engine.agents.length.toLocaleString()} / ${total.toLocaleString()}）…`;
+      } else {
+        setLoadingProgress(pct, `正在生成 ${total.toLocaleString()} 位模擬市民…`);
+      }
+    }, () => interactiveResolve());
+    await Promise.race([interactive, spawnDone]);
     setLoadingProgress(85, "正在準備介面…");
     await nextPaint();
     renderer = new PulseRenderer(engine);
     bindUi();
-    initFeatures({
-      engine: () => engine, renderer: () => renderer, state: () => state,
-      districts: DISTRICTS, activities: ACTIVITIES, apiStatus: getApiStatus,
-      applyScenario, exitScenario,
-      jumpTo: (date) => { engine.jumpTo(date); $("timeSlider").value = String(date.getHours() * 60 + date.getMinutes()); updateStats(); },
-      onPaletteChange: () => { renderLegend(); },
-    });
-    initPlus({
-      engine: () => engine, renderer: () => renderer, state: () => state,
-      districts: DISTRICTS, activities: ACTIVITIES, apiStatus: getApiStatus,
-      applyScenario, exitScenario,
-      jumpTo: (date) => { engine.jumpTo(date); $("timeSlider").value = String(date.getHours() * 60 + date.getMinutes()); updateStats(); },
-      randomFollow: () => $("btnFollow")?.click(),
-    });
+    // Panel buttons work before the chunk arrives: first tap loads it.
+    for (const id of ["btnMore", "btnExplore", "btnShare"]) {
+      $(id)?.addEventListener("click", () => { loadPanels().catch(() => {}); }, { once: true });
+    }
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+    idle(() => { loadPanels().catch(() => {}); }, { timeout: 6000 });
     // Shareable link: restore time, view, selection/follow, scenario.
     if (shareParams.time) {
       const when = new Date(shareParams.time);
@@ -1868,6 +1965,10 @@ async function boot() {
     await new Promise((resolve) => setTimeout(resolve, 150));
     $("loadingOverlay").classList.add("hidden");
     requestAnimationFrame(loop);
+    spawnDone.then(() => {
+      $("ticker").textContent = `載入完成：${engine.agents.length.toLocaleString()} 位模擬市民。`;
+      updateStats();
+    }).catch(() => {});
   } catch (err) {
     console.error("HK Pulse Live failed to load", err);
     $("loadingText").textContent = "載入失敗，請檢查網絡後再試。";

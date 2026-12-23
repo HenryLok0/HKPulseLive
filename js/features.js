@@ -4,9 +4,9 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261223l";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261223m";
 
-export const APP_VERSION = "20261223l";
+export const APP_VERSION = "20261223m";
 
 const STR = {
   "zh-HK": {
@@ -49,7 +49,16 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261223l", date: "2026-12-23",
+    version: "20261223m", date: "2026-12-23",
+    items: [
+      "城市細節：今日故事、屋企人同同行連結、個人習慣、衣着同攜帶物品、心聲一句",
+      "地點人氣、月台擠迫、窗燈跟入住率、車輛目的地牌、告示同節日人流（跟真實日期）",
+      "熱鬧程度、排隊、升降機天橋人流、招牌燈光、海況天氣、深夜城市節奏",
+      "載入加速：數據緊湊編碼、市民分批生成、面板延遲載入，核心載入量減約三分之一",
+    ],
+  },
+  {
+    version: "20261223m", date: "2026-12-23",
     items: [
       "職業加細到 98 種職銜：護士、巴士司機、街市檔販、幼稚園老師等，市民卡顯示職銜加工作地點",
       "每個職銜對應統計處九大職業類、21 種行業同真實工作地點類型，作息跟職銜（夜更、輪班、清晨）",
@@ -57,7 +66,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223l", date: "2026-12-23",
+    version: "20261223m", date: "2026-12-23",
     items: [
       "活動分佈逐小時校準：23:00 瞓覺由約 85% 修正到約三成，大部分人喺屋企休息／休閒",
       "車輛數量跟真實班次：繁忙時間約 7,300 架公共交通車輛行駛中，分層模擬同渲染",
@@ -66,7 +75,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223l", date: "2026-12-23",
+    version: "20261223m", date: "2026-12-23",
     items: [
       "「探索」新面板：導賞、真實預計到站、即時圖層、市民人生、15 分鐘生活圈",
       "規劃／年代對照、城市日報、聽日預測、異常偵測、我的通勤",
@@ -76,7 +85,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223l", date: "2026-12-23",
+    version: "20261223m", date: "2026-12-23",
     items: [
       "校準面板：模擬數字同真實基準並排，偏差一目了然",
       "數據新鮮度面板：每個來源、更新日期、即時數據來源健康狀態",
@@ -88,7 +97,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223l", date: "2026-12-23",
+    version: "20261223m", date: "2026-12-23",
     items: ["隧道車輛唔再喺海面行", "港鐵跟真軌道、巴士跟真路線", "統一搜尋", "緊急車輛", "人口檔位 6,000–20,000"],
   },
 ];

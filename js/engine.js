@@ -7,15 +7,18 @@ import {
   HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261223l";
+} from "./data.js?v=20261223m";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261223l";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223l";
+} from "./land.js?v=20261223m";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223m";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261223l";
+} from "./opendata.js?v=20261223m";
+import {
+  announcements, festivalOn, habitsFor, walkSpeedFactor,
+} from "./details.js?v=20261223m";
 
 function mulberry32(seed) {
   return function rand() {
@@ -428,6 +431,10 @@ export class PulseEngine {
       parkPos,
       householdId: null,
       householdSize: 1,
+      relation: "",
+      companionId: null,
+      companionLeaderId: null,
+      habits: [],
       represents: 0,
       home,
       work: { name: work.name, lat: work.lat, lng: work.lng },
@@ -498,6 +505,7 @@ export class PulseEngine {
       taxiFare: "",
       history: [],
     };
+    agent.habits = habitsFor(agent);
     if (role.id === "tourist") this.initTourist(agent, female);
     agent.planPhase = this.hash(agent.id + 555) * 15;
     return agent;
@@ -519,28 +527,39 @@ export class PulseEngine {
     return best || snapToSuitable(hood.lat, hood.lng, isActivityOk);
   }
 
-  formHouseholds() {
+  formHouseholds(subset = null) {
     // Group citizens from the same estate into households that share one
     // fixed home anchor, so family members really live at the same address.
     const groups = new Map();
-    for (const agent of this.agents) {
+    for (const agent of subset || this.agents) {
       if (agent.role === "tourist") continue;
       const key = agent.homePlaceId || `${agent.districtId}|${agent.homeName}`;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(agent);
     }
-    let hid = 1;
+    let hid = subset ? 100000 + this.agents.length : 1;
     for (const members of groups.values()) {
       let i = 0;
       while (i < members.length) {
         const size = Math.min(members.length - i, 1 + Math.floor(this.hash(hid * 37 + i) * 4));
         const home = members[i].home;
+        const group = members.slice(i, i + size);
+        const adults = group.filter((m) => m.age >= 18 && m.role !== "helper");
         for (let j = i; j < i + size; j += 1) {
-          members[j].home = { lat: home.lat, lng: home.lng };
-          members[j].homePlaceId = members[i].homePlaceId;
-          members[j].homeName = members[i].homeName;
-          members[j].householdId = hid;
-          members[j].householdSize = size;
+          const m = members[j];
+          m.home = { lat: home.lat, lng: home.lng };
+          m.homePlaceId = members[i].homePlaceId;
+          m.homeName = members[i].homeName;
+          m.householdId = hid;
+          m.householdSize = size;
+          // Relation within the household, derived from age/role so the
+          // card can list real co-resident agents reciprocally.
+          if (m.role === "helper") m.relation = "家務助理";
+          else if (m.age < 18) m.relation = "子女";
+          else if (adults[0] === m) m.relation = size > 1 ? "戶主" : "獨居";
+          else if (m.age >= 65 && adults.some((a) => a.age < 55)) m.relation = "父母";
+          else if (adults[1] === m && Math.abs(m.age - adults[0].age) < 16) m.relation = "伴侶";
+          else m.relation = "家人";
         }
         hid += 1;
         i += size;
@@ -548,8 +567,63 @@ export class PulseEngine {
     }
   }
 
+  formCompanions(subset = null) {
+    // Couples/friends/families who go out together: reciprocal pairs,
+    // mostly household partners, some same-district friends. The
+    // follower mirrors the leader's leisure-type intent (see
+    // rawIntent), so they really share itinerary segments.
+    const byId = new Map(this.agents.map((a) => [a.id, a]));
+    this._agentById = byId;
+    const taken = new Set();
+    const pair = (a, b) => {
+      a.companionId = b.id; b.companionId = a.id;
+      b.companionLeaderId = a.id;
+      taken.add(a.id); taken.add(b.id);
+    };
+    const households = new Map();
+    for (const a of subset || this.agents) {
+      if (!a.householdId || a.householdSize < 2 || a.companionId) continue;
+      if (!households.has(a.householdId)) households.set(a.householdId, []);
+      households.get(a.householdId).push(a);
+    }
+    for (const members of households.values()) {
+      const adults = members.filter((m) => m.age >= 16 && m.role !== "helper");
+      if (adults.length >= 2 && this.hash(members[0].householdId * 77) < 0.62) {
+        pair(adults[0], adults[1]);
+      }
+    }
+    // Same-district friends for a further slice of adults.
+    const byDistrict = new Map();
+    for (const a of subset || this.agents) {
+      if (a.age < 16 || a.age > 70 || a.role === "tourist" || taken.has(a.id) || a.companionId) continue;
+      if (!byDistrict.has(a.districtId)) byDistrict.set(a.districtId, []);
+      byDistrict.get(a.districtId).push(a);
+    }
+    for (const list of byDistrict.values()) {
+      for (let i = 0; i + 1 < list.length; i += 2) {
+        if (this.hash(list[i].id * 31 + 7) < 0.16) pair(list[i], list[i + 1]);
+      }
+    }
+  }
+
+  householdMembers(agent) {
+    if (!agent.householdId) return [];
+    return this.agents.filter((a) => a.householdId === agent.householdId && a.id !== agent.id);
+  }
+
+  companionOf(agent) {
+    return agent.companionId ? (this._agentById?.get(agent.companionId)
+      || this.agents.find((a) => a.id === agent.companionId)) : null;
+  }
+
+  announcementsNow() {
+    const h = hourFloat(this.simTime);
+    return announcements(this.world, this.eventsToday ? this.eventsToday() : [], h);
+  }
+
   finishSpawn(replan = true) {
     this.formHouseholds();
+    this.formCompanions();
     const byDistrict = {};
     for (const agent of this.agents) byDistrict[agent.districtId] = (byDistrict[agent.districtId] || 0) + 1;
     for (const agent of this.agents) {
@@ -569,9 +643,14 @@ export class PulseEngine {
 
   // Same population as spawn(), but yields to the browser between batches
   // and reports 0..1 progress so the loading bar can reach a real 100%.
-  async spawnChunked(onProgress = () => {}) {
+  async spawnChunked(onProgress = () => {}, onInteractive = null) {
     const count = this.spawnCount();
     this.agents = [];
+    // Progressive spawn: first batch (~2,000) becomes interactive as
+    // soon as it is planned; the rest grows in background slices.
+    // Households/companions form within each batch; represented
+    // population weights are recomputed when growth completes.
+    const firstBatch = Math.min(count, 2000);
     // Time-sliced batches: work for ~12 ms, then yield a frame so the
     // progress bar paints. Fast devices finish in far fewer frames than a
     // fixed batch size, slow devices still stay responsive.
@@ -591,12 +670,35 @@ export class PulseEngine {
         }
       }
     };
-    await runSliced(count, (j) => this.agents.push(this.createAgent(j)), (frac) => onProgress(frac * 0.6));
+    const createRange = async (from, to, base, span) => {
+      await runSliced(to - from, (j) => this.agents.push(this.createAgent(from + j)),
+        (frac) => onProgress(base + frac * span));
+    };
+    const planRange = async (from, to, base, span) => {
+      await runSliced(to - from, (j) => this.plan(this.agents[from + j], true),
+        (frac) => onProgress(base + frac * span));
+    };
+    await createRange(0, firstBatch, 0, 0.6 * firstBatch / count);
     this.finishSpawn(false);
-    onProgress(0.7);
-    // Initial planning is the other expensive half; slice it too so the
-    // bar keeps moving instead of freezing near the end.
-    await runSliced(count, (j) => this.plan(this.agents[j], true), (frac) => onProgress(0.7 + frac * 0.3));
+    await planRange(0, firstBatch, 0.6 * firstBatch / count,
+      0.3 * firstBatch / count + 0.1);
+    onProgress(Math.min(0.92, 0.1 + 0.82 * firstBatch / count));
+    if (onInteractive && firstBatch < count) onInteractive(firstBatch, count);
+    if (firstBatch < count) {
+      await createRange(firstBatch, count,
+        0.1 + 0.82 * firstBatch / count, 0.5 * (1 - firstBatch / count));
+      const fresh = this.agents.slice(firstBatch);
+      this.formHouseholds(fresh);
+      this.formCompanions(fresh);
+      const byDistrict = {};
+      for (const agent of this.agents) byDistrict[agent.districtId] = (byDistrict[agent.districtId] || 0) + 1;
+      for (const agent of this.agents) {
+        const pop = (DISTRICTS.find((d) => d.id === agent.districtId)?.pop || 300) * 1000;
+        agent.represents = Math.max(400, Math.round(pop / byDistrict[agent.districtId]));
+      }
+      await planRange(firstBatch, count, 0.6 + 0.32 * firstBatch / count,
+        0.4 * (1 - firstBatch / count));
+    }
     onProgress(1);
     return count;
   }
@@ -862,6 +964,7 @@ export class PulseEngine {
       lng: agent.lng,
       activity: agent.activity,
       place: agent.place,
+      subActivity: agent.subActivity || "",
     });
     if (agent.history.length > 60) agent.history.shift();
   }
@@ -1354,10 +1457,105 @@ export class PulseEngine {
     }
 
     const base = this.roleIntent(agent, h, rest, w);
-    return this.maybeFamily(agent, h, rest)
+    const intent = this.maybeFamily(agent, h, rest)
       || this.maybeEvent(agent, h, rest, base)
+      || this.maybeFestival(agent, date, h, base)
+      || this.maybeHabit(agent, date, h, rest, base)
+      || this.maybeNightLife(agent, h, base)
       || this.maybeErrand(agent, h, rest, base)
       || base;
+    return this.maybeCompanion(agent, date, h, rest, intent);
+  }
+
+  maybeFestival(agent, date, h, base) {
+    // Festival crowds only on the real calendar dates (lunar table in
+    // details.js); replaces idle/leisure time, never work/school/sleep.
+    if (!base || ["sleep", "work", "school", "shelter"].includes(base.activity)) return null;
+    const fest = festivalOn(date, "zh-HK");
+    if (!fest || h < fest.hours[0] || h >= fest.hours[1]) return null;
+    const bias = agent.role === "tourist" ? 1.6 : agent.age >= 65 ? 0.7 : 1;
+    if (this.dayHash(agent, 777) >= fest.share * bias) return null;
+    return this.spot(this.nudge(agent, fest.lat, fest.lng, 0.01, 78), "outing", fest.place);
+  }
+
+  maybeHabit(agent, date, h, rest, base) {
+    // Persistent habits bias idle-time choices (yum cha, after-work
+    // run, wet-market shopping, Friday night out, weekend hike).
+    if (!base || !["home", "chores"].includes(base.activity)) return null;
+    const habits = agent.habits || [];
+    const dow = date.getDay();
+    if (habits.includes("yumcha") && h >= 8 && h < 11 && this.dayHash(agent, 801) < 0.2) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 81), "meals", `${agent.homeName}茶樓`);
+    }
+    if (habits.includes("market") && h >= 7.5 && h < 11 && this.dayHash(agent, 802) < 0.18) {
+      return this.spot(agent.marketPos, "shop", agent.market);
+    }
+    if (habits.includes("run") && h >= 18.4 && h < 20.6 && this.dayHash(agent, 803) < 0.16) {
+      return this.spot(agent.parkPos, "exercise", agent.park);
+    }
+    if (habits.includes("earlyBird") && h >= 6.2 && h < 8.6 && this.dayHash(agent, 804) < 0.25) {
+      return this.spot(agent.parkPos, "exercise", agent.park);
+    }
+    if (habits.includes("friday") && dow === 5 && h >= 20.5 && h < 24 && agent.age >= 18
+      && this.dayHash(agent, 805) < 0.4) {
+      return this.spot(this.nudge(agent, POIS.lkf.lat, POIS.lkf.lng, 0.01, 82), "nightlife", "蘭桂坊 / 酒吧區");
+    }
+    if (habits.includes("hike") && rest && h >= 9 && h < 16 && this.dayHash(agent, 806) < 0.22) {
+      return this.spot(this.nudge(agent, 22.428, 114.231, 0.02, 83), "exercise", "麥理浩徑");
+    }
+    if (habits.includes("cafe") && rest && h >= 14 && h < 17.5 && this.dayHash(agent, 807) < 0.25) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 84), "leisure", `${agent.homeName}咖啡店`);
+    }
+    if (habits.includes("mahjong") && rest && h >= 14 && h < 18 && agent.age >= 35
+      && this.dayHash(agent, 808) < 0.22) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 85), "leisure", `${agent.homeName}麻雀館`);
+    }
+    return null;
+  }
+
+  maybeNightLife(agent, h, base) {
+    // Deep-night city: convenience stores, wholesale markets, shift
+    // changeovers. Only for people already awake/out at that hour.
+    if (h >= 5 || !base || ["sleep", "shelter"].includes(base.activity)) return null;
+    if (agent.jobTitle && /批發|街市|清潔|麵包|郵差/.test(agent.jobLabel || "") && h >= 2.5) return base;
+    if (["nightlife", "leisure", "shop", "meals"].includes(base.activity)
+      && this.dayHash(agent, 809) < 0.4) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 86),
+        "shop", `${agent.homeName}便利店`);
+    }
+    return null;
+  }
+
+  maybeCompanion(agent, date, h, rest, intent) {
+    // Follower mirrors the leader's leisure-type intent so couples /
+    // friends / family share the same place and segment timing.
+    if (!agent.companionLeaderId || this._companionDepth) return intent;
+    if (!["home", "chores", "leisure", "shop", "exercise", "meals", "outing"].includes(intent.activity)) return intent;
+    const leader = this._agentById?.get(agent.companionLeaderId);
+    if (!leader) return intent;
+    // Cache leader intents per timestamp: many followers/day-plan
+    // rows ask about the same leader at the same time.
+    const cacheKey = `${date.getTime()}|${leader.id}`;
+    if (!this._leaderIntentCache || this._leaderIntentCache.size > 4000) {
+      this._leaderIntentCache = new Map();
+    }
+    let leaderIntent = this._leaderIntentCache.get(cacheKey);
+    if (!leaderIntent) {
+      this._companionDepth = 1;
+      try { leaderIntent = this.rawIntent(leader, date); } finally { this._companionDepth = 0; }
+      this._leaderIntentCache.set(cacheKey, leaderIntent);
+    }
+    if (!leaderIntent || !["leisure", "shop", "outing", "exercise", "nightlife", "meals"].includes(leaderIntent.activity)) {
+      return intent;
+    }
+    // Weekend leisure togetherness is strongest; weekday evenings less.
+    const togetherP = rest ? 0.5 : h >= 18 ? 0.35 : 0.18;
+    if (this.dayHash(agent, 810) >= togetherP) return intent;
+    return {
+      lat: leaderIntent.lat, lng: leaderIntent.lng,
+      activity: leaderIntent.activity, place: leaderIntent.place,
+      placeId: leaderIntent.placeId || null, placeType: leaderIntent.placeType || null,
+    };
   }
 
   maybeErrand(agent, h, rest, base) {
@@ -1440,7 +1638,10 @@ export class PulseEngine {
 
   maybeFamily(agent, h, rest) {
     if (rest || !agent.hasKids || h < 15.6 || h >= 16.7 || this.dayHash(agent, 88) >= 0.45) return null;
-    const school = this.nudge(agent, agent.home.lat, agent.home.lng, 0.008, 71);
+    const child = this.householdMembers(agent).find((m) => m.age < 13);
+    const school = child?.work
+      ? { lat: child.work.lat, lng: child.work.lng }
+      : this.nudge(agent, agent.home.lat, agent.home.lng, 0.008, 71);
     if (h < 16.2) return this.commuteSpot(agent, school, "接小朋友放學");
     return this.commuteSpot(agent, agent.home, "接完放學返屋企");
   }
@@ -2004,7 +2205,8 @@ export class PulseEngine {
   cruiseKmh(mode, agent) {
     const vary = agent ? 0.9 + this.hash(agent.id + 811) * 0.2 : 1;
     switch (mode) {
-      case "walk": return agent ? agent.walkKmh : 4.6;
+      case "walk": return agent
+        ? agent.walkKmh * walkSpeedFactor(agent, hourFloat(this.simTime), this.world) : 4.6;
       case "car": return 34 * vary;
       case "taxi": return 34 * vary;
       case "goods": return 30 * vary;
@@ -4060,7 +4262,9 @@ export class PulseEngine {
     }
     if (seg.kind === "walk" || seg.kind === "walkToStop" || seg.kind === "walkToDest") {
       agent.underground = false;
-      const speed = agent.walkKmh * this.congestionFactor("walk", agent, agent.dest);
+      const speed = agent.walkKmh
+        * walkSpeedFactor(agent, hourFloat(this.simTime), this.world)
+        * this.congestionFactor("walk", agent, agent.dest);
       agent.currentKmh = speed;
       seg.distKm = (seg.distKm || 0) + (speed / 3600) * dtSim;
       const cum = seg.cum || pathCumKm(seg.path);

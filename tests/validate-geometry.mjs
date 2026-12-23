@@ -3,16 +3,22 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { setRoadsGraph, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261223l";
-import { railSegmentUnderground } from "../js/engine.js?v=20261223l";
+import { setRoadsGraph, routeOnRoads, snapToRoad, tunnelAlignments, decodeRoadsPart, buildAdjacency } from "../js/roads.js?v=20261223m";
+import { railSegmentUnderground } from "../js/engine.js?v=20261223m";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let failures = 0;
 const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${msg}`); } };
 
-const parts = [1,2,3,4,5,6].map((i) => JSON.parse(fs.readFileSync(path.join(root, `data/hk-roads-${i}.json`), "utf8")));
-setRoadsGraph({ nodes: parts.flatMap(p=>p.nodes), edges: parts.flatMap(p=>p.edges), adj: parts.flatMap(p=>p.adj) });
+const parts = [1,2,3,4,5,6].map((i) => decodeRoadsPart(JSON.parse(fs.readFileSync(path.join(root, `data/hk-roads-${i}.json`), "utf8"))));
+const allNodes = parts.flatMap(p=>p.nodes);
+const allEdges = parts.flatMap(p=>p.edges);
+setRoadsGraph({ nodes: allNodes, edges: allEdges, adj: buildAdjacency(allNodes.length, allEdges) });
 const transit = JSON.parse(fs.readFileSync(path.join(root, "data/transit.json"), "utf8"));
+if (transit.q) {
+  for (const s of transit.stops) { s[2] /= transit.q; s[3] /= transit.q; }
+  for (const r of transit.routes) { let acc = 0; r.stops = r.stops.map((d) => { acc += d; return acc; }); }
+}
 const stops = transit.stops.map(s => ({ name: s[1], lat: s[2], lng: s[3], mode: s[4] }));
 
 const alignments = tunnelAlignments();
