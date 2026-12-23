@@ -149,8 +149,9 @@ Live site: <https://hkpulselive.henrylok.me/>
   working offline, clearly labelling anything that could not be
   refreshed. Cache invalidation follows the `?v=` versioning rule
   described below.
-- **Custom dark map style with 3D building heights.** The basemap uses
-  a custom dark style tuned for the simulation's glow markers, with
+- **Dark map style with 3D building heights.** The basemap uses
+  keyless OpenStreetMap tiles darkened by a filter tuned for the
+  simulation's glow markers (with an Esri tile fallback), with
   extruded buildings using real height data where available (capped
   for legibility; see "3D follow view" below).
 
@@ -265,7 +266,7 @@ status checks to pass".
 - Population structure referenced to the 2021 Population Census main
   results
 
-Basemap: © OpenStreetMap © CARTO
+Basemap: © OpenStreetMap contributors (keyless OSM standard tiles, darkened with a CSS filter; automatic fallback to Esri World Street Map tiles if OSM tiles fail). CARTO dark_all was dropped because it now serves "API KEY REQUIRED" watermark tiles without a key.
 
 ## Cache versioning
 

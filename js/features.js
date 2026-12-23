@@ -4,7 +4,7 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-export const APP_VERSION = "20261223h";
+export const APP_VERSION = "20261223i";
 
 const STR = {
   "zh-HK": {
@@ -53,7 +53,7 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261223h", date: "2026-12-23",
+    version: "20261223i", date: "2026-12-23",
     items: [
       "「探索」新面板：導賞、真實 ETA、即時圖層、市民人生、15 分鐘生活圈",
       "規劃／年代對照、城市日報、聽日預測、異常偵測、我的通勤",
@@ -63,7 +63,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223h", date: "2026-12-23",
+    version: "20261223i", date: "2026-12-23",
     items: [
       "「回報唔夾」一撳記錄時間、地圖、選緊邊個同狀態，複製貼俾 Muse 就得",
       "校準面板：模擬數字同真實基準並排，偏差一目了然",
@@ -76,7 +76,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223h", date: "2026-12-23",
+    version: "20261223i", date: "2026-12-23",
     items: ["隧道車輛唔再喺海面行", "港鐵跟真軌道、巴士跟真路線", "統一搜尋", "緊急車輛", "人口檔位 6,000–20,000"],
   },
 ];
@@ -312,7 +312,7 @@ async function renderFreshness(body) {
     <p class="hint">${esc(inventory)} 每週自動更新 workflow 會重跑數據 pipeline 並開 PR（唔自動 merge）。
     授權：政府數據按 <a href="https://data.gov.hk/en/terms-and-conditions" target="_blank" rel="noopener">DATA.GOV.HK 條款</a> 使用並標明出處；
     地點／道路／軌道 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）；
-    地圖磚 © OpenStreetMap、© CARTO。模擬推算同真實數據喺介面上有標明。</p>`;
+    地圖磚 © OpenStreetMap 貢獻者（後備來源 Esri）。模擬推算同真實數據喺介面上有標明。</p>`;
 }
 
 /* ---------- 4. District comparison ---------- */

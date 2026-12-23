@@ -1,8 +1,8 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223h";
-import { isLand } from "./land.js?v=20261223h";
-import { tunnelAlignments } from "./roads.js?v=20261223h";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223i";
+import { isLand } from "./land.js?v=20261223i";
+import { tunnelAlignments } from "./roads.js?v=20261223i";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -58,11 +58,11 @@ function followStyle() {
     sources: {
       osm: {
         type: "raster",
-        tiles: ["https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-          "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-          "https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],
+        // Keyless OSM tiles. CARTO dark_all now returns "API KEY REQUIRED"
+        // watermark tiles, so it must not be used without a key.
+        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
         tileSize: 256,
-        attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+        attribution: "&copy; OpenStreetMap contributors",
         maxzoom: 19,
       },
       openfreemap: {
@@ -71,7 +71,11 @@ function followStyle() {
       },
     },
     layers: [
-      { id: "osm", type: "raster", source: "osm" },
+      { id: "osm", type: "raster", source: "osm", paint: {
+        "raster-hue-rotate": 180, "raster-saturation": -0.35,
+        "raster-brightness-min": 0.05, "raster-brightness-max": 0.75,
+        "raster-contrast": 0.05,
+      } },
       {
         id: "buildings-3d",
         type: "fill-extrusion",
@@ -101,11 +105,30 @@ export class PulseRenderer {
       attributionControl: true,
     }).setView([22.352, 114.145], 11);
 
-    this.light = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
-      subdomains: "abcd",
+    // Keyless basemap: OpenStreetMap standard tiles (darkened by CSS filter
+    // in setBasemapForHour). CARTO dark_all now serves "API KEY REQUIRED"
+    // watermark tiles without a key, which blanked the map. If OSM tiles
+    // error repeatedly, fall back to Esri World Street Map (also keyless)
+    // and tell the user instead of leaving a blank/watermark map.
+    this.basemapFallback = false;
+    this.tileErrors = 0;
+    this.light = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
       maxZoom: 19,
     });
+    this.light.on("tileerror", () => {
+      this.tileErrors += 1;
+      if (!this.basemapFallback && this.tileErrors >= 6) {
+        this.basemapFallback = true;
+        this.tileErrors = 0;
+        this.light.setUrl("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}");
+        this.map.attributionControl?.addAttribution("Tiles &copy; Esri");
+        this.showBasemapNotice("底圖來源載入失敗，已自動切換後備地圖。");
+      } else if (this.basemapFallback && this.tileErrors >= 12) {
+        this.showBasemapNotice("底圖暫時載入唔到，模擬標記照常顯示；請檢查網絡後重新整理。");
+      }
+    });
+    this.light.on("tileload", () => { this.tileErrors = 0; });
     this.light.addTo(this.map);
     L.control.zoom({ position: "bottomright" }).addTo(this.map);
 
@@ -167,15 +190,33 @@ export class PulseRenderer {
     this.map.on("click", (e) => handler(e.latlng.lat, e.latlng.lng));
   }
 
+  showBasemapNotice(text) {
+    let el = document.getElementById("basemapNotice");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "basemapNotice";
+      el.setAttribute("role", "status");
+      el.style.cssText = "position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:1200;background:rgba(10,18,32,.92);color:#e8f2ff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px 14px;font-size:13px;pointer-events:none;max-width:90%";
+      this.stage?.appendChild(el);
+    }
+    el.textContent = text;
+    clearTimeout(this._basemapNoticeTimer);
+    this._basemapNoticeTimer = setTimeout(() => el.remove(), 8000);
+  }
+
   setBasemapForHour(hour = 12) {
     if (!this.map.hasLayer(this.light)) this.light.addTo(this.map);
     const pane = this.map.getPane("tilePane");
     if (!pane) return;
     const { sunrise, sunset } = this.sunTimes(this.engine?.simTime || new Date());
-    // Real sunrise/sunset lighting; night map stays colourful.
-    if (hour >= sunset + 0.4 || hour < sunrise - 0.4) pane.style.filter = "brightness(0.82) saturate(1.05)";
-    else if (hour >= sunset - 0.8 || hour < sunrise + 0.5) pane.style.filter = "sepia(0.18) saturate(1.1) brightness(1.02)";
-    else pane.style.filter = "brightness(1.12)";
+    // OSM standard tiles are light; invert+hue-rotate gives a dark basemap
+    // matching the site theme while keeping land/sea/roads/labels readable.
+    // (Tunnel alignments are dimmed by this treatment; our dashed tunnel
+    // overlay remains on top.) Real sunrise/sunset lighting on top.
+    const dark = "invert(92%) hue-rotate(180deg) saturate(0.65) contrast(0.92)";
+    if (hour >= sunset + 0.4 || hour < sunrise - 0.4) pane.style.filter = `${dark} brightness(0.82)`;
+    else if (hour >= sunset - 0.8 || hour < sunrise + 0.5) pane.style.filter = `${dark} brightness(0.95) sepia(0.12)`;
+    else pane.style.filter = `${dark} brightness(1.05)`;
   }
 
   mtrLatLngs(ids) {

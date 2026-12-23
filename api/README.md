@@ -102,7 +102,7 @@ If you reuse these figures or embed the card, attribute them visibly:
 
 > Data: HKPulseLive (https://hkpulselive.henrylok.me/) — simulated
 > snapshot, not real-time counts. Underlying open data: HKSAR
-> Government via DATA.GOV.HK, © OpenStreetMap contributors, © CARTO.
+> Government via DATA.GOV.HK, © OpenStreetMap contributors.
 
 The full inventory of underlying datasets, providers and licences is in
 [`docs/data-licences.md`](../docs/data-licences.md). Benchmark figures
