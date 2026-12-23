@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app.css?v=20261222c" />
+  <link rel="stylesheet" href="css/app.css?v=20261223a" />
 
   <script type="application/ld+json">
   {
@@ -67,8 +67,10 @@
   <div id="app">
     <div id="loadingOverlay" class="loading-overlay">
       <div class="loading-box">
-        <div class="loading-bar"><i id="loadingBar"></i></div>
-        <p id="loadingText">正在載入香港地圖同道路…</p>
+        <div class="loading-bar" id="loadingProgress" role="progressbar" aria-label="載入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="loadingBar"></i></div>
+        <p id="loadingText" aria-live="polite">正在載入香港地圖同道路…</p>
+        <p class="loading-pct" id="loadingPct" aria-hidden="true">0%</p>
+        <button type="button" class="loading-retry" id="loadingRetry" hidden>重新載入</button>
       </div>
     </div>
     <header class="topbar">
@@ -262,6 +264,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=20261222c"></script>
+  <script type="module" src="js/app.js?v=20261223a"></script>
 </body>
 </html>

@@ -61,12 +61,21 @@ body {
   height: 100%;
   width: 0%;
   background: linear-gradient(90deg, var(--cyan), var(--gold));
-  animation: loadPulse 1.4s ease-in-out infinite;
+  /* Width is driven by real boot stages in app.js, up to a visible 100%. */
+  transition: width 0.25s ease;
 }
-@keyframes loadPulse {
-  0% { width: 0%; margin-left: 0%; }
-  50% { width: 60%; margin-left: 20%; }
-  100% { width: 0%; margin-left: 100%; }
+.loading-pct {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.loading-retry {
+  margin-top: 14px;
+  padding: 8px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }
 .loading-box p {
   margin: 12px 0 0;
