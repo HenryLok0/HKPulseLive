@@ -226,7 +226,15 @@ node scripts/qa-screenshots.mjs     # optional responsive screenshots
                                     # driver installed)
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on pushes to `main`
+
+> **Activation note:** the workflow files currently live in
+> `docs/workflows/` because the GitHub App used to push this change does
+> not hold the `workflows` permission (GitHub returns 403 for
+> `.github/workflows/*`). To activate CI and the weekly data update,
+> move both files to `.github/workflows/` (repository owner, one
+> commit) or grant the app the workflows permission and re-push.
+
+GitHub Actions (`.github/workflows/ci.yml`, pending activation as above) runs on pushes to `main`
 and on pull requests:
 
 - **checks** (blocking): `node --check` on every file in `js/`,
