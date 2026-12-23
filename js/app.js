@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261222c";
+} from "./data.js?v=20261223a";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261222c";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261222c";
-import { PulseRenderer } from "./render.js?v=20261222c";
-import { loadLand } from "./land.js?v=20261222c";
-import { loadRoads } from "./roads.js?v=20261222c";
+} from "./apis.js?v=20261223a";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223a";
+import { PulseRenderer } from "./render.js?v=20261223a";
+import { loadLand } from "./land.js?v=20261223a";
+import { loadRoads } from "./roads.js?v=20261223a";
 
 let engine;
 let renderer;
@@ -1180,23 +1180,64 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+function setLoadingProgress(pct, text) {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  $("loadingBar").style.width = `${clamped}%`;
+  $("loadingPct").textContent = `${clamped}%`;
+  $("loadingProgress").setAttribute("aria-valuenow", String(clamped));
+  if (text) $("loadingText").textContent = text;
+}
+
+function nextPaint() {
+  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
+
 async function boot() {
-  $("loadingText").textContent = "正在載入香港地圖同道路…";
-  await Promise.all([loadLand(), loadRoads()]);
-  $("loadingText").textContent = "正在生成 8,600 位模擬市民…";
-  engine = new PulseEngine();
-  renderer = new PulseRenderer(engine);
-  bindUi();
-  renderFavList();
-  updateStats();
-  refreshSlow();
-  refreshFast();
-  refreshEvents();
-  setInterval(refreshSlow, 90000);
-  setInterval(refreshFast, 25000);
-  $("clockChip").textContent = formatClock(hkNow());
-  $("loadingOverlay").classList.add("hidden");
-  requestAnimationFrame(loop);
+  try {
+    // Weighted stages: map/roads 35%, citizen generation 50%, UI 15%.
+    // Progress only moves when a stage really advances, and the final
+    // 100% is shown briefly before the overlay fades out.
+    setLoadingProgress(0, "正在載入香港地圖同道路…");
+    await nextPaint();
+    let mapPct = 0;
+    const mapStage = (share) => {
+      mapPct += share;
+      setLoadingProgress(mapPct, "正在載入香港地圖同道路…");
+    };
+    await Promise.all([
+      loadLand().then(() => mapStage(15)),
+      loadRoads().then(() => mapStage(20)),
+    ]);
+    engine = new PulseEngine({ deferSpawn: true });
+    const total = engine.spawnCount();
+    setLoadingProgress(35, `正在生成 ${total.toLocaleString()} 位模擬市民…`);
+    await nextPaint();
+    await engine.spawnChunked((frac) => {
+      setLoadingProgress(35 + frac * 50, `正在生成 ${total.toLocaleString()} 位模擬市民…`);
+    });
+    setLoadingProgress(85, "正在準備介面…");
+    await nextPaint();
+    renderer = new PulseRenderer(engine);
+    bindUi();
+    renderFavList();
+    updateStats();
+    refreshSlow();
+    refreshFast();
+    refreshEvents();
+    setInterval(refreshSlow, 90000);
+    setInterval(refreshFast, 25000);
+    $("clockChip").textContent = formatClock(hkNow());
+    setLoadingProgress(100, "載入完成");
+    await new Promise((resolve) => setTimeout(resolve, 320));
+    $("loadingOverlay").classList.add("hidden");
+    requestAnimationFrame(loop);
+  } catch (err) {
+    console.error("HK Pulse Live failed to load", err);
+    $("loadingText").textContent = "載入失敗，請檢查網絡後再試。";
+    const retry = $("loadingRetry");
+    retry.hidden = false;
+    retry.addEventListener("click", () => window.location.reload(), { once: true });
+  }
 }
 
 boot();
