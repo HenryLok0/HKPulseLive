@@ -21,13 +21,13 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261223d";
-import { loadRoads, distanceToRoad, nearestEdgeFlags } from "../js/roads.js?v=20261223d";
-import { PulseEngine, kmBetween } from "../js/engine.js?v=20261223d";
-import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261223d";
-import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261223d";
-import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261223d";
-import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261223d";
+import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261223e";
+import { loadRoads, distanceToRoad, nearestEdgeFlags } from "../js/roads.js?v=20261223e";
+import { PulseEngine, kmBetween } from "../js/engine.js?v=20261223e";
+import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261223e";
+import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261223e";
+import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261223e";
+import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261223e";
 {
   // Pavement offset: interior points of a carriageway-centreline walk
   // path are offset ~4.5 m to the side; endpoints exact; footway
@@ -57,7 +57,7 @@ import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261223d";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 const hasRealData = fs.existsSync(path.join(root, "data/hk-districts.geojson"))
-  && fs.existsSync(path.join(root, "data/hk-roads.json"));
+  && fs.existsSync(path.join(root, "data/hk-roads-1.json"));
 console.log(`Data mode: ${hasRealData ? "REAL data/ files" : "SYNTHETIC coastline + road grid (data/ not present locally)"}`);
 
 global.window = { innerWidth: 1280 };

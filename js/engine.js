@@ -7,15 +7,15 @@ import {
   HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, mtrPaths,
-} from "./data.js?v=20261223d";
+} from "./data.js?v=20261223e";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261223d";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223d";
+} from "./land.js?v=20261223e";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223e";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261223d";
+} from "./opendata.js?v=20261223e";
 
 function mulberry32(seed) {
   return function rand() {

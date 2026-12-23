@@ -111,7 +111,7 @@ node tests/validate-invariants.mjs  # 位置標籤、鐵路/道路幾何、速�
 
 ## 更新快取
 
-JS、CSS 同數據檔（`hk-roads.json`、`hk-districts.geojson`）喺 `_headers` 設定咗一年 `immutable` 快取，靠 `?v=` 版本號分辨新舊。所以改動 JS、CSS 或呢啲數據檔之後，**必須**同步更新所有 `?v=` 版本號：`index.html`（包括 preload / modulepreload 連結）、各模組 import，同埋 `js/land.js`、`js/roads.js` 入面 fetch 數據嘅 URL，以及 `tests/validate-placement.mjs` 嘅 import。唔改版本號，用戶會用到舊快取。HTML 本身每次都會重新驗證，所以新版本號會即時生效。`data/events.json` 用 `cache: "no-store"` 載入，唔受影響。
+JS、CSS 同數據檔（`hk-roads-*.json`、`places-*.json`、`hk-districts.geojson`；大數據檔由 `scripts/split-data.py` 拆成 parts 出貨，loader 併返原數據）喺 `_headers` 設定咗一年 `immutable` 快取，靠 `?v=` 版本號分辨新舊。所以改動 JS、CSS 或呢啲數據檔之後，**必須**同步更新所有 `?v=` 版本號：`index.html`（包括 preload / modulepreload 連結）、各模組 import，同埋 `js/land.js`、`js/roads.js` 入面 fetch 數據嘅 URL，以及 `tests/validate-placement.mjs` 嘅 import。唔改版本號，用戶會用到舊快取。HTML 本身每次都會重新驗證，所以新版本號會即時生效。`data/events.json` 用 `cache: "no-store"` 載入，唔受影響。
 
 ## 開放數據基礎（2026-12-23）
 

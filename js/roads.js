@@ -45,7 +45,16 @@ function buildNodeGrid() {
 }
 
 export async function loadRoads() {
-  GRAPH = await fetch("data/hk-roads.json?v=20261223d").then((r) => r.json());
+  // Graph ships split into 6 parts (scripts/split-data.py); concatenating
+  // nodes/edges/adj in part order reproduces the original graph exactly.
+  const parts = await Promise.all([1, 2, 3, 4, 5, 6].map((i) =>
+    fetch(`data/hk-roads-${i}.json?v=20261223e`).then((r) => r.json())));
+  GRAPH = {
+    meta: parts[0].meta,
+    nodes: parts.flatMap((p) => p.nodes),
+    edges: parts.flatMap((p) => p.edges),
+    adj: parts.flatMap((p) => p.adj),
+  };
   nearestCache.clear();
   routeCache.clear();
   buildNodeGrid();

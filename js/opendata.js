@@ -12,7 +12,7 @@
  * standing at home or on a hillside.
  */
 
-const VERSION = "20261223d";
+const VERSION = "20261223e";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -312,10 +312,16 @@ async function fetchJson(url) {
 // Load generated open data. Missing files degrade to the curated fallback
 // in data.js rather than failing the whole boot.
 export async function loadOpenData(onProgress = () => {}) {
+  // Large generated files ship split into parts (scripts/split-data.py);
+  // setPlaces merges the payloads, reproducing the unsplit data exactly.
   const files = [
-    ["data/places-residential.json", "places"],
-    ["data/places-poi.json", "places"],
-    ["data/places-buildings.json", "places"],
+    ["data/places-residential-1.json", "places"],
+    ["data/places-residential-2.json", "places"],
+    ["data/places-residential-3.json", "places"],
+    ["data/places-poi-1.json", "places"],
+    ["data/places-poi-2.json", "places"],
+    ["data/places-buildings-1.json", "places"],
+    ["data/places-buildings-2.json", "places"],
     ["data/official-places.json", "places"],
     ["data/transit.json", "transit"],
     ["data/open-data-manifest.json", "manifest"],

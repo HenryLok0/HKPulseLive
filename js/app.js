@@ -2,16 +2,16 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261223d";
+} from "./data.js?v=20261223e";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261223d";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223d";
-import { PulseRenderer } from "./render.js?v=20261223d";
-import { loadLand } from "./land.js?v=20261223d";
-import { loadRoads } from "./roads.js?v=20261223d";
-import { loadOpenData, transitStats } from "./opendata.js?v=20261223d";
+} from "./apis.js?v=20261223e";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223e";
+import { PulseRenderer } from "./render.js?v=20261223e";
+import { loadLand } from "./land.js?v=20261223e";
+import { loadRoads } from "./roads.js?v=20261223e";
+import { loadOpenData, transitStats } from "./opendata.js?v=20261223e";
 
 let engine;
 let renderer;
