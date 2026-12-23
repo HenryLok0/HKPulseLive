@@ -6,6 +6,11 @@
   <title>HK Pulse Live｜全港市民動態模擬</title>
   <meta name="description" content="用公開實時數據驅動的香港市民活動模擬地圖。睇全港 753 萬人一日節奏：通勤、返工、食飯、夜生活。並非追蹤真人。" />
   <meta name="theme-color" content="#070b14" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="keywords" content="香港地圖,香港市民模擬,香港交通,港鐵,巴士,香港人口,城市模擬,Hong Kong map,Hong Kong simulation,HK Pulse Live" />
+  <meta name="author" content="Henry Lok" />
+  <meta property="og:image:type" content="image/png" />
+  <meta name="twitter:image:alt" content="HK Pulse Live — Hong Kong citizen activity simulation map" />
   <meta name="color-scheme" content="dark" />
   <link rel="canonical" href="https://hkpulselive.henrylok.me/" />
 
@@ -37,35 +42,37 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app.css?v=20261223g" />
+  <link rel="stylesheet" href="css/app.css?v=20261223h" />
   <!-- Start the big data downloads and module graph immediately instead of
        waiting for the Leaflet script + module discovery waterfall. URLs must
        match the fetch()/import URLs exactly (including ?v=) or the browser
        downloads twice. -->
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-1.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-2.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-3.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-4.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-5.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-6.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-districts.geojson?v=20261223g" />
-  <link rel="modulepreload" href="js/app.js?v=20261223g" />
-  <link rel="modulepreload" href="js/data.js?v=20261223g" />
-  <link rel="modulepreload" href="js/engine.js?v=20261223g" />
-  <link rel="modulepreload" href="js/render.js?v=20261223g" />
-  <link rel="modulepreload" href="js/apis.js?v=20261223g" />
-  <link rel="modulepreload" href="js/land.js?v=20261223g" />
-  <link rel="modulepreload" href="js/roads.js?v=20261223g" />
-  <link rel="modulepreload" href="js/opendata.js?v=20261223g" />
-  <link rel="modulepreload" href="js/features.js?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-residential-1.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-residential-2.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-residential-3.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-poi-1.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-poi-2.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/official-places.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/transit.json?v=20261223g" />
-  <link rel="preload" as="fetch" crossorigin href="data/rail-geometry.json?v=20261223g" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-1.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-2.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-3.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-4.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-5.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-6.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-districts.geojson?v=20261223h" />
+  <link rel="modulepreload" href="js/app.js?v=20261223h" />
+  <link rel="modulepreload" href="js/data.js?v=20261223h" />
+  <link rel="modulepreload" href="js/engine.js?v=20261223h" />
+  <link rel="modulepreload" href="js/render.js?v=20261223h" />
+  <link rel="modulepreload" href="js/apis.js?v=20261223h" />
+  <link rel="modulepreload" href="js/land.js?v=20261223h" />
+  <link rel="modulepreload" href="js/roads.js?v=20261223h" />
+  <link rel="modulepreload" href="js/opendata.js?v=20261223h" />
+  <link rel="modulepreload" href="js/features.js?v=20261223h" />
+  <link rel="modulepreload" href="js/plus.js?v=20261223h" />
+  <link rel="modulepreload" href="js/liveplus.js?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-residential-1.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-residential-2.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-residential-3.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-poi-1.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-poi-2.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/official-places.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/transit.json?v=20261223h" />
+  <link rel="preload" as="fetch" crossorigin href="data/rail-geometry.json?v=20261223h" />
 
   <script type="application/ld+json">
   {
@@ -76,7 +83,9 @@
     "url": "https://hkpulselive.henrylok.me/",
     "applicationCategory": "Simulation",
     "operatingSystem": "Any",
-    "inLanguage": "zh-HK",
+    "inLanguage": ["zh-HK", "en"],
+    "author": { "@type": "Person", "name": "Henry Lok" },
+    "image": "https://hkpulselive.henrylok.me/assets/og-cover.png",
     "description": "以公開實時數據驅動的香港市民活動模擬地圖。畫面中所有人物均為虛構模擬市民，並非追蹤真人。",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "HKD" },
     "disclaimer": "此應用不會追蹤任何真實人物。所有資料皆為模擬。"
@@ -121,6 +130,7 @@
         <button type="button" id="btnRight" class="ghost" data-i18n="liveInfo">實時資訊</button>
         <button type="button" id="btnShare" class="ghost" data-i18n="share">分享</button>
         <button type="button" id="btnReportMismatch" class="ghost" data-i18n="report">回報唔夾</button>
+        <button type="button" id="btnExplore" class="ghost">探索</button>
         <button type="button" id="btnMore" class="ghost" data-i18n="more">更多</button>
       </div>
     </header>
@@ -314,6 +324,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=20261223g"></script>
+  <script type="module" src="js/app.js?v=20261223h"></script>
 </body>
 </html>
