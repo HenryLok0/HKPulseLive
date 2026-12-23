@@ -8,9 +8,9 @@
  * anomaly detection, personalised commute, TV mode, widget equivalent,
  * community corrections, research export, low-end mode, governance.
  * Cantonese UI; modelled/estimated values are labelled as such. */
-import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261223k";
-import { nearestPlaces } from "./opendata.js?v=20261223k";
-import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261223k";
+import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261223l";
+import { nearestPlaces } from "./opendata.js?v=20261223l";
+import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261223l";
 
 let ctx = null;
 const $ = (id) => document.getElementById(id);
@@ -196,7 +196,7 @@ async function makePostcard() {
   const top = Object.entries(s.counts).sort((a, b) => b[1] - a[1]).slice(0, 3)
     .map(([k, v]) => `${ctx.activities[k]?.label || k} ${pct(v, e.agents.length).toFixed(0)}%`).join(" · ");
   g.fillText(`而家香港：${top}`, 48, 500);
-  g.fillText(sel ? `${sel.name}（${sel.roleLabel}）${sel.place ? `喺${sel.place}` : ""}` : `約 ${(s.out / 10000).toFixed(0)} 萬人出緊街`, 48, 545);
+  g.fillText(sel ? `${sel.name}（${sel.jobLabel || sel.roleLabel}）${sel.place ? `喺${sel.place}` : ""}` : `約 ${(s.out / 10000).toFixed(0)} 萬人出緊街`, 48, 545);
   g.font = "22px system-ui, sans-serif"; g.fillStyle = "#94a3b8";
   g.fillText("模擬市民 · 非真人追蹤 · hkpulselive.henrylok.me", 48, 592);
   const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
@@ -300,7 +300,7 @@ function renderLife(body) {
   }
   const life = lifeOf(agent);
   body.innerHTML = `<h3>${esc(agent.name)} 嘅人生弧線</h3>
-    <p class="hint">${esc(agent.roleLabel)} · ${agent.age} 歲 · 住${esc(agent.district)}。跨日記憶由種子確定性生成，同一市民每日延續，唔會重置。</p>
+    <p class="hint">${esc(agent.jobLabel || agent.roleLabel)} · ${agent.age} 歲 · 住${esc(agent.district)}。跨日記憶由種子確定性生成，同一市民每日延續，唔會重置。</p>
     <h4>最近記憶</h4><ul>${life.memories.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
     <h4>嚟緊安排</h4><ul>${life.upcoming.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
     <h4>一週節奏</h4><p>${esc(life.weekly)}</p>
@@ -316,7 +316,7 @@ function cantoneseVoice() {
 }
 function renderNarration(box, agent) {
   if (!box) return;
-  const text = `${agent.name}，${agent.age}歲，${agent.roleLabel}，住喺${agent.district}。而家${agent.place ? `喺${agent.place}` : "喺街上面"}，${agent.subActivity || "過緊日常"}。`;
+  const text = `${agent.name}，${agent.age}歲，${agent.jobLabel || agent.roleLabel}，住喺${agent.district}。而家${agent.place ? `喺${agent.place}` : "喺街上面"}，${agent.subActivity || "過緊日常"}。`;
   const voice = cantoneseVoice();
   if (!window.speechSynthesis || !voice) {
     box.innerHTML = `<p class="hint">呢部裝置冇自然廣東話語音（zh-HK），旁白已停用，唔會用機械聲夾硬讀。字幕：${esc(text)}</p>`;

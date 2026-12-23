@@ -6,16 +6,16 @@ import {
   CAPACITY_BY_TYPE, CAPACITY_DEFINITION, HEADWAY_MINS, OPERATOR_COLORS, REAL_VEHICLE_CAPACITY, SPEED_KMH, TAXI_STANDS, TERMINI, VEHICLE_CAPACITY,
   HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
-  ATTRACTIONS, EVENT_VENUES, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, mtrPaths, operatorLabel,
-} from "./data.js?v=20261223k";
+  ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
+} from "./data.js?v=20261223l";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261223k";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223k";
+} from "./land.js?v=20261223l";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223l";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261223k";
+} from "./opendata.js?v=20261223l";
 
 function mulberry32(seed) {
   return function rand() {
@@ -279,7 +279,9 @@ function roleById(id) {
 }
 
 function scheduleOf(agent) {
-  return roleById(agent.role)?.schedule || agent.role;
+  // Specific job title schedule wins (night nurse, early market
+  // vendor, shift police) over the parent role schedule.
+  return agent.jobSchedule || roleById(agent.role)?.schedule || agent.role;
 }
 
 function pickAge(rand, role) {
@@ -324,6 +326,7 @@ export class PulseEngine {
       closedTunnels: [],
     };
     this.filter = null;
+    this.jobFilter = null; // occupation-group id or job-title id
     this.vehicles = [];
     this.vehicleMap = new Map();
     this.serviceVehicles = new Map();
@@ -355,8 +358,13 @@ export class PulseEngine {
 
   createAgent(i) {
     const role = pickWeighted(this.rand, ROLES);
+    // Specific job title within the employed role (weights sum to 100
+    // per role, so parent role shares are unchanged). Students,
+    // retirees, helpers, carers and tourists keep their role label.
+    const job = JOB_TITLES_BY_ROLE[role.id]
+      ? pickWeighted(this.rand, JOB_TITLES_BY_ROLE[role.id]) : null;
     const district = pickWeighted(this.rand, DISTRICTS, "pop");
-    const female = this.rand() < (role.female ?? 0.51);
+    const female = this.rand() < (job?.female ?? role.female ?? 0.51);
     const givenPool = female ? GIVEN_F : GIVEN_M;
     const hood = district.homes[Math.floor(this.rand() * district.homes.length)];
     // Home from the generated all-Hong-Kong places registry (public estates,
@@ -368,12 +376,12 @@ export class PulseEngine {
       : null;
     const home = homePlace ? { lat: homePlace.lat, lng: homePlace.lng } : this.pickHome(hood);
     const homeName = homePlace?.name || hood.name;
-    const age = pickAge(this.rand, role);
+    const age = pickAge(this.rand, job ? { ageMin: Math.max(role.ageMin ?? 18, job.ageMin), ageMax: Math.max(job.ageMin, Math.min(role.ageMax ?? 63, job.ageMax)) } : role);
     let wealth = ["low", "mid", "high"][Math.floor(this.rand() * 3)];
     if (["finance", "civil"].includes(role.id) && this.rand() < 0.42) wealth = "high";
     if (["cleaning", "helper", "catering", "security"].includes(role.id) && this.rand() < 0.48) wealth = "low";
-    const workPlace = this.pickWorkPlace(role, home);
-    const workBase = workPlace || this.pickWorkplace(role, district, hood);
+    const workPlace = this.pickWorkPlace(role, home, job);
+    const workBase = workPlace || this.pickWorkplace(role, district, hood, job);
     const workPos = workPlace ? { lat: workPlace.lat, lng: workPlace.lng }
       : safePoint(this.rand, workBase.lat, workBase.lng, 0.004, isActivityOk);
     const work = { name: workBase.name, lat: workPos.lat, lng: workPos.lng };
@@ -394,6 +402,14 @@ export class PulseEngine {
       age,
       role: role.id,
       roleLabel: role.label,
+      jobTitle: job?.id || null,
+      jobLabel: job?.label || role.label,
+      jobLabelCn: job?.labelCn || role.label,
+      jobLabelEn: job?.labelEn || role.label,
+      occupationGroup: job?.occ || null,
+      industry: job?.industry || null,
+      jobSchedule: job?.schedule || null,
+      jobPattern: job?.pattern || null,
       district: district.name,
       districtId: district.id,
       homeName,
@@ -460,7 +476,7 @@ export class PulseEngine {
       wakeBias: ((this.rand() + this.rand() + this.rand()) / 3 - 0.5) * 1.2,
       tidy: this.rand() < 0.5,
       chatty: this.rand() < 0.5,
-      transitPref: role.schedule === "driver" ? "car"
+      transitPref: (job?.schedule || role.schedule) === "driver" ? "car"
         : wealth === "high" ? (this.rand() < 0.45 ? "car" : "mtr")
           : wealth === "low" ? (this.rand() < 0.55 ? "bus" : "mtr")
             : (this.rand() < 0.62 ? "mtr" : "bus"),
@@ -586,17 +602,20 @@ export class PulseEngine {
   }
 
   // Workplace/school from the real places registry, typed by role.
-  pickWorkPlace(role, home) {
+  pickWorkPlace(role, home, job = null) {
     if (!openRegistry.places.length) return null;
     const byWork = WORKPLACE_TYPES;
     if (role.work === "home") return null; // homemaker/retiree/helper: employer/home based
-    const types = byWork[role.work] || byWork.office;
+    // Title-level workplace: kindergarten teacher -> kindergarten,
+    // nurse -> hospital/clinic, market vendor -> market, etc.
+    const workKey = job?.work || role.work;
+    const types = byWork[workKey] || byWork[role.work] || byWork.office;
     // Home-to-school distance by level: primary mostly nearby (school
     // net), secondary wider, university territory-wide.
-    const radiusKm = role.work === "primary" ? 1.6
-      : role.work === "secondary" ? 3.2
-        : role.work === "university" ? 14
-          : role.work === "school" ? 4 : 6;
+    const radiusKm = workKey === "primary" || workKey === "kindergarten" ? 1.6
+      : workKey === "secondary" ? 3.2
+        : workKey === "university" ? 14
+          : workKey === "school" || workKey === "special_school" ? 4 : 6;
     if (!types) return null;
     return pickPlace(types, {
       near: home, radiusKm, roll: this.rand(), decayKm: Math.max(0.7, radiusKm / 2.2),
@@ -746,9 +765,14 @@ export class PulseEngine {
     const roleById = new Map(ROLES.map((r) => [r.id, r]));
     for (const agent of this.agents) {
       const role = roleById.get(agent.role);
-      const allowed = role ? WORKPLACE_TYPES[role.work] : null;
+      const job = agent.jobTitle ? jobTitleById(agent.jobTitle) : null;
+      if (JOB_TITLES_BY_ROLE[agent.role] && !job) bump(`employedWithoutJobTitle:${agent.role}`);
+      if (job && job.role !== agent.role) bump(`jobTitleRoleMismatch:${agent.role}@${job.id}`);
+      // Title-level workplace types are the stricter contract.
+      const allowed = job ? WORKPLACE_TYPES[job.work]
+        : role ? WORKPLACE_TYPES[role.work] : null;
       if (allowed && agent.workPlaceId && !allowed.includes(agent.workPlaceType)) {
-        bump(`occupationWorkplaceMismatch:${agent.role}@${agent.workPlaceType}`);
+        bump(`occupationWorkplaceMismatch:${agent.jobTitle || agent.role}@${agent.workPlaceType}`);
       }
     }
     for (const vehicle of this.vehicles) {
@@ -761,15 +785,16 @@ export class PulseEngine {
   }
 
 
-  pickWorkplace(role, district, hood) {
+  pickWorkplace(role, district, hood, job = null) {
     const pick = (list) => list[Math.floor(this.rand() * list.length)];
-    if (role.work === "primary") return pick(district.primary);
-    if (role.work === "secondary") return pick(district.secondary);
-    if (role.work === "university") return pick(UNIVERSITIES);
-    if (role.work === "school") return pick([...district.primary, ...district.secondary]);
+    const workKey = job?.work || role.work;
+    if (workKey === "primary" || workKey === "kindergarten") return pick(district.primary);
+    if (workKey === "secondary" || workKey === "special_school") return pick(district.secondary);
+    if (workKey === "university") return pick(UNIVERSITIES);
+    if (workKey === "school") return pick([...district.primary, ...district.secondary]);
     if (role.work === "home") return { name: hood.name, lat: hood.lat, lng: hood.lng };
     if (role.work === "hotel") return POIS.tst;
-    return pick(JOB_SITES[role.work] || WORKPLACES);
+    return pick(JOB_SITES[workKey] || JOB_SITES[role.work] || WORKPLACES);
   }
 
   setWorld(partial) {
@@ -1575,8 +1600,15 @@ export class PulseEngine {
     if (this.isSleepTime(agent, h, rest, wake)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < wake + 0.7) return this.spot(agent.home, "home", this.homeLabel(agent));
     const shift = this.dayHash(agent, 4);
-    const start = (shift < 0.42 ? 8.0 : shift < 0.74 ? 11.0 : 14.5) + this.dayOffset(agent, 22, 0.35);
-    const end = (shift < 0.42 ? 17.3 : shift < 0.74 ? 19.6 : 22.2) + this.dayOffset(agent, 23, 0.45);
+    // Uniformed/shift titles (police, fire, security, train crew)
+    // rotate earlier than shop hours; retail/catering/medical keep
+    // the calibrated shop-shift starts.
+    const earlyShift = (agent.jobPattern === "shift"
+      && !["retail", "catering", "medical"].includes(agent.role))
+      || (agent.jobPattern === "weekend" && ["teacher", "finance"].includes(agent.role))
+      ? -1.4 : 0;
+    const start = (shift < 0.42 ? 8.0 : shift < 0.74 ? 11.0 : 14.5) + earlyShift + this.dayOffset(agent, 22, 0.35);
+    const end = (shift < 0.42 ? 17.3 : shift < 0.74 ? 19.6 : 22.2) + earlyShift * 0.6 + this.dayOffset(agent, 23, 0.45);
     const toWork = this.commuteHours(agent, agent.home, agent.work);
     const toHome = this.commuteHours(agent, agent.work, agent.home);
     if (rest && shift < 0.22) {
@@ -4422,8 +4454,37 @@ export class PulseEngine {
   }
 
   visibleAgents() {
-    if (!this.filter) return this.agents;
-    return this.agents.filter((a) => a.activity === this.filter);
+    let pool = this.agents;
+    if (this.filter) pool = pool.filter((a) => a.activity === this.filter);
+    if (this.jobFilter) {
+      pool = pool.filter((a) => a.occupationGroup === this.jobFilter
+        || a.jobTitle === this.jobFilter || a.role === this.jobFilter);
+    }
+    return pool;
+  }
+
+  // Job-title distribution for the calibration panel: counts by
+  // title, parent role, occupation group and industry.
+  jobStats() {
+    const byTitle = {}; const byRole = {}; const byGroup = {}; const byIndustry = {};
+    let employed = 0;
+    for (const a of this.agents) {
+      // Foreign domestic helpers are employed (elementary occupations
+      // in C&SD terms) even though they keep the helper role label.
+      if (a.role === "helper") {
+        employed += 1;
+        byGroup.elementary = (byGroup.elementary || 0) + 1;
+        byIndustry.other_services = (byIndustry.other_services || 0) + 1;
+        continue;
+      }
+      if (!a.jobTitle) continue;
+      employed += 1;
+      byTitle[a.jobTitle] = (byTitle[a.jobTitle] || 0) + 1;
+      byRole[a.role] = (byRole[a.role] || 0) + 1;
+      byGroup[a.occupationGroup] = (byGroup[a.occupationGroup] || 0) + 1;
+      byIndustry[a.industry] = (byIndustry[a.industry] || 0) + 1;
+    }
+    return { employed, byTitle, byRole, byGroup, byIndustry };
   }
 
   stats() {

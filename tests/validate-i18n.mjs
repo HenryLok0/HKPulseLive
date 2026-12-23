@@ -37,7 +37,7 @@ const ALLOW = new Set([
   "dayInTrip", "departureDayOffset", "return", "goingTo", "String", "slice",
   "stayLabel", "subActivity", "currentKmh", "busDest", "busRoute", "taxiFare",
   "commuteText", "seg", "stop", "mode", "taxi", "destPlace", "vInfo",
-  "householdSize", "hasKids", "roleLabel", "age", "fromSta", "home",
+  "householdSize", "hasKids", "roleLabel", "jobLabel", "age", "fromSta", "home",
   "meal", "until", "dayplan", "ol", "html", "timeText", "people",
   "estPeople", "meta", "n", "zeroLabels", "topDistrict", "character",
   "liveEvent", "venue", "attendance", "weather", "temp", "humidity",
