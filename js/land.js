@@ -173,7 +173,7 @@ function buildLandGrid() {
 }
 
 export async function loadLand() {
-  const geo = await fetch("data/hk-districts.geojson?v=20261223b").then((r) => r.json());
+  const geo = await fetch("data/hk-districts.geojson?v=20261223c").then((r) => r.json());
   FEATURES = (geo.features || []).map((f) => ({ ...f, _bbox: geomBBox(f.geometry) }));
   landCache.clear();
   landGrid = FEATURES.length ? buildLandGrid() : null;
@@ -397,7 +397,7 @@ for (const z of NO_HOME_ZONES) {
   z.minX = r.minX; z.minY = r.minY; z.maxX = r.maxX; z.maxY = r.maxY;
 }
 
-export function isResidential(lat, lng) {
+function computeIsResidential(lat, lng) {
   for (const z of NO_HOME) {
     if (Math.hypot(lat - z.lat, lng - z.lng) < z.r) return false;
   }
@@ -406,6 +406,52 @@ export function isResidential(lat, lng) {
     if (inRing(lng, lat, z.ring)) return false;
   }
   return true;
+}
+
+// Rasterised residential mask, same trick as the land grid: spawning
+// 10,000 citizens asks isResidential() hundreds of thousands of times and
+// ray-casting every no-home zone each time dominated loading. Uniform
+// 3x3 neighbourhoods answer O(1); zone edges fall back to the exact test.
+let residentialGrid = null;
+function buildResidentialGrid() {
+  const minLat = 22.13; const minLng = 113.81;
+  const width = Math.ceil((114.47 - minLng) / GRID_CELL);
+  const height = Math.ceil((22.58 - minLat) / GRID_CELL);
+  const data = new Uint8Array(width * height).fill(1);
+  const grid = { minLat, minLng, width, height, data };
+  for (const z of NO_HOME_ZONES) fillRing(grid, z.ring, 0);
+  for (const z of NO_HOME) {
+    const rCells = Math.ceil(z.r / GRID_CELL);
+    const cx = Math.floor((z.lng - minLng) / GRID_CELL);
+    const cy = Math.floor((z.lat - minLat) / GRID_CELL);
+    for (let dy = -rCells; dy <= rCells; dy += 1) {
+      for (let dx = -rCells; dx <= rCells; dx += 1) {
+        const x = cx + dx; const y = cy + dy;
+        if (x < 0 || y < 0 || x >= width || y >= height) continue;
+        const plat = minLat + (y + 0.5) * GRID_CELL;
+        const plng = minLng + (x + 0.5) * GRID_CELL;
+        if (Math.hypot(plat - z.lat, plng - z.lng) < z.r) data[y * width + x] = 0;
+      }
+    }
+  }
+  return grid;
+}
+
+export function isResidential(lat, lng) {
+  if (!residentialGrid) residentialGrid = buildResidentialGrid();
+  const { minLat, minLng, width, height, data } = residentialGrid;
+  const cx = Math.floor((lng - minLng) / GRID_CELL);
+  const cy = Math.floor((lat - minLat) / GRID_CELL);
+  if (cx < 0 || cy < 0 || cx >= width || cy >= height) return computeIsResidential(lat, lng);
+  const value = data[cy * width + cx];
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const nx = cx + dx; const ny = cy + dy;
+      const nv = nx < 0 || ny < 0 || nx >= width || ny >= height ? 1 : data[ny * width + nx];
+      if (nv !== value) return computeIsResidential(lat, lng);
+    }
+  }
+  return value === 1;
 }
 
 // A point is suitable for sleeping/home only when it is both land and residential.

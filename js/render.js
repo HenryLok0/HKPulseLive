@@ -1,8 +1,7 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, BUS_ROUTES, MINIBUS_ROUTES, POIS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223b";
-import { routeOnRoads, snapToRoad } from "./roads.js?v=20261223b";
-import { isLand } from "./land.js?v=20261223b";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223c";
+import { isLand } from "./land.js?v=20261223c";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -87,8 +86,9 @@ export class PulseRenderer {
     this.canvas = document.getElementById("fx");
     this.ctx = this.canvas.getContext("2d");
     this.showHeat = false;
-    this.showParticle = true;
     this.showTraffic = true;
+    this.selectedVehicle = null;
+    this.qualityStride = 1;
     this.showRain = true;
     this.showMtr = true;
     this.showFlowLines = true;
@@ -106,7 +106,6 @@ export class PulseRenderer {
     window.addEventListener("resize", () => this.resize());
     window.addEventListener("orientationchange", () => setTimeout(() => this.resize(), 250));
     this.map.on("move zoom resize", () => this.draw());
-    this.seedFlow();
     this.updateHeat();
   }
 
@@ -222,141 +221,6 @@ export class PulseRenderer {
         weight: 1,
         fillOpacity: 0.2,
       }).bindTooltip(d.name, { direction: "top", opacity: 0.85 }).addTo(this.map);
-    }
-  }
-
-  seedFlow() {
-    this.flow = [];
-    for (const line of Object.values(MTR_LINES)) {
-      for (const ids of mtrPaths(line)) {
-        for (let i = 0; i < 8; i += 1) {
-          this.flow.push({
-            line,
-            stations: ids,
-            t: Math.random(),
-            dir: Math.random() < 0.5 ? 1 : -1,
-            speed: 0.008 + Math.random() * 0.01,
-          });
-        }
-      }
-    }
-    this.seedStreetTraffic();
-  }
-
-  seedStreetTraffic() {
-    // Ambient traffic that follows real road geometry instead of cutting straight
-    // across buildings and water, so vehicles always sit on actual streets.
-    this.traffic = [];
-    const anchor = (name) => {
-      for (const d of DISTRICTS) {
-        if (d.name === name || d.id === name) return { lat: d.lat, lng: d.lng };
-      }
-      for (const key of Object.keys(POIS)) {
-        const p = POIS[key];
-        if (p.name === name) return { lat: p.lat, lng: p.lng };
-      }
-      for (const key of Object.keys(STATIONS)) {
-        const s = STATIONS[key];
-        if (s.name === name) return { lat: s.lat, lng: s.lng };
-      }
-      return null;
-    };
-    // Snap a rough anchor onto the road graph so paths start and end on a street.
-    const roadPoint = (p) => (p ? snapToRoad(p, 0.02) : null);
-
-    // The road graph has a few gaps (tunnels, cross-harbour links). Split a route
-    // into continuous stretches so a vehicle never jumps across water or buildings.
-    const MAX_JUMP_DEG = 0.0035; // ~390 m; anything longer is a graph gap
-    const splitRuns = (path) => {
-      const runs = [];
-      let cur = [];
-      for (let i = 0; i < path.length; i += 1) {
-        if (i > 0) {
-          const d = Math.hypot(path[i].lat - path[i - 1].lat, path[i].lng - path[i - 1].lng);
-          if (d > MAX_JUMP_DEG) {
-            if (cur.length > 1) runs.push(cur);
-            cur = [];
-          }
-        }
-        cur.push(path[i]);
-      }
-      if (cur.length > 1) runs.push(cur);
-      return runs.filter((run) => run.length >= 2);
-    };
-    const toLegs = (run) => {
-      const legs = [];
-      let total = 0;
-      for (let i = 1; i < run.length; i += 1) {
-        const d = Math.hypot(run[i].lat - run[i - 1].lat, run[i].lng - run[i - 1].lng);
-        total += d;
-        legs.push({ from: run[i - 1], to: run[i], d, upto: total });
-      }
-      return { legs, total };
-    };
-
-    for (const route of BUS_ROUTES.concat(MINIBUS_ROUTES)) {
-      const a = roadPoint(anchor(route.from) || anchor(route.via[0]));
-      const b = roadPoint(anchor(route.to) || anchor(route.via[route.via.length - 1]));
-      if (!a || !b) continue;
-      const path = routeOnRoads(a, b);
-      if (!path || path.length < 2) continue;
-      const isMini = route.operator.includes("小巴");
-      // One vehicle per continuous stretch keeps the fleet spread along the route.
-      for (const run of splitRuns(path)) {
-        const built = toLegs(run);
-        if (built.total <= 0) continue;
-        this.traffic.push({
-          kind: isMini ? "minibus" : "bus",
-          label: `${route.operator} ${route.id}`,
-          routeId: route.id,
-          legs: built.legs,
-          total: built.total,
-          dist: Math.random() * built.total,
-          dir: Math.random() < 0.5 ? 1 : -1,
-          speed: 0.00002 + Math.random() * 0.00002,
-        });
-      }
-    }
-
-    const corridors = [
-      ["中西區", "灣仔"], ["尖沙咀", "旺角"], ["觀塘", "黃大仙"],
-      ["沙田", "荃灣"], ["屯門", "元朗"], ["青衣", "葵芳"],
-      ["北角", "柴灣"], ["香港仔", "銅鑼灣"], ["尖沙咀", "紅磡"],
-      ["將軍澳", "觀塘"], ["大埔", "沙田"], ["深水埗", "旺角"],
-      ["荃灣", "深水埗"], ["觀塘", "九龍城"], ["油尖旺", "深水埗"],
-    ];
-    for (let i = 0; i < corridors.length * 4; i += 1) {
-      const [an, bn] = corridors[i % corridors.length];
-      const a = roadPoint(anchor(an));
-      const b = roadPoint(anchor(bn));
-      if (!a || !b) continue;
-      const path = routeOnRoads(a, b);
-      if (!path || path.length < 2) continue;
-      const runs = splitRuns(path);
-      if (!runs.length) continue;
-      // Use the longest continuous run so the car stays on one stretch of road.
-      let best = null;
-      let bestTotal = 0;
-      for (const run of runs) {
-        const built = toLegs(run);
-        if (built.total > bestTotal) {
-          bestTotal = built.total;
-          best = built;
-        }
-      }
-      if (!best || best.total <= 0) continue;
-      const { legs, total } = best;
-      const isTaxi = i % 7 === 0;
-      this.traffic.push({
-        kind: isTaxi ? "taxi" : "car",
-        label: "",
-        legs,
-        total,
-        dist: Math.random() * total,
-        dir: Math.random() < 0.5 ? 1 : -1,
-        speed: 0.000012 + Math.random() * 0.000012,
-        color: isTaxi ? "#f2f4f7" : ["#ff7a59", "#8ecae6", "#c084fc", "#f472b6", "#facc15"][i % 5],
-      });
     }
   }
 
@@ -480,23 +344,7 @@ export class PulseRenderer {
   }
 
   displayPoint(agent) {
-    // Only people who are actually travelling get nudged onto the street network.
-    // People at a venue or at home must stay exactly where the model put them.
-    if (!this.follow3d) return agent;
-    if (agent.activity !== "commute" && agent.activity !== "wait") return agent;
-    if (agent.mode === "ferry") return agent;
-    const key = `${agent.id}:${agent.lat.toFixed(5)},${agent.lng.toFixed(5)}:${agent.mode}`;
-    if (agent._drawKey === key && agent._drawPos) return agent._drawPos;
-    // Pedestrians and vehicles sit on opposite sides of the centreline,
-    // so a street does not read as one solid line of identical dots.
-    const isVehicle = agent.mode === "road" || agent.mode === "bus";
-    const offLat = isVehicle ? 0 : 0.00016;
-    const offLng = isVehicle ? 0.00022 : -0.00014;
-    const road = snapToRoad(agent, 0.0028);
-    const pos = { lat: road.lat + offLat, lng: road.lng + offLng };
-    agent._drawKey = key;
-    agent._drawPos = pos;
-    return pos;
+    return agent;
   }
 
   draw(dt = 0.016) {
@@ -505,10 +353,10 @@ export class PulseRenderer {
     if (this.showHeat) this.drawHeat();
     if (this.follow3d && this.showMtr && !(this.map3d && this.map3d.getLayer("mtr-lines"))) this.drawMtrLines();
     if (this.showFlowLines) this.drawCommuteFlows();
-    if (this.showParticle) this.drawFlow(dt);
-    // Ambient traffic sits under the agents so pedestrians stay readable on top.
-    if (this.showTraffic) this.drawTraffic(dt);
+    // Real simulated vehicles only; riders are inside them, not drawn twice.
+    if (this.showTraffic) this.drawVehicles();
     this.drawAgents();
+    if (this.selectedVehicle) this.drawSelectedVehicle();
     if (this.showRain) this.drawWeather(dt);
     if (this.selected) this.drawSelected();
     if (this.selected) this.drawHistory(this.selected);
@@ -517,7 +365,7 @@ export class PulseRenderer {
   drawHistory(agent) {
     const pts = (agent.history || []).map((row) => {
       const moving = row.activity === "commute" || row.activity === "wait";
-      const shown = this.follow3d && moving ? snapToRoad(row, 0.0028) : row;
+      const shown = row; void moving;
       return this.project(shown.lat, shown.lng);
     });
     if (pts.length < 2) return;
@@ -569,31 +417,18 @@ export class PulseRenderer {
     const r = zoom >= 14 ? 3.2 : zoom >= 12 ? 2.4 : 1.8;
     const awake = new Map();
     const asleep = [];
-    const vehicles = [];
-    const ferries = [];
-    const trains = [];
+    let strideI = 0;
     for (const a of this.engine.visibleAgents()) {
-      const shown = this.displayPoint(a);
-      const p = this.project(shown.lat, shown.lng);
+      strideI += 1;
+      // FPS quality degradation: draw a subset of dots, never drop vehicles.
+      if (this.qualityStride > 1 && strideI % this.qualityStride !== 0
+        && a !== this.selected) continue;
+      // Riders are inside their vehicle entity; drawing them again would
+      // put a person dot beside/inside the vehicle.
+      if (a.segment && (a.segment.kind === "ride" || a.segment.kind === "drive")) continue;
+      const p = this.project(a.lat, a.lng);
       if (p.x < -8 || p.y < -8 || p.x > this.w + 8 || p.y > this.h + 8) continue;
-      const moving = a.activity === "commute" || a.activity === "wait";
-      if (a.activity === "sleep" && !moving) {
-        asleep.push(p);
-        continue;
-      }
-      // Transport is drawn on its own layer so the map reads like a city, not a dot cloud.
-      if (moving && a.mode === "ferry") {
-        ferries.push({ p, a });
-        continue;
-      }
-      if (moving && a.mode === "rail") {
-        trains.push({ p, a });
-        continue;
-      }
-      if (moving && (a.mode === "road" || a.mode === "bus")) {
-        vehicles.push({ p, a });
-        continue;
-      }
+      if (a.activity === "sleep") { asleep.push(p); continue; }
       const color = ACTIVITIES[a.activity]?.color || "#fff";
       if (!awake.has(color)) awake.set(color, []);
       awake.get(color).push(p);
@@ -617,140 +452,78 @@ export class PulseRenderer {
     }
     ctx.fill();
     ctx.globalAlpha = 1;
-
-    // Vehicles: small rounded markers with a direction-oriented tail,
-    // so a busy street looks like traffic instead of dust.
-    ctx.globalAlpha = 0.95;
-    for (const { p, a } of vehicles) {
-      const isBus = a.busRoute;
-      const isMini = a.isMinibus;
-      const color = isMini ? "#8ac926" : isBus ? "#ffd166" : a.taxiFare ? "#e0e0e0" : "#ff7a59";
-      const w = isBus || isMini ? 7.5 : 6.2;
-      const h = isBus || isMini ? 3.4 : 3.0;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      const rad = 1.6;
-      const x = p.x - w / 2;
-      const y = p.y - h / 2;
-      ctx.moveTo(x + rad, y);
-      ctx.lineTo(x + w - rad, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-      ctx.lineTo(x + w, y + h - rad);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-      ctx.lineTo(x + rad, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-      ctx.lineTo(x, y + rad);
-      ctx.quadraticCurveTo(x, y, x + rad, y);
-      ctx.closePath();
-      ctx.fill();
-      if (isBus || isMini) {
-        // Windscreen hint so a bus reads as a vehicle at a glance.
-        ctx.fillStyle = "rgba(7,11,20,0.55)";
-        ctx.fillRect(p.x - w / 2 + 1.4, p.y - h / 2 + 0.9, w * 0.28, h - 1.8);
-      }
-    }
-
-    // Trains: riders on the rail network, drawn as a small carriage.
-    for (const { p, a } of trains) {
-      const color = "#9bd1ff";
-      ctx.fillStyle = color;
-      ctx.fillRect(p.x - 4.5, p.y - 1.6, 9, 3.2);
-      ctx.fillStyle = "rgba(7,11,20,0.5)";
-      ctx.fillRect(p.x - 3.4, p.y - 0.6, 2.2, 1.2);
-      ctx.fillRect(p.x + 1.2, p.y - 0.6, 2.2, 1.2);
-      if (a.lrtLine) {
-        // Light Rail riders get a small orange tip so they differ from the MTR.
-        ctx.fillStyle = "#00a651";
-        ctx.fillRect(p.x + 4, p.y - 1.6, 1.6, 3.2);
-      }
-    }
-
-    // Ferries: keep the diamond shape but add a wake line so boats read at a glance.
-    for (const { p, a } of ferries) {
-      ctx.fillStyle = "#22d3ee";
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y - 4.6);
-      ctx.lineTo(p.x + 4.2, p.y);
-      ctx.lineTo(p.x, p.y + 4.6);
-      ctx.lineTo(p.x - 4.2, p.y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = "rgba(7,11,20,0.75)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(34,211,238,0.5)";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(p.x - 6, p.y + 4);
-      ctx.lineTo(p.x + 6, p.y + 4);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
   }
 
-  drawTraffic(dt) {
-    if (!this.traffic || !this.traffic.length) return;
+  drawVehicles() {
     const ctx = this.ctx;
     const zoom = this.getZoom();
-    if (zoom < 11) return;
-    const scale = zoom >= 13 ? 1 : 0.7;
-    // Vehicles follow their road path by real distance, so they stay on streets.
-    // Cache projected vertices per view so each point is projected only once.
-    const viewKey = `${this.map.getCenter().lat.toFixed(5)},${this.map.getCenter().lng.toFixed(5)},${this.map.getZoom()},${this.w},${this.h}`;
-    if (this._trafficViewKey !== viewKey) {
-      this._trafficViewKey = viewKey;
-      for (const v of this.traffic) {
-        v._legs = v.legs.map((leg) => ({
-          ...leg,
-          _a: this.project(leg.from.lat, leg.from.lng),
-          _b: this.project(leg.to.lat, leg.to.lng),
-        }));
-      }
-    }
-    const jamFactor = this.engine.world.jam ? 0.45 : 1;
-    const step = dt * jamFactor * (this.engine.paused ? 0 : 1);
-    ctx.globalAlpha = 0.94;
-    for (const v of this.traffic) {
-      const total = v.total;
-      if (!total || !v._legs?.length) continue;
-      // Move by a fraction of the whole route per second of sim time.
-      v.dist += v.dir * step * total * 0.9;
-      if (v.dist > total) { v.dist = total; v.dir = -1; }
-      if (v.dist < 0) { v.dist = 0; v.dir = 1; }
-      let leg = null;
-      for (const l of v._legs) {
-        if (v.dist <= l.upto) { leg = l; break; }
-      }
-      if (!leg) leg = v._legs[v._legs.length - 1];
-      const prevUpto = leg.upto - leg.d;
-      const k = leg.d > 0 ? (v.dist - prevUpto) / leg.d : 0;
-      const x = leg._a.x + (leg._b.x - leg._a.x) * k;
-      const y = leg._a.y + (leg._b.y - leg._a.y) * k;
-      if (x < -20 || y < -20 || x > this.w + 20 || y > this.h + 20) continue;
-      const angle = Math.atan2(leg._b.y - leg._a.y, leg._b.x - leg._a.x);
-      const w = (v.kind === "car" || v.kind === "taxi" ? 7 : 9) * scale;
-      const h = (v.kind === "car" || v.kind === "taxi" ? 3.4 : 4) * scale;
-      // Colour by vehicle type so the map is readable at a glance:
-      // taxi = white, private car = orange, bus = yellow, minibus = green.
-      const fill = v.kind === "taxi" ? "#f2f4f7"
-        : v.kind === "minibus" ? "#8ac926"
-          : v.kind === "bus" ? "#ffd166"
-            : v.color || "#ff7a59";
+    const scale = zoom >= 15 ? 1.5 : zoom >= 13 ? 1.15 : zoom >= 11 ? 0.85 : 0.65;
+    ctx.globalAlpha = 0.96;
+    for (const vehicle of this.engine.visibleVehicles()) {
+      // Small lane offset to the left of travel direction (HK drives on
+      // the left), so opposing traffic does not overlap on one line.
+      const lane = 0.000035;
+      const lat = vehicle.lat + Math.sin(vehicle.heading || 0) * lane;
+      const lng = vehicle.lng - Math.cos(vehicle.heading || 0) * lane;
+      const p = this.project(lat, lng);
+      if (p.x < -24 || p.y < -24 || p.x > this.w + 24 || p.y > this.h + 24) continue;
+      const sizes = {
+        mtr: [16, 4.6], lrt: [12, 4.2], bus: [11, 4.6], minibus: [9, 4.2],
+        ferry: [13, 5], taxi: [8, 3.8], car: [8, 3.8], goods: [10, 4.4],
+      };
+      const [w0, h0] = sizes[vehicle.kind] || [8, 4];
+      const w = w0 * scale;
+      const h = h0 * scale;
+      const fill = vehicle.kind === "taxi" ? "#f2f4f7"
+        : vehicle.kind === "minibus" ? "#8ac926"
+          : vehicle.kind === "bus" ? "#ffd166"
+            : vehicle.kind === "mtr" ? (vehicle.color || "#9bd1ff")
+              : vehicle.kind === "lrt" ? "#00a651"
+                : vehicle.kind === "ferry" ? "#22d3ee"
+                  : vehicle.kind === "goods" ? "#94a3b8"
+                    : "#ff7a59";
       ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
+      ctx.translate(p.x, p.y);
+      // Heading is bearing-like (atan2 dlng, dlat); screen y points south.
+      ctx.rotate(Math.atan2(-Math.cos(vehicle.heading || 0), Math.sin(vehicle.heading || 0)));
       ctx.fillStyle = fill;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, 1.4);
+      if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, 1.6);
       else ctx.rect(-w / 2, -h / 2, w, h);
       ctx.fill();
-      if (v.kind === "bus" || v.kind === "minibus") {
-        ctx.fillStyle = "rgba(10,16,32,0.5)";
-        ctx.fillRect(w / 2 - 2.6, -h / 2 + 0.8, 1.6, h - 1.6);
+      // Windscreen / carriage windows so vehicles read at a glance.
+      ctx.fillStyle = "rgba(7,11,20,0.55)";
+      if (vehicle.kind === "mtr" || vehicle.kind === "lrt") {
+        for (let i = -1; i <= 1; i += 1) ctx.fillRect(i * w * 0.28 - w * 0.09, -h / 2 + 1, w * 0.18, h - 2);
+      } else {
+        ctx.fillRect(w / 2 - w * 0.24, -h / 2 + 0.8, w * 0.16, h - 1.6);
+      }
+      // Crowding dot for scheduled services.
+      if (vehicle.capacity && vehicle.passengers.size / vehicle.capacity > 0.75) {
+        ctx.fillStyle = "#ff3b4e";
+        ctx.beginPath();
+        ctx.arc(w / 2, -h / 2, 2.2 * scale, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+  }
+
+  drawSelectedVehicle() {
+    const vehicle = this.selectedVehicle;
+    if (!vehicle) return;
+    const p = this.project(vehicle.lat, vehicle.lng);
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.arc(p.x, p.y, 13, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.strokeStyle = "#ffb020";
+    ctx.arc(p.x, p.y, 18, 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   drawCommuteFlows() {
@@ -785,32 +558,6 @@ export class PulseRenderer {
       if (!isLand(lat, lng)) return true;
     }
     return false;
-  }
-
-  drawFlow(dt) {
-    const ctx = this.ctx;
-    for (const p of this.flow) {
-      if (!this.engine.paused) p.t += p.speed * dt * p.dir * (this.engine.world.mtrDelay ? 0.4 : 1);
-      if (p.t > 1) p.t = 0;
-      if (p.t < 0) p.t = 1;
-      const stations = this.mtrLatLngs(p.stations || p.line.stations);
-      if (stations.length < 2) continue;
-      const f = p.t * (stations.length - 1);
-      const i = Math.floor(f);
-      const n = Math.min(i + 1, stations.length - 1);
-      const k = f - i;
-      const lat = stations[i].lat + (stations[n].lat - stations[i].lat) * k;
-      const lng = stations[i].lng + (stations[n].lng - stations[i].lng) * k;
-      // Cross-harbour rail runs underwater, so skip dots that fall on the sea.
-      if (!isLand(lat, lng)) continue;
-      const pt = this.project(lat, lng);
-      ctx.beginPath();
-      ctx.fillStyle = p.line.color;
-      ctx.globalAlpha = 0.85;
-      ctx.arc(pt.x, pt.y, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
   }
 
   drawWeather(dt) {

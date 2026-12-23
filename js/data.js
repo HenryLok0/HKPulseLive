@@ -1,28 +1,29 @@
 /* Static geography, schedules, and lookup tables for the HK Pulse simulation. */
 
 export const HK_POPULATION = 7530000;
-export const AGENT_COUNT_DESKTOP = 8600;
+export const AGENT_COUNT_DESKTOP = 10000;
 export const AGENT_COUNT_MOBILE = 4200;
 
+// Exactly 15 top-level activity categories. Detail lives in each citizen's
+// sub-activity (e.g. 屋企休息 -> 睇電視 / 碌手機 / 沖涼), not in more
+// distribution categories. Old lunch/eat merged into meals, panic into shop,
+// border/airport/event into outing.
 export const ACTIVITIES = {
-  sleep: { label: "瞓緊覺", color: "#6b7c93", heat: 0.15 },
-  home: { label: "喺屋企", color: "#8aa0b8", heat: 0.35 },
-  commute: { label: "通勤緊", color: "#ffb020", heat: 1.0 },
-  wait: { label: "等緊車", color: "#ffd166", heat: 0.9 },
-  work: { label: "返緊工", color: "#3dd6c6", heat: 0.7 },
-  school: { label: "返緊學", color: "#5b8cff", heat: 0.75 },
-  lunch: { label: "食緊飯", color: "#ff7a59", heat: 0.85 },
-  shop: { label: "買緊嘢", color: "#f472b6", heat: 0.8 },
-  leisure: { label: "玩緊 / 休息", color: "#c084fc", heat: 0.7 },
-  exercise: { label: "做緊運動", color: "#34d399", heat: 0.65 },
-  eat: { label: "出街食嘢", color: "#fb7185", heat: 0.85 },
+  sleep: { label: "瞓覺", color: "#6b7c93", heat: 0.15 },
+  home: { label: "屋企休息", color: "#8aa0b8", heat: 0.35 },
+  meals: { label: "煮飯／食飯", color: "#ff7a59", heat: 0.85 },
+  chores: { label: "家務／照顧家人", color: "#a3b18a", heat: 0.5 },
+  work: { label: "返工", color: "#3dd6c6", heat: 0.7 },
+  school: { label: "返學", color: "#5b8cff", heat: 0.75 },
+  commute: { label: "通勤", color: "#ffb020", heat: 1.0 },
+  wait: { label: "等車", color: "#ffd166", heat: 0.9 },
+  shop: { label: "購物／辦事", color: "#f472b6", heat: 0.8 },
+  exercise: { label: "運動／戶外", color: "#34d399", heat: 0.65 },
+  leisure: { label: "休閒／娛樂", color: "#c084fc", heat: 0.7 },
   nightlife: { label: "夜生活", color: "#e879f9", heat: 0.9 },
-  hospital: { label: "睇醫生", color: "#f87171", heat: 0.55 },
-  border: { label: "過緊關", color: "#38bdf8", heat: 0.8 },
-  airport: { label: "機場出入境", color: "#22d3ee", heat: 0.75 },
-  shelter: { label: "避風避雨", color: "#94a3b8", heat: 0.5 },
-  panic: { label: "搶購物資", color: "#facc15", heat: 1.0 },
-  event: { label: "睇緊活動", color: "#fb923c", heat: 1.0 },
+  hospital: { label: "醫療", color: "#f87171", heat: 0.55 },
+  outing: { label: "活動／出行", color: "#38bdf8", heat: 0.95 },
+  shelter: { label: "避風雨", color: "#94a3b8", heat: 0.5 },
 };
 
 // Role weights roughly follow Hong Kong Census 2021 labour-force and age structure:
@@ -622,6 +623,83 @@ export const EVENTS = [
   { id: "race", group: "fun", label: "沙田賽馬", poi: "shaTinRace" },
   { id: "fireworks", group: "fun", label: "維港煙花", poi: "harbour" },
   { id: "holiday", group: "fun", label: "公眾假期", holiday: true },
+];
+
+
+// Unified realistic speed model (km/h). The same numbers drive both the
+// trip-duration estimate and the on-map movement, so a journey can no
+// longer be labelled 30 minutes but visually finish in 10.
+export const SPEED_KMH = {
+  walkMin: 3.5, walkMax: 5.5,
+  carUrban: [22, 40], taxiUrban: [22, 40], goodsUrban: [20, 36],
+  busMoving: [20, 35], minibus: [25, 45],
+  mtrMax: 80, lrtMax: 35, ferry: [15, 30],
+  expresswayLimits: [70, 80, 100],
+};
+// Simulated-passenger capacities (each agent represents ~753 real people,
+// so crowding is expressed in simulation units, not literal headcounts).
+export const VEHICLE_CAPACITY = {
+  mtr: 48, lrt: 20, bus: 14, minibus: 5, ferry: 24, car: 5, taxi: 5, goods: 3,
+};
+// Typical service headways in minutes; peak services run more often.
+export const HEADWAY_MINS = {
+  mtr: 3.5, lrt: 6, bus: 9, minibus: 7, ferry: 20,
+};
+// Bus/minibus termini coordinates so scheduled vehicles have real endpoints
+// (route.from / route.to are display names, not always resolvable places).
+export const TERMINI = {
+  "尖沙咀碼頭": { lat: 22.2937, lng: 114.1683 }, "中秀茂坪": { lat: 22.3200, lng: 114.2380 },
+  "美孚": { lat: 22.3376, lng: 114.1398 }, "樂華": { lat: 22.3190, lng: 114.2240 },
+  "富山邨": { lat: 22.3450, lng: 114.2050 }, "荔枝角": { lat: 22.3374, lng: 114.1481 },
+  "鑽石山站": { lat: 22.3400, lng: 114.2016 }, "九龍站": { lat: 22.3049, lng: 114.1615 },
+  "長亨": { lat: 22.3510, lng: 114.1070 }, "藍田站": { lat: 22.3068, lng: 114.2332 },
+  "洪水橋": { lat: 22.4340, lng: 113.9980 }, "佐敦": { lat: 22.3047, lng: 114.1717 },
+  "大埔中心": { lat: 22.4510, lng: 114.1690 }, "觀塘碼頭": { lat: 22.3130, lng: 114.2200 },
+  "屯門碼頭": { lat: 22.3720, lng: 113.9660 }, "灣仔北": { lat: 22.2830, lng: 114.1743 },
+  "元朗西": { lat: 22.4420, lng: 114.0250 }, "天后": { lat: 22.2824, lng: 114.1917 },
+  "北角碼頭": { lat: 22.2922, lng: 114.1990 }, "機場": { lat: 22.3158, lng: 113.9365 },
+  "屯門市中心": { lat: 22.3910, lng: 113.9770 }, "機場博覽館": { lat: 22.3210, lng: 113.9420 },
+  "摩星嶺": { lat: 22.2760, lng: 114.1240 }, "跑馬地": { lat: 22.2700, lng: 114.1820 },
+  "小西灣": { lat: 22.2650, lng: 114.2490 }, "華貴邨": { lat: 22.2520, lng: 114.1420 },
+  "銅鑼灣": { lat: 22.2804, lng: 114.1840 }, "利東邨": { lat: 22.2420, lng: 114.1563 },
+  "香港仔": { lat: 22.2480, lng: 114.1550 }, "天水圍市中心": { lat: 22.4490, lng: 114.0040 },
+  "沙田市中心": { lat: 22.3830, lng: 114.1880 }, "上環": { lat: 22.2866, lng: 114.1500 },
+  "青衣碼頭": { lat: 22.3540, lng: 114.1080 }, "葵芳站": { lat: 22.3568, lng: 114.1278 },
+  "將軍澳站": { lat: 22.3074, lng: 114.2598 }, "寶琳": { lat: 22.3225, lng: 114.2578 },
+  "西貢市中心": { lat: 22.3820, lng: 114.2720 }, "彩虹站": { lat: 22.3348, lng: 114.2090 },
+  "山頂": { lat: 22.2759, lng: 114.1455 }, "中環": { lat: 22.2819, lng: 114.1582 },
+  "數碼港": { lat: 22.2620, lng: 114.1300 }, "元朗市中心": { lat: 22.4460, lng: 114.0350 },
+  "坑口": { lat: 22.3156, lng: 114.2645 },
+};
+// Light Rail stops (approximate) so LRT vehicles run on rail geometry and
+// passengers only count as riding once aboard between stops.
+export const LRT_STOPS = {
+  "507": [
+    { name: "屯門碼頭", lat: 22.3720, lng: 113.9660 }, { name: "美樂", lat: 22.3780, lng: 113.9700 },
+    { name: "蝴蝶", lat: 22.3860, lng: 113.9660 }, { name: "屯門", lat: 22.3950, lng: 113.9731 },
+    { name: "市中心", lat: 22.3910, lng: 113.9770 }, { name: "安定", lat: 22.3950, lng: 113.9730 },
+    { name: "田景", lat: 22.4100, lng: 113.9650 },
+  ],
+  "610": [
+    { name: "屯門碼頭", lat: 22.3720, lng: 113.9660 }, { name: "屯門", lat: 22.3950, lng: 113.9731 },
+    { name: "兆康", lat: 22.4110, lng: 113.9780 }, { name: "洪水橋", lat: 22.4340, lng: 113.9980 },
+    { name: "天水圍", lat: 22.4482, lng: 114.0046 }, { name: "元朗", lat: 22.4462, lng: 114.0349 },
+  ],
+  "614": [
+    { name: "屯門碼頭", lat: 22.3720, lng: 113.9660 }, { name: "屯門", lat: 22.3950, lng: 113.9731 },
+    { name: "兆康", lat: 22.4110, lng: 113.9780 }, { name: "天水圍", lat: 22.4482, lng: 114.0046 },
+    { name: "元朗", lat: 22.4462, lng: 114.0349 },
+  ],
+};
+// Taxi stands / hotspots: vacant taxis cruise between these with a purpose
+// instead of ownerless decoration traffic.
+export const TAXI_STANDS = [
+  { name: "中環站的士站", lat: 22.2819, lng: 114.1582 }, { name: "尖沙咀碼頭的士站", lat: 22.2937, lng: 114.1683 },
+  { name: "旺角站的士站", lat: 22.3193, lng: 114.1694 }, { name: "銅鑼灣的士站", lat: 22.2804, lng: 114.1840 },
+  { name: "沙田站的士站", lat: 22.3826, lng: 114.1878 }, { name: "荃灣站的士站", lat: 22.3736, lng: 114.1178 },
+  { name: "屯門站的士站", lat: 22.3950, lng: 113.9731 }, { name: "元朗站的士站", lat: 22.4462, lng: 114.0349 },
+  { name: "觀塘站的士站", lat: 22.3122, lng: 114.2265 }, { name: "機場的士站", lat: 22.3158, lng: 113.9365 },
+  { name: "將軍澳站的士站", lat: 22.3074, lng: 114.2598 }, { name: "大埔墟站的士站", lat: 22.4445, lng: 114.1706 },
 ];
 
 export const STATION_LIST = Object.entries(STATIONS).map(([id, s]) => ({ id, ...s }));

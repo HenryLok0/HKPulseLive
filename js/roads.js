@@ -22,7 +22,7 @@ function buildNodeGrid() {
 }
 
 export async function loadRoads() {
-  GRAPH = await fetch("data/hk-roads.json?v=20261223b").then((r) => r.json());
+  GRAPH = await fetch("data/hk-roads.json?v=20261223c").then((r) => r.json());
   nearestCache.clear();
   routeCache.clear();
   buildNodeGrid();
