@@ -38,7 +38,7 @@ not counts.
 | Ferry routes, piers and timetables (Star Ferry, New World First Ferry, Hong Kong & Kowloon Ferry, Discovery Bay Transportation Services, others) | Respective ferry operators / Transport Department, via DATA.GOV.HK | DATA.GOV.HK terms where via the portal; operator terms otherwise | Operator named, "via DATA.GOV.HK" where applicable |
 | Tram and Peak Tram routes and stops | Hong Kong Tramways / Peak Tramways, via DATA.GOV.HK | DATA.GOV.HK terms | Operator named, "via DATA.GOV.HK" |
 | Places, buildings, road and rail geometry, district boundaries (base geography) | OpenStreetMap contributors | [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/): share-alike for derivative databases, attribution required | "© OpenStreetMap contributors" |
-| Basemap tiles and style | CARTO (basemap), data © OpenStreetMap contributors | CARTO basemap terms; underlying data ODbL | "© OpenStreetMap © CARTO" |
+| Basemap tiles | OpenStreetMap standard tiles (fallback: Esri World Street Map) | OSM tile usage policy / Esri terms; data ODbL | "© OpenStreetMap contributors" ("Tiles © Esri" on fallback) |
 | Simulation output: citizens, activity shares, loads, snapshots (`api/*.json`, embed card) | HKPulseLive | Reusable with attribution to HKPulseLive and the simulated-snapshot label retained (see `api/README.md`) | "HKPulseLive — simulated snapshot, not real-time counts" plus the underlying attributions above |
 
 ## Notes

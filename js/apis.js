@@ -4,7 +4,7 @@
  * labelled in the UI. Sources: HKO, EPD AQHI, MTR, KMB, Citybus,
  * Transport Department, Immigration Department, Hospital Authority. */
 
-import { LIVE_FEEDS, STATIONS } from "./data.js?v=20261223h";
+import { LIVE_FEEDS, STATIONS } from "./data.js?v=20261223i";
 
 const status = {};
 
