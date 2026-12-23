@@ -4,7 +4,7 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-export const APP_VERSION = "20261223g";
+export const APP_VERSION = "20261223h";
 
 const STR = {
   "zh-HK": {
@@ -53,7 +53,17 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261223g", date: "2026-12-23",
+    version: "20261223h", date: "2026-12-23",
+    items: [
+      "「探索」新面板：導賞、真實 ETA、即時圖層、市民人生、15 分鐘生活圈",
+      "規劃／年代對照、城市日報、聽日預測、異常偵測、我的通勤",
+      "地下城市、海空交通、微氣候、氣候適應、生態、房屋小店、關懷城市、語言景觀、飲食地圖",
+      "城市明信片、成就、課室模式、電視模式、低階裝置模式、研究匯出",
+      "公開 API／嵌入卡、社區修正、開源治理文件、SEO 強化",
+    ],
+  },
+  {
+    version: "20261223h", date: "2026-12-23",
     items: [
       "「回報唔夾」一撳記錄時間、地圖、選緊邊個同狀態，複製貼俾 Muse 就得",
       "校準面板：模擬數字同真實基準並排，偏差一目了然",
@@ -66,7 +76,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223g", date: "2026-12-23",
+    version: "20261223h", date: "2026-12-23",
     items: ["隧道車輛唔再喺海面行", "港鐵跟真軌道、巴士跟真路線", "統一搜尋", "緊急車輛", "人口檔位 6,000–20,000"],
   },
 ];

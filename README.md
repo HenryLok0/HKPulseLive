@@ -580,3 +580,19 @@ attribution to the Government and the relevant organisations.
   data only — no casualty information. Active units number in the
   dozens at a time (a sample model, not a count of the territory-wide
   fleet).
+
+## Explore panel (batches 2 + 3)
+
+The **探索 (Explore)** button opens guided tours, real-ETA fusion (live MTR/LRT/KMB/Citybus/GMB APIs where openly available, labelled 真實 ETA; timetable estimates labelled 模擬推算), toggleable live city layers (traffic cameras, weather radar, AQHI, roadworks, car-park vacancy, border waiting) plus modelled topic layers, longitudinal citizen life with household/social circle and optional Cantonese narration (device zh-HK voice only, off by default), 15-minute living circles, urban-planning what-ifs, era comparison (1997/2003 reconstructions, 2030 projection — labelled approximations), carbon/walkability estimates, a daily Hong Kong Pulse briefing, tomorrow forecast, anomaly detection, personalised commute (stored locally only), city postcards, achievements, classroom mode, TV/ambient mode, low-end device mode, research CSV export, and city-topic views: underground city, sea & sky traffic, microclimate, climate adaptation, ecology, housing/small-shop economy, caring city, language landscape and food map. Modelled district values are labelled estimates calibrated to cited open data, not per-building measurements.
+
+Public static API snapshots live under `api/` (see `api/README.md`); `embed.html` is an embeddable 「而家香港做緊咩」 card. Community corrections: see `docs/community-corrections.md`. Mobile widgets: static hosting cannot ship native iOS/Android widgets — see `docs/widget-guide.md` for the PWA/home-screen equivalent. Governance: `CONTRIBUTING.md`, `ROADMAP.md`, `docs/data-licences.md`.
+
+## SEO
+
+Canonical domain: <https://hkpulselive.henrylok.me/> (verified against this README and `index.html`).
+
+- `index.html` carries a descriptive bilingual title/description, canonical URL, robots meta, Open Graph + Twitter cards (`assets/og-cover.svg`, 1200×630), theme-color, favicon/apple-touch-icon, JSON-LD `WebApplication` structured data (zh-HK/en, free offer, author), a single `<h1>`, landmarks and a `<noscript>` description for crawlers/no-JS visitors. No analytics or trackers are added for SEO.
+- `robots.txt` allows crawling and points to `sitemap.xml` (home + embed page). Language variants are switched in-app without separate URLs, so no `hreflang` alternates are declared; add them only if localised URLs are introduced.
+- `manifest.json` includes name, description, icons and a wide screenshot for installability.
+- To update the social preview image, replace `assets/og-cover.svg` (1200×630; run `scripts/make-og-image.py` for a raster PNG from a normal checkout — the Muse GitHub connector cannot push binary files, so SVG is what ships in-repo) and bump the `?v=` cache version as usual. To update the sitemap, edit `sitemap.xml` `<lastmod>` when pages change.
+- Submitting to search engines (site owner): verify the domain in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters), then submit `https://hkpulselive.henrylok.me/sitemap.xml` in each. Re-submit after major content changes; check coverage/indexing reports there.

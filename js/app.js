@@ -2,17 +2,18 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261223g";
+} from "./data.js?v=20261223h";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261223g";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223g";
-import { PulseRenderer } from "./render.js?v=20261223g";
-import { loadLand } from "./land.js?v=20261223g";
-import { loadRoads } from "./roads.js?v=20261223g";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261223g";
-import { initFeatures, parseShareParams, showScenarioBanner } from "./features.js?v=20261223g";
+} from "./apis.js?v=20261223h";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223h";
+import { PulseRenderer } from "./render.js?v=20261223h";
+import { loadLand } from "./land.js?v=20261223h";
+import { loadRoads } from "./roads.js?v=20261223h";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261223h";
+import { initFeatures, parseShareParams, showScenarioBanner } from "./features.js?v=20261223h";
+import { initPlus } from "./plus.js?v=20261223h";
 
 const shareParams = parseShareParams();
 
@@ -1811,6 +1812,13 @@ async function boot() {
       applyScenario, exitScenario,
       jumpTo: (date) => { engine.jumpTo(date); $("timeSlider").value = String(date.getHours() * 60 + date.getMinutes()); updateStats(); },
       onPaletteChange: () => { renderLegend(); },
+    });
+    initPlus({
+      engine: () => engine, renderer: () => renderer, state: () => state,
+      districts: DISTRICTS, activities: ACTIVITIES, apiStatus: getApiStatus,
+      applyScenario, exitScenario,
+      jumpTo: (date) => { engine.jumpTo(date); $("timeSlider").value = String(date.getHours() * 60 + date.getMinutes()); updateStats(); },
+      randomFollow: () => $("btnFollow")?.click(),
     });
     // Shareable link: restore time, view, selection/follow, scenario.
     if (shareParams.time) {
