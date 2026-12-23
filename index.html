@@ -37,20 +37,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app.css?v=20261223b" />
+  <link rel="stylesheet" href="css/app.css?v=20261223c" />
   <!-- Start the big data downloads and module graph immediately instead of
        waiting for the Leaflet script + module discovery waterfall. URLs must
        match the fetch()/import URLs exactly (including ?v=) or the browser
        downloads twice. -->
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads.json?v=20261223b" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-districts.geojson?v=20261223b" />
-  <link rel="modulepreload" href="js/app.js?v=20261223b" />
-  <link rel="modulepreload" href="js/data.js?v=20261223b" />
-  <link rel="modulepreload" href="js/engine.js?v=20261223b" />
-  <link rel="modulepreload" href="js/render.js?v=20261223b" />
-  <link rel="modulepreload" href="js/apis.js?v=20261223b" />
-  <link rel="modulepreload" href="js/land.js?v=20261223b" />
-  <link rel="modulepreload" href="js/roads.js?v=20261223b" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads.json?v=20261223c" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-districts.geojson?v=20261223c" />
+  <link rel="modulepreload" href="js/app.js?v=20261223c" />
+  <link rel="modulepreload" href="js/data.js?v=20261223c" />
+  <link rel="modulepreload" href="js/engine.js?v=20261223c" />
+  <link rel="modulepreload" href="js/render.js?v=20261223c" />
+  <link rel="modulepreload" href="js/apis.js?v=20261223c" />
+  <link rel="modulepreload" href="js/land.js?v=20261223c" />
+  <link rel="modulepreload" href="js/roads.js?v=20261223c" />
 
   <script type="application/ld+json">
   {
@@ -111,7 +111,7 @@
       <button type="button" class="panel-close ghost" data-close="left">關閉</button>
       <section>
         <h2>而家全港</h2>
-        <p class="disclaimer">畫面入面每一位都係模擬市民。統計按約 753 萬人口比例放大，方便感受城市節奏。</p>
+        <p class="disclaimer">畫面入面每一位都係模擬市民（桌面版 10,000 人，每人約代表 753 人）。天氣／班次係公開實時數據，市民活動同車上人數係模擬推算。</p>
         <div class="stat-grid">
           <div><b id="statPeople">—</b><span>模擬代表人口</span></div>
           <div><b id="statOut">—</b><span>出緊街</span></div>
@@ -131,11 +131,10 @@
         <h2>圖層</h2>
         <div class="toggles">
           <label><input type="checkbox" id="togHeat" /> 人流熱力圖</label>
-          <label><input type="checkbox" id="togParticle" checked /> 粒子效果</label>
           <label><input type="checkbox" id="togMtr" checked /> 港鐵路綫</label>
           <label><input type="checkbox" id="togRain" checked /> 天氣粒子</label>
           <label><input type="checkbox" id="togFlow" checked /> 通勤流向</label>
-          <label><input type="checkbox" id="togTraffic" checked /> 街頭車流</label>
+          <label><input type="checkbox" id="togTraffic" checked /> 車輛（撳車睇總體資料）</label>
         </div>
       </section>
       <section>
@@ -166,7 +165,7 @@
       <button type="button" class="panel-close ghost" data-close="right">關閉</button>
       <section>
         <h2>模擬市民</h2>
-        <div id="personCard" class="person empty">撳地圖上任何一粒光點，就可以睇佢而家做緊咩、準備做咩。</div>
+        <div id="personCard" class="person empty">撳地圖上任何一粒光點睇市民，撳車就睇嗰架車嘅總體資料。</div>
         <div class="row-btns">
           <button type="button" id="btnFollow">隨機追蹤一位</button>
           <button type="button" id="btnUnfollow" class="ghost">取消追蹤</button>
@@ -233,13 +232,13 @@
         <h2>關於呢個模擬</h2>
         <p>地圖上每一粒光點都係一個虛構模擬市民，<b>唔會追蹤任何真人</b>。</p>
         <ul>
-          <li><b>點解數字咁大？</b>瀏覽器無法同時運算 753 萬人，所以用約 8,600 個代表粒子，再按人口比例放大統計。</li>
-          <li><b>點解有人喺屋企但見到喺街？</b>3D 模式會將移動中嘅人貼去最近道路；喺屋企嘅人會固定喺屋企位置。</li>
+          <li><b>點解數字咁大？</b>瀏覽器無法同時運算 753 萬人，所以用 10,000 個代表市民（手機／低功耗裝置會自動減少），再按人口比例放大統計。</li>
+          <li><b>位置點保證正確？</b>每人有固定屋企，商場／街市／公園有固定座標；行程分步行、等車、乘車、落車，標籤跟住當前一段。寫住搭緊港鐵嘅人，一定喺列車上面沿鐵路移動。</li>
           <li><b>資料幾時更新？</b>天氣、港鐵、巴士、行車時間約每 25 秒更新；活動資料約每 90 秒。</li>
           <li><b>模擬點嚟？</b>職業、年齡、家庭狀況同作息參考香港人口普查結構，再按每人獨立種子生成。</li>
           <li><b>交通工具點揀？</b>主要交通方式按 2021 年人口普查表 6.21 的比例分配：港鐵約 43%、巴士 25%、步行 10.5%、私家車 7.1%、小巴 5.6%、渡輪 0.8%。</li>
           <li><b>巴士路線真實嗎？</b>是。乘客會獲派真實路線，例如九巴 1A、城巴 A11、綠色專線小巴 44A，目的地亦與該線相符。</li>
-          <li><b>地圖上嘅車輛</b>分四類：私家車／的士（橙／白）、巴士（黃）、小巴（綠）、港鐵列車（淺藍）。渡輪用菱形顯示。</li>
+          <li><b>地圖上嘅車輛</b>全部係真模擬實體：巴士、小巴、港鐵、輕鐵、渡輪按班次行，市民等車、上車、落車；私家車跟住司機，的士有空車／接客／載客狀態。撳任何一架車可以睇路線、下一站、速度、擠迫程度等總體資料，唔會顯示個別乘客。速度按現實 km/h 計算。</li>
           <li><b>時間加速器</b>可以快轉一日，睇早晚高峰、午飯、夜生活嘅人流變化。</li>
         </ul>
         <p class="hint">資料來源：香港天文台、港鐵、九巴、城巴、運輸署、data.gov.hk、醫院管理局。地圖 © OpenStreetMap。</p>
@@ -277,6 +276,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=20261223b"></script>
+  <script type="module" src="js/app.js?v=20261223c"></script>
 </body>
 </html>

@@ -2,15 +2,16 @@
 
 import {
   ACTIVITIES, AGENT_COUNT_DESKTOP, AGENT_COUNT_MOBILE, DISTRICTS, FERRY_ROUTES,
-  FERRY_TERMINALS, BUS_ROUTES, MINIBUS_ROUTES, LRT_LINES,
+  FERRY_TERMINALS, BUS_ROUTES, MINIBUS_ROUTES, LRT_LINES, LRT_STOPS,
+  HEADWAY_MINS, SPEED_KMH, TAXI_STANDS, TERMINI, VEHICLE_CAPACITY,
   HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261223b";
+} from "./data.js?v=20261223c";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261223b";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261223b";
+} from "./land.js?v=20261223c";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261223c";
 
 function mulberry32(seed) {
   return function rand() {
@@ -42,6 +43,33 @@ function dist2(a, b) {
 }
 
 const ARRIVE_DEG = 0.0022;
+
+// --- Real-world geometry helpers (km, km/h everywhere) ---
+export function kmBetween(a, b) {
+  const dlat = (a.lat - b.lat) * 111;
+  const dlng = (a.lng - b.lng) * 111 * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180);
+  return Math.hypot(dlat, dlng);
+}
+function pathCumKm(path) {
+  const cum = [0];
+  for (let i = 1; i < path.length; i += 1) cum.push(cum[i - 1] + kmBetween(path[i - 1], path[i]));
+  return cum;
+}
+function pointAtKm(path, cum, km) {
+  if (!path.length) return { lat: 0, lng: 0 };
+  const total = cum[cum.length - 1];
+  const d = Math.max(0, Math.min(total, km));
+  let i = 1;
+  while (i < cum.length - 1 && cum[i] < d) i += 1;
+  const seg = cum[i] - cum[i - 1] || 1e-9;
+  const k = (d - cum[i - 1]) / seg;
+  return {
+    lat: path[i - 1].lat + (path[i].lat - path[i - 1].lat) * k,
+    lng: path[i - 1].lng + (path[i].lng - path[i - 1].lng) * k,
+    segKm: seg,
+    heading: Math.atan2(path[i].lng - path[i - 1].lng, path[i].lat - path[i - 1].lat),
+  };
+}
 
 function nearestDistrict(lat, lng) {
   let best = DISTRICTS[0];
@@ -195,6 +223,11 @@ export class PulseEngine {
       liveWarnings: [],
     };
     this.filter = null;
+    this.vehicles = [];
+    this.vehicleMap = new Map();
+    this.serviceVehicles = new Map();
+    this.vehicleSeq = 1;
+    this.quality = 1;
     this.scale = 1;
     this.planCursor = 0;
     this._intentDay = null;
@@ -229,9 +262,15 @@ export class PulseEngine {
     const workBase = this.pickWorkplace(role, district, hood);
     // Workplaces must be on land and outside hard no-go zones, but can be in
     // commercial / industrial districts that are not suitable for homes.
-    const workPos = safePoint(this.rand, workBase.lat, workBase.lng, 0.012, isActivityOk);
+    const workPos = safePoint(this.rand, workBase.lat, workBase.lng, 0.004, isActivityOk);
     const work = { name: workBase.name, lat: workPos.lat, lng: workPos.lng };
     const marital = this.pickMarital(age, role);
+    // Typed place anchors near the home estate: shopping happens at the
+    // mall anchor, market trips at the market anchor, exercise at the park
+    // anchor -- never at a fresh random point that could be sea or hillside.
+    const mallPos = this.anchorNear(hood, 0.005);
+    const marketPos = this.anchorNear(hood, 0.004);
+    const parkPos = this.anchorNear(hood, 0.006);
     const agent = {
       id: i + 1,
       name: `${SURNAMES[Math.floor(this.rand() * SURNAMES.length)]}${givenPool[Math.floor(this.rand() * givenPool.length)]}`,
@@ -245,6 +284,11 @@ export class PulseEngine {
       park: hood.park,
       market: hood.market,
       mall: hood.mall,
+      mallPos,
+      marketPos,
+      parkPos,
+      householdId: null,
+      householdSize: 1,
       represents: 0,
       home,
       work: { name: work.name, lat: work.lat, lng: work.lng },
@@ -258,8 +302,21 @@ export class PulseEngine {
       nextPlace: work.name,
       path: [],
       pathI: 0,
-      // Base speed is a realistic walking pace (~1.0–1.4 m/s in degrees/sec).
-      speed: 0.000010 + this.rand() * 0.000003,
+      // Realistic walking pace in km/h; elderly citizens walk slower.
+      walkKmh: Math.max(SPEED_KMH.walkMin, Math.min(SPEED_KMH.walkMax,
+        4.6 + (this.rand() - 0.5) * 1.4 - Math.max(0, age - 65) * 0.035)),
+      currentKmh: 0,
+      heading: 0,
+      segment: { kind: "atPlace", mode: "walk" },
+      segments: [],
+      segmentI: 0,
+      tripKey: "",
+      vehicleId: null,
+      placeType: "home",
+      subActivity: "",
+      planPhase: 0,
+      _planSlot: -1,
+      _planWorld: -1,
       personality: ["homebody", "outgoing", "diligent", "lazy"][Math.floor(this.rand() * 4)],
       wealth,
       hobby: age <= 11
@@ -300,16 +357,62 @@ export class PulseEngine {
       taxiFare: "",
       history: [],
     };
+    agent.planPhase = this.hash(agent.id + 555) * 15;
     return agent;
   }
 
+  anchorNear(hood, spread) {
+    // Pick a validated built-up point near the estate: on suitable land and
+    // within a short setback of a road, so anchors never sit on open
+    // hillside or water while labelled as a mall/market/park.
+    let best = null;
+    let bestScore = Infinity;
+    for (let i = 0; i < 8; i += 1) {
+      const point = safePoint(this.rand, hood.lat, hood.lng, spread, isActivityOk);
+      const roadD = distanceToRoad(point);
+      if (roadD > 0.0012) continue;
+      const score = Math.hypot(point.lat - hood.lat, point.lng - hood.lng) + roadD;
+      if (score < bestScore) { best = point; bestScore = score; }
+    }
+    return best || snapToSuitable(hood.lat, hood.lng, isActivityOk);
+  }
+
+  formHouseholds() {
+    // Group citizens from the same estate into households that share one
+    // fixed home anchor, so family members really live at the same address.
+    const groups = new Map();
+    for (const agent of this.agents) {
+      if (agent.role === "tourist") continue;
+      const key = `${agent.districtId}|${agent.homeName}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(agent);
+    }
+    let hid = 1;
+    for (const members of groups.values()) {
+      let i = 0;
+      while (i < members.length) {
+        const size = Math.min(members.length - i, 1 + Math.floor(this.hash(hid * 37 + i) * 4));
+        const home = members[i].home;
+        for (let j = i; j < i + size; j += 1) {
+          members[j].home = { lat: home.lat, lng: home.lng };
+          members[j].householdId = hid;
+          members[j].householdSize = size;
+        }
+        hid += 1;
+        i += size;
+      }
+    }
+  }
+
   finishSpawn(replan = true) {
+    this.formHouseholds();
     const byDistrict = {};
     for (const agent of this.agents) byDistrict[agent.districtId] = (byDistrict[agent.districtId] || 0) + 1;
     for (const agent of this.agents) {
       const pop = (DISTRICTS.find((d) => d.id === agent.districtId)?.pop || 300) * 1000;
       agent.represents = Math.max(400, Math.round(pop / byDistrict[agent.districtId]));
     }
+    this.initVehicles();
     if (replan) this.replanAll(true);
   }
 
@@ -344,8 +447,9 @@ export class PulseEngine {
         }
       }
     };
-    await runSliced(count, (j) => this.agents.push(this.createAgent(j)), (frac) => onProgress(frac * 0.7));
+    await runSliced(count, (j) => this.agents.push(this.createAgent(j)), (frac) => onProgress(frac * 0.6));
     this.finishSpawn(false);
+    onProgress(0.7);
     // Initial planning is the other expensive half; slice it too so the
     // bar keeps moving instead of freezing near the end.
     await runSliced(count, (j) => this.plan(this.agents[j], true), (frac) => onProgress(0.7 + frac * 0.3));
@@ -366,6 +470,13 @@ export class PulseEngine {
 
   setWorld(partial) {
     this.world = { ...this.world, ...partial };
+    this._worldVersion = (this._worldVersion || 0) + 1;
+  }
+
+  planSlot(agent) {
+    const mins = hourFloat(this.simTime) * 60;
+    return Math.floor((mins + (agent.planPhase || 0)) / 15)
+      + Math.floor(this.simTime.getTime() / 86400000) * 96;
   }
 
   setSpeed(speed) {
@@ -378,24 +489,28 @@ export class PulseEngine {
     this.simTime = new Date(this.simTime.getTime() + step * 1000);
     const n = this.agents.length;
     if (this.speed >= 600) {
-      // Large clock jumps cannot be walked in real time, so snap everyone to the new slot.
+      // Large clock jumps cannot be walked in real time, so snap everyone
+      // to the new slot; vehicles keep running their services.
+      this.updateVehicles(Math.min(step, 3600));
       for (const agent of this.agents) {
-        if (agent._planKey !== this.planKey(agent)) this.plan(agent, true);
+        if (agent._planSlot !== this.planSlot(agent) || agent._planWorld !== (this._worldVersion || 0)) this.plan(agent, true);
         this.recordHistory(agent);
       }
       return;
     }
-    const moveScale = Math.min(this.speed, this.speed > 20 ? 160 : 80);
-    const budget = this.speed > 20 ? n : Math.min(n, 280);
+    this._frame = (this._frame || 0) + 1;
+    this.updateVehicles(step);
+    const budget = this.speed > 20 ? n : Math.min(n, 90);
     let planned = 0;
     for (let i = 0; i < n; i += 1) {
       const agent = this.agents[(this.planCursor + i) % n];
-      if (agent._planKey !== this.planKey(agent) && planned < budget) {
+      if ((agent._planSlot !== this.planSlot(agent) || agent._planWorld !== (this._worldVersion || 0)) && planned < budget) {
         this.plan(agent, false);
         planned += 1;
       }
-      this.move(agent, dtSec * moveScale);
-      this.recordHistory(agent);
+      this.move(agent, step);
+      // Trail history does not need every frame for every citizen.
+      if ((agent.id + this._frame) % 24 === 0) this.recordHistory(agent);
     }
     this.planCursor = (this.planCursor + Math.max(planned, 32)) % n;
   }
@@ -497,29 +612,60 @@ export class PulseEngine {
     return { activity: intent.activity, place: intent.place };
   }
 
-  placeForSnap(agent, intent) {
-    if (intent.activity === "commute" || intent.activity === "wait") {
-      // Keep commuters on the way instead of teleporting them to the destination.
-      const from = String(intent.place).includes("放") ? agent.work : agent.home;
-      const t = 0.22 + this.hash(agent.id + 7) * 0.56;
-      const raw = {
-        lat: from.lat + (intent.lat - from.lat) * t,
-        lng: from.lng + (intent.lng - from.lng) * t,
-      };
-      const road = snapToRoad(raw);
-      const placed = isActivityOk(road.lat, road.lng) ? road : snapToSuitable(raw.lat, raw.lng, isActivityOk);
-      agent.lat = placed.lat;
-      agent.lng = placed.lng;
+  // Place a citizen consistently with their trip segment on snap (spawn,
+  // time jump): walkers on their path, waiters at the stop, riders aboard
+  // a real vehicle on its geometry. Never a random point near the route.
+  placeInTrip(agent, segments, fraction) {
+    const totalMins = segments.reduce((sum, seg) => sum + seg.estMins, 0) || 1;
+    let target = fraction * totalMins;
+    let idx = 0;
+    while (idx < segments.length - 1 && target > segments[idx].estMins) {
+      target -= segments[idx].estMins;
+      idx += 1;
+    }
+    agent.segments = segments;
+    agent.segmentI = idx;
+    const seg = segments[idx];
+    agent.segment = seg;
+    const within = seg.estMins ? Math.max(0, Math.min(1, target / seg.estMins)) : 0;
+    if (seg.kind === "ride" && seg.serviceKey) {
+      const vehicle = this.findBoardableVehicle(seg, true);
+      if (vehicle && vehicle.passengers.size < vehicle.capacity) {
+        this.boardVehicle(agent, vehicle, seg);
+        return;
+      }
+      // No vehicle between the stops right now: wait at the boarding stop.
+      agent.segmentI = Math.max(0, idx - 1);
+      agent.segment = segments[agent.segmentI];
+      if (agent.segment.kind !== "wait") {
+        agent.segment = { kind: "wait", mode: seg.mode, serviceKey: seg.serviceKey, stop: seg.boardStop, estMins: 5 };
+        agent.segments.splice(idx, 0, agent.segment);
+        agent.segmentI = idx;
+      }
+      agent.lat = seg.boardStop.lat;
+      agent.lng = seg.boardStop.lng;
+      agent.currentKmh = 0;
       return;
     }
-    // Sleep / home pins must be in residential areas (or valid activity land for tourists);
-    // other activities just need valid land.
-    const predicate = ["sleep", "home"].includes(intent.activity)
-      ? this.sleepPredicate(agent)
-      : isActivityOk;
-    const placed = snapToSuitable(intent.lat, intent.lng, predicate);
-    agent.lat = placed.lat;
-    agent.lng = placed.lng;
+    if (seg.kind === "wait") {
+      agent.lat = seg.stop.lat;
+      agent.lng = seg.stop.lng;
+      agent.currentKmh = 0;
+      return;
+    }
+    if (seg.kind === "drive" || (seg.kind === "ride" && seg.mode === "taxi")) {
+      const vehicle = this.startRoadVehicle(agent, seg, within);
+      if (vehicle) { agent.lat = vehicle.lat; agent.lng = vehicle.lng; }
+      return;
+    }
+    // Walking segment: position along the actual path.
+    const cum = pathCumKm(seg.path);
+    const pt = pointAtKm(seg.path, cum, within * (cum[cum.length - 1] || 0));
+    agent.lat = pt.lat;
+    agent.lng = pt.lng;
+    seg.distKm = within * (cum[cum.length - 1] || 0);
+    seg.cum = cum;
+    agent.currentKmh = agent.walkKmh;
   }
 
   pickMarital(age, role) {
@@ -557,7 +703,7 @@ export class PulseEngine {
     // Stay in the neighbourhood, with a short setback from the carriageway.
     // Home scatter stays tight so people never land in landfills, depots or terminals.
     // A valid home must be: on land, residential, and within a realistic road setback.
-    const maxAttempts = 24;
+    const maxAttempts = 12;
     let fallback = safePoint(this.rand, hood.lat, hood.lng, 0.004, isSleepOk);
     let best = null;
     let bestScore = Infinity;
@@ -578,9 +724,11 @@ export class PulseEngine {
   }
 
   restsAtHome(agent) {
-    // Position pinning: only activities that really happen at the home pin.
-    if (agent.activity === "home" || agent.activity === "sleep") return true;
-    if (agent.activity === "lunch") return String(agent.place).includes("屋企");
+    if (agent.segment && agent.segment.kind !== "atPlace") return false;
+    if (["home", "sleep", "chores"].includes(agent.activity)) return true;
+    if (agent.activity === "meals" || agent.activity === "work") {
+      return String(agent.place).includes("屋企");
+    }
     if (agent.activity === "shelter") return String(agent.place).includes("室內");
     return false;
   }
@@ -593,16 +741,75 @@ export class PulseEngine {
   plan(agent, snap) {
     const intent = this.onLand(this.intentFor(agent, this.simTime), agent);
     const settled = this.settledIntent(agent, intent);
+    // Home-makers / helpers / retirees spend part of the day on chores and
+    // care work at home instead of generic "at home".
+    const hour = hourFloat(this.simTime);
+    if (settled.activity === "home" && ["helper", "home", "retiree"].includes(agent.role)
+      && hour >= 8 && hour < 19.5 && this.dayHash(agent, 913) < 0.45) {
+      settled.activity = "chores";
+    }
     agent.dest = { lat: intent.lat, lng: intent.lng };
-    if (snap) this.placeForSnap(agent, intent);
-    const traveling = dist2(agent, agent.dest) > ARRIVE_DEG * ARRIVE_DEG;
     const nativeTrip = intent.activity === "commute" || intent.activity === "wait";
-    agent.activity = traveling ? (intent.activity === "wait" ? "wait" : "commute") : settled.activity;
-    agent.place = traveling
-      ? (nativeTrip ? intent.place : this.travelPlace(agent, settled))
-      : settled.place;
-    agent.arriveActivity = traveling ? settled.activity : "";
-    agent.arrivePlace = traveling ? settled.place : "";
+    const destPoint = nativeTrip ? { lat: intent.lat, lng: intent.lng } : agent.dest;
+    const far = kmBetween(agent, destPoint) > 0.25;
+    const traveling = nativeTrip || far;
+    const tripKey = traveling
+      ? `${settled.activity}|${settled.place}|${destPoint.lat.toFixed(4)},${destPoint.lng.toFixed(4)}`
+      : "";
+    if (!traveling) {
+      this.releaseVehicle(agent);
+      agent.segments = [];
+      agent.segmentI = 0;
+      agent.tripKey = "";
+      agent.segment = { kind: "atPlace", mode: "walk" };
+      agent.activity = settled.activity;
+      agent.place = settled.place;
+      agent.arriveActivity = "";
+      agent.arrivePlace = "";
+      agent.goingTo = settled.place;
+      agent.currentKmh = 0;
+      // At-place citizens sit on their typed anchor (home / mall / market /
+      // park / workplace) with only a small in-footprint offset.
+      const atHome = ["sleep", "home", "chores", "shelter"].includes(settled.activity)
+        || (settled.activity === "meals" && settled.place === this.homeLabel(agent))
+        || (settled.activity === "work" && settled.place === this.homeLabel(agent));
+      const anchor = atHome && agent.role !== "tourist" ? agent.home : destPoint;
+      const off = this.anchorOffset(agent);
+      const predicate = atHome ? this.sleepPredicate(agent) : isActivityOk;
+      const placed = predicate(anchor.lat + off.lat, anchor.lng + off.lng)
+        ? { lat: anchor.lat + off.lat, lng: anchor.lng + off.lng }
+        : snapToSuitable(anchor.lat, anchor.lng, predicate);
+      agent.lat = placed.lat;
+      agent.lng = placed.lng;
+      agent.dest = { lat: anchor.lat, lng: anchor.lng };
+    } else if (agent.tripKey === tripKey && agent.segments.length && !snap) {
+      // Same trip as before: keep segments and any vehicle seat.
+      agent.activity = agent.segment.kind === "wait" ? "wait" : "commute";
+      agent.place = nativeTrip ? intent.place : this.travelPlace(agent, settled);
+      agent.arriveActivity = settled.activity;
+      agent.arrivePlace = settled.place;
+      agent.goingTo = settled.place;
+    } else {
+      this.releaseVehicle(agent);
+      const origin = snap ? this.tripOrigin(agent, settled, destPoint) : { lat: agent.lat, lng: agent.lng };
+      const segments = this.buildTripSegments(agent, origin, destPoint);
+      agent.tripKey = tripKey;
+      agent.arriveActivity = settled.activity;
+      agent.arrivePlace = settled.place;
+      agent.goingTo = settled.place;
+      agent.place = nativeTrip ? intent.place : this.travelPlace(agent, settled);
+      if (snap) {
+        this.placeInTrip(agent, segments, 0.15 + this.hash(agent.id + 7) * 0.7);
+      } else {
+        agent.segments = segments;
+        agent.segmentI = 0;
+        agent.segment = segments[0];
+        this.beginSegment(agent, agent.segment);
+      }
+      agent.activity = agent.segment.kind === "wait" ? "wait" : "commute";
+    }
+    agent.placeType = this.inferPlaceType(agent, settled);
+    agent.subActivity = this.subActivityFor(agent, settled);
     agent.nextActivity = "";
     agent.nextPlace = "";
     agent.nextWhen = "";
@@ -613,32 +820,68 @@ export class PulseEngine {
     agent.outPlace = "";
     agent.outWhen = "";
     agent._lookKey = "";
-    agent.goingTo = settled.place;
-    agent.path = this.buildPath(
-      agent,
-      agent.dest,
-      traveling ? (intent.activity === "wait" ? "wait" : "commute") : settled.activity,
-    );
-    agent.pathI = 0;
     agent._planKey = this.planKey(agent);
+    agent._planSlot = this.planSlot(agent);
+    agent._planWorld = this._worldVersion || 0;
     this.refreshMood(agent);
-    if (!traveling && this.restsAtHome(agent) && scheduleOf(agent) !== "tourist") {
-      // Residents rest at their home pin; tourists stay at the hotel intent.
-      // Home pins are validated against the residential mask at spawn, but
-      // re-snap anyway so no rounding error can push them off valid land.
-      const home = snapToSuitable(agent.home.lat, agent.home.lng, this.sleepPredicate(agent));
-      agent.lat = home.lat;
-      agent.lng = home.lng;
-      agent.dest = { lat: home.lat, lng: home.lng };
-      agent.path = [];
-      agent.pathI = 0;
-    } else if (!snap && !traveling) {
-      const predicate = ["sleep", "home"].includes(agent.activity)
-        ? this.sleepPredicate(agent)
-        : isActivityOk;
-      const here = snapToSuitable(agent.lat, agent.lng, predicate);
-      agent.lat = here.lat;
-      agent.lng = here.lng;
+  }
+
+  anchorOffset(agent) {
+    // Deterministic small offset (<= ~40 m) so citizens at the same anchor
+    // do not stack on one pixel, while staying inside the place footprint.
+    const a = this.hash(agent.id + 733) * Math.PI * 2;
+    const r = 0.00012 + this.hash(agent.id + 734) * 0.00022;
+    return { lat: Math.sin(a) * r, lng: Math.cos(a) * r };
+  }
+
+  tripOrigin(agent, settled, destPoint) {
+    if (settled.place === this.homeLabel(agent)) return { ...agent.work };
+    if (settled.activity === "work" || settled.activity === "school") return { ...agent.home };
+    return { ...agent.home };
+  }
+
+  inferPlaceType(agent, settled) {
+    if (agent.segment.kind !== "atPlace") return "transit";
+    const place = String(settled.place || "");
+    if (place === this.homeLabel(agent) || ["sleep", "home", "chores"].includes(settled.activity)) return "home";
+    if (place === agent.mall) return "mall";
+    if (place === agent.market) return "market";
+    if (place === agent.park) return "park";
+    if (settled.activity === "school") return "school";
+    if (settled.activity === "work") return "work";
+    if (settled.activity === "hospital") return "hospital";
+    return "venue";
+  }
+
+  subActivityFor(agent, settled) {
+    const h = hourFloat(this.simTime);
+    const roll = this.dayHash(agent, 921 + Math.floor(h / 3));
+    const pick = (list) => list[Math.floor(roll * list.length) % list.length];
+    if (agent.segment.kind === "wait") return "等車";
+    if (agent.segment.kind === "ride" || agent.segment.kind === "drive") return "乘車中";
+    if (agent.segment.kind === "walkToStop" || agent.segment.kind === "walkToDest" || agent.segment.kind === "walk") return "步行中";
+    switch (settled.activity) {
+      case "sleep": return h >= 12 && h < 17 ? "瞓晏覺" : "瞓覺";
+      case "home":
+        if (agent.role === "primary" || agent.role === "secondary") return pick(["做功課", "溫書", "打機", "睇電視"]);
+        return pick(["睇電視", "碌手機", "沖涼", "瞓晏覺", "睇書", "聽音樂", "休息"]);
+      case "chores":
+        return agent.hasKids ? pick(["照顧小朋友", "清潔", "洗衫", "整理屋企"])
+          : pick(["清潔", "洗衫", "照顧長者", "整理屋企", "準備食材"]);
+      case "meals":
+        return settled.place === this.homeLabel(agent)
+          ? pick(["煮飯", "食住家飯", "煲湯", "煮麵"])
+          : pick(["食茶餐廳", "飲茶", "食飯盒", "食快餐"]);
+      case "work":
+        return settled.place === this.homeLabel(agent) ? "在家工作" : "工作";
+      case "shop":
+        return this.world.typhoon >= 8 ? "買物資" : pick(["買餸", "購物", "辦事", "買日用品"]);
+      case "outing":
+        if (/機場/.test(String(settled.place))) return "機場出入境";
+        if (/羅湖|落馬洲|深圳灣|口岸|過關/.test(String(settled.place))) return "過關";
+        return pick(["睇活動", "出遊", "聚會"]);
+      default:
+        return ACTIVITIES[settled.activity]?.label || "";
     }
   }
 
@@ -670,7 +913,7 @@ export class PulseEngine {
         return this.spot(agent.work, "shelter", agent.work.name);
       }
       if (h > 7 && h < 11 && w.typhoon === 8 && this.dayHash(agent, 51) < 0.08) {
-        return this.spot(this.nudge(agent, POIS.supermarket.lat, POIS.supermarket.lng, 0.03, 51), "panic", "超市 / 街市");
+        return this.spot(this.nudge(agent, POIS.supermarket.lat, POIS.supermarket.lng, 0.03, 51), "shop", "超市 / 街市");
       }
       return { ...home, activity: h < 7 || h > 22 ? "sleep" : "shelter", place: `${agent.homeName}室內` };
     }
@@ -684,12 +927,12 @@ export class PulseEngine {
 
   maybeErrand(agent, h, rest, base) {
     // Small daily errands add variety, but only replace idle time at home.
-    if (!base || !["home", "lunch", "leisure", "shop", "eat", "exercise"].includes(base.activity)) return null;
+    if (!base || !["home", "chores", "meals", "leisure", "shop", "exercise"].includes(base.activity)) return null;
     const homeLike = ["retiree", "home", "helper"].includes(agent.role);
     const roll = this.dayHash(agent, 61);
     const mall = () => this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 82);
     if (homeLike && roll < 0.22 && h >= 7.6 && h < 9.6 && !rest) {
-      return this.spot(mall(), "eat", `${agent.homeName}茶樓`);
+      return this.spot(mall(), "meals", `${agent.homeName}茶樓`);
     }
     if (homeLike && roll >= 0.22 && roll < 0.34 && h >= 10 && h < 12) {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.016, 83), "shop", `${agent.homeName}街市`);
@@ -704,13 +947,13 @@ export class PulseEngine {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.018, 85), "leisure", `${agent.homeName}社區中心`);
     }
     if (roll >= 0.56 && roll < 0.63 && h >= 19.4 && h < 21.6) {
-      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 86), "shop", agent.mall);
+      return this.spot(agent.mallPos, "shop", agent.mall);
     }
     if (roll >= 0.63 && roll < 0.69 && h >= 16.4 && h < 18.2) {
-      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 87), "exercise", agent.park);
+      return this.spot(agent.parkPos, "exercise", agent.park);
     }
     if (roll >= 0.69 && roll < 0.74 && h >= 20 && h < 22.2 && agent.hobby === "sport") {
-      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 88), "exercise", agent.park);
+      return this.spot(agent.parkPos, "exercise", agent.park);
     }
     return null;
   }
@@ -776,19 +1019,19 @@ export class PulseEngine {
     if (base.activity === "sleep" || base.activity === "shelter") return null;
     const w = this.world;
     if (w.liveEvent && this.inLiveEventHours(w.liveEvent, h) && this.hash(agent.id + 21) < this.liveEventShare(w.liveEvent)) {
-      return this.spot(this.nudge(agent, w.liveEvent.lat, w.liveEvent.lng, 0.008, 52), "event", w.liveEvent.title);
+      return this.spot(this.nudge(agent, w.liveEvent.lat, w.liveEvent.lng, 0.008, 52), "outing", w.liveEvent.title);
     }
     const funEvents = w.funEvents?.length ? w.funEvents : (w.funEvent ? [w.funEvent] : []);
     const crowdShare = 0.008 * ((w.concertCrowd || 50000) / 50000);
     if (funEvents.includes("kaiTak") && h >= 18 && h <= 23 && this.hash(agent.id) < crowdShare) {
-      return this.spot(this.nudge(agent, POIS.kaiTak.lat, POIS.kaiTak.lng, 0.01, 53), "event", "啟德演唱會");
+      return this.spot(this.nudge(agent, POIS.kaiTak.lat, POIS.kaiTak.lng, 0.01, 53), "outing", "啟德演唱會");
     }
     if (funEvents.includes("shaTinRace") && h >= 12 && h <= 18.5 && this.hash(agent.id) < 0.007) {
-      return this.spot(this.nudge(agent, POIS.shaTinRace.lat, POIS.shaTinRace.lng, 0.008, 54), "event", "沙田馬場");
+      return this.spot(this.nudge(agent, POIS.shaTinRace.lat, POIS.shaTinRace.lng, 0.008, 54), "outing", "沙田馬場");
     }
     if (funEvents.includes("harbour") && h >= 19.5 && h <= 22 && this.hash(agent.id) < 0.035) {
       const side = this.hash(agent.id + 9) < 0.5 ? POIS.tst : POIS.central;
-      return this.spot(this.nudge(agent, side.lat, side.lng, 0.012, 55), "event", "維港兩岸");
+      return this.spot(this.nudge(agent, side.lat, side.lng, 0.012, 55), "outing", "維港兩岸");
     }
     return null;
   }
@@ -832,7 +1075,7 @@ export class PulseEngine {
     if (dayType < 0.03) {
       // Working from home today.
       if (h < 12.3 + this.dayOffset(agent, 14, 0.4)) return this.spot(agent.home, "work", this.homeLabel(agent));
-      if (h < 13.4) return this.spot(agent.home, "lunch", this.homeLabel(agent));
+      if (h < 13.4) return this.spot(agent.home, "meals", this.homeLabel(agent));
       if (h < 17.6 + this.dayOffset(agent, 1, 0.7)) return this.spot(agent.home, "work", this.homeLabel(agent));
       return this.afterWorkIntent(agent, h, w);
     }
@@ -851,7 +1094,7 @@ export class PulseEngine {
     if (h < lunchStart) return this.spot(agent.work, "work", agent.work.name);
     if (h < lunchEnd) {
       const lunch = this.nudge(agent, agent.work.lat, agent.work.lng, 0.008, 56);
-      return this.spot(lunch, "lunch", `${agent.work.name}附近`);
+      return this.spot(lunch, "meals", `${agent.work.name}附近`);
     }
     if (h < leave) return this.spot(agent.work, "work", agent.work.name);
     if (h < leave + toHome) return this.commuteSpot(agent, agent.home, "放工途中");
@@ -895,7 +1138,7 @@ export class PulseEngine {
     if (h < depart + toWork) return this.commuteSpot(agent, agent.work, "返工途中");
     const lunchStart = 12.2 + this.dayOffset(agent, 33, 0.45);
     if (h < lunchStart) return this.spot(agent.work, "work", agent.work.name);
-    if (h < lunchStart + 0.9 + this.dayOffset(agent, 34, 0.3)) return this.spot(agent.work, "lunch", `${agent.work.name}附近`);
+    if (h < lunchStart + 0.9 + this.dayOffset(agent, 34, 0.3)) return this.spot(agent.work, "meals", `${agent.work.name}附近`);
     if (h < end) return this.spot(agent.work, "work", agent.work.name);
     if (h < end + toHome) return this.commuteSpot(agent, agent.home, "放工途中");
     if (h >= 23.1 + this.dayOffset(agent, 35, 0.55)) return this.spot(agent.home, "sleep", this.homeLabel(agent));
@@ -924,24 +1167,24 @@ export class PulseEngine {
         const dinnerEnd = dinnerStart + 0.65 + this.dayOffset(agent, 18, 0.25);
         if (h < dinnerStart) return this.spot(agent.home, "home", this.homeLabel(agent));
         if (h < dinnerEnd) {
-          if (dinnerOut < 0.6) return this.spot(agent.home, "lunch", this.homeLabel(agent));
+          if (dinnerOut < 0.6) return this.spot(agent.home, "meals", this.homeLabel(agent));
           const spot = dinnerOut < 0.84 ? agent.mall : agent.market;
-          return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 91), "eat", `${spot}附近`);
+          return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 91), "meals", `${spot}附近`);
         }
         return this.spot(agent.home, "home", this.homeLabel(agent));
       }
       if (h >= 19.0 && h < 21.45 && roll < 0.685) {
-        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 57), "exercise", agent.park);
+        return this.spot(agent.parkPos, "exercise", agent.park);
       }
       if (indoorBias) {
-        if (roll < 0.92) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 58), "shop", agent.mall);
-        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 59), "eat", `${agent.mall}附近`);
+        if (roll < 0.92) return this.spot(agent.mallPos, "shop", agent.mall);
+        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 59), "meals", `${agent.mall}附近`);
       }
       if (roll < 0.84) {
-        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 58), "shop", agent.mall);
+        return this.spot(agent.mallPos, "shop", agent.mall);
       }
       const fun = roll < 0.94 ? POIS.mongKok : POIS.cwb;
-      return this.spot(this.nudge(agent, fun.lat, fun.lng, 0.012, 60), this.hash(agent.id + 3) < 0.5 ? "eat" : "leisure", fun.name);
+      return this.spot(this.nudge(agent, fun.lat, fun.lng, 0.012, 60), this.hash(agent.id + 3) < 0.5 ? "meals" : "leisure", fun.name);
     }
     return this.spot(agent.home, h >= 23.0 ? "sleep" : "home", this.homeLabel(agent));
   }
@@ -964,16 +1207,16 @@ export class PulseEngine {
       return this.spot(agent.work, "school", `${agent.work.name}夜堂`);
     }
     if (h >= 18.8 && h < 21.0 && this.hash(agent.id + 17) < 0.035) {
-      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 63), "exercise", agent.park);
+      return this.spot(agent.parkPos, "exercise", agent.park);
     }
     if (h < 20.5) {
       // Secondary students often go out again after dinner; younger ones stay home.
       if (rest) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 64), "leisure", this.homeLabel(agent));
       if (agent.age >= 12 && h >= 18.2 && this.dayHash(agent, 14) < 0.32) {
         const roll = this.dayHash(agent, 15);
-        if (roll < 0.28) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 92), "exercise", agent.park);
-        if (roll < 0.62) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 93), "shop", agent.mall);
-        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 94), "eat", `${agent.homeName}附近`);
+        if (roll < 0.28) return this.spot(agent.parkPos, "exercise", agent.park);
+        if (roll < 0.62) return this.spot(agent.mallPos, "shop", agent.mall);
+        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 94), "meals", `${agent.homeName}附近`);
       }
       return this.spot(agent.home, "home", this.homeLabel(agent));
     }
@@ -984,34 +1227,34 @@ export class PulseEngine {
     const bed = 21.65 + this.dayOffset(agent, 13, 0.75);
     const wake = 6.2 + agent.wakeBias * 0.6 + this.dayOffset(agent, 51, 0.5);
     if (h < wake || h >= bed) return this.spot(agent.home, "sleep", this.homeLabel(agent));
-    if (h < 8.5 + this.dayOffset(agent, 52, 0.5)) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.008, 65), "exercise", agent.park);
+    if (h < 8.5 + this.dayOffset(agent, 52, 0.5)) return this.spot(agent.parkPos, "exercise", agent.park);
     if (h < 11.5 + this.dayOffset(agent, 53, 0.45)) {
       // Morning is split between dim sum, the wet market, and staying in.
       const roll = this.dayHash(agent, 21);
-      if (roll < 0.34) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 101), "eat", `${agent.homeName}茶樓`);
-      if (roll < 0.62) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 66), "shop", agent.market);
-      if (roll < 0.8) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 102), "leisure", agent.mall);
+      if (roll < 0.34) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 101), "meals", `${agent.homeName}茶樓`);
+      if (roll < 0.62) return this.spot(agent.marketPos, "shop", agent.market);
+      if (roll < 0.8) return this.spot(agent.mallPos, "leisure", agent.mall);
       return this.spot(agent.home, "home", this.homeLabel(agent));
     }
-    if (h < 13.4) return this.spot(agent.home, "lunch", this.homeLabel(agent));
+    if (h < 13.4) return this.spot(agent.home, "meals", this.homeLabel(agent));
     if (h < 15.1 && this.hash(agent.id + 14) < 0.38) return this.spot(agent.home, "sleep", this.homeLabel(agent));
     if (h < 18) {
       // Afternoon is a mix of resting at home, tea, park, and mall time.
       const roll = this.dayHash(agent, 23);
       if (w.hot || w.cold || roll < 0.34) return this.spot(agent.home, "home", this.homeLabel(agent));
-      if (roll < 0.56) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 105), "leisure", agent.mall);
-      if (roll < 0.74) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 106), "exercise", agent.park);
-      if (roll < 0.88) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 107), "eat", `${agent.homeName}附近`);
+      if (roll < 0.56) return this.spot(agent.mallPos, "leisure", agent.mall);
+      if (roll < 0.74) return this.spot(agent.parkPos, "exercise", agent.park);
+      if (roll < 0.88) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 107), "meals", `${agent.homeName}附近`);
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 67), "leisure", agent.homeName);
     }
-    if (h < 19.5 && this.hash(agent.id + 19) < 0.34) return this.spot(agent.home, "lunch", this.homeLabel(agent));
+    if (h < 19.5 && this.hash(agent.id + 19) < 0.34) return this.spot(agent.home, "meals", this.homeLabel(agent));
     // Retirees in HK commonly walk the park, sit in the mall, or meet neighbours after dinner.
     if (h >= 18.4 && h < 21.15) {
       const roll = this.dayHash(agent, 17);
-      if (roll < 0.12) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 68), "exercise", agent.park);
-      if (roll < 0.4) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 95), "leisure", agent.mall);
-      if (roll < 0.6) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 96), "eat", `${agent.homeName}附近`);
-      if (roll < 0.76) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 97), "shop", agent.market);
+      if (roll < 0.12) return this.spot(agent.parkPos, "exercise", agent.park);
+      if (roll < 0.4) return this.spot(agent.mallPos, "leisure", agent.mall);
+      if (roll < 0.6) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 96), "meals", `${agent.homeName}附近`);
+      if (roll < 0.76) return this.spot(agent.marketPos, "shop", agent.market);
       return this.spot(agent.home, "home", this.homeLabel(agent));
     }
     return this.spot(agent.home, "home", this.homeLabel(agent));
@@ -1027,29 +1270,29 @@ export class PulseEngine {
     if (h < 11) {
       // Home-makers also split the morning: market run, breakfast out, or chores at home.
       const roll = this.dayHash(agent, 22);
-      if (roll < 0.38) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 69), "shop", agent.market);
-      if (roll < 0.6) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 103), "eat", `${agent.homeName}茶餐廳`);
-      if (roll < 0.78) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 104), "exercise", agent.park);
+      if (roll < 0.38) return this.spot(agent.marketPos, "shop", agent.market);
+      if (roll < 0.6) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 103), "meals", `${agent.homeName}茶餐廳`);
+      if (roll < 0.78) return this.spot(agent.parkPos, "exercise", agent.park);
       return this.spot(agent.home, "home", this.homeLabel(agent));
     }
     if (h < 15.5) {
       // Chores, errands, or a quiet break at home during the afternoon.
       const roll = this.dayHash(agent, 24);
       if (roll < 0.42) return this.spot(agent.home, "home", this.homeLabel(agent));
-      if (roll < 0.64) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 108), "shop", agent.market);
-      if (roll < 0.8) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 109), "exercise", agent.park);
-      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.016, 110), "leisure", agent.mall);
+      if (roll < 0.64) return this.spot(agent.marketPos, "shop", agent.market);
+      if (roll < 0.8) return this.spot(agent.parkPos, "exercise", agent.park);
+      return this.spot(agent.mallPos, "leisure", agent.mall);
     }
     if (!rest && h < 17.5) return this.spot(this.nudge(agent, agent.work.lat, agent.work.lng, 0.02, 70), "wait", `${agent.work.name}附近`);
     if (h < 21.35 && this.hash(agent.id + 16) < 0.28) {
-      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 71), "shop", agent.market);
+      return this.spot(agent.marketPos, "shop", agent.market);
     }
     if (h >= 18.2 && h < 21.55) {
       const roll = this.dayHash(agent, 18);
-      if (roll < 0.5) return this.spot(agent.home, "lunch", this.homeLabel(agent));
-      if (roll < 0.68) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 98), "eat", `${agent.homeName}附近`);
-      if (roll < 0.78) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 99), "exercise", agent.park);
-      if (roll < 0.92) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.016, 100), "leisure", agent.mall);
+      if (roll < 0.5) return this.spot(agent.home, "meals", this.homeLabel(agent));
+      if (roll < 0.68) return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 98), "meals", `${agent.homeName}附近`);
+      if (roll < 0.78) return this.spot(agent.parkPos, "exercise", agent.park);
+      if (roll < 0.92) return this.spot(agent.mallPos, "leisure", agent.mall);
     }
     return this.spot(agent.home, "home", this.homeLabel(agent));
   }
@@ -1076,9 +1319,9 @@ export class PulseEngine {
     const nightSpots = [POIS.tst, POIS.cwb, POIS.westK, POIS.mongKok, POIS.peak];
     const night = nightSpots[Math.floor(this.dayHash(agent, 34) * nightSpots.length)];
     if (h < 12.3) return this.spot(this.nudge(agent, morning.lat, morning.lng, 0.01, 72), "leisure", morning.name);
-    if (h < 13.7) return this.spot(this.nudge(agent, morning.lat, morning.lng, 0.008, 73), "eat", `${morning.name}附近`);
+    if (h < 13.7) return this.spot(this.nudge(agent, morning.lat, morning.lng, 0.008, 73), "meals", `${morning.name}附近`);
     if (h < 17.8) return this.spot(this.nudge(agent, afternoon.lat, afternoon.lng, 0.01, 74), "leisure", afternoon.name);
-    if (h < 21.55) return this.spot(this.nudge(agent, dinner.lat, dinner.lng, 0.01, 75), "eat", dinner.name);
+    if (h < 21.55) return this.spot(this.nudge(agent, dinner.lat, dinner.lng, 0.01, 75), "meals", dinner.name);
     return this.spot(this.nudge(agent, night.lat, night.lng, 0.01, 76), "leisure", night.name);
   }
 
@@ -1094,22 +1337,90 @@ export class PulseEngine {
     };
   }
 
+  // Congestion factor by time of day, direction and live events. Road
+  // modes slow in the peaks; rail only slows on a real delay.
+  congestionFactor(mode, from, to) {
+    const minuteKey = Math.floor(this.simTime.getTime() / 60000);
+    if (this._congestionMinute !== minuteKey) {
+      this._congestionMinute = minuteKey;
+      this._congestionCache = new Map();
+    }
+    const inbound = from && to
+      ? (Math.hypot(to.lat - 22.285, to.lng - 114.165) < Math.hypot(from.lat - 22.285, from.lng - 114.165) ? 1 : 0)
+      : 2;
+    const cacheKey = `${mode}|${inbound}|${this.world.jam}|${this.world.rainstorm}|${this.world.mtrDelay}`;
+    if (this._congestionCache.has(cacheKey)) return this._congestionCache.get(cacheKey);
+    const result = this.computeCongestion(mode, inbound);
+    this._congestionCache.set(cacheKey, result);
+    return result;
+  }
+
+  computeCongestion(mode, inbound) {
+    const h = hourFloat(this.simTime);
+    const peak = (h >= 7.3 && h < 9.6) || (h >= 17 && h < 19.6);
+    let f = 1;
+    if (["car", "taxi", "bus", "minibus", "goods"].includes(mode)) {
+      if (peak) f *= 0.62;
+      else if (h >= 10 && h < 16) f *= 0.85;
+      // Inbound in the morning / outbound in the evening is slower.
+      if (inbound !== 2 && ((h < 12 && inbound === 1) || (h >= 16 && inbound === 0))) f *= 0.88;
+      if (this.world.jam) f *= 0.6;
+      if (this.world.rainstorm >= 2) f *= 0.82;
+      else if (this.world.rainstorm >= 1) f *= 0.92;
+    }
+    if ((mode === "mtr" || mode === "lrt") && this.world.mtrDelay) f *= 0.5;
+    if (mode === "walk" && this.world.rainstorm >= 1) f *= 0.9;
+    return f;
+  }
+
+  // Cruise speed in km/h for a mode, from the same table used on the map.
+  cruiseKmh(mode, agent) {
+    const vary = agent ? 0.9 + this.hash(agent.id + 811) * 0.2 : 1;
+    switch (mode) {
+      case "walk": return agent ? agent.walkKmh : 4.6;
+      case "car": return 34 * vary;
+      case "taxi": return 34 * vary;
+      case "goods": return 30 * vary;
+      case "bus": return 28 * vary;
+      case "minibus": return 36 * vary;
+      case "mtr": return 72;
+      case "lrt": return 30;
+      case "ferry": return 22;
+      default: return 25;
+    }
+  }
+
+  // Average door-to-door speed including dwell/access, for duration maths.
+  avgKmh(mode, agent, from, to) {
+    const cruise = this.cruiseKmh(mode, agent) * this.congestionFactor(mode, from, to);
+    const dwellFactor = { bus: 0.72, minibus: 0.8, mtr: 0.62, lrt: 0.75, ferry: 0.9 }[mode] || 1;
+    return Math.max(3, cruise * dwellFactor);
+  }
+
   travelMinutes(agent, from, to) {
-    const km = Math.hypot(
-      (from.lat - to.lat) * 111,
-      (from.lng - to.lng) * 111 * Math.cos(((from.lat + to.lat) / 2) * Math.PI / 180),
-    );
+    const km = kmBetween(from, to) * 1.25; // road/rail circuity
+    const mode = this.plannedMode(agent, from, to);
     let mins;
-    if (km < 1.1) mins = 6 + km * 12;
-    else if (agent.transitPref === "car" || scheduleOf(agent) === "driver") mins = 10 + km * 2.4;
-    else if (agent.transitPref === "bus") mins = 14 + km * 3.1;
-    else mins = 16 + km * 2.2;
-    if (this.world.rainstorm >= 2) mins *= 1.2;
-    if (this.world.jam && (agent.transitPref === "car" || scheduleOf(agent) === "driver")) mins *= 1.35;
-    if (this.world.mtrDelay && agent.transitPref !== "car" && agent.role !== "driver") {
+    if (mode === "walk") {
+      mins = (km / this.avgKmh("walk", agent, from, to)) * 60;
+    } else if (["car", "taxi", "goods"].includes(mode)) {
+      mins = 4 + (km / this.avgKmh(mode, agent, from, to)) * 60;
+    } else {
+      const headway = HEADWAY_MINS[mode] || 8;
+      // Walk access + average wait + ride + walk egress.
+      mins = 10 + headway / 2 + (km / this.avgKmh(mode, agent, from, to)) * 60;
+    }
+    if (this.world.mtrDelay && (mode === "mtr" || mode === "lrt")) {
       mins += this.world.mtrDelayMins || 12;
     }
-    return Math.max(8, Math.round(mins));
+    return Math.max(5, Math.round(mins));
+  }
+
+  plannedMode(agent, from, dest) {
+    const share = this.transportRoll(agent, from, dest);
+    if (share === "companyBus" || share === "coach") return "bus";
+    if (share === "lightRail") return "lrt";
+    return share;
   }
 
   commuteHours(agent, from, to) {
@@ -1129,7 +1440,7 @@ export class PulseEngine {
   onLand(intent, agent) {
     // Sleep / home intents must be residential (or valid activity land for tourists);
     // everything else just needs valid land.
-    const predicate = ["sleep", "home"].includes(intent.activity)
+    const predicate = ["sleep", "home", "chores"].includes(intent.activity)
       ? (agent ? this.sleepPredicate(agent) : isSleepOk)
       : isActivityOk;
     const p = snapToSuitable(intent.lat, intent.lng, predicate);
@@ -1237,7 +1548,7 @@ export class PulseEngine {
     for (let mins = 15; mins <= 18 * 60; mins += 15) {
       const when = new Date(fromDate.getTime() + mins * 60000);
       const intent = this.intentFor(agent, when);
-      if (!["home", "sleep", "shelter", "commute", "wait"].includes(intent.activity)) {
+      if (!["home", "sleep", "chores", "shelter", "commute", "wait"].includes(intent.activity)) {
         const hh = String(when.getHours()).padStart(2, "0");
         const mm = String(when.getMinutes()).padStart(2, "0");
         const stamp = ymd(when) === ymd(fromDate) ? `${hh}:${mm}` : `聽朝 ${hh}:${mm}`;
@@ -1289,150 +1600,775 @@ export class PulseEngine {
   }
 
   nudge(agent, lat, lng, spread, salt) {
-    // Keep outing spots stable across 15-minute replans so people do not keep walking.
-    // All nudged spots must stay on valid land and outside hard no-go zones.
-    const wide = spread * (0.55 + this.hash(agent.id + salt + 5) * 0.9);
-    const point = {
-      lat: lat + (this.hash(agent.id + salt) - 0.5) * wide,
-      lng: lng + (this.hash(agent.id + salt + 17) - 0.5) * wide * 1.2,
-    };
-    return snapToSuitable(point.lat, point.lng, isActivityOk);
+    // Stable outing spot near the anchor, capped so a label like a clinic
+    // or tea house never lands kilometres away on a hillside. Candidates
+    // must be suitable land within a short setback of a road (built-up).
+    const cap = Math.min(spread, 0.006);
+    let best = null;
+    let bestScore = Infinity;
+    for (let i = 0; i < 8; i += 1) {
+      const wide = cap * (0.4 + this.hash(agent.id + salt + i * 3 + 5) * 0.6);
+      const point = {
+        lat: lat + (this.hash(agent.id + salt + i * 7) - 0.5) * wide,
+        lng: lng + (this.hash(agent.id + salt + 17 + i * 11) - 0.5) * wide * 1.2,
+      };
+      if (!isActivityOk(point.lat, point.lng)) continue;
+      const roadD = distanceToRoad(point);
+      if (roadD > 0.0012) continue;
+      const score = Math.hypot(point.lat - lat, point.lng - lng) + roadD;
+      if (score < bestScore) { best = point; bestScore = score; }
+    }
+    return best || snapToSuitable(lat, lng, isActivityOk);
   }
 
-  buildPath(agent, dest, activity) {
-    const from = { lat: agent.lat, lng: agent.lng };
-    const shortTrip = dist2(from, dest) < 0.018 * 0.018;
-    if (shortTrip || (activity !== "commute" && activity !== "wait")) {
-      agent.mode = agent.transitPref === "car" || scheduleOf(agent) === "driver" ? "road" : "walk";
-      agent.railLines = [];
-      agent.ferryLine = "";
-      agent.fromSta = "";
-      agent.toSta = "";
-      return routeOnRoads(from, dest);
-    }
-    // Pick the main mode using the 2021 census share, then fall back if it is not sensible.
-    const share = this.transportRoll(agent, from, dest);
-    agent.fromSta = nearestStation(agent).name;
-    agent.toSta = nearestStation(dest).name;
-    const hour = hourFloat(this.simTime);
-    const lastTrainGone = hour >= 0.55 && hour < 5.6;
+  // ================= Real vehicle system =================
+  // Every vehicle on the map is a simulated entity with a purpose: a
+  // scheduled bus/minibus/MTR/LRT/ferry service, a citizen's car, a taxi
+  // with a state, or a work vehicle. There is no ambient decoration traffic.
 
-    if (share === "ferry") {
-      const ferry = this.pickFerryRoute(from, dest, hour, agent);
+  makeVehicle(fields) {
+    const path = fields.path;
+    const cum = pathCumKm(path);
+    const vehicle = {
+      id: this.vehicleSeq++,
+      kind: fields.kind,
+      operator: fields.operator || "",
+      routeId: fields.routeId || "",
+      routeLabel: fields.routeLabel || "",
+      fromName: fields.fromName || "",
+      toName: fields.toName || "",
+      destName: fields.toName || "",
+      path,
+      cum,
+      totalKm: cum[cum.length - 1] || 0,
+      distKm: fields.distKm || 0,
+      dirSign: fields.dirSign || 1,
+      stops: fields.stops || [],
+      speedKmh: 0,
+      cruiseKmh: fields.cruiseKmh || this.cruiseKmh(fields.kind),
+      capacity: VEHICLE_CAPACITY[fields.kind] || 10,
+      passengers: new Set(),
+      occupantCount: fields.occupantCount || 0,
+      driverId: fields.driverId || null,
+      state: fields.state || "inService",
+      dwellLeft: 0,
+      atStop: null,
+      delayMins: 0,
+      color: fields.color || "#ffb020",
+      heading: 0,
+      lat: path[0]?.lat || 0,
+      lng: path[0]?.lng || 0,
+      nextStopName: "",
+      etaMins: null,
+      serviceKey: fields.serviceKey || "",
+      headwayMins: fields.headwayMins || HEADWAY_MINS[fields.kind] || 10,
+      dwellSec: fields.dwellSec ?? 25,
+      terminusDwellSec: fields.terminusDwellSec ?? 180,
+      targetPoint: fields.targetPoint || null,
+      targetName: fields.targetName || "",
+    };
+    this.syncVehiclePosition(vehicle);
+    this.vehicles.push(vehicle);
+    this.vehicleMap.set(vehicle.id, vehicle);
+    if (vehicle.serviceKey) {
+      if (!this.serviceVehicles.has(vehicle.serviceKey)) this.serviceVehicles.set(vehicle.serviceKey, new Set());
+      this.serviceVehicles.get(vehicle.serviceKey).add(vehicle);
+    }
+    return vehicle;
+  }
+
+  syncVehiclePosition(vehicle) {
+    const pt = pointAtKm(vehicle.path, vehicle.cum, vehicle.distKm);
+    vehicle.lat = pt.lat;
+    vehicle.lng = pt.lng;
+    vehicle.heading = pt.heading || 0;
+    vehicle.segKm = pt.segKm || 0;
+    const next = vehicle.stops.find((st) => st.distKm > vehicle.distKm + 0.02);
+    vehicle.nextStopName = vehicle.atStop ? vehicle.atStop.name : (next ? next.name : vehicle.destName);
+    vehicle.etaMins = vehicle.speedKmh > 1 && next
+      ? Math.max(1, Math.round(((next.distKm - vehicle.distKm) / vehicle.speedKmh) * 60))
+      : null;
+  }
+
+  serviceStops(path, names) {
+    const cum = pathCumKm(path);
+    if (names) {
+      return names.map((stop, i) => ({
+        name: stop.name,
+        lat: stop.lat,
+        lng: stop.lng,
+        canonicalIdx: i,
+        distKm: cum[Math.min(i, cum.length - 1)] || 0,
+      }));
+    }
+    // Bus/minibus stops roughly every 700 m along the road path.
+    const stops = [];
+    const total = cum[cum.length - 1] || 0;
+    const stepKm = 0.7;
+    let canonicalIdx = 0;
+    for (let d = 0; d <= total; d += stepKm) {
+      const pt = pointAtKm(path, cum, d);
+      const near = nearestStation(pt);
+      const district = nearestDistrict(pt.lat, pt.lng);
+      stops.push({
+        name: kmBetween(pt, near) < 0.45 ? `${near.name}站` : `${district.name}巴士站`,
+        lat: pt.lat, lng: pt.lng, canonicalIdx: canonicalIdx++, distKm: d,
+      });
+    }
+    if (!stops.length || total - stops[stops.length - 1].distKm > 0.25) {
+      const end = path[path.length - 1];
+      stops.push({ name: "總站", lat: end.lat, lng: end.lng, canonicalIdx: canonicalIdx, distKm: total });
+    }
+    return stops;
+  }
+
+  initVehicles() {
+    if (this.vehicles.length) return;
+    const hour = hourFloat(this.simTime);
+    const peak = (hour >= 7.3 && hour < 9.6) || (hour >= 17 && hour < 19.6);
+    const spawnService = ({ kind, routeId, operator, routeLabel, fromName, toName, path, stopNames, headway, color, dwellSec, terminusDwellSec }) => {
+      if (!path || path.length < 2) return;
+      const cum = pathCumKm(path);
+      const totalKm = cum[cum.length - 1] || 0;
+      if (totalKm < 0.3) return;
+      const avg = this.avgKmh(kind, null, path[0], path[path.length - 1]);
+      const oneWayMins = (totalKm / Math.max(8, avg)) * 60;
+      const effectiveHeadway = peak ? headway * 0.7 : headway;
+      const perDirection = Math.max(1, Math.min(13, Math.round(oneWayMins / effectiveHeadway)));
+      for (const dirSign of [1, -1]) {
+        const dirPath = dirSign === 1 ? path : [...path].reverse();
+        const stops = this.serviceStops(dirPath, stopNames
+          ? (dirSign === 1 ? stopNames : [...stopNames].reverse().map((st, i, arr) => ({
+            ...st, canonicalIdx: arr.length - 1 - i,
+          })))
+          : null);
+        // serviceStops() assigned canonicalIdx in travel order; restore the
+        // canonical (from->to) index for the reverse direction.
+        if (!stopNames && dirSign === -1) {
+          const maxIdx = Math.max(...stops.map((st) => st.canonicalIdx));
+          for (const st of stops) st.canonicalIdx = maxIdx - st.canonicalIdx;
+        }
+        for (let i = 0; i < perDirection; i += 1) {
+          this.makeVehicle({
+            kind, routeId, operator, routeLabel,
+            fromName: dirSign === 1 ? fromName : toName,
+            toName: dirSign === 1 ? toName : fromName,
+            path: dirPath, stops, dirSign,
+            distKm: (totalKm * (i + this.hash(i * 13 + routeId.length)) / perDirection),
+            headwayMins: effectiveHeadway,
+            color, dwellSec, terminusDwellSec,
+            serviceKey: `${kind}:${routeId}:${dirSign}`,
+          });
+        }
+      }
+    };
+
+    // MTR trains on each line path (including branches).
+    for (const [lineId, line] of Object.entries(MTR_LINES)) {
+      for (const ids of mtrPaths(line)) {
+        const stops = ids.map((id) => STATIONS[id]).filter(Boolean);
+        if (stops.length < 2) continue;
+        spawnService({
+          kind: "mtr", routeId: lineId, operator: "港鐵", routeLabel: line.name,
+          fromName: stops[0].name, toName: stops[stops.length - 1].name,
+          path: stops.map((st) => ({ lat: st.lat, lng: st.lng })),
+          stopNames: stops, headway: HEADWAY_MINS.mtr, color: line.color,
+          dwellSec: 32, terminusDwellSec: 240,
+        });
+      }
+    }
+    // Light Rail.
+    for (const line of LRT_LINES) {
+      const stops = LRT_STOPS[line.id] || [];
+      if (stops.length < 2) continue;
+      spawnService({
+        kind: "lrt", routeId: line.id, operator: "輕鐵", routeLabel: `輕鐵 ${line.id} 線`,
+        fromName: stops[0].name, toName: stops[stops.length - 1].name,
+        path: stops.map((st) => ({ lat: st.lat, lng: st.lng })),
+        stopNames: stops, headway: HEADWAY_MINS.lrt, color: line.color,
+        dwellSec: 25, terminusDwellSec: 180,
+      });
+    }
+    // Franchised buses and green minibuses on road geometry.
+    const roadService = (route, kind) => {
+      const a = TERMINI[route.from] || this.placeByName(route.from);
+      const b = TERMINI[route.to] || this.placeByName(route.to);
+      if (!a || !b) return;
+      const path = routeOnRoads(snapToRoad(a, 0.02), snapToRoad(b, 0.02));
+      spawnService({
+        kind, routeId: route.id, operator: route.operator,
+        routeLabel: `${route.operator} ${route.id}`,
+        fromName: route.from, toName: route.to, path,
+        headway: kind === "bus" ? HEADWAY_MINS.bus : HEADWAY_MINS.minibus,
+        color: route.color, dwellSec: kind === "bus" ? 22 : 15,
+        terminusDwellSec: 300,
+      });
+    };
+    for (const route of BUS_ROUTES) roadService(route, "bus");
+    for (const route of MINIBUS_ROUTES) roadService(route, "minibus");
+    // Ferries pier to pier.
+    for (const route of FERRY_ROUTES) {
+      const a = FERRY_TERMINALS[route.from];
+      const b = FERRY_TERMINALS[route.to];
+      if (!a || !b) continue;
+      spawnService({
+        kind: "ferry", routeId: route.id, operator: route.operator,
+        routeLabel: `${route.operator} ${a.name} ↔ ${b.name}`,
+        fromName: a.name, toName: b.name,
+        path: [{ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }],
+        stopNames: [a, b], headway: Math.min(route.every || HEADWAY_MINS.ferry, 30),
+        color: "#22d3ee", dwellSec: 240, terminusDwellSec: 300,
+      });
+    }
+    // Purposeful vacant taxis cruising between stands/hotspots.
+    for (let i = 0; i < 44; i += 1) {
+      const stand = TAXI_STANDS[i % TAXI_STANDS.length];
+      const target = TAXI_STANDS[Math.floor(this.hash(i * 17 + 3) * TAXI_STANDS.length)];
+      const path = routeOnRoads(snapToRoad(stand, 0.01), snapToRoad(target, 0.01));
+      const cum = pathCumKm(path);
+      this.makeVehicle({
+        kind: "taxi", operator: "的士", routeLabel: "的士（空車）",
+        fromName: stand.name, toName: target.name, destName: target.name,
+        path, distKm: (cum[cum.length - 1] || 0) * this.hash(i * 29 + 5),
+        state: "vacant", color: "#f2f4f7", dwellSec: 0,
+        targetPoint: target, targetName: target.name,
+      });
+    }
+  }
+
+  placeByName(name) {
+    for (const d of DISTRICTS) if (d.name === name) return { lat: d.lat, lng: d.lng };
+    for (const poi of Object.values(POIS)) if (poi.name === name) return poi;
+    for (const st of Object.values(STATIONS)) if (st.name === name) return st;
+    for (const d of DISTRICTS) {
+      for (const home of d.homes) if (home.name === name) return home;
+    }
+    return null;
+  }
+
+  vehicleById(id) {
+    return this.vehicleMap.get(id) || null;
+  }
+
+  releaseVehicle(agent) {
+    if (agent.vehicleId) {
+      const vehicle = this.vehicleById(agent.vehicleId);
+      if (vehicle) {
+        vehicle.passengers.delete(agent.id);
+        if ((vehicle.kind === "car" || vehicle.kind === "goods") && vehicle.driverId === agent.id) {
+          this.removeVehicle(vehicle);
+        } else if (vehicle.kind === "taxi" && vehicle.state === "occupied") {
+          this.sendTaxiToStand(vehicle);
+        }
+      }
+      agent.vehicleId = null;
+    }
+  }
+
+  removeVehicle(vehicle) {
+    const i = this.vehicles.indexOf(vehicle);
+    if (i >= 0) this.vehicles.splice(i, 1);
+    this.vehicleMap.delete(vehicle.id);
+    if (vehicle.serviceKey) this.serviceVehicles.get(vehicle.serviceKey)?.delete(vehicle);
+  }
+
+  boardVehicle(agent, vehicle, seg) {
+    vehicle.passengers.add(agent.id);
+    agent.vehicleId = vehicle.id;
+    agent.lat = vehicle.lat;
+    agent.lng = vehicle.lng;
+    agent.currentKmh = vehicle.speedKmh;
+    seg.vehicleId = vehicle.id;
+  }
+
+  // Find a scheduled vehicle the citizen can board (or, when snapping
+  // mid-trip, one already between their boarding and alighting stops).
+  findBoardableVehicle(seg, midTrip = false) {
+    let best = null;
+    let bestScore = Infinity;
+    for (const vehicle of this.serviceVehicles.get(seg.serviceKey) || []) {
+      if (vehicle.state !== "inService") continue;
+      const board = vehicle.stops.find((st) => st.canonicalIdx === seg.boardCanonical);
+      const alight = vehicle.stops.find((st) => st.canonicalIdx === seg.alightCanonical);
+      if (!board || !alight) continue;
+      if (midTrip) {
+        if (vehicle.distKm < board.distKm - 0.05 || vehicle.distKm > alight.distKm) continue;
+        const score = Math.abs(vehicle.distKm - (board.distKm + alight.distKm) / 2);
+        if (score < bestScore) { best = vehicle; bestScore = score; }
+      } else if (vehicle.atStop && vehicle.atStop.canonicalIdx === seg.boardCanonical) {
+        return vehicle;
+      }
+    }
+    return best;
+  }
+
+  sendTaxiToStand(vehicle) {
+    const stand = TAXI_STANDS.reduce((best, st) => (
+      kmBetween(vehicle, st) < kmBetween(vehicle, best) ? st : best
+    ), TAXI_STANDS[0]);
+    vehicle.state = "toStand";
+    vehicle.routeLabel = "的士（空車）";
+    vehicle.destName = stand.name;
+    vehicle.targetPoint = stand;
+    vehicle.targetName = stand.name;
+    vehicle.path = routeOnRoads({ lat: vehicle.lat, lng: vehicle.lng }, snapToRoad(stand, 0.01));
+    vehicle.cum = pathCumKm(vehicle.path);
+    vehicle.totalKm = vehicle.cum[vehicle.cum.length - 1] || 0;
+    vehicle.distKm = 0;
+    vehicle.stops = [];
+    vehicle.atStop = null;
+  }
+
+  startRoadVehicle(agent, seg, fraction = 0) {
+    // Private car / goods vehicle tied to the driving citizen, or a taxi
+    // already carrying the passenger (snap case).
+    const kind = seg.mode === "taxi" ? "taxi" : (scheduleOf(agent) === "driver" ? "goods" : "car");
+    let vehicle;
+    if (kind === "taxi") {
+      vehicle = this.vehicles.find((v) => v.kind === "taxi" && v.state === "vacant");
+      if (vehicle) {
+        vehicle.state = "occupied";
+        vehicle.routeLabel = "的士（載客）";
+        vehicle.path = seg.path;
+        vehicle.cum = pathCumKm(seg.path);
+        vehicle.totalKm = vehicle.cum[vehicle.cum.length - 1] || 0;
+        vehicle.distKm = fraction * vehicle.totalKm;
+        vehicle.destName = agent.goingTo || "目的地";
+        vehicle.targetName = vehicle.destName;
+        vehicle.stops = [];
+        vehicle.atStop = null;
+        this.syncVehiclePosition(vehicle);
+      }
+    }
+    if (!vehicle) {
+      const cum = pathCumKm(seg.path);
+      vehicle = this.makeVehicle({
+        kind,
+        operator: kind === "taxi" ? "的士" : kind === "goods" ? "貨車" : "私家車",
+        routeLabel: kind === "taxi" ? "的士（載客）" : kind === "goods" ? "貨車" : "私家車",
+        fromName: agent.place || "", toName: agent.goingTo || "目的地",
+        path: seg.path, distKm: fraction * (cum[cum.length - 1] || 0),
+        state: kind === "taxi" ? "occupied" : "inService",
+        driverId: kind === "taxi" ? null : agent.id,
+        occupantCount: 1 + (agent.hasKids && String(agent.place).includes("接") ? 1 : 0),
+        color: kind === "taxi" ? "#f2f4f7" : kind === "goods" ? "#94a3b8" : "#ff7a59",
+        dwellSec: 0,
+      });
+    }
+    seg.vehicleId = vehicle.id;
+    agent.vehicleId = vehicle.id;
+    vehicle.passengers.add(agent.id);
+    agent.lat = vehicle.lat;
+    agent.lng = vehicle.lng;
+    return vehicle;
+  }
+
+  updateVehicles(dtSim) {
+    if (!this.vehicles.length || dtSim <= 0) return;
+    // Sub-step so dwell/stop logic stays correct at high time acceleration.
+    let remaining = dtSim;
+    while (remaining > 0) {
+      const step = Math.min(remaining, 30);
+      remaining -= step;
+      for (const vehicle of [...this.vehicles]) this.advanceVehicle(vehicle, step);
+    }
+    // Riders' positions are exactly their vehicle's position.
+    for (const vehicle of this.vehicles) {
+      for (const id of vehicle.passengers) {
+        const agent = this.agents[id - 1];
+        if (!agent || agent.id !== id) continue;
+        agent.lat = vehicle.lat;
+        agent.lng = vehicle.lng;
+        agent.currentKmh = vehicle.speedKmh;
+        agent.heading = vehicle.heading;
+      }
+    }
+  }
+
+  advanceVehicle(vehicle, dtSim) {
+    if (vehicle.dwellLeft > 0) {
+      vehicle.dwellLeft -= dtSim;
+      vehicle.speedKmh = 0;
+      if (vehicle.dwellLeft <= 0) {
+        vehicle.atStop = null;
+        if (vehicle.state === "terminus") this.flipService(vehicle);
+      }
+      this.syncVehiclePosition(vehicle);
+      return;
+    }
+    const from = { lat: vehicle.lat, lng: vehicle.lng };
+    const to = vehicle.path[vehicle.path.length - 1];
+    let target = vehicle.cruiseKmh * this.congestionFactor(vehicle.kind, from, to);
+    // Expressway-length straight segments allow the higher road limit;
+    // short urban segments cap speed like a city street.
+    if (["car", "taxi", "goods", "bus", "minibus"].includes(vehicle.kind)) {
+      const limit = vehicle.segKm > 1.5 ? 100 : vehicle.segKm > 0.8 ? 80 : vehicle.segKm > 0.45 ? 70 : 50;
+      target = Math.min(Math.max(target, limit * 0.55 * this.congestionFactor(vehicle.kind, from, to)), limit);
+      if (vehicle.kind === "bus") target = Math.min(target, 70);
+      if (vehicle.kind === "minibus") target = Math.min(target, 80);
+    }
+    if ((vehicle.kind === "mtr" || vehicle.kind === "lrt") && this.world.mtrDelay) {
+      vehicle.delayMins = this.world.mtrDelayMins || 12;
+    } else if (vehicle.kind === "mtr" || vehicle.kind === "lrt") {
+      vehicle.delayMins = 0;
+    }
+    // Acceleration / deceleration smoothing (km/h per sim-second).
+    const accel = { mtr: 3.2, lrt: 2.6, bus: 4.5, minibus: 5.5, ferry: 0.8 }[vehicle.kind] || 7;
+    const delta = target - vehicle.speedKmh;
+    vehicle.speedKmh += Math.max(-accel * dtSim, Math.min(accel * dtSim, delta));
+    vehicle.speedKmh = Math.max(0, vehicle.speedKmh);
+    const advanceKm = (vehicle.speedKmh / 3600) * dtSim;
+    const nextStop = vehicle.stops.find((st) => st.distKm > vehicle.distKm + 0.005);
+    vehicle.distKm += advanceKm;
+    if (nextStop && vehicle.distKm >= nextStop.distKm) {
+      vehicle.distKm = nextStop.distKm;
+      vehicle.atStop = nextStop;
+      vehicle.dwellLeft = vehicle.dwellSec;
+      vehicle.speedKmh = 0;
+    }
+    if (vehicle.distKm >= vehicle.totalKm - 0.001) {
+      vehicle.distKm = vehicle.totalKm;
+      vehicle.speedKmh = 0;
+      if (vehicle.serviceKey) {
+        // Terminus: dwell, then depart as the next service in the other
+        // direction. No instant ping-pong U-turn.
+        vehicle.state = "terminus";
+        vehicle.atStop = vehicle.stops[vehicle.stops.length - 1] || null;
+        vehicle.dwellLeft = vehicle.terminusDwellSec;
+      } else if (vehicle.kind === "taxi") {
+        if (vehicle.state === "toPickup") {
+          vehicle.state = "atPickup";
+          vehicle.dwellLeft = 20;
+        } else if (vehicle.state === "occupied") {
+          // Passenger alighting is handled by the agent; then head to a stand.
+          vehicle.state = "dropoff";
+          vehicle.dwellLeft = 15;
+        } else {
+          // Vacant / toStand arrival: pick the next hotspot and cruise on.
+          const targetStand = TAXI_STANDS[Math.floor(Math.random() * TAXI_STANDS.length)];
+          vehicle.state = "vacant";
+          vehicle.destName = targetStand.name;
+          vehicle.targetPoint = targetStand;
+          vehicle.targetName = targetStand.name;
+          vehicle.path = routeOnRoads({ lat: vehicle.lat, lng: vehicle.lng }, snapToRoad(targetStand, 0.01));
+          vehicle.cum = pathCumKm(vehicle.path);
+          vehicle.totalKm = vehicle.cum[vehicle.cum.length - 1] || 0;
+          vehicle.distKm = 0;
+          vehicle.dwellLeft = 30 + Math.random() * 120;
+        }
+      } else if (vehicle.kind === "car" || vehicle.kind === "goods") {
+        vehicle.state = "arrived";
+      }
+    }
+    this.syncVehiclePosition(vehicle);
+  }
+
+  flipService(vehicle) {
+    vehicle.path = [...vehicle.path].reverse();
+    vehicle.cum = pathCumKm(vehicle.path);
+    vehicle.totalKm = vehicle.cum[vehicle.cum.length - 1] || 0;
+    const maxIdx = vehicle.stops.length ? Math.max(...vehicle.stops.map((st) => st.canonicalIdx)) : 0;
+    vehicle.stops = [...vehicle.stops].reverse().map((st) => ({
+      ...st,
+      distKm: vehicle.totalKm - st.distKm,
+    }));
+    vehicle.stops.sort((a, b) => a.distKm - b.distKm);
+    vehicle.dirSign = vehicle.dirSign === 1 ? -1 : 1;
+    const [kind, routeId] = vehicle.serviceKey.split(":");
+    this.serviceVehicles.get(vehicle.serviceKey)?.delete(vehicle);
+    vehicle.serviceKey = `${kind}:${routeId}:${vehicle.dirSign}`;
+    if (!this.serviceVehicles.has(vehicle.serviceKey)) this.serviceVehicles.set(vehicle.serviceKey, new Set());
+    this.serviceVehicles.get(vehicle.serviceKey).add(vehicle);
+    const tmp = vehicle.fromName;
+    vehicle.fromName = vehicle.toName;
+    vehicle.toName = tmp;
+    vehicle.destName = vehicle.toName;
+    vehicle.distKm = 0;
+    vehicle.state = "inService";
+    vehicle.atStop = vehicle.stops[0] || null;
+    vehicle.dwellLeft = Math.min(60, vehicle.dwellSec + 20);
+    void maxIdx;
+    this.syncVehiclePosition(vehicle);
+  }
+
+  // Aggregate-only vehicle data for the UI. Never includes passenger lists.
+  vehicleInfo(vehicle) {
+    if (!vehicle) return null;
+    const passengers = vehicle.passengers.size;
+    const crowding = vehicle.capacity ? Math.round((passengers / vehicle.capacity) * 100) : 0;
+    const direction = vehicle.kind === "taxi"
+      ? (vehicle.state === "occupied" ? `載客往${vehicle.destName}` : vehicle.state === "toPickup" ? "前往接客" : `空車往${vehicle.destName}`)
+      : `往${vehicle.destName}`;
+    return {
+      id: vehicle.id,
+      kind: vehicle.kind,
+      title: vehicle.routeLabel || vehicle.operator,
+      operator: vehicle.operator,
+      routeId: vehicle.routeId,
+      direction,
+      destName: vehicle.destName,
+      nextStop: vehicle.nextStopName || vehicle.destName,
+      speedKmh: Math.round(vehicle.speedKmh),
+      passengers,
+      capacity: vehicle.capacity,
+      crowdingPct: crowding,
+      occupantCount: vehicle.occupantCount || passengers,
+      delayMins: vehicle.delayMins || 0,
+      etaMins: vehicle.etaMins,
+      state: vehicle.state,
+      lat: vehicle.lat,
+      lng: vehicle.lng,
+    };
+  }
+
+  findNearestVehicle(lat, lng, maxDeg = 0.008) {
+    let best = null;
+    let bestD = maxDeg * maxDeg;
+    for (const vehicle of this.vehicles) {
+      const d = dist2(vehicle, { lat, lng });
+      if (d < bestD) { bestD = d; best = vehicle; }
+    }
+    return best;
+  }
+
+  visibleVehicles() {
+    return this.vehicles;
+  }
+
+  // Build explicit trip segments: walk -> wait -> ride -> walk, each with
+  // its own mode, so labels always match where the citizen actually is.
+  buildTripSegments(agent, from, dest) {
+    const mode = this.plannedMode(agent, from, dest);
+    const km = kmBetween(from, dest);
+    const walkSeg = (a, b, kind) => {
+      const path = routeOnRoads(a, b);
+      const cum = pathCumKm(path);
+      const distKm = cum[cum.length - 1] || 0;
+      return {
+        kind, mode: "walk", path, cum, distKm: 0, totalKm: distKm,
+        estMins: Math.max(1, (distKm / agent.walkKmh) * 60),
+      };
+    };
+    const segments = [];
+    const finishWalk = (a) => {
+      if (kmBetween(a, dest) > 0.08) segments.push(walkSeg(a, dest, "walkToDest"));
+    };
+    agent.mode = mode === "mtr" || mode === "lrt" ? "rail" : mode === "bus" || mode === "minibus" ? "bus" : mode === "ferry" ? "ferry" : mode === "car" || mode === "taxi" ? "road" : "walk";
+    agent.isMinibus = mode === "minibus";
+    agent.busRoute = ""; agent.busOperator = ""; agent.busDest = "";
+    agent.lrtLine = ""; agent.railLines = []; agent.ferryLine = "";
+    agent.fromSta = ""; agent.toSta = ""; agent.fromPier = ""; agent.toPier = "";
+    agent.taxiFare = "";
+
+    if (mode === "walk" || km < 0.35) {
+      agent.mode = "walk";
+      segments.push(walkSeg(from, dest, "walk"));
+      return segments;
+    }
+    if (mode === "car" || mode === "taxi") {
+      const pickup = snapToRoad(from, 0.01);
+      const drop = snapToRoad(dest, 0.01);
+      if (kmBetween(from, pickup) > 0.06) segments.push(walkSeg(from, pickup, "walkToStop"));
+      const path = routeOnRoads(pickup, drop);
+      const cum = pathCumKm(path);
+      const totalKm = cum[cum.length - 1] || 0;
+      if (mode === "taxi") {
+        agent.taxiFare = `約 HK$${Math.max(27, Math.round(27 + totalKm * 9.5))}`;
+        segments.push({ kind: "wait", mode: "taxi", stop: pickup, estMins: 4 });
+      }
+      segments.push({
+        kind: mode === "car" ? "drive" : "ride", mode, path, cum, totalKm,
+        estMins: Math.max(2, (totalKm / this.avgKmh(mode, agent, from, dest)) * 60),
+      });
+      finishWalk(drop);
+      return segments;
+    }
+    if (mode === "ferry") {
+      const ferry = this.pickFerryRoute(from, dest, hourFloat(this.simTime), agent);
       if (ferry) {
-        agent.mode = "ferry";
-        agent.railLines = [];
         agent.ferryLine = ferry.operator;
         agent.fromPier = ferry.fromName;
         agent.toPier = ferry.toName;
-        const walkToPier = routeOnRoads(from, FERRY_TERMINALS[ferry.from]);
-        const sea = [
-          { lat: FERRY_TERMINALS[ferry.from].lat, lng: FERRY_TERMINALS[ferry.from].lng },
-          { lat: FERRY_TERMINALS[ferry.to].lat, lng: FERRY_TERMINALS[ferry.to].lng },
-        ];
-        const walkFromPier = routeOnRoads(FERRY_TERMINALS[ferry.to], dest);
-        return [...walkToPier, ...sea, ...walkFromPier];
-      }
-    }
-    agent.ferryLine = "";
-    agent.busRoute = "";
-    agent.busOperator = "";
-    agent.minibusRoute = "";
-    agent.lrtLine = "";
-    agent.taxiFare = "";
-
-    if (share === "car" || share === "taxi") {
-      agent.mode = "road";
-      agent.railLines = [];
-      if (share === "taxi") {
-        const km = Math.hypot((from.lat - dest.lat) * 111, (from.lng - dest.lng) * 111
-          * Math.cos((from.lat + dest.lat) / 2 * Math.PI / 180));
-        // Approximate HK taxi meter: flag fall plus distance, rounded to $1.
-        const fare = Math.max(27, Math.round(27 + km * 9.5));
-        agent.taxiFare = `約 HK$${fare}`;
-      }
-      return routeOnRoads(from, dest);
-    }
-    if (share === "walk") {
-      agent.mode = "walk";
-      agent.railLines = [];
-      return routeOnRoads(from, dest);
-    }
-    if (share === "bus" || share === "coach" || share === "companyBus") {
-      agent.mode = "bus";
-      const route = this.pickBusRoute(from, dest, agent);
-      agent.busRoute = route ? route.id : "";
-      agent.busOperator = route ? route.operator : "";
-      agent.busDest = route ? route.to : "";
-      return routeOnRoads(from, dest);
-    }
-    if (share === "minibus") {
-      const route = this.pickMinibusRoute(from, dest, agent);
-      agent.mode = "bus";
-      agent.busRoute = route ? route.id : "";
-      agent.busOperator = route ? route.operator : "綠色專線小巴";
-      agent.busDest = route ? route.to : "";
-      agent.isMinibus = true;
-      return routeOnRoads(from, dest);
-    }
-    if (share === "lightRail") {
-      const line = this.pickLrtLine(from, dest, agent);
-      agent.mode = "rail";
-      agent.lrtLine = line ? line.id : "";
-      agent.fromSta = line ? line.from : "";
-      agent.toSta = line ? line.to : "";
-      agent.railLines = line ? [`輕鐵 ${line.id}`] : [];
-      return routeOnRoads(from, dest);
-    }
-    if (lastTrainGone) {
-      agent.mode = agent.wealth === "low" ? "bus" : "road";
-      agent.railLines = [];
-      return routeOnRoads(from, dest);
-    }
-    // Rail: MTR or light rail depending on where the trip happens.
-    agent.mode = "rail";
-    const fromSt = nearestStation(agent);
-    const toSt = nearestStation(dest);
-    const ids = fromSt.id === dest.id || fromSt.id === toSt.id ? [] : (mtrRoute(fromSt.id, toSt.id) || []);
-    agent.railLines = [];
-    for (let i = 0; i < ids.length - 1; i += 1) {
-      for (const line of Object.values(MTR_LINES)) {
-        const onLine = mtrPaths(line).some((stations) => {
-          const a = stations.indexOf(ids[i]);
-          const b = stations.indexOf(ids[i + 1]);
-          return a >= 0 && b >= 0;
+        const a = FERRY_TERMINALS[ferry.from];
+        const b = FERRY_TERMINALS[ferry.to];
+        const route = FERRY_ROUTES.find((r) => (r.from === ferry.from && r.to === ferry.to) || (r.from === ferry.to && r.to === ferry.from));
+        const dirSign = route && route.from === ferry.from ? 1 : -1;
+        if (kmBetween(from, a) > 0.08) segments.push(walkSeg(from, a, "walkToStop"));
+        segments.push({ kind: "wait", mode: "ferry", stop: a, estMins: Math.min(route?.every || 20, 30) / 2 });
+        segments.push({
+          kind: "ride", mode: "ferry", serviceKey: `ferry:${route?.id}:${dirSign}`,
+          boardStop: a, alightStop: b, boardCanonical: dirSign === 1 ? 0 : 1, alightCanonical: dirSign === 1 ? 1 : 0,
+          estMins: Math.max(5, (kmBetween(a, b) / this.avgKmh("ferry", agent, a, b)) * 60),
         });
-        if (onLine && !agent.railLines.includes(line.name)) agent.railLines.push(line.name);
+        finishWalk(b);
+        return segments;
       }
     }
-    const walkStart = routeOnRoads(from, fromSt);
-    const rail = this.railPath(fromSt, toSt);
-    const walkEnd = routeOnRoads(toSt, dest);
-    return [...walkStart, ...rail, ...walkEnd];
+    if (mode === "bus" || mode === "minibus") {
+      const route = mode === "bus" ? this.pickBusRoute(from, dest, agent) : this.pickMinibusRoute(from, dest, agent);
+      if (route) {
+        agent.busRoute = route.id;
+        agent.busOperator = route.operator;
+        agent.busDest = route.to;
+        const vehicle = this.vehicles.find((v) => v.kind === mode && v.routeId === route.id);
+        if (vehicle) {
+          // Board/alight at the stops nearest the trip ends, in whichever
+          // direction serves origin before destination.
+          const canonical = [...vehicle.stops].sort((x, y) => x.canonicalIdx - y.canonicalIdx);
+          const nearestStop = (point) => canonical.reduce((best, st) => (
+            kmBetween(point, st) < kmBetween(point, best) ? st : best
+          ), canonical[0]);
+          const board = nearestStop(from);
+          const alight = nearestStop(dest);
+          if (board.canonicalIdx !== alight.canonicalIdx) {
+            const dirSign = alight.canonicalIdx > board.canonicalIdx ? 1 : -1;
+            if (kmBetween(from, board) > 0.08) segments.push(walkSeg(from, board, "walkToStop"));
+            segments.push({ kind: "wait", mode, stop: board, estMins: (HEADWAY_MINS[mode] || 9) / 2 });
+            const rideKm = Math.abs(alight.distKm - board.distKm) || km;
+            segments.push({
+              kind: "ride", mode, serviceKey: `${mode}:${route.id}:${dirSign}`,
+              boardStop: board, alightStop: alight,
+              boardCanonical: board.canonicalIdx, alightCanonical: alight.canonicalIdx,
+              estMins: Math.max(3, (rideKm / this.avgKmh(mode, agent, from, dest)) * 60),
+            });
+            finishWalk(alight);
+            return segments;
+          }
+        }
+      }
+    }
+    if (mode === "lrt") {
+      const line = this.pickLrtLine(from, dest, agent);
+      const stops = line ? LRT_STOPS[line.id] : null;
+      if (stops && stops.length > 1) {
+        agent.lrtLine = line.id;
+        agent.railLines = [`輕鐵 ${line.id}`];
+        const nearestIdx = (point) => stops.reduce((best, st, i) => (
+          kmBetween(point, st) < kmBetween(point, stops[best]) ? i : best
+        ), 0);
+        const bi = nearestIdx(from);
+        const ai = nearestIdx(dest);
+        if (bi !== ai) {
+          const dirSign = ai > bi ? 1 : -1;
+          agent.fromSta = stops[bi].name;
+          agent.toSta = stops[ai].name;
+          if (kmBetween(from, stops[bi]) > 0.08) segments.push(walkSeg(from, stops[bi], "walkToStop"));
+          segments.push({ kind: "wait", mode: "lrt", stop: stops[bi], estMins: HEADWAY_MINS.lrt / 2 });
+          segments.push({
+            kind: "ride", mode: "lrt", serviceKey: `lrt:${line.id}:${dirSign}`,
+            boardStop: stops[bi], alightStop: stops[ai], boardCanonical: bi, alightCanonical: ai,
+            estMins: Math.max(3, (kmBetween(stops[bi], stops[ai]) / this.avgKmh("lrt", agent, from, dest)) * 60),
+          });
+          finishWalk(stops[ai]);
+          return segments;
+        }
+      }
+    }
+    // MTR (default rail): walk to station, wait on platform, ride each
+    // line leg aboard a train, walk from the arrival station.
+    const fromSt = nearestStation(from);
+    const toSt = nearestStation(dest);
+    agent.fromSta = fromSt.name;
+    agent.toSta = toSt.name;
+    const legs = this.mtrLegs(fromSt.id, toSt.id);
+    if (legs.length) {
+      agent.mode = "rail";
+      agent.railLines = legs.map((leg) => leg.lineName);
+      if (kmBetween(from, fromSt) > 0.08) segments.push(walkSeg(from, fromSt, "walkToStop"));
+      for (const leg of legs) {
+        segments.push({ kind: "wait", mode: "mtr", stop: leg.board, estMins: HEADWAY_MINS.mtr / 2 });
+        segments.push({
+          kind: "ride", mode: "mtr", serviceKey: `mtr:${leg.lineId}:${leg.dirSign}`,
+          boardStop: leg.board, alightStop: leg.alight,
+          boardCanonical: leg.boardIdx, alightCanonical: leg.alightIdx,
+          lineName: leg.lineName,
+          estMins: Math.max(2, (leg.km / this.avgKmh("mtr", agent, from, dest)) * 60),
+        });
+      }
+      finishWalk(toSt);
+      return segments;
+    }
+    // Fallback: walk the whole way rather than inventing a vehicle.
+    agent.mode = "walk";
+    segments.push(walkSeg(from, dest, "walk"));
+    return segments;
   }
 
-  transportRoll(agent, from, dest) {    // Deterministic per person and per trip so the same trip always uses the same mode.
-    const key = agent.id + Math.round(from.lat * 1000) + Math.round(dest.lng * 1000);
+  mtrLegs(fromId, toId) {
+    const ids = mtrRoute(fromId, toId);
+    if (!ids || ids.length < 2) return [];
+    const legs = [];
+    let legStart = 0;
+    const lineFor = (a, b) => {
+      for (const [lineId, line] of Object.entries(MTR_LINES)) {
+        for (const stations of mtrPaths(line)) {
+          const ia = stations.indexOf(a);
+          const ib = stations.indexOf(b);
+          if (ia >= 0 && ib >= 0 && Math.abs(ia - ib) === 1) {
+            return { lineId, lineName: line.name, stations, ia, ib };
+          }
+        }
+      }
+      return null;
+    };
+    let current = lineFor(ids[0], ids[1]);
+    if (!current) return [];
+    for (let i = 1; i < ids.length - 1; i += 1) {
+      const next = lineFor(ids[i], ids[i + 1]);
+      if (!next || next.lineId !== current.lineId) {
+        legs.push({ ...current, fromIdx: legStart, toIdx: i });
+        legStart = i;
+        current = next;
+        if (!current) return legs.map((leg) => this.finishLeg(leg, ids)).filter(Boolean);
+      }
+    }
+    legs.push({ ...current, fromIdx: legStart, toIdx: ids.length - 1 });
+    return legs.map((leg) => this.finishLeg(leg, ids)).filter(Boolean);
+  }
+
+  finishLeg(leg, ids) {
+    const boardId = ids[leg.fromIdx];
+    const alightId = ids[leg.toIdx];
+    const boardIdx = leg.stations.indexOf(boardId);
+    const alightIdx = leg.stations.indexOf(alightId);
+    if (boardIdx < 0 || alightIdx < 0 || boardIdx === alightIdx) return null;
+    let km = 0;
+    for (let i = leg.fromIdx; i < leg.toIdx; i += 1) {
+      km += kmBetween(STATIONS[ids[i]], STATIONS[ids[i + 1]]);
+    }
+    return {
+      lineId: leg.lineId, lineName: leg.lineName,
+      board: STATIONS[boardId], alight: STATIONS[alightId],
+      boardIdx, alightIdx, dirSign: alightIdx > boardIdx ? 1 : -1, km,
+    };
+  }
+
+  transportRoll(agent, from, dest) {
+    // Deterministic per person and destination so the duration estimate,
+    // the itinerary card and the live trip all choose the same mode.
+    const key = agent.id * 3.7 + Math.round(dest.lat * 200) + Math.round(dest.lng * 200) * 1.3;
     const roll = this.hash(key + 31) * 100;
-    const km = Math.hypot((from.lat - dest.lat) * 111, (from.lng - dest.lng) * 111
-      * Math.cos((from.lat + dest.lat) / 2 * Math.PI / 180));
+    const km = kmBetween(from, dest);
     const crossing = (from.lat > 22.293) !== (dest.lat > 22.293);
     const isIsland = from.lng < 114.10 || dest.lng < 114.10;
-    // Short trips in the same neighbourhood are walked far more often than the census average.
-    if (km < 1.2 && roll < 62) return "walk";
-    if (km < 3 && roll < 40) return "walk";
-    // Real ferries only make sense across the harbour or to outlying islands.
+    const hour = hourFloat(this.simTime);
+    const lastTrainGone = hour >= 0.55 && hour < 5.6;
+    const wet = this.world.rainstorm >= 2 || this.world.typhoon >= 3;
+    // Short trips in the same neighbourhood are walked far more often than
+    // the census average; heavy rain pushes walkers onto transit/taxis.
+    if (km < 1.2 && roll < (wet ? 30 : 62)) return "walk";
+    if (km < 3 && roll < (wet ? 18 : 40)) return "walk";
     if ((crossing || isIsland) && roll >= 99.2) return "ferry";
-    if (roll < 43.2) return "mtr";
+    if (roll < 43.2) return lastTrainGone ? (agent.wealth === "low" ? "bus" : "taxi") : "mtr";
     if (roll < 68.2) return "bus";
     if (roll < 75.3) return "car";
     if (roll < 80.9) return "minibus";
     if (roll < 83.3) return "companyBus";
-    if (roll < 85.0) return "lightRail";
+    if (roll < 85.0) return lastTrainGone ? "bus" : "lightRail";
     if (roll < 86.4) return "taxi";
     if (roll < 87.2) return "coach";
     if (roll < 88.0) return "ferry";
-    return "mtr";
+    return lastTrainGone ? "bus" : "mtr";
   }
 
   pickBusRoute(from, dest, agent) {
@@ -1537,142 +2473,189 @@ export class PulseEngine {
     return best;
   }
 
-  railPath(fromSt, toSt) {
-    if (fromSt.id === toSt.id) return [];
-    const ids = mtrRoute(fromSt.id, toSt.id);
-    if (!ids) return [{ lat: toSt.lat, lng: toSt.lng }];
-    return ids.map((id) => ({ lat: STATIONS[id].lat, lng: STATIONS[id].lng }));
+  beginSegment(agent, seg) {
+    if (!seg) return;
+    agent.segment = seg;
+    if (seg.kind === "wait") {
+      agent.lat = seg.stop.lat;
+      agent.lng = seg.stop.lng;
+      agent.currentKmh = 0;
+      agent.activity = "wait";
+      if (seg.mode === "taxi") this.dispatchTaxi(agent, seg);
+    } else if (seg.kind === "drive" || (seg.kind === "ride" && seg.mode === "taxi" && !seg.serviceKey)) {
+      this.startRoadVehicle(agent, seg, 0);
+      agent.activity = "commute";
+    } else if (seg.kind === "ride") {
+      agent.activity = "commute";
+    } else {
+      agent.activity = "commute";
+      agent.currentKmh = agent.walkKmh;
+    }
   }
 
-  hopWater(agent) {
-    // Ferry legs intentionally cross open water, so let them through.
-    if (agent.mode === "ferry") {
-      const target = agent.path[agent.pathI] || agent.dest;
-      if (!isLand(agent.lat, agent.lng)) return;
-      if (isLand(target.lat, target.lng)) return;
-      // On the pier but heading to sea: step onto the water waypoint.
-      while (agent.pathI < agent.path.length) {
-        const point = agent.path[agent.pathI];
-        if (isLand(point.lat, point.lng)) {
-          agent.lat = point.lat;
-          agent.lng = point.lng;
-          return;
+  dispatchTaxi(agent, seg) {
+    // Assign the nearest vacant taxi; it drives to the pickup point.
+    let best = null;
+    let bestKm = Infinity;
+    for (const vehicle of this.vehicles) {
+      if (vehicle.kind !== "taxi" || vehicle.state !== "vacant") continue;
+      const d = kmBetween(vehicle, seg.stop);
+      if (d < bestKm) { bestKm = d; best = vehicle; }
+    }
+    if (!best) {
+      best = this.makeVehicle({
+        kind: "taxi", operator: "的士", routeLabel: "的士（空車）",
+        fromName: "的士站", toName: "接客點",
+        path: routeOnRoads(snapToRoad(TAXI_STANDS[0], 0.01), snapToRoad(seg.stop, 0.01)),
+        state: "vacant", color: "#f2f4f7", dwellSec: 0,
+      });
+    }
+    seg.taxiId = best.id;
+    best.state = "toPickup";
+    best.routeLabel = "的士（前往接客）";
+    best.destName = "接客點";
+    best.targetPoint = seg.stop;
+    best.targetName = "接客點";
+    best.path = routeOnRoads({ lat: best.lat, lng: best.lng }, snapToRoad(seg.stop, 0.01));
+    best.cum = pathCumKm(best.path);
+    best.totalKm = best.cum[best.cum.length - 1] || 0;
+    best.distKm = 0;
+    best.stops = [];
+    best.atStop = null;
+    best.dwellLeft = 0;
+  }
+
+  nextSegment(agent) {
+    agent.segmentI += 1;
+    if (agent.segmentI >= agent.segments.length) {
+      this.arrive(agent);
+      return;
+    }
+    this.beginSegment(agent, agent.segments[agent.segmentI]);
+  }
+
+  move(agent, dtSim) {
+    const seg = agent.segment;
+    if (!seg || seg.kind === "atPlace") {
+      agent.currentKmh = 0;
+      return;
+    }
+    if (seg.kind === "walk" || seg.kind === "walkToStop" || seg.kind === "walkToDest") {
+      const speed = agent.walkKmh * this.congestionFactor("walk", agent, agent.dest);
+      agent.currentKmh = speed;
+      seg.distKm = (seg.distKm || 0) + (speed / 3600) * dtSim;
+      const cum = seg.cum || pathCumKm(seg.path);
+      seg.cum = cum;
+      const total = cum[cum.length - 1] || 0;
+      if (seg.distKm >= total) {
+        const end = seg.path[seg.path.length - 1];
+        agent.lat = end.lat;
+        agent.lng = end.lng;
+        this.nextSegment(agent);
+      } else {
+        const pt = pointAtKm(seg.path, cum, seg.distKm);
+        agent.lat = pt.lat;
+        agent.lng = pt.lng;
+        agent.heading = pt.heading || 0;
+      }
+      return;
+    }
+    if (seg.kind === "wait") {
+      agent.currentKmh = 0;
+      agent.activity = "wait";
+      seg.waitCheck = (seg.waitCheck || 0) + dtSim;
+      if (seg.waitCheck < 2) return;
+      seg.waitCheck = 0;
+      const ride = agent.segments[agent.segmentI + 1];
+      if (seg.mode === "taxi") {
+        const taxi = this.vehicleById(seg.taxiId);
+        if (taxi && (taxi.state === "atPickup" || taxi.distKm >= taxi.totalKm - 0.01)) {
+          // Board the taxi and ride the next segment in it.
+          agent.segmentI += 1;
+          const rideSeg = agent.segments[agent.segmentI];
+          rideSeg.vehicleId = taxi.id;
+          agent.vehicleId = taxi.id;
+          taxi.passengers.add(agent.id);
+          taxi.state = "occupied";
+          taxi.routeLabel = "的士（載客）";
+          taxi.path = rideSeg.path;
+          taxi.cum = pathCumKm(rideSeg.path);
+          taxi.totalKm = taxi.cum[taxi.cum.length - 1] || 0;
+          taxi.distKm = 0;
+          taxi.destName = agent.goingTo || "目的地";
+          taxi.dwellLeft = 0;
+          agent.segment = rideSeg;
+          agent.activity = "commute";
+          agent.lat = taxi.lat;
+          agent.lng = taxi.lng;
         }
-        agent.pathI += 1;
-        agent.lat = point.lat;
-        agent.lng = point.lng;
         return;
       }
-      return;
-    }
-
-    // For all other modes, skip water waypoints only when we are already off land
-    // or when the next step would cross open water. This avoids shortening road
-    // paths and making vehicles look unnaturally fast.
-    const onWater = !isLand(agent.lat, agent.lng);
-    if (onWater) {
-      while (agent.pathI < agent.path.length && !isLand(agent.path[agent.pathI].lat, agent.path[agent.pathI].lng)) {
-        agent.pathI += 1;
-      }
-    }
-
-    const target = agent.path[agent.pathI] || agent.dest;
-    if (!onWater && isLand(target.lat, target.lng) && !crossesWater(agent, target)) return;
-
-    // Snap to the next land waypoint or to the nearest suitable shore.
-    while (agent.pathI < agent.path.length) {
-      const point = agent.path[agent.pathI];
-      agent.pathI += 1;
-      if (!isLand(point.lat, point.lng)) continue;
-      agent.lat = point.lat;
-      agent.lng = point.lng;
-      return;
-    }
-    if (isLand(agent.dest.lat, agent.dest.lng)) {
-      agent.lat = agent.dest.lat;
-      agent.lng = agent.dest.lng;
-      return;
-    }
-    const shore = snapToSuitable(agent.lat, agent.lng, isActivityOk);
-    agent.lat = shore.lat;
-    agent.lng = shore.lng;
-  }
-
-  move(agent, dt) {
-    if (this.restsAtHome(agent) && !agent.arriveActivity) {
-      const sleepOk = this.sleepPredicate(agent);
-      if (!sleepOk(agent.lat, agent.lng)) {
-        const shore = snapToSuitable(agent.lat, agent.lng, sleepOk);
-        agent.lat = shore.lat;
-        agent.lng = shore.lng;
+      if (ride && ride.kind === "ride" && ride.serviceKey) {
+        const vehicle = this.findBoardableVehicle(ride, false);
+        if (vehicle && vehicle.passengers.size < vehicle.capacity) {
+          agent.segmentI += 1;
+          agent.segment = ride;
+          this.boardVehicle(agent, vehicle, ride);
+          agent.activity = "commute";
+        }
+        // Full vehicle: stay waiting for the next service (crowding feedback).
       }
       return;
     }
-    this.hopWater(agent);
-    const prevLat = agent.lat;
-    const prevLng = agent.lng;
-    const target = agent.path[agent.pathI] || agent.dest;
-    const dlat = target.lat - agent.lat;
-    const dlng = target.lng - agent.lng;
-    const dist = Math.hypot(dlat, dlng);
-    let spd = agent.speed;
-    const railHit = agent.mode === "rail" && this.railDelayed(agent);
-    const delayMins = this.world.mtrDelayMins || 15;
-    if (agent.activity === "commute" || agent.arriveActivity) {
-      // Real-world modal speed multipliers applied to the walking base speed.
-      const modalFactor = {
-        walk: 1.0,
-        road: 8.5, // urban car/taxi ~30-40 km/h
-        bus: 6.5,  // urban bus ~22-28 km/h
-        rail: 15.0, // MTR/LRT average ~55-60 km/h
-        ferry: 8.0, // harbour ferry ~28 km/h
-      }[agent.mode] || 4.4;
-      spd *= railHit ? Math.max(1.5, 3.4 - delayMins / 18) : modalFactor;
+    if (seg.kind === "ride" || seg.kind === "drive") {
+      const vehicle = this.vehicleById(agent.vehicleId || seg.vehicleId);
+      if (!vehicle) {
+        // Vehicle vanished (should not happen): fall back to waiting.
+        agent.segment = { kind: "wait", mode: seg.mode, stop: { lat: agent.lat, lng: agent.lng }, estMins: 5 };
+        return;
+      }
+      agent.lat = vehicle.lat;
+      agent.lng = vehicle.lng;
+      agent.currentKmh = vehicle.speedKmh;
+      agent.activity = "commute";
+      if (seg.serviceKey) {
+        const alight = vehicle.stops.find((st) => st.canonicalIdx === seg.alightCanonical);
+        const arrived = (vehicle.atStop && vehicle.atStop.canonicalIdx === seg.alightCanonical)
+          || (alight && vehicle.distKm >= alight.distKm - 0.001 && vehicle.state === "terminus")
+          || (alight && vehicle.distKm > alight.distKm + 0.05);
+        if (arrived) {
+          vehicle.passengers.delete(agent.id);
+          agent.vehicleId = null;
+          if (alight) { agent.lat = alight.lat; agent.lng = alight.lng; }
+          this.nextSegment(agent);
+        }
+      } else if (vehicle.state === "arrived" || vehicle.state === "dropoff" || vehicle.distKm >= vehicle.totalKm - 0.001) {
+        const end = vehicle.path[vehicle.path.length - 1];
+        agent.lat = end.lat;
+        agent.lng = end.lng;
+        if (vehicle.kind === "taxi") {
+          vehicle.passengers.delete(agent.id);
+          agent.vehicleId = null;
+          this.sendTaxiToStand(vehicle);
+        } else {
+          // Park the car: it leaves the moving-vehicle layer.
+          agent.vehicleId = null;
+          this.removeVehicle(vehicle);
+        }
+        this.nextSegment(agent);
+      }
     }
-    if (agent.activity === "wait") spd *= 0.18;
-    if (this.world.jam && (agent.mode === "road" || scheduleOf(agent) === "driver")) spd *= 0.55;
-    // Neighbourhood mall / park trips should finish quickly instead of looking like rush hour.
-    if (agent.arriveActivity && dist2(agent, agent.dest) < 0.018 * 0.018) spd *= 2.4;
-    const step = spd * dt;
-    if (dist <= step) {
-      agent.lat = target.lat;
-      agent.lng = target.lng;
-      if (agent.pathI < agent.path.length - 1) agent.pathI += 1;
-      else this.arrive(agent);
-    } else {
-      agent.lat += (dlat / dist) * step;
-      agent.lng += (dlng / dist) * step;
-    }
-    if (!isLand(agent.lat, agent.lng) || crossesWater({ lat: prevLat, lng: prevLng }, agent)) {
-      this.hopWater(agent);
-    }
-    if (agent.mode !== "ferry" && !isLand(agent.lat, agent.lng)) {
-      // When a person drifts onto water, snap back to the correct suitability mask.
-      const predicate = this.restsAtHome(agent) ? this.sleepPredicate(agent) : isActivityOk;
-      const shore = snapToSuitable(agent.lat, agent.lng, predicate);
-      agent.lat = shore.lat;
-      agent.lng = shore.lng;
-    }
-    if (agent.arriveActivity && dist2(agent, agent.dest) <= ARRIVE_DEG * ARRIVE_DEG) this.arrive(agent);
   }
 
   arrive(agent) {
-    if (!agent.arriveActivity) return;
-    if (dist2(agent, agent.dest) > ARRIVE_DEG * ARRIVE_DEG) return;
-    agent.activity = agent.arriveActivity;
-    agent.place = agent.arrivePlace;
+    agent.activity = agent.arriveActivity || "home";
+    agent.place = agent.arrivePlace || agent.place;
     agent.arriveActivity = "";
     agent.arrivePlace = "";
-    // Arriving home or going to sleep must land in a residential zone (or a valid tourist hotel spot).
-    const predicate = ["sleep", "home"].includes(agent.activity)
-      ? this.sleepPredicate(agent)
-      : isActivityOk;
-    const placed = snapToSuitable(agent.dest.lat, agent.dest.lng, predicate);
-    agent.lat = placed.lat;
-    agent.lng = placed.lng;
-    agent.path = [];
-    agent.pathI = 0;
+    agent.segments = [];
+    agent.segmentI = 0;
+    agent.tripKey = "";
+    agent.segment = { kind: "atPlace", mode: "walk" };
+    agent.currentKmh = 0;
     agent._lookKey = "";
+    // Snap onto the typed anchor exactly as plan() does for at-place time.
+    this.plan(agent, false);
   }
 
   railDelayed(agent) {
@@ -1695,12 +2678,12 @@ export class PulseEngine {
     if (this.world.rainstorm >= 2 || this.world.typhoon >= 8) moodTarget -= 12;
     if (this.railDelayed(agent) || (this.world.jam && agent.mode === "road")) moodTarget -= 10;
     if (agent.activity === "work" && h > 19) moodTarget -= 6;
-    if (agent.activity === "leisure" || agent.activity === "eat") moodTarget += 8;
+    if (agent.activity === "leisure" || agent.activity === "meals") moodTarget += 8;
     if (agent.activity === "sleep") moodTarget += 4;
     const energyTarget = agent.activity === "sleep"
       ? 92 + energyVar * 0.4
       : 80 - Math.max(0, h - 8) * 3 + energyVar;
-    const hungerTarget = (agent.activity === "lunch" || agent.activity === "eat")
+    const hungerTarget = (agent.activity === "meals" || agent.activity === "meals")
       ? 18 + Math.abs(hungerVar) * 0.5
       : Math.abs(h - 13) * 8 + Math.abs(h - 20) * 4 + hungerVar;
     // Noise is keyed to the citizen and the current quarter-hour slot so
@@ -1791,7 +2774,7 @@ export class PulseEngine {
       lines.push("今日堂口好多，聽完先算。", "放咗學想去打機。", "聽日仲有測驗，要溫書。", "小息想去小食部。", "功課未做完，今晚要趕。");
     } else if (agent.activity === "sleep") {
       lines.push("好眼瞓，聽朝先再諗。", "今日夠鐘收工，瞓覺要緊。", "關燈，聽日再算。", "瞓飽先有精神。");
-    } else if (agent.activity === "lunch" || agent.activity === "eat") {
+    } else if (agent.activity === "meals" || agent.activity === "meals") {
       lines.push("食飽先有力繼續。", "呢餐要醫肚先得。", "附近有間茶餐廳幾好食。", "想食碗雲吞麵。", "今晚煮定聽朝帶飯。", "叫外賣都得，懶得出去。");
     } else if (agent.activity === "shop") {
       lines.push("順便買定今晚餸。", "商場行兩圈就返。", "睇下有冇減價先。", "廁紙同米都要補貨。", "街市呢排菜貴咗。", "買完就返屋企煮飯。");
@@ -1807,14 +2790,12 @@ export class PulseEngine {
       lines.push("返到屋企先真正收工。", "今晚想早啲休息。", "屋企仲有衫未洗。", "煲劇煲到一半。", "聽日行程要執一執。");
     } else if (agent.activity === "shelter") {
       lines.push("留喺室內等天氣好返。", "而家出街唔安全。", "屋企儲定乾糧就安心啲。");
-    } else if (agent.activity === "event") {
+    } else if (agent.activity === "outing") {
       lines.push("今晚呢場活動幾多人。", "希望唔好落雨。", "散場陣一定迫。");
     } else if (agent.activity === "hospital") {
       lines.push("睇完醫生就返。", "希望排隊唔好太耐。", "身體要緊，早啲檢查。");
-    } else if (agent.activity === "border" || agent.activity === "airport") {
-      lines.push("過關希望唔好排長龍。", "行李準備好未。", "呢轉出入境應該順。");
-    } else if (agent.activity === "panic") {
-      lines.push("超市好似開始多人。", "買定米同水先安心。");
+    } else if (agent.activity === "chores") {
+      lines.push("屋企仲有家務未做完。", "做完呢輪就可以休息。", "照顧屋企人都係日常。");
     }
     if (agent.energy < 40) {
       lines.push("今日有啲攰，食完飯都係返屋企算。", "體力唔夠，今晚唔好再出去。", "好想即刻沖涼瞓覺。", "對眼開始撐唔住。", "今日消耗太大。");
@@ -1862,6 +2843,11 @@ export class PulseEngine {
 
   journeySummary(agent) {
     if (agent.activity !== "commute" && agent.activity !== "wait") return "";
+    const seg = agent.segment || {};
+    const dest0 = agent.goingTo || agent.arrivePlace || "目的地";
+    if (seg.kind === "walkToStop") return `步行去車站，準備去${dest0}`;
+    if (seg.kind === "walkToDest") return `落咗車，步行去${dest0}`;
+    if (seg.kind === "wait") return `等緊車，目的地係${dest0}`;
     const dest = agent.goingTo || agent.arrivePlace || "目的地";
     if (agent.mode === "ferry") {
       const from = agent.fromPier || "碼頭";
@@ -1959,13 +2945,13 @@ export class PulseEngine {
     for (const a of this.agents) {
       counts[a.activity] = (counts[a.activity] || 0) + 1;
       const here = nearestDistrict(a.lat, a.lng);
-      district[here.id] += a.activity === "sleep" || a.activity === "home" ? 0.3 : 1;
-      const atHome = a.activity === "sleep" || a.activity === "home" || a.activity === "shelter"
-        || (a.activity === "lunch" && String(a.place).includes("屋企"));
+      district[here.id] += ["sleep", "home", "chores"].includes(a.activity) ? 0.3 : 1;
+      const atHome = ["sleep", "home", "chores", "shelter"].includes(a.activity)
+        || ((a.activity === "meals" || a.activity === "work") && String(a.place).includes("屋企"));
       if (atHome) homeBound += 1;
       if (!atHome) out += 1;
       if (a.activity === "commute" || a.activity === "wait") commute += 1;
-      if (a.activity === "sleep" || a.activity === "home") sleep += 1;
+      if (["sleep", "home", "chores"].includes(a.activity)) sleep += 1;
     }
     return {
       counts,
@@ -1976,6 +2962,8 @@ export class PulseEngine {
       commute: Math.round(commute * this.scale),
       sleep: Math.round(sleep * this.scale),
       agentCount: this.agents.length,
+      vehicleCount: this.vehicles.length,
+      scale: this.scale,
     };
   }
 
@@ -1983,6 +2971,7 @@ export class PulseEngine {
     let best = null;
     let bestD = maxDeg * maxDeg;
     for (const a of this.visibleAgents()) {
+      if (a.segment && (a.segment.kind === "ride" || a.segment.kind === "drive")) continue;
       const d = dist2(a, { lat, lng });
       if (d < bestD) {
         bestD = d;

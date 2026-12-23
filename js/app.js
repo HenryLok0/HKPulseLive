@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261223b";
+} from "./data.js?v=20261223c";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261223b";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223b";
-import { PulseRenderer } from "./render.js?v=20261223b";
-import { loadLand } from "./land.js?v=20261223b";
-import { loadRoads } from "./roads.js?v=20261223b";
+} from "./apis.js?v=20261223c";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223c";
+import { PulseRenderer } from "./render.js?v=20261223c";
+import { loadLand } from "./land.js?v=20261223c";
+import { loadRoads } from "./roads.js?v=20261223c";
 
 let engine;
 let renderer;
@@ -18,6 +18,7 @@ let renderer;
 const state = {
   follow: null,
   selected: null,
+  selectedVehicle: null,
   manual: false,
   manualEvents: new Set(),
   lastLive: { mtrDelay: false, jam: false, delayedLines: [] },
@@ -329,8 +330,13 @@ function clockLabel(date) {
 function nowText(agent) {
   const place = agent.place || agent.homeName || agent.district;
   const hour = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
+  const seg = agent.segment || {};
+  if (seg.kind === "walkToStop") return `步行去車站，準備去${agent.goingTo || place}`;
+  if (seg.kind === "walkToDest") return `落咗車，步行去${agent.goingTo || place}`;
+  if (seg.kind === "walk") return `步行前往${agent.goingTo || place}（${Math.round(agent.currentKmh || 0)} km/h）`;
   if (agent.activity === "sleep") return `喺${stayLabel(agent)}瞓緊覺`;
-  if (agent.activity === "home") return `喺${stayLabel(agent)}休息，暫時未出門`;
+  if (agent.activity === "home") return `喺${stayLabel(agent)}${agent.subActivity || "休息"}，暫時未出門`;
+  if (agent.activity === "chores") return `喺${stayLabel(agent)}${agent.subActivity || "做家務"}`;
   if (agent.activity === "shelter") return `留喺${agent.homeName || agent.district}室內避風避雨`;
   if (agent.activity === "work") return `喺${place}返緊工`;
   if (agent.activity === "school") return `喺${place}返緊學`;
@@ -365,15 +371,16 @@ function nowText(agent) {
     }
     return agent.activity === "wait" ? `喺度等緊車，${commuteText(place, dest)}` : commuteText(place, dest);
   }
-  if (agent.activity === "lunch") {
+  if (agent.activity === "meals") {
     const homeMeal = String(place).includes("屋企") || place === stayLabel(agent);
-    return homeMeal ? `喺${stayLabel(agent)}食緊${mealWord(hour)}` : `喺${place}食緊${mealWord(hour)}`;
+    return homeMeal
+      ? `喺${stayLabel(agent)}${agent.subActivity || `食緊${mealWord(hour)}`}`
+      : `喺${place}${agent.subActivity || `食緊${mealWord(hour)}`}`;
   }
-  if (agent.activity === "eat") return `喺${place}食緊嘢`;
   if (agent.activity === "shop") return `喺${place}買緊嘢`;
   if (agent.activity === "leisure") return `喺${place}玩緊`;
   if (agent.activity === "exercise") return `喺${place}做緊運動`;
-  if (agent.activity === "event") return `喺${place}睇緊活動`;
+  if (agent.activity === "outing") return `喺${place}睇緊活動`;
   return `${activityLabel(agent.activity)} · ${place}`;
 }
 
@@ -394,14 +401,53 @@ function planText(agent, activity, place, when, fallback) {
     if (String(place).includes("放")) return `${time}放工返${stayLabel(agent)}${modeNote}`;
     return `${time}${place}${modeNote}`;
   }
-  if (activity === "lunch") return `${time}喺${place}食${mealWord(hour)}`;
+  if (activity === "meals") return `${time}喺${place}食${mealWord(hour)}`;
+  if (activity === "chores") return `${time}喺${stayLabel(agent)}做家務／照顧家人`;
   if (activity === "shop") return `${time}去${place}買嘢`;
-  if (activity === "eat") return `${time}去${place}食嘢`;
   if (activity === "leisure") return `${time}去${place}玩`;
   if (activity === "exercise") return `${time}去${place}做運動`;
-  if (activity === "event") return `${time}去${place}`;
+  if (activity === "outing") return `${time}去${place}`;
   if (activity === "nightlife") return `${time}去${place}`;
   return `${time}${activityLabel(activity)} · ${place}`;
+}
+
+function showVehicle(vehicle) {
+  state.selectedVehicle = vehicle;
+  renderer.selectedVehicle = vehicle;
+  state.selected = null;
+  renderer.selected = null;
+  const info = engine.vehicleInfo(vehicle);
+  if (!info) return;
+  const crowding = info.capacity
+    ? `${info.passengers} / ${info.capacity}（${info.crowdingPct}%${info.crowdingPct > 75 ? "，擠迫" : info.crowdingPct > 45 ? "，較多人" : "，寬鬆"}）`
+    : `${info.occupantCount} 人`;
+  $("personCard").className = "person";
+  $("personCard").dataset.ready = "1";
+  $("personCard").innerHTML = `
+    <h3>${escapeHtml(info.title)}</h3>
+    <div class="who">車輛總體資料（模擬）· 唔顯示個別乘客</div>
+    <div class="now-block">
+      <small>方向</small>
+      <b>${escapeHtml(info.direction)}</b>
+    </div>
+    <div class="facts">
+      <div><span>下一站</span><span class="hl-place">${escapeHtml(info.nextStop)}</span></div>
+      <div><span>速度</span><span class="mono">${info.speedKmh} km/h</span></div>
+      <div><span>模擬乘客</span><span>${escapeHtml(crowding)}</span></div>
+      <div><span>延誤</span><span>${info.delayMins ? `約 ${info.delayMins} 分鐘` : "正常"}</span></div>
+      ${info.etaMins ? `<div><span>到下一站</span><span>約 ${info.etaMins} 分鐘</span></div>` : ""}
+      <div><span>位置</span><span class="mono">${info.lat.toFixed(5)}, ${info.lng.toFixed(5)}</span></div>
+    </div>
+    <p class="hint">天氣、班次等係公開實時數據；車上人數同擠迫程度係模擬推算。</p>
+  `;
+  $("sheetName").textContent = info.title;
+  $("sheetMeta").textContent = info.direction;
+  $("personSheetBody").innerHTML = $("personCard").innerHTML;
+  if (isMobile()) {
+    closePanels();
+    $("personSheet").classList.add("open");
+  }
+  $("app").classList.toggle("sheet-open", $("personSheet").classList.contains("open"));
 }
 
 function showPerson(agent) {
@@ -416,7 +462,7 @@ function showPerson(agent) {
   }
   engine.fillLookahead(agent);
   const cardKey = [
-    agent.id, agent.activity, agent.place, agent.nextActivity, agent.nextPlace, agent.nextWhen,
+    agent.id, agent.activity, agent.place, agent.subActivity, Math.round(agent.currentKmh || 0), agent.segment?.kind, agent.nextActivity, agent.nextPlace, agent.nextWhen,
     agent.laterActivity, agent.laterPlace, agent.laterWhen, agent._planKey,
     Math.round(agent.mood), Math.round(agent.energy), Math.round(agent.hunger),
     isFav(agent) ? 1 : 0,
@@ -426,8 +472,8 @@ function showPerson(agent) {
   if (agent._cardKey === cardKey && $("personCard").dataset.ready && !sheetClosed) return;
   agent._cardKey = cardKey;
   $("personCard").dataset.ready = "1";
-  const stayingHome = ["home", "sleep", "shelter"].includes(agent.activity)
-    || (agent.activity === "lunch" && String(agent.place).includes("屋企"));
+  const stayingHome = ["home", "sleep", "chores", "shelter"].includes(agent.activity)
+    || ((agent.activity === "meals" || agent.activity === "work") && String(agent.place).includes("屋企"));
   const nextSame = agent.nextActivity === agent.activity && agent.nextPlace === agent.place;
   const outingPlace = agent.outActivity === "commute" || agent.outActivity === "wait"
     ? (String(agent.outPlace).includes("返學") ? `${agent.work.name}返學`
@@ -473,6 +519,8 @@ function showPerson(agent) {
       ${engine.journeySummary(agent) ? `<div><span>行程</span><span>${escapeHtml(engine.journeySummary(agent))}</span></div>` : ""}
       <div><span>內心</span><span>${escapeHtml(engine.thoughtFor(agent))}</span></div>
       <div><span>交通</span><span class="hl-place">${escapeHtml(transport)}</span></div>
+      <div><span>而家做緊</span><span>${escapeHtml(activityLabel(agent.activity))}${agent.subActivity ? ` · ${escapeHtml(agent.subActivity)}` : ""}</span></div>
+      <div><span>速度</span><span class="mono">${Math.round(agent.currentKmh || 0)} km/h</span></div>
       <div><span>天氣</span><span>${escapeHtml($("weatherChip").textContent || "天氣載入中")}</span></div>
       <div><span>代表</span><span>大約 ${agent.represents.toLocaleString("zh-HK")} 位行程相近嘅人</span></div>
     </div>
@@ -574,26 +622,19 @@ function dayRowText(agent, row) {
     if (activity === "wait") return `喺${p}等車`;
     return `去緊${p}`;
   }
-  if (activity === "lunch") {
+  if (activity === "meals") {
+    if (String(place).includes("茶樓")) return `去${place}飲茶`;
+    if (String(place).includes("街市")) return `去${place}買餸`;
     const meal = hour < 11 ? "早餐" : hour < 16 ? "晏" : "晚飯";
     return `喺${place}食${meal}`;
   }
+  if (activity === "chores") return `喺${home}做家務／照顧家人`;
   if (activity === "shop") return `去${place}買嘢`;
-  if (activity === "eat") {
-    if (String(place).includes("茶樓")) return `去${place}飲茶`;
-    if (String(place).includes("街市")) return `去${place}買餸`;
-    if (hour < 11) return `去${place}食早餐`;
-    if (hour < 16) return `去${place}食晏`;
-    return `去${place}食晚飯`;
-  }
   if (activity === "leisure") return `去${place}行下`;
   if (activity === "exercise") return `去${place}做運動`;
   if (activity === "nightlife") return `去${place}飲嘢`;
-  if (activity === "event") return `去${place}睇活動`;
+  if (activity === "outing") return `去${place}活動／出行`;
   if (activity === "hospital") return `去${place}睇醫生`;
-  if (activity === "panic") return `去${place}買物資`;
-  if (activity === "border") return `經${place}過關`;
-  if (activity === "airport") return `喺${place}出入境`;
   return `${activityLabel(activity)} · ${place}`;
 }
 
@@ -637,12 +678,13 @@ function updateStats() {
   $("activityBars").innerHTML = Object.entries(s.counts)
     .filter(([, n]) => n > 0)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 12)
+    .slice(0, 15)
     .map(([id, n]) => {
       const meta = ACTIVITIES[id];
       const pct = (n / s.agentCount) * 100;
       const pctText = pct > 0 && pct < 0.1 ? "<0.1%" : pct > 0 && pct < 10 ? `${pct.toFixed(1)}%` : `${Math.round(pct)}%`;
-      return `<div class="bar-row"><span>${meta.label}</span><div class="bar-track"><div class="bar-fill" style="width:${(n / max) * 100}%;background:${meta.color}"></div></div><em>${pctText}</em></div>`;
+      const est = fmtPeople(Math.round(n * (s.scale || 753)));
+      return `<div class="bar-row"><span>${meta.label}</span><div class="bar-track"><div class="bar-fill" style="width:${(n / max) * 100}%;background:${meta.color}"></div></div><em>${pctText} · 約${est}人</em></div>`;
     }).join("");
 
   const dmax = Math.max(...Object.values(s.district), 1);
@@ -1015,7 +1057,6 @@ function bindUi() {
   renderFilters();
   renderEvents();
   $("togHeat").onchange = (e) => { renderer.showHeat = e.target.checked; renderer.updateHeat(); };
-  $("togParticle").onchange = (e) => { renderer.showParticle = e.target.checked; };
   $("togRain").onchange = (e) => { renderer.showRain = e.target.checked; };
   $("togFlow").onchange = (e) => { renderer.showFlowLines = e.target.checked; };
   $("togTraffic").onchange = (e) => { renderer.showTraffic = e.target.checked; };
@@ -1095,7 +1136,19 @@ function bindUi() {
 
   renderer.onMapClick((lat, lng) => {
     if (isMobile()) closePanels();
-    const agent = engine.findNearest(lat, lng, renderer.getZoom() >= 13 ? 0.006 : 0.012);
+    const zoom = renderer.getZoom();
+    const vehicle = engine.findNearestVehicle(lat, lng, zoom >= 13 ? 0.004 : 0.008);
+    const agent = engine.findNearest(lat, lng, zoom >= 13 ? 0.006 : 0.012);
+    // Priority: whichever target is actually closer to the tap wins, with
+    // a small bias to vehicles because they are bigger targets.
+    const dVehicle = vehicle ? Math.hypot(vehicle.lat - lat, vehicle.lng - lng) * 0.8 : Infinity;
+    const dAgent = agent ? Math.hypot(agent.lat - lat, agent.lng - lng) : Infinity;
+    if (vehicle && dVehicle <= dAgent) {
+      showVehicle(vehicle);
+      return;
+    }
+    state.selectedVehicle = null;
+    renderer.selectedVehicle = null;
     showPerson(agent);
     if (agent && state.follow) {
       state.follow = agent;
@@ -1152,9 +1205,20 @@ function bindUi() {
 }
 
 let last = performance.now();
+let fpsFrames = 0;
+let fpsTime = 0;
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  // FPS-based quality degradation: thin out citizen dots, keep vehicles.
+  fpsFrames += 1;
+  fpsTime += dt;
+  if (fpsTime >= 2) {
+    const fps = fpsFrames / fpsTime;
+    renderer.qualityStride = fps < 24 ? 3 : fps < 40 ? 2 : 1;
+    fpsFrames = 0;
+    fpsTime = 0;
+  }
   engine.tick(dt);
   renderer.setBasemapForHour(engine.simTime.getHours() + engine.simTime.getMinutes() / 60);
   renderer.draw(dt);
@@ -1172,6 +1236,7 @@ function loop(now) {
     if (news) $("ticker").textContent = news;
     updateStats();
     if (state.selected) showPerson(state.selected);
+    if (state.selectedVehicle) showVehicle(state.selectedVehicle);
     if (state.follow) {
       $("followBanner").textContent = `追蹤緊 ${state.follow.name} · 3D 街區 · ${nowText(state.follow)}`;
     }
