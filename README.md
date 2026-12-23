@@ -137,10 +137,32 @@ Live site: <https://hkpulselive.henrylok.me/>
 
 ### Performance, offline use and map style
 
-- **Lazy data loading.** The large generated datasets (places, road
-  graph) load in parts and only as needed, so first paint is not
-  blocked on downloading the full city registry; a loading progress
-  indicator runs to a genuine 100%.
+- **Progressive loading.** Basemap, core data and the first ~2,000
+  citizens render first and the city becomes interactive; remaining
+  citizens grow in the background with honest progress, unnamed
+  buildings stream in on idle, and the non-essential panels
+  (More/Explore/calibration/tours/classroom, ~146 KB of JS) are
+  dynamic-imported after interactive or on first tap. A loading
+  progress indicator runs to a genuine 100%.
+- **Compact data encoding.** Generated datasets ship quantised
+  integer deltas inside JSON (`scripts/compact-data.py`; the GitHub
+  connector cannot push binary files, so no .bin): road node/edge
+  geometry, place coordinates and transit stop lists. Decoders in
+  `js/roads.js` / `js/opendata.js` reproduce the original data
+  exactly (verified record-by-record; adjacency is rebuilt from
+  edges). Core boot payload measured 2026-12-23 with
+  `scripts/measure-boot.mjs`: 17.8 MB raw / 4.13 MB gzip / 3.79 MB
+  brotli, ~200 ms JSON parse locally, down from ~26 MB raw / ~6.2 MB
+  gzip. **Performance budget: core brotli <= 4.2 MB** (asserted by
+  `tests/validate-loading.mjs`); deferred payload is ~0.53 MB brotli.
+  Throttled-transfer estimates (parallel HTTP/2, brotli): ~6.1 s at
+  5 Mbps, ~1.5 s at 20 Mbps, ~0.3 s at 100 Mbps, plus parse/spawn.
+  These are local simulations, not real-device measurements.
+  Cloudflare serves brotli/gzip automatically; `_headers` gives
+  versioned JS/CSS/data a one-year immutable cache and HTML
+  revalidation, and the service worker makes repeat visits
+  near-instant (cache-first versioned assets, stale-while-revalidate
+  data, network-first shell).
 - **PWA offline cache.** A service worker caches the app shell and
   versioned data so the installed app reopens instantly and keeps
   working offline, clearly labelling anything that could not be

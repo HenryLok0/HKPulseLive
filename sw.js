@@ -35,7 +35,7 @@
  * Bump VERSION together with every ?v= in index.html/js (see README).
  */
 
-const VERSION = "20261223l";
+const VERSION = "20261223m";
 const CACHE = `HKPULSE-v${VERSION}`;
 
 const SHELL = [
@@ -51,7 +51,7 @@ const SHELL = [
   `./js/land.js?v=${VERSION}`,
   `./js/roads.js?v=${VERSION}`,
   `./js/opendata.js?v=${VERSION}`,
-  `./js/features.js?v=${VERSION}`,
+  `./js/details.js?v=${VERSION}`,
   "./assets/icon-192.png",
   "./assets/icon-512.png",
   "./assets/icon-maskable-512.png",

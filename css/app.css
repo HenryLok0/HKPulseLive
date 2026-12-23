@@ -888,3 +888,12 @@ body.low-end *{animation-duration:.01ms!important;transition-duration:.01ms!impo
 .layer-img{max-width:100%;border-radius:12px;margin:8px 0}
 .classroom-qs{line-height:1.9;font-size:1.05em}
 @media print{body *{visibility:hidden}.classroom-qs,.classroom-qs *{visibility:visible}.classroom-qs{position:absolute;top:0;left:0;color:#000}}
+
+/* City detail layer */
+.voice{font-size:13px;color:var(--cyan,#00e5c3);margin:6px 0 2px;font-style:italic}
+.member-list{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:12px;color:var(--muted)}
+.member-btn{min-height:36px;padding:6px 10px;border-radius:999px;border:1px solid var(--line,#334);background:transparent;color:var(--text);cursor:pointer;font-size:12px;text-align:left}
+.member-btn:active{transform:scale(.98)}
+.dayplan li.planned{opacity:.75}
+.story-tag{color:var(--cyan,#00e5c3)}
+.live-item.notice b{color:#ffb020}

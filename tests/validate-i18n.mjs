@@ -57,6 +57,12 @@ const ALLOW = new Set([
   "block", "buildingClass", "headwayMins", "first", "last", "follow",
   "weekend", "padStart", "fleet", "lightweight", "scale", "green",
   "ISL", "NTH", "SK", "STH", "TP", "TM", "legend", "note", "length",
+  // Detail-layer code identifiers / CSS classes inside templates:
+  "member", "members", "memberBtn", "relation", "companion",
+  "householdId", "habitsLine", "notice", "simulated", "sea",
+  "waveLabel", "waveM", "fogLabel", "umbrellaShare", "busy",
+  "queue", "frac", "pick", "CN", "en", "event", "ending",
+  "nearby", "stations", "lang",
 ]);
 
 let failures = 0;

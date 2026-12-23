@@ -1,8 +1,12 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223l";
-import { isLand } from "./land.js?v=20261223l";
-import { tunnelAlignments } from "./roads.js?v=20261223l";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223m";
+import { isLand } from "./land.js?v=20261223m";
+import { tunnelAlignments } from "./roads.js?v=20261223m";
+import {
+  carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
+  queueLength, seaWeather, stationCrowding, windowLitShare,
+} from "./details.js?v=20261223m";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -481,13 +485,41 @@ export class PulseRenderer {
         [22.2819,114.1582,"rgba(125,211,252,0.45)"]];
       for (const [lat, lng, c] of neon) glow(lat, lng, zoom >= 13 ? 90 : 46, c, night ? 0.5 : 0.3);
       if (zoom >= 12) {
+        // Window lights follow occupancy: sampled sleep/home shares
+        // decide how many residential windows are lit; office floors
+        // darken after work hours. Cached per simulated minute.
+        const minuteKey = Math.floor(engine.simTime.getTime() / 60000);
+        if (this._occMinute !== minuteKey) {
+          this._occMinute = minuteKey;
+          let sleep = 0; let home = 0; let n = 0;
+          for (const a of engine.agents) {
+            n += 1;
+            if (a.activity === "sleep") sleep += 1;
+            else if (["home", "chores", "meals"].includes(a.activity)) home += 1;
+            if (n >= 2000) break;
+          }
+          this._occ = { sleep: n ? sleep / n : 0.3, home: n ? home / n : 0.4 };
+        }
+        const lit = windowLitShare(h, this._occ.sleep, this._occ.home);
+        const officeLit = officeLitShare(h, engine.simTime.getDay() === 0 || engine.simTime.getDay() === 6);
         ctx.fillStyle = "rgba(253,224,71,0.75)";
-        for (let i = 0; i < 130; i += 1) {
+        for (let i = 0; i < 260; i += 1) {
+          if ((i % 100) / 100 > lit) continue;
           const lat = 22.24 + ((i * 7919) % 1000) / 1000 * 0.16;
           const lng = 114.08 + ((i * 104729) % 1000) / 1000 * 0.17;
           const p = this.project(lat, lng);
           if (p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) continue;
           ctx.fillRect(p.x, p.y, 2, 2);
+        }
+        // Office towers (Central/Admiralty/Wan Chai): lit floors fade.
+        ctx.fillStyle = "rgba(186,230,253,0.8)";
+        for (let i = 0; i < 90; i += 1) {
+          if ((i % 100) / 100 > officeLit) continue;
+          const lat = 22.278 + ((i * 104729) % 1000) / 1000 * 0.012;
+          const lng = 114.148 + ((i * 7919) % 1000) / 1000 * 0.04;
+          const p = this.project(lat, lng);
+          if (p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) continue;
+          ctx.fillRect(p.x, p.y, 2, 2.6);
         }
       }
       // Symphony of Lights 20:00 harbour show.
@@ -515,6 +547,7 @@ export class PulseRenderer {
       ctx.fillStyle = "rgba(251,191,36,0.07)";
       ctx.fillRect(0, 0, this.w, this.h);
     }
+    this.drawDetailLayer(h, zoom, night);
     if (zoom >= 13) {
       // Construction cranes/bamboo scaffolding in daytime.
       if (h >= 8 && h < 18) {
@@ -555,6 +588,106 @@ export class PulseRenderer {
           ctx.fillRect(p.x - 1, p.y - 1, 2.4, 2.4);
           drawn += 1;
         }
+      }
+    }
+  }
+
+  drawDetailLayer(h, zoom, night) {
+    const engine = this.engine;
+    const ctx = this.ctx;
+    const rest = engine.simTime.getDay() === 0 || engine.simTime.getDay() === 6;
+    const glowAt = (lat, lng, r, color, alpha) => {
+      const p = this.project(lat, lng);
+      if (p.x < -80 || p.y < -80 || p.x > this.w + 80 || p.y > this.h + 80) return;
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = alpha; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    };
+    // Festival glow on the real date only.
+    const fest = festivalOn(engine.simTime, "zh-HK");
+    if (fest && h >= fest.hours[0] && h < fest.hours[1]) {
+      glowAt(fest.lat, fest.lng, zoom >= 13 ? 90 : 52, "rgba(251,191,36,0.6)", 0.55);
+    }
+    // Deep-night convenience-store lights + wholesale market activity.
+    if (h >= 0 && h < 5 && zoom >= 12) {
+      for (const [lat, lng] of [[22.3193,114.1694],[22.2840,114.1500],[22.3736,114.1178],
+        [22.3374,114.1481],[22.3030,114.1600],[22.4430,114.0220]]) {
+        glowAt(lat, lng, 30, "rgba(125,211,252,0.55)", 0.5);
+      }
+      if (h >= 2 && h < 5) glowAt(22.3110, 114.1550, 46, "rgba(251,146,60,0.55)", 0.5);
+    }
+    // Sea state: wave strokes in the harbour when windy; peak fog.
+    const sea = seaWeather(engine.world, engine.simTime.getMonth() + 1, "zh-HK");
+    if (sea.waveM > 1.1 && zoom >= 11) {
+      ctx.strokeStyle = "rgba(186,230,253,0.5)";
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 26; i += 1) {
+        const lat = 22.288 + ((i * 37) % 100) / 100 * 0.012;
+        const lng = 114.135 + ((i * 53) % 100) / 100 * 0.09;
+        const p = this.project(lat, lng);
+        if (p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) continue;
+        ctx.beginPath();
+        ctx.moveTo(p.x - 7, p.y);
+        ctx.quadraticCurveTo(p.x, p.y - 3 - sea.waveM, p.x + 7, p.y);
+        ctx.stroke();
+      }
+    }
+    if (sea.fog) {
+      for (const [lat, lng] of [[22.2759,114.1455],[22.4124,114.1240],[22.2370,113.9200]]) {
+        glowAt(lat, lng, zoom >= 12 ? 80 : 48, "rgba(226,232,240,0.65)", 0.5);
+      }
+    }
+    if (zoom < 13) return;
+    // Station platform crowding rings (busy stations, peak-weighted).
+    for (const st of Object.values(STATIONS)) {
+      const crowd = stationCrowding(st.name, h, rest, engine.world.mtrDelay, "zh-HK");
+      if (crowd.level < 0.55) continue;
+      const p = this.project(st.lat, st.lng);
+      if (p.x < -30 || p.y < -30 || p.x > this.w + 30 || p.y > this.h + 30) continue;
+      ctx.beginPath();
+      ctx.strokeStyle = crowd.level > 0.8 ? "rgba(255,59,78,0.85)" : "rgba(255,176,32,0.8)";
+      ctx.lineWidth = 2.4;
+      ctx.arc(p.x, p.y, 7 + crowd.level * 7, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (zoom < 15) return;
+    // Queues: taxi stands, loading bays; lift/footbridge flow arrows.
+    const flow = pedestrianFlow(h, rest, "zh-HK");
+    ctx.font = "600 10px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    const queueDots = (lat, lng, n, color) => {
+      const p = this.project(lat, lng);
+      if (p.x < -40 || p.y < -40 || p.x > this.w + 40 || p.y > this.h + 40) return;
+      ctx.fillStyle = color;
+      for (let i = 0; i < Math.min(14, n); i += 1) {
+        ctx.beginPath();
+        ctx.arc(p.x + (i % 7) * 5 - 15, p.y + Math.floor(i / 7) * 5, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+    for (const [lat, lng] of [[22.2935,114.1685],[22.2974,114.1722],[22.3193,114.1694],[22.2840,114.1500]]) {
+      queueDots(lat, lng, queueLength("taxiStand", h), "rgba(242,244,247,0.95)");
+    }
+    for (const [lat, lng] of [[22.3240,114.2030],[22.3374,114.1481],[22.3736,114.1178]]) {
+      queueDots(lat, lng, queueLength("loading", h), "rgba(148,163,184,0.95)");
+    }
+    if (flow.level > 0.35) {
+      // Direction arrows on footbridges/subways near major stations.
+      const dir = h < 12 ? 1 : -1;
+      ctx.strokeStyle = "rgba(0,229,195,0.8)";
+      ctx.lineWidth = 2;
+      for (const st of Object.values(STATIONS).slice(0, 40)) {
+        const p = this.project(st.lat, st.lng);
+        if (p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) continue;
+        ctx.beginPath();
+        ctx.moveTo(p.x - 12 * dir, p.y + 10);
+        ctx.lineTo(p.x + 12 * dir, p.y + 10);
+        ctx.lineTo(p.x + 6 * dir, p.y + 6);
+        ctx.moveTo(p.x + 12 * dir, p.y + 10);
+        ctx.lineTo(p.x + 6 * dir, p.y + 14);
+        ctx.stroke();
       }
     }
   }
@@ -632,6 +765,55 @@ export class PulseRenderer {
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
       }
       ctx.fill();
+    }
+    if (zoom >= 15 && !this.follow3d) {
+      // Clothing/carried cues at street zoom only: umbrella arc,
+      // helmet/uniform dot, carried-item tick. Capped for clarity.
+      const hour = this.engine.simTime.getHours() + this.engine.simTime.getMinutes() / 60;
+      const month = this.engine.simTime.getMonth() + 1;
+      let badges = 0;
+      for (const a of this.engine.visibleAgents()) {
+        if (badges >= 260) break;
+        if (a.activity === "sleep" || a.underground) continue;
+        if (a.segment && (a.segment.kind === "ride" || a.segment.kind === "drive")) continue;
+        const cloth = clothingCue(a, this.engine.world, month, "zh-HK");
+        const carried = carriedItem(a, hour, "zh-HK");
+        if (!cloth && !carried) continue;
+        const p = this.project(a.lat, a.lng);
+        if (p.x < -10 || p.y < -10 || p.x > this.w + 10 || p.y > this.h + 10) continue;
+        badges += 1;
+        if (cloth?.id === "umbrella") {
+          ctx.beginPath();
+          ctx.strokeStyle = cloth.color;
+          ctx.lineWidth = 1.6;
+          ctx.arc(p.x, p.y - 3, 5, Math.PI, 0);
+          ctx.stroke();
+        } else if (cloth) {
+          ctx.beginPath();
+          ctx.fillStyle = cloth.color;
+          ctx.arc(p.x, p.y - 5, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (carried) {
+          ctx.fillStyle = "rgba(255,209,102,0.95)";
+          ctx.fillRect(p.x + 3, p.y + 1, 3, 3);
+        }
+      }
+      // Companion link for the selected citizen.
+      if (this.selected?.companionId) {
+        const other = this.engine.companionOf?.(this.selected);
+        if (other && !other.underground) {
+          const a = this.project(this.selected.lat, this.selected.lng);
+          const b = this.project(other.lat, other.lng);
+          ctx.beginPath();
+          ctx.strokeStyle = "rgba(244,114,182,0.75)";
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.8;
+          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
     }
     ctx.globalAlpha = 0.28;
     ctx.beginPath();
@@ -783,6 +965,7 @@ export class PulseRenderer {
     // no vehicle is ever seen on a stop-to-stop chord).
     if (zoom < 12) { this.drawVehicleDensity(); return; }
     const scale = zoom >= 15 ? 1.5 : zoom >= 13 ? 1.15 : 0.85;
+    this._labelGrid = new Set();
     ctx.globalAlpha = 0.96;
     let promotions = 0;
     for (const vehicle of this.engine.visibleVehicles()) {
@@ -848,6 +1031,33 @@ export class PulseRenderer {
         ctx.fill();
       }
       ctx.restore();
+      if (zoom >= 15 && ["bus", "minibus", "tram", "ferry", "mtr", "lrt"].includes(vehicle.kind)) {
+        // Destination display at street zoom, collision-capped so
+        // labels stay legible. Minibus gets a route-sign style plate.
+        if (!this._labelGrid) this._labelGrid = new Set();
+        const cell = `${Math.round(p.x / 92)}:${Math.round(p.y / 30)}`;
+        if (!this._labelGrid.has(cell)) {
+          this._labelGrid.add(cell);
+          const route = String(vehicle.routeLabel || "").trim();
+          const dest = String(vehicle.destName || "").trim();
+          const text = route && dest ? `${route} 往${dest}` : route || dest;
+          if (text) {
+            ctx.font = "600 10px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            const tw = ctx.measureText(text).width + 10;
+            ctx.fillStyle = vehicle.kind === "minibus" ? "rgba(248,250,252,0.94)" : "rgba(10,18,32,0.82)";
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(p.x - tw / 2, p.y - h / 2 - 17, tw, 14, 4);
+            else ctx.rect(p.x - tw / 2, p.y - h / 2 - 17, tw, 14);
+            ctx.fill();
+            if (vehicle.kind === "minibus") {
+              ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.2; ctx.stroke();
+            }
+            ctx.fillStyle = vehicle.kind === "minibus" ? "#b91c1c" : "#e8f2ff";
+            ctx.fillText(text, p.x, p.y - h / 2 - 6.5);
+          }
+        }
+      }
       if (vehicle.emergency && vehicle.phase !== "standby") {
         const flash = Math.floor(performance.now() / 280) % 2 === 0;
         ctx.beginPath();

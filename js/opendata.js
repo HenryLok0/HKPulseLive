@@ -12,9 +12,9 @@
  * standing at home or on a hillside.
  */
 
-import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261223l";
+import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261223m";
 
-const VERSION = "20261223l";
+const VERSION = "20261223m";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -173,6 +173,22 @@ function normalisePlace(raw, payload) {
 // live registry (addPlaces) so deferred parts can land after spawn
 // without invalidating place ids/coords agents already hold. Duplicate
 // ids are skipped either way, so merging is idempotent.
+// Compact places schema: records sorted, coordinates delta-encoded
+// quantised ints (payload.q). Decode in place before indexing; old
+// schema passes through untouched.
+export function decodePlacesPayload(payload) {
+  if (!payload?.q || !Array.isArray(payload.records) || payload._decoded) return payload;
+  let lat = 0; let lng = 0;
+  for (const r of payload.records) {
+    lat += r[6]; lng += r[7];
+    r[6] = lat / payload.q;
+    r[7] = lng / payload.q;
+    if (!r[2]) r[2] = r[1];
+  }
+  payload._decoded = true;
+  return payload;
+}
+
 function indexPlaces(payloads, reset) {
   if (reset) {
     registry.places = [];
@@ -186,6 +202,7 @@ function indexPlaces(payloads, reset) {
   let added = 0;
   for (const payload of payloads || []) {
     if (!payload) continue;
+    decodePlacesPayload(payload);
     const list = payload.records || payload.places || payload;
     if (!Array.isArray(list)) continue;
     for (const raw of list) {
@@ -251,6 +268,17 @@ export function addPlaces(payloads) {
 }
 
 export function setTransit(payload) {
+  if (payload?.q && !payload._decoded) {
+    for (const s of payload.stops || []) {
+      if (typeof s[2] === "number") s[2] /= payload.q;
+      if (typeof s[3] === "number") s[3] /= payload.q;
+    }
+    for (const r of payload.routes || []) {
+      let acc = 0;
+      r.stops = (r.stops || []).map((d) => { acc += d; return acc; });
+    }
+    payload._decoded = true;
+  }
   registry.stops = [];
   registry.routes = [];
   registry.routesByStop = new Map();

@@ -1,0 +1,194 @@
+/* City detail layer invariants (batches 1+2, 20 items):
+ * timeline matches state, household links reciprocal, companion
+ * reciprocity, habit persistence, festival date gating, crowding vs
+ * load/time consistency, window-light occupancy correlation,
+ * walking-speed age ordering, queue-headway correlation, deep-night
+ * activity presence, trilingual labels. */
+import { PulseEngine } from "../js/engine.js?v=20261223m";
+import {
+  announcements, carriedItem, clothingCue, festivalOn, habitLabel,
+  habitsFor, innerVoice, liveliness, nightRhythm, officeLitShare,
+  pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
+  soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
+} from "../js/details.js?v=20261223m";
+
+global.window = { innerWidth: 1280 };
+Object.defineProperty(globalThis, "navigator", {
+  value: { hardwareConcurrency: 8, deviceMemory: 16 }, configurable: true,
+});
+
+let failures = 0;
+const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${msg}`); } };
+
+const engine = new PulseEngine({ seed: 42, deferSpawn: true, agentCount: 2000 });
+engine.agents = Array.from({ length: 2000 }, (_, i) => engine.createAgent(i));
+engine.finishSpawn(false);
+
+// Habits: every citizen has 2, stable across calls/days.
+let habitBad = 0;
+for (const a of engine.agents) {
+  const before = (a.habits || []).join(",");
+  if (!a.habits || a.habits.length !== 2) habitBad += 1;
+  if (habitsFor(a).join(",") !== before) habitBad += 1;
+  for (const id of a.habits || []) {
+    for (const lang of ["zh-HK", "zh-CN", "en"]) {
+      if (!habitLabel(id, lang)) habitBad += 1;
+    }
+  }
+}
+check(habitBad === 0, `habit persistence/labels bad=${habitBad}`);
+
+// Household links reciprocal + relations present.
+let householdBad = 0; let inHouseholds = 0;
+for (const a of engine.agents) {
+  if (!a.householdId || a.householdSize < 2) continue;
+  inHouseholds += 1;
+  const members = engine.householdMembers(a);
+  if (members.length !== a.householdSize - 1) householdBad += 1;
+  if (!a.relation) householdBad += 1;
+  for (const m of members) {
+    if (m.householdId !== a.householdId || m.homeName !== a.homeName) householdBad += 1;
+    if (!engine.householdMembers(m).some((x) => x.id === a.id)) householdBad += 1;
+  }
+}
+check(inHouseholds > 500, `citizens in multi households ${inHouseholds}`);
+check(householdBad === 0, `household reciprocity bad=${householdBad}`);
+
+// Companions reciprocal, leader consistent, realistic share.
+let companionBad = 0; let paired = 0;
+for (const a of engine.agents) {
+  if (!a.companionId) continue;
+  paired += 1;
+  const other = engine.companionOf(a);
+  if (!other || other.companionId !== a.id) companionBad += 1;
+  if (a.companionLeaderId && a.companionLeaderId !== a.companionId) companionBad += 1;
+  if (other && a.companionLeaderId && other.companionLeaderId) companionBad += 1;
+}
+check(paired > 200, `paired citizens ${paired}`);
+check(companionBad === 0, `companion reciprocity bad=${companionBad}`);
+check(soloShare("leisure", true) < soloShare("commute", false), "solo share ordering");
+
+// Timeline (day plan) matches state at the current hour.
+engine.simTime = new Date(2026, 11, 23, 13, 0);
+let timelineBad = 0; let timelineChecked = 0;
+for (const a of engine.agents.slice(0, 40)) {
+  const plan = engine.dayPlan(a);
+  if (!plan.length) { timelineBad += 1; continue; }
+  const mins = 13 * 60;
+  let current = null;
+  for (const row of plan) if (row.mins <= mins) current = row;
+  const intent = engine.intentFor(a, engine.simTime);
+  const activity = intent.arriveActivity || intent.activity;
+  timelineChecked += 1;
+  // Same activity family at the same hour (travel conversion may
+  // legitimately show commute/wait instead of the destination).
+  if (current && current.activity !== activity
+    && !["commute", "wait"].includes(activity)
+    && !["commute", "wait"].includes(current.activity)) timelineBad += 1;
+  const stamps = plan.map((r) => r.mins);
+  if (stamps.some((m, i) => i && m <= stamps[i - 1])) timelineBad += 1;
+}
+check(timelineChecked === 40 && timelineBad <= 6,
+  `timeline matches state bad=${timelineBad}/${timelineChecked}`);
+
+// Festival date gating: on-date present, off-season absent.
+check(festivalOn(new Date(2026, 1, 17))?.id === "cny", "CNY 2026-02-17");
+check(festivalOn(new Date(2026, 1, 14))?.id === "flowerMarket", "flower market before CNY");
+check(festivalOn(new Date(2026, 8, 25))?.id === "midautumn", "mid-autumn 2026-09-25");
+check(festivalOn(new Date(2026, 4, 24))?.id === "bun", "bun festival 2026-05-24");
+check(festivalOn(new Date(2026, 7, 27))?.id === "yulan", "yu lan 2026-08-27");
+check(festivalOn(new Date(2026, 11, 24))?.id === "christmas", "christmas lights");
+check(festivalOn(new Date(2026, 2, 10)) === null, "no festival 2026-03-10");
+check(festivalOn(new Date(2026, 6, 15)) === null, "no festival 2026-07-15");
+
+// Place popularity curves.
+check(placeBusy("茶餐廳", 12.7, false).level > placeBusy("茶餐廳", 15.5, false).level,
+  "cha chaan teng lunch peak");
+check(placeBusy("街市", 7.5, false).level > placeBusy("街市", 14, false).level,
+  "wet market early peak");
+check(placeBusy("商場", 16, true).level > placeBusy("商場", 16, false).level,
+  "mall weekend afternoon busier");
+check(placeBusy("公園", 7, false).level > placeBusy("公園", 13, false).level,
+  "park morning elderly peak");
+check(placeBusy("商場", 3, false).open === false, "mall closed at 03:00");
+check(placeBusy("便利店", 3, false).open === true, "convenience open at 03:00");
+
+// Station crowding vs time/delay.
+check(stationCrowding("金鐘", 8.2, false).level > stationCrowding("金鐘", 13, false).level,
+  "station peak crowding");
+check(stationCrowding("金鐘", 8.2, false, true).level >= stationCrowding("金鐘", 8.2, false).level,
+  "delay raises crowding");
+check(stationCrowding("金鐘", 3, false).level < 0.1, "station quiet at 03:00");
+
+// Queues correlate with headway and peak.
+check(queueLength("busStop", 8.2, 15) > queueLength("busStop", 8.2, 4),
+  "bus queue grows with headway");
+check(queueLength("busStop", 8.2, 8) > queueLength("busStop", 13, 8),
+  "bus queue peak > midday");
+check(queueLength("lift", 8) > queueLength("lift", 13), "lift queue morning peak");
+check(pedestrianFlow(8.2, false).level > pedestrianFlow(13, false).level,
+  "footbridge flow peak");
+
+// Window lights correlate with occupancy; offices darken after work.
+check(windowLitShare(21, 0.1, 0.6) > windowLitShare(3, 0.95, 0.02),
+  "window lights: evening awake > deep-night asleep");
+check(windowLitShare(13, 0.05, 0.3) === 0, "no window lights in daytime");
+check(officeLitShare(14, false) > officeLitShare(21, false), "office darkens after work");
+check(officeLitShare(14, true) < officeLitShare(14, false), "office quieter at weekend");
+
+// Walking speed age/situation ordering.
+const mk = (age, activity = "commute") => ({ age, activity, habits: [] });
+check(walkSpeedFactor(mk(80), 13, {}) < walkSpeedFactor(mk(30), 13, {}),
+  "elderly slower than adult");
+check(walkSpeedFactor(mk(9), 13, {}) > walkSpeedFactor(mk(30), 13, {}),
+  "children quicker than adult");
+check(walkSpeedFactor(mk(30), 8.2, {}) > walkSpeedFactor(mk(30), 13, {}),
+  "rushing commuter faster");
+check(walkSpeedFactor(mk(30), 13, { rainstorm: 2 }) < walkSpeedFactor(mk(30), 13, {}),
+  "rain slows walking");
+
+// Inner voice / clothing / carried are state-derived + trilingual.
+const waiter = { id: 7, activity: "wait", role: "office", age: 30, place: "巴士站" };
+for (const lang of ["zh-HK", "zh-CN", "en"]) {
+  check(innerVoice(waiter, { mtrDelay: true }, 8.2, 0, lang).length > 3, `voice ${lang}`);
+}
+check(clothingCue({ activity: "commute", role: "office" }, { rainstorm: 1 }, 6)?.id === "umbrella",
+  "umbrella in rain");
+check(clothingCue({ activity: "work", role: "construction" }, {}, 6)?.id === "helmet",
+  "construction helmet");
+check(carriedItem({ activity: "commute", role: "primary", age: 9 }, 7.5)?.id === "schoolbag",
+  "school bag");
+check(carriedItem({ activity: "shop", role: "home", age: 40, place: "街市" }, 10)?.id === "shopping",
+  "shopping bags after market");
+
+// Liveliness / signage / sea / night / announcements.
+check(liveliness("油尖旺", 20, false).db > liveliness("離島", 20, false).db,
+  "Mong Kok livelier than outlying islands");
+check(liveliness("油尖旺", 3, false).level < liveliness("油尖旺", 20, false).level,
+  "quieter deep night");
+check(signageCharacter("油尖旺", 12, 21).length > 2, "signage character");
+check(seaWeather({ typhoon: 8 }, 8).waveM > seaWeather({}, 8).waveM, "typhoon waves");
+check(seaWeather({ rainstorm: 2, rainIntensity: 50 }, 6).umbrellaShare > 0.5,
+  "umbrella share in rain");
+check(nightRhythm(3).length >= 3, `deep-night rhythm items ${nightRhythm(3).length}`);
+check(nightRhythm(13).length === 0, "no night rhythm at midday");
+check(announcements({ mtrDelay: true }, [], 8.2).length >= 1, "delay announcement");
+check(announcements({}, [], 13).length === 0, "no announcement when normal");
+
+// Deep-night activity presence: some citizens awake/working 02:00-04:00,
+// most asleep (not a dead city, not a daytime city either).
+engine.simTime = new Date(2026, 11, 23, 3, 0);
+let asleep = 0; let working = 0;
+for (const a of engine.agents) {
+  const intent = engine.rawIntent(a, engine.simTime);
+  if (intent.activity === "sleep") asleep += 1;
+  if (intent.activity === "work") working += 1;
+}
+const sleepPct = (asleep / engine.agents.length) * 100;
+const workPct = (working / engine.agents.length) * 100;
+console.log(`03:00 sleep=${sleepPct.toFixed(1)}% work=${workPct.toFixed(1)}% paired=${paired} households=${inHouseholds}`);
+check(sleepPct > 85 && sleepPct < 99, `03:00 sleep ${sleepPct.toFixed(1)}%`);
+check(workPct > 0.5, `03:00 working ${workPct.toFixed(1)}% (night city present)`);
+
+console.log(failures ? `validate-details: ${failures} FAILURES` : "validate-details: PASS");
+process.exit(failures ? 1 : 0);
