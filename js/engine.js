@@ -7,15 +7,15 @@ import {
   HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, mtrPaths,
-} from "./data.js?v=20261223f";
+} from "./data.js?v=20261223g";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261223f";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223f";
+} from "./land.js?v=20261223g";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223g";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261223f";
+} from "./opendata.js?v=20261223g";
 
 function mulberry32(seed) {
   return function rand() {
@@ -290,9 +290,13 @@ function pickAge(rand, role) {
 export class PulseEngine {
   constructor(options = {}) {
     this.options = options;
-    // Fresh seed per page load so every visit produces a different population.
-    this.rand = mulberry32((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
-    this.seed = Math.random() * Math.PI * 2;
+    // Seed: shareable links pass options.seed for a deterministic
+    // population; otherwise a fresh seed per page load.
+    this.seedValue = Number.isFinite(options.seed)
+      ? (options.seed >>> 0)
+      : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
+    this.rand = mulberry32(this.seedValue);
+    this.seed = (this.seedValue % 6283) / 1000;
     this.agents = [];
     this.simTime = hkNow();
     this.speed = 1;
@@ -314,6 +318,9 @@ export class PulseEngine {
       funEvents: [],
       liveEvent: null,
       liveWarnings: [],
+      scenario: null,
+      suspendedLines: [],
+      closedTunnels: [],
     };
     this.filter = null;
     this.vehicles = [];
@@ -889,7 +896,7 @@ export class PulseEngine {
     const slot = Math.floor((hourFloat(t) * 60 + phase) / 15);
     const fun = (this.world.funEvents || []).join(",") || this.world.funEvent || "";
     const lines = (this.world.delayedLines || []).join(",");
-    return `${ymd(t)}-${slot}-${this.world.typhoon}-${this.world.rainstorm}-${fun}-${this.world.liveEvent?.id || ""}-${this.world.holiday}-${this.world.mtrDelay}-${this.world.jam}-${lines}`;
+    return `${ymd(t)}-${slot}-${this.world.typhoon}-${this.world.rainstorm}-${fun}-${this.world.liveEvent?.id || ""}-${this.world.holiday}-${this.world.mtrDelay}-${this.world.jam}-${lines}-${this.world.scenario || ""}-${(this.world.suspendedLines || []).join(",")}-${(this.world.closedTunnels || []).join(",")}`;
   }
 
   settledIntent(agent, intent) {
@@ -1471,6 +1478,9 @@ export class PulseEngine {
     if (funEvents.includes("kaiTak") && h >= 18 && h <= 23 && this.hash(agent.id) < crowdShare) {
       return this.spot(this.nudge(agent, POIS.kaiTak.lat, POIS.kaiTak.lng, 0.01, 53), "outing", "啟德演唱會");
     }
+    if (funEvents.includes("coliseum") && h >= 18 && h <= 23.5 && this.hash(agent.id + 31) < crowdShare * 0.35) {
+      return this.spot(this.nudge(agent, POIS.coliseum.lat, POIS.coliseum.lng, 0.008, 57), "outing", "紅館演唱會散場");
+    }
     if (funEvents.includes("shaTinRace") && h >= 12 && h <= 18.5 && this.hash(agent.id) < 0.007) {
       return this.spot(this.nudge(agent, POIS.shaTinRace.lat, POIS.shaTinRace.lng, 0.008, 54), "outing", "沙田馬場");
     }
@@ -1901,6 +1911,7 @@ export class PulseEngine {
       // Inbound in the morning / outbound in the evening is slower.
       if (inbound !== 2 && ((h < 12 && inbound === 1) || (h >= 16 && inbound === 0))) f *= 0.88;
       if (this.world.jam) f *= 0.6;
+      if ((this.world.closedTunnels || []).length && ["road", "bus", "minibus", "taxi", "car"].includes(mode)) f *= 0.55;
     if ((mode === "taxi") && h >= 15.7 && h < 16.6) f *= 0.55; // taxi shift change scarcity
       if (this.world.rainstorm >= 2) f *= 0.82;
       else if (this.world.rainstorm >= 1) f *= 0.92;

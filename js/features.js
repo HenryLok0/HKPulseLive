@@ -1,0 +1,523 @@
+/* HKPulseLive feature pack: mismatch report, calibration, data freshness,
+ * shareable links, time replay, what-if scenarios, district comparison,
+ * language/accessibility settings, changelog, PWA registration.
+ * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
+ * the chrome and this panel. Place/route/citizen names stay official. */
+
+export const APP_VERSION = "20261223g";
+
+const STR = {
+  "zh-HK": {
+    more: "更多", report: "回報唔夾", share: "分享", search: "搜尋", cityData: "城市數據",
+    liveInfo: "實時資訊", close: "關閉", calibration: "校準", freshness: "數據新鮮度",
+    compare: "地區比較", scenario: "如果情境", replay: "時間回放", settings: "設定",
+    changelog: "有咩新", copy: "複製", copied: "已複製", copyLink: "複製分享連結",
+    simNote: "以下係模擬情境，唔係真實警報。", exitScenario: "離開情境，回復正常",
+    apply: "套用", language: "語言", fontSize: "字體大小", colourBlind: "色弱友善活動顏色",
+    reducedMotion: "減少動態效果", normal: "正常", large: "大", xlarge: "特大",
+    reportHint: "撳「複製」之後貼俾 Muse 就得，唔使影相打字解釋。內容只包含模擬狀態，冇個人資料。",
+    mailReport: "用電郵寄出", shareNow: "分享出去", jump: "跳去呢個時間",
+    earlier: "今日朝早繁忙時間", tomorrow: "聽日同一時間", weekend: "嚟緊週末", holiday: "下一個公眾假期",
+    districtA: "地區 A", districtB: "地區 B", whatsNew: "有咩新",
+    updateReady: "有新版本，撳呢度更新", scenarioBanner: "模擬情境進行中",
+  },
+  "zh-CN": {
+    more: "更多", report: "报告不符", share: "分享", search: "搜索", cityData: "城市数据",
+    liveInfo: "实时信息", close: "关闭", calibration: "校准", freshness: "数据新鲜度",
+    compare: "地区比较", scenario: "假设情景", replay: "时间回放", settings: "设置",
+    changelog: "有什么新", copy: "复制", copied: "已复制", copyLink: "复制分享链接",
+    simNote: "以下为模拟情景，不是真实警报。", exitScenario: "离开情景，恢复正常",
+    apply: "应用", language: "语言", fontSize: "字体大小", colourBlind: "色弱友好活动颜色",
+    reducedMotion: "减少动态效果", normal: "正常", large: "大", xlarge: "特大",
+    reportHint: "点「复制」后贴给 Muse 即可。内容只包含模拟状态，没有个人资料。",
+    mailReport: "用电邮寄出", shareNow: "分享出去", jump: "跳到这个时间",
+    earlier: "今天早上繁忙时间", tomorrow: "明天同一时间", weekend: "即将到来的周末", holiday: "下一个公众假期",
+    districtA: "地区 A", districtB: "地区 B", whatsNew: "有什么新",
+    updateReady: "有新版本，点这里更新", scenarioBanner: "模拟情景进行中",
+  },
+  en: {
+    more: "More", report: "Report mismatch", share: "Share", search: "Search", cityData: "City data",
+    liveInfo: "Live info", close: "Close", calibration: "Calibration", freshness: "Data freshness",
+    compare: "Compare districts", scenario: "What-if", replay: "Time replay", settings: "Settings",
+    changelog: "What's new", copy: "Copy", copied: "Copied", copyLink: "Copy share link",
+    simNote: "These are simulated scenarios, not real alerts.", exitScenario: "Exit scenario, back to normal",
+    apply: "Apply", language: "Language", fontSize: "Font size", colourBlind: "Colour-blind-safe activity colours",
+    reducedMotion: "Reduce motion", normal: "Normal", large: "Large", xlarge: "Extra large",
+    reportHint: "Copy this and paste it to Muse. It contains simulation state only, no personal data.",
+    mailReport: "Send by email", shareNow: "Share", jump: "Jump to this time",
+    earlier: "This morning's rush hour", tomorrow: "Tomorrow, same time", weekend: "Coming weekend", holiday: "Next public holiday",
+    districtA: "District A", districtB: "District B", whatsNew: "What's new",
+    updateReady: "Update available — tap to refresh", scenarioBanner: "Simulated scenario active",
+  },
+};
+
+const CHANGELOG = [
+  {
+    version: "20261223g", date: "2026-12-23",
+    items: [
+      "「回報唔夾」一撳記錄時間、地圖、選緊邊個同狀態，複製貼俾 Muse 就得",
+      "校準面板：模擬數字同真實基準並排，偏差一目了然",
+      "數據新鮮度面板：每個來源、更新日期、即時 feed 健康狀態",
+      "分享連結：時間、種子、地圖、追蹤對象一條連結重現同一畫面",
+      "時間回放：拖去今日朝早、聽日、週末或者公眾假期",
+      "「如果」情境：八號風球、港鐵停駛、過海隧道封閉、演唱會散場",
+      "地區比較、繁／簡／英語言切換、字體大小、色弱友善顏色",
+      "載入瘦身＋離線快取、深色地圖風格、每週數據自動更新",
+    ],
+  },
+  {
+    version: "20261223g", date: "2026-12-23",
+    items: ["隧道車輛唔再喺海面行", "港鐵跟真軌道、巴士跟真路線", "統一搜尋", "緊急車輛", "人口檔位 6,000–20,000"],
+  },
+];
+
+const CB_PALETTE = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000",
+  "#332288", "#88CCEE", "#44AA99", "#117733", "#999933", "#DDCC77", "#882255"];
+
+let ctx = null;
+let lang = localStorage.getItem("hkpulse-lang") || "zh-HK";
+if (!STR[lang]) lang = "zh-HK";
+const t = (k) => STR[lang][k] || STR["zh-HK"][k] || k;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+export function parseShareParams() {
+  const p = new URLSearchParams(location.search);
+  const num = (k) => { const v = Number(p.get(k)); return Number.isFinite(v) && p.has(k) ? v : null; };
+  return {
+    seed: num("seed"), time: p.get("t"), lat: num("lat"), lng: num("lng"), zoom: num("z"),
+    tier: num("tier"), sel: num("sel"), follow: num("follow"), vehicle: p.get("veh"),
+    scenario: p.get("sc"), lang: p.get("lang"),
+  };
+}
+
+function applyLanguage() {
+  document.documentElement.lang = lang === "en" ? "en" : lang;
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  localStorage.setItem("hkpulse-lang", lang);
+  const sel = $("featLang"); if (sel) sel.value = lang;
+}
+
+function applyA11y() {
+  const fs = localStorage.getItem("hkpulse-font") || "normal";
+  document.documentElement.dataset.font = fs;
+  const cb = localStorage.getItem("hkpulse-cb") === "1";
+  document.documentElement.classList.toggle("cb-palette", cb);
+  if (ctx?.activities) {
+    const acts = Object.values(ctx.activities);
+    acts.forEach((a, i) => {
+      if (!a._origColor) a._origColor = a.color;
+      a.color = cb ? CB_PALETTE[i % CB_PALETTE.length] : a._origColor;
+    });
+    ctx.onPaletteChange?.();
+  }
+  const rm = localStorage.getItem("hkpulse-rm") === "1"
+    || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.classList.toggle("reduced-motion", !!rm);
+}
+
+function sheetHtml() {
+  return `
+  <div class="feat-sheet" id="featSheet" role="dialog" aria-modal="true" aria-label="HKPulseLive">
+    <div class="feat-card">
+      <div class="feat-head">
+        <div class="feat-tabs" role="tablist">
+          ${["calibration", "freshness", "compare", "scenario", "replay", "settings", "changelog", "report"]
+            .map((k) => `<button type="button" role="tab" data-feat-tab="${k}">${t(k)}</button>`).join("")}
+        </div>
+        <button type="button" class="ghost" id="featClose">${t("close")}</button>
+      </div>
+      <div class="feat-body" id="featBody" tabindex="0"></div>
+    </div>
+  </div>
+  <div class="scenario-banner hidden" id="scenarioBanner" role="status"></div>
+  <button type="button" class="update-toast hidden" id="updateToast">${t("updateReady")}</button>`;
+}
+
+let activeTab = "calibration";
+function openSheet(tab) {
+  activeTab = tab || activeTab;
+  $("featSheet").classList.add("open");
+  renderTab();
+  $("featClose").focus();
+}
+function closeSheet() { $("featSheet").classList.remove("open"); }
+
+function renderTab() {
+  document.querySelectorAll("[data-feat-tab]").forEach((b) =>
+    b.classList.toggle("on", b.dataset.featTab === activeTab));
+  const body = $("featBody");
+  ({ calibration: renderCalibration, freshness: renderFreshness, compare: renderCompare,
+     scenario: renderScenario, replay: renderReplay, settings: renderSettings,
+     changelog: renderChangelog, report: renderReport }[activeTab] || renderCalibration)(body);
+}
+
+/* ---------- 1. Mismatch report ---------- */
+function reportText() {
+  const e = ctx.engine(); const r = ctx.renderer(); const st = ctx.state();
+  const centre = r?.map?.getCenter?.();
+  const sel = st.selected; const fol = st.follow; const veh = st.selectedVehicle;
+  const person = (a) => a ? {
+    name: a.name, role: a.roleLabel || a.role, age: a.age, activity: a.activity,
+    subActivity: a.subActivity || null, place: a.place, district: a.district,
+    lat: +a.lat?.toFixed(5), lng: +a.lng?.toFixed(5), mode: a.mode || null,
+    segment: a.segment?.kind || null, vehicleId: a.vehicleId || null,
+  } : null;
+  const vehicle = veh ? {
+    kind: veh.kind, route: veh.routeLabel || veh.route || null, state: veh.state,
+    lat: +veh.lat?.toFixed(5), lng: +veh.lng?.toFixed(5),
+    passengers: veh.passengers?.size ?? null, capacity: veh.realCapacity || veh.capacity || null,
+  } : null;
+  const payload = {
+    app: "HKPulseLive", version: APP_VERSION, reportedAt: new Date().toISOString(),
+    simTime: e.simTime.toISOString(), seed: e.seedValue ?? null, speed: e.speed,
+    populationTier: e.agents.length, scenario: e.world.scenario || null,
+    map: centre ? { lat: +centre.lat.toFixed(5), lng: +centre.lng.toFixed(5), zoom: r.getZoom(),
+      pitch: r.map3d?.getPitch?.() ?? 0, bearing: r.map3d?.getBearing?.() ?? 0, follow3d: !!r.follow3d } : null,
+    selected: person(sel), following: person(fol), selectedVehicle: vehicle,
+    world: { typhoon: e.world.typhoon, rainstorm: e.world.rainstorm, jam: e.world.jam,
+      delayedLines: e.world.delayedLines, suspendedLines: e.world.suspendedLines || [],
+      closedTunnels: e.world.closedTunnels || [] },
+    url: location.href,
+  };
+  return `HKPulseLive 回報唔夾\n請描述你見到咩唔夾：\n\n\`\`\`json\n${JSON.stringify(payload, null, 2)}\n\`\`\``;
+}
+function renderReport(body) {
+  const text = reportText();
+  body.innerHTML = `<p class="hint">${t("reportHint")}</p>
+    <textarea id="reportText" rows="16" readonly>${esc(text)}</textarea>
+    <div class="row-btns">
+      <button type="button" id="reportCopy">${t("copy")}</button>
+      <a class="btn-link" href="mailto:henrylok@muse.ai?subject=${encodeURIComponent("HKPulseLive 回報唔夾")}&body=${encodeURIComponent(text)}">${t("mailReport")}</a>
+      ${navigator.share ? `<button type="button" id="reportShare" class="ghost">${t("shareNow")}</button>` : ""}
+    </div>`;
+  $("reportCopy").onclick = async (ev) => {
+    await navigator.clipboard.writeText(text).catch(() => { $("reportText").select(); document.execCommand("copy"); });
+    ev.target.textContent = t("copied");
+  };
+  const sh = $("reportShare");
+  if (sh) sh.onclick = () => navigator.share({ title: "HKPulseLive 回報唔夾", text }).catch(() => {});
+}
+
+/* ---------- 2. Calibration ---------- */
+function pct(n, d) { return d ? (100 * n / d) : 0; }
+function devClass(sim, bench, tol = 5) {
+  const d = Math.abs(sim - bench);
+  return d <= tol ? "ok" : d <= tol * 2 ? "warn" : "bad";
+}
+function calibRow(label, sim, bench, unit = "%", tol = 5, note = "") {
+  return `<tr><td>${esc(label)}</td><td>${sim.toFixed(1)}${unit}</td><td>${bench.toFixed(1)}${unit}</td>
+    <td class="dev ${devClass(sim, bench, tol)}">${(sim - bench >= 0 ? "+" : "")}${(sim - bench).toFixed(1)}</td>
+    <td class="hint">${esc(note)}</td></tr>`;
+}
+function renderCalibration(body) {
+  const e = ctx.engine(); const s = e.stats(); const total = e.agents.length || 1;
+  const act = (id) => pct(s.counts[id] || 0, total);
+  const tourists = e.agents.filter((a) => a.role === "tourist");
+  const mainland = pct(tourists.filter((a) => /內地|中國|Mainland/.test(a.origin || "")).length, tourists.length || 1);
+  const modes = {};
+  for (const a of e.agents) if (a.activity === "commute" || a.activity === "wait") modes[a.mode || "?"] = (modes[a.mode || "?"] || 0) + 1;
+  const commuteTotal = Object.values(modes).reduce((x, y) => x + y, 0) || 1;
+  const load = {};
+  for (const v of e.vehicles) {
+    if (!v.realCapacity) continue;
+    const k = v.kind; load[k] = load[k] || { sum: 0, n: 0 };
+    load[k].sum += (v.passengers?.size || 0) / v.realCapacity; load[k].n += 1;
+  }
+  const loadRow = (kind, label, bench) => load[kind]?.n
+    ? calibRow(label, 100 * load[kind].sum / load[kind].n, bench, "%", 15, "模擬估計") : "";
+  const districtRows = ctx.districts.map((d) => {
+    const simShare = pct(e.agents.filter((a) => a.districtId === d.id).length, total);
+    const benchShare = pct(d.pop, ctx.districts.reduce((x, y) => x + y.pop, 0));
+    return calibRow(d.name, simShare, benchShare, "%", 1.5);
+  }).join("");
+  body.innerHTML = `
+    <p class="hint">模擬時間 ${esc(e.simTime.toLocaleString("zh-HK"))} · ${total.toLocaleString()} 位模擬市民。
+    基準來源：2021 人口普查、運輸署／港鐵 2024 乘客量、旅發局 2025 訪港數字（見 data/*-manifest.json）。
+    活動分佈冇官方即時基準，用合理範圍對照，標明係估計。</p>
+    <h3>活動分佈（估計基準）</h3>
+    <table class="calib"><thead><tr><th>項目</th><th>模擬</th><th>基準</th><th>偏差</th><th></th></tr></thead><tbody>
+      ${calibRow("瞓覺（深夜應高、日間應低）", act("sleep"), e.simTime.getHours() < 6 ? 55 : 4, "%", 18, "估計")}
+      ${calibRow("返工（平日日間）", act("work"), 22, "%", 14, "估計")}
+      ${calibRow("通勤＋等車（繁忙時間）", act("commute") + act("wait"), 18, "%", 14, "估計")}
+      ${calibRow("喺屋企（休息＋家務）", act("home") + act("chores"), 30, "%", 16, "估計")}
+    </tbody></table>
+    <h3>通勤交通工具比例（2021 普查表 6.21）</h3>
+    <table class="calib"><tbody>
+      ${calibRow("港鐵", pct(modes.mtr || 0, commuteTotal), 43)}
+      ${calibRow("巴士", pct(modes.bus || 0, commuteTotal), 25)}
+      ${calibRow("私家車／的士", pct(modes.road || 0, commuteTotal), 7.1)}
+      ${calibRow("步行", pct(modes.walk || 0, commuteTotal), 10.5)}
+    </tbody></table>
+    <h3>載客率（2024 乘客量校準，模擬估計）</h3>
+    <table class="calib"><tbody>
+      ${loadRow("mtr", "港鐵平均載客率", 55)}${loadRow("bus", "巴士平均載客率", 45)}
+      ${loadRow("minibus", "小巴平均載客率", 60)}${loadRow("ferry", "渡輪平均載客率", 40)}
+      ${loadRow("lrt", "輕鐵平均載客率", 55)}${loadRow("tram", "電車平均載客率", 50)}
+    </tbody></table>
+    <h3>旅客來源（旅發局 2025）</h3>
+    <table class="calib"><tbody>
+      ${calibRow("內地旅客佔旅客", mainland, 75.83, "%", 8, `旅客樣本 ${tourists.length} 人`)}
+    </tbody></table>
+    <h3>十八區人口分佈（普查／區議會分區人口）</h3>
+    <table class="calib"><thead><tr><th>地區</th><th>模擬</th><th>基準</th><th>偏差</th><th></th></tr></thead>
+    <tbody>${districtRows}</tbody></table>`;
+}
+
+/* ---------- 3. Data freshness ---------- */
+const MANIFESTS = [
+  ["open-data-manifest.json", "開放數據總覽"], ["transit-manifest.json", "交通路線／班次（運輸署 GTFS、港鐵）"],
+  ["places-manifest.json", "全港地點庫"], ["official-manifest.json", "官方名冊（學校／醫院／康文署等）"],
+  ["roads-manifest.json", "道路網絡（OSM）"], ["rail-manifest.json", "軌道幾何（OSM）"],
+  ["capacity-manifest.json", "車輛容量／乘客量"], ["tourist-manifest.json", "旅客基準（旅發局）"],
+  ["events-manifest.json", "活動／場館"], ["jobs-manifest.json", "職業／就業（統計處）"],
+];
+async function renderFreshness(body) {
+  body.innerHTML = `<p class="hint">載入中…</p>`;
+  const rows = await Promise.all(MANIFESTS.map(async ([file, label]) => {
+    try {
+      const d = await (await fetch(`data/${file}?v=${APP_VERSION}`)).json();
+      const when = d.generated || d.metadata?.compiled || d.meta?.generated || "—";
+      return `<tr><td>${esc(label)}</td><td><code>data/${file}</code></td><td>${esc(when)}</td></tr>`;
+    } catch { return `<tr><td>${esc(label)}</td><td><code>data/${file}</code></td><td class="dev bad">未能讀取</td></tr>`; }
+  }));
+  let inventory = "";
+  try {
+    const inv = await (await fetch(`data/datagov-inventory.json?v=${APP_VERSION}`)).json();
+    inventory = `DATA.GOV.HK 目錄審計：${Array.isArray(inv) ? inv.length : "?"} 個數據集。`;
+  } catch { /* optional */ }
+  const live = ctx.apiStatus ? Object.entries(ctx.apiStatus()) : [];
+  const liveRows = live.map(([name, v]) => {
+    const ageMin = v.at ? Math.round((Date.now() - v.at) / 60000) : null;
+    const health = !v.ok ? "中斷（用後備／模擬值）" : ageMin > 5 ? `過期（${ageMin} 分鐘前）` : "正常";
+    return `<tr><td>${esc(name)}</td><td class="${v.ok && ageMin <= 5 ? "dev ok" : "dev warn"}">${health}</td><td>${esc(v.detail || "")}</td></tr>`;
+  }).join("");
+  body.innerHTML = `
+    <h3>即時數據 feed</h3>
+    <table class="calib"><thead><tr><th>來源</th><th>狀態</th><th>備註</th></tr></thead>
+    <tbody>${liveRows || `<tr><td colspan="3">尚未有 feed 狀態</td></tr>`}</tbody></table>
+    <h3>靜態數據集</h3>
+    <table class="calib"><thead><tr><th>數據</th><th>檔案</th><th>生成日期</th></tr></thead>
+    <tbody>${rows.join("")}</tbody></table>
+    <p class="hint">${esc(inventory)} 每週自動更新 workflow 會重跑數據 pipeline 並開 PR（唔自動 merge）。
+    授權：政府數據按 <a href="https://data.gov.hk/en/terms-and-conditions" target="_blank" rel="noopener">DATA.GOV.HK 條款</a> 使用並標明出處；
+    地點／道路／軌道 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）；
+    地圖磚 © OpenStreetMap、© CARTO。模擬推算同真實數據喺介面上有標明。</p>`;
+}
+
+/* ---------- 4. District comparison ---------- */
+function districtSummary(id) {
+  const e = ctx.engine();
+  const d = ctx.districts.find((x) => x.id === id);
+  const agents = e.agents.filter((a) => a.districtId === id);
+  const acts = {};
+  const places = {};
+  for (const a of agents) { acts[a.activity] = (acts[a.activity] || 0) + 1; if (a.place) places[a.place] = (places[a.place] || 0) + 1; }
+  const topAct = Object.entries(acts).sort((x, y) => y[1] - x[1]).slice(0, 3)
+    .map(([k, v]) => `${ctx.activities[k]?.label || k} ${pct(v, agents.length || 1).toFixed(0)}%`).join("、");
+  const busiest = Object.entries(places).sort((x, y) => y[1] - x[1])[0]?.[0] || "—";
+  const nearVehicles = e.vehicles.filter((v) => Math.hypot(v.lat - d.lat, v.lng - d.lng) < 0.03);
+  const loads = nearVehicles.filter((v) => v.realCapacity)
+    .map((v) => (v.passengers?.size || 0) / v.realCapacity);
+  const h = e.simTime.getHours();
+  const phase = h < 6 ? "深夜休息" : h < 10 ? "朝早通勤" : h < 14 ? "午飯時間" : h < 18 ? "下午活動" : h < 22 ? "黃昏／夜生活" : "夜深";
+  return { d, agents: agents.length, represented: Math.round(agents.length * e.scale),
+    topAct, busiest, vehicles: nearVehicles.length,
+    avgLoad: loads.length ? pct(loads.reduce((x, y) => x + y, 0), loads.length) : 0, phase };
+}
+function renderCompare(body) {
+  const opts = (sel) => ctx.districts.map((d) =>
+    `<option value="${d.id}" ${d.id === sel ? "selected" : ""}>${esc(d.name)}</option>`).join("");
+  body.innerHTML = `<div class="feat-grid2">
+      <label>${t("districtA")}<select id="cmpA">${opts("KT")}</select></label>
+      <label>${t("districtB")}<select id="cmpB">${opts("CW")}</select></label></div>
+    <div id="cmpOut"></div>`;
+  const draw = () => {
+    const a = districtSummary($("cmpA").value); const b = districtSummary($("cmpB").value);
+    const row = (label, x, y) => `<tr><td>${label}</td><td>${esc(x)}</td><td>${esc(y)}</td></tr>`;
+    $("cmpOut").innerHTML = `<table class="calib"><thead><tr><th></th><th>${esc(a.d.name)}</th><th>${esc(b.d.name)}</th></tr></thead><tbody>
+      ${row("模擬市民", a.agents.toLocaleString(), b.agents.toLocaleString())}
+      ${row("代表人口", `約 ${a.represented.toLocaleString()}`, `約 ${b.represented.toLocaleString()}`)}
+      ${row("主要活動", a.topAct, b.topAct)}
+      ${row("最旺地點", a.busiest, b.busiest)}
+      ${row("附近車輛", a.vehicles, b.vehicles)}
+      ${row("平均載客率", `${a.avgLoad.toFixed(0)}%`, `${b.avgLoad.toFixed(0)}%`)}
+      ${row("節奏階段", a.phase, b.phase)}
+    </tbody></table><p class="hint">以市民居住地區計算；載客率為模擬估計。</p>`;
+  };
+  $("cmpA").onchange = draw; $("cmpB").onchange = draw; draw();
+}
+
+/* ---------- 5. What-if scenarios ---------- */
+const MTR_LINE_NAMES = ["荃灣綫", "港島綫", "觀塘綫", "將軍澳綫", "東涌綫", "東鐵綫", "屯馬綫", "南港島綫", "迪士尼綫", "機場快綫"];
+const TUNNELS = ["西區海底隧道", "海底隧道（紅磡）", "東區海底隧道"];
+function renderScenario(body) {
+  const active = ctx.engine().world.scenario;
+  body.innerHTML = `<p class="hint">${t("simNote")}</p>
+    <div class="feat-scenarios">
+      <button type="button" data-sc="t8">🌀 八號風球</button>
+      <label>港鐵停駛<select id="scLine">${MTR_LINE_NAMES.map((n) => `<option>${n}</option>`).join("")}</select>
+        <button type="button" data-sc="mtr">套用</button></label>
+      <label>過海隧道封閉<select id="scTunnel">${TUNNELS.map((n) => `<option>${n}</option>`).join("")}</select>
+        <button type="button" data-sc="tunnel">套用</button></label>
+      <button type="button" data-sc="kaitak">🎤 啟德演唱會散場（50,000 人）</button>
+      <button type="button" data-sc="coliseum">🎤 紅館演唱會散場（12,500 人）</button>
+      ${active ? `<button type="button" data-sc="exit" class="ghost">${t("exitScenario")}</button>` : ""}
+    </div>
+    <p class="hint" id="scNote">${active ? `${t("scenarioBanner")}：${esc(active)}` : ""}</p>`;
+  body.querySelectorAll("[data-sc]").forEach((btn) => {
+    btn.onclick = () => {
+      const kind = btn.dataset.sc;
+      if (kind === "exit") ctx.exitScenario();
+      else ctx.applyScenario(kind, {
+        line: $("scLine")?.value, tunnel: $("scTunnel")?.value,
+      });
+      renderScenario(body);
+    };
+  });
+}
+export function showScenarioBanner(label) {
+  const b = $("scenarioBanner");
+  if (!b) return;
+  if (!label) { b.classList.add("hidden"); b.textContent = ""; return; }
+  b.textContent = `⚠️ ${t("scenarioBanner")}：${label}（${t("simNote")}）`;
+  b.classList.remove("hidden");
+}
+
+/* ---------- 6. Time replay ---------- */
+function renderReplay(body) {
+  const e = ctx.engine();
+  const local = new Date(e.simTime.getTime() - e.simTime.getTimezoneOffset() * 60000)
+    .toISOString().slice(0, 16);
+  body.innerHTML = `
+    <p class="hint">模擬由種子＋時間確定性重算；同一種子同一時間，畫面一致。播放／暫停／速度用返底部時間加速器。</p>
+    <label>日期時間<input type="datetime-local" id="replayWhen" value="${local}"></label>
+    <div class="row-btns"><button type="button" id="replayGo">${t("jump")}</button></div>
+    <label>今日時間軸<input type="range" id="replaySlider" min="0" max="1439"
+      value="${e.simTime.getHours() * 60 + e.simTime.getMinutes()}"></label>
+    <div class="row-btns">
+      <button type="button" data-jump="rush">${t("earlier")}</button>
+      <button type="button" data-jump="tomorrow">${t("tomorrow")}</button>
+      <button type="button" data-jump="weekend">${t("weekend")}</button>
+      <button type="button" data-jump="holiday">${t("holiday")}</button>
+    </div>`;
+  const jump = (date) => { ctx.jumpTo(date); renderReplay(body); };
+  $("replayGo").onclick = () => { const v = $("replayWhen").value; if (v) jump(new Date(v)); };
+  $("replaySlider").onchange = (ev) => {
+    const d = new Date(ctx.engine().simTime);
+    d.setHours(Math.floor(ev.target.value / 60), ev.target.value % 60, 0, 0);
+    jump(d);
+  };
+  body.querySelectorAll("[data-jump]").forEach((btn) => {
+    btn.onclick = () => {
+      const now = new Date(ctx.engine().simTime); const d = new Date(now);
+      if (btn.dataset.jump === "rush") d.setHours(8, 15, 0, 0);
+      if (btn.dataset.jump === "tomorrow") d.setDate(d.getDate() + 1);
+      if (btn.dataset.jump === "weekend") { do { d.setDate(d.getDate() + 1); } while (![0, 6].includes(d.getDay())); d.setHours(14, 0, 0, 0); }
+      if (btn.dataset.jump === "holiday") {
+        const holidays = ["2026-12-25", "2026-12-26", "2027-01-01", "2027-02-06", "2027-02-07", "2027-02-08", "2027-04-03", "2027-04-05", "2027-04-06", "2027-05-01", "2027-05-13", "2027-06-09", "2027-07-01"];
+        const next = holidays.map((h) => new Date(`${h}T14:00:00`)).find((h) => h > now) || new Date("2027-01-01T14:00:00");
+        jump(next); return;
+      }
+      jump(d);
+    };
+  });
+}
+
+/* ---------- 7. Settings / language / a11y ---------- */
+function renderSettings(body) {
+  body.innerHTML = `
+    <label>${t("language")}<select id="featLang">
+      <option value="zh-HK">繁體中文（廣東話）</option>
+      <option value="zh-CN">简体中文</option>
+      <option value="en">English</option></select></label>
+    <label>${t("fontSize")}<select id="featFont">
+      <option value="normal">${t("normal")}</option><option value="large">${t("large")}</option>
+      <option value="xlarge">${t("xlarge")}</option></select></label>
+    <label class="feat-check"><input type="checkbox" id="featCb" ${localStorage.getItem("hkpulse-cb") === "1" ? "checked" : ""}> ${t("colourBlind")}</label>
+    <label class="feat-check"><input type="checkbox" id="featRm" ${localStorage.getItem("hkpulse-rm") === "1" ? "checked" : ""}> ${t("reducedMotion")}</label>
+    <p class="hint">地點、路線同市民名保持官方／原名；動態內容（市民卡等）以廣東話為主。
+    鍵盤：<kbd>/</kbd> 搜尋、<kbd>Space</kbd> 暫停、<kbd>f</kbd> 隨機追蹤、<kbd>m</kbd> 更多、<kbd>Esc</kbd> 關閉。</p>`;
+  $("featLang").value = lang;
+  $("featFont").value = localStorage.getItem("hkpulse-font") || "normal";
+  $("featLang").onchange = (e) => { lang = e.target.value; applyLanguage(); renderTab(); };
+  $("featFont").onchange = (e) => { localStorage.setItem("hkpulse-font", e.target.value); applyA11y(); };
+  $("featCb").onchange = (e) => { localStorage.setItem("hkpulse-cb", e.target.checked ? "1" : "0"); applyA11y(); };
+  $("featRm").onchange = (e) => { localStorage.setItem("hkpulse-rm", e.target.checked ? "1" : "0"); applyA11y(); };
+}
+
+/* ---------- 8. Changelog ---------- */
+function renderChangelog(body) {
+  body.innerHTML = CHANGELOG.map((c) => `
+    <h3>${esc(c.date)} · v${esc(c.version)}</h3>
+    <ul>${c.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`).join("");
+}
+
+/* ---------- Share link ---------- */
+export function shareUrl() {
+  const e = ctx.engine(); const r = ctx.renderer(); const st = ctx.state();
+  const centre = r?.map?.getCenter?.();
+  const p = new URLSearchParams();
+  if (e.seedValue != null) p.set("seed", String(e.seedValue));
+  p.set("t", e.simTime.toISOString());
+  if (centre) { p.set("lat", centre.lat.toFixed(5)); p.set("lng", centre.lng.toFixed(5)); p.set("z", String(r.getZoom())); }
+  p.set("tier", String(e.agents.length));
+  if (st.selected) p.set("sel", String(st.selected.id));
+  if (st.follow) p.set("follow", String(st.follow.id));
+  if (st.selectedVehicle) p.set("veh", `${st.selectedVehicle.kind}:${st.selectedVehicle.routeLabel || st.selectedVehicle.route || ""}`);
+  if (e.world.scenario) p.set("sc", e.world.scenario);
+  p.set("lang", lang);
+  return `${location.origin}${location.pathname}?${p.toString()}`;
+}
+
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.register(`sw.js?v=${APP_VERSION}`).then((reg) => {
+    reg.addEventListener("updatefound", () => {
+      const sw = reg.installing;
+      sw?.addEventListener("statechange", () => {
+        if (sw.state === "installed" && navigator.serviceWorker.controller) {
+          const toast = $("updateToast");
+          toast.classList.remove("hidden");
+          toast.onclick = () => { sw.postMessage({ type: "SKIP_WAITING" }); };
+        }
+      });
+    });
+  }).catch(() => { /* offline cache is progressive enhancement */ });
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!reloading) { reloading = true; location.reload(); }
+  });
+}
+
+export function initFeatures(context) {
+  ctx = context;
+  const share = parseShareParams();
+  if (share.lang && STR[share.lang]) lang = share.lang;
+  document.body.insertAdjacentHTML("beforeend", sheetHtml());
+  applyLanguage(); applyA11y(); registerServiceWorker();
+  $("featClose").onclick = closeSheet;
+  $("featSheet").addEventListener("click", (e) => { if (e.target.id === "featSheet") closeSheet(); });
+  document.querySelectorAll("[data-feat-tab]").forEach((b) =>
+    b.onclick = () => { activeTab = b.dataset.featTab; renderTab(); });
+  $("btnMore")?.addEventListener("click", () => openSheet("calibration"));
+  $("btnReportMismatch")?.addEventListener("click", () => openSheet("report"));
+  $("btnShare")?.addEventListener("click", async (ev) => {
+    const url = shareUrl();
+    if (navigator.share) { navigator.share({ title: "HK Pulse Live", url }).catch(() => {}); return; }
+    await navigator.clipboard.writeText(url).catch(() => {});
+    const old = ev.target.textContent; ev.target.textContent = t("copied");
+    setTimeout(() => { ev.target.textContent = old; }, 1600);
+  });
+  window.addEventListener("keydown", (e) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+    if (e.key === "m") openSheet(activeTab);
+    if (e.key === "Escape") closeSheet();
+  });
+  // Changelog once per version.
+  if (localStorage.getItem("hkpulse-changelog-seen") !== APP_VERSION) {
+    localStorage.setItem("hkpulse-changelog-seen", APP_VERSION);
+    setTimeout(() => openSheet("changelog"), 1200);
+  }
+  return { openSheet, shareUrl, showScenarioBanner };
+}

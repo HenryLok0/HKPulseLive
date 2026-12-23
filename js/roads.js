@@ -44,20 +44,55 @@ function buildNodeGrid() {
   }
 }
 
-export async function loadRoads() {
-  // Graph ships split into 6 parts (scripts/split-data.py); concatenating
-  // nodes/edges/adj in part order reproduces the original graph exactly.
-  const parts = await Promise.all([1, 2, 3, 4, 5, 6].map((i) =>
-    fetch(`data/hk-roads-${i}.json?v=20261223f`).then((r) => r.json())));
-  GRAPH = {
-    meta: parts[0].meta,
-    nodes: parts.flatMap((p) => p.nodes),
-    edges: parts.flatMap((p) => p.edges),
-    adj: parts.flatMap((p) => p.adj),
-  };
-  nearestCache.clear();
-  routeCache.clear();
-  buildNodeGrid();
+// The 6 parts are latitude bands (part 1 = HK Island/south, part 6 =
+// northern New Territories) with global node/edge ids, and spawn-time
+// planning + vehicle init route citizens/buses in every band. Loading
+// a subset would snap uncovered citizens to a far-away band edge and
+// fall back to straight-line paths there -- exactly the sea/mountain/
+// tunnel-surface artefacts the classified graph exists to prevent --
+// so loadRoads() deliberately still resolves only with the full graph.
+// Repeat visits are made fast by the service worker + immutable HTTP
+// cache instead of by deferring bands. onProgress(fraction) is called
+// as each part lands so the boot bar can move within its roads share.
+let roadsPromise = null;
+export function loadRoads(onProgress = () => {}) {
+  if (GRAPH) {
+    onProgress(1);
+    return Promise.resolve();
+  }
+  if (!roadsPromise) {
+    let done = 0;
+    roadsPromise = Promise.all([1, 2, 3, 4, 5, 6].map(async (i) => {
+      const res = await fetch(`data/hk-roads-${i}.json?v=20261223g`, { priority: "high" });
+      if (!res.ok) throw new Error(`data/hk-roads-${i}.json ${res.status}`);
+      const part = await res.json();
+      done += 1;
+      onProgress(done / 6);
+      return part;
+    })).then((parts) => {
+      // Graph ships split into 6 parts (scripts/split-data.py);
+      // concatenating nodes/edges/adj in part order reproduces the
+      // original graph exactly.
+      GRAPH = {
+        meta: parts[0].meta,
+        nodes: parts.flatMap((p) => p.nodes),
+        edges: parts.flatMap((p) => p.edges),
+        adj: parts.flatMap((p) => p.adj),
+      };
+      nearestCache.clear();
+      routeCache.clear();
+      tunnelCache = null;
+      buildNodeGrid();
+    }).catch((err) => {
+      roadsPromise = null; // allow a retry after a transient failure
+      throw err;
+    });
+  }
+  return roadsPromise;
+}
+
+export function roadsLoaded() {
+  return GRAPH !== null;
 }
 
 // Test/QA injection of an already-parsed graph (same shape as parts).

@@ -2,15 +2,25 @@
   "name": "HK Pulse Live — 全港市民動態模擬",
   "short_name": "HK Pulse",
   "description": "以公開實時數據驅動的香港市民活動模擬地圖。並非追蹤真人。",
+  "id": "./",
   "lang": "zh-HK",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#070b14",
   "theme_color": "#070b14",
-  "categories": ["education", "news", "utilities"],
+  "categories": [
+    "education",
+    "news",
+    "utilities"
+  ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "assets/icon-192.png",

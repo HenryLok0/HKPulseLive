@@ -300,6 +300,7 @@ export const POIS = {
   disney: { name: "迪士尼", lat: 22.3130, lng: 114.0410 },
   oceanPark: { name: "海洋公園", lat: 22.2467, lng: 114.1756 },
   kaiTak: { name: "啟德", lat: 22.3240, lng: 114.2030 },
+  coliseum: { name: "香港體育館（紅館）", lat: 22.3015, lng: 114.1820 },
   shaTinRace: { name: "沙田馬場", lat: 22.4006, lng: 114.2035 },
   harbour: { name: "尖沙咀海旁", lat: 22.2948, lng: 114.1718 },
   loWu: { name: "羅湖", lat: 22.5283, lng: 114.1133 },
