@@ -31,17 +31,7 @@ and how reports are reviewed.
 
 ## How to report
 
-### 1. In-app report button (preferred for mismatches)
-
-Tap the citizen or vehicle that looks wrong, then use the
-**report-mismatch button** on its card. It captures the state needed
-to reproduce the problem — citizen/vehicle, place, activity,
-simulated time, map view and simulation seed — so the case can be
-replayed and turned into a regression test. Copy that captured state
-into your report (step 2 or 3); a screenshot alone is helpful but
-rarely sufficient, because the simulation is seeded and time-based.
-
-### 2. GitHub issue (preferred for everything else)
+### GitHub issue
 
 Open an issue in the repository using the fields in
 [`issue-template.md`](issue-template.md): what you saw, where, when
@@ -50,21 +40,12 @@ source if you are correcting data. A link to an official source
 (DATA.GOV.HK dataset, operator page, government publication) makes a
 data correction much faster to verify.
 
-### 3. Email
-
-If you do not use GitHub, email the report instead:
-henrylok@muse.ai with the subject
-line `HKPulseLive correction: <short summary>` and the same fields as
-the issue template. (Maintainer: replace the bracketed placeholder
-with a real mailbox, or remove this section, before linking this page
-publicly. Do not publish a personal address you do not want harvested.)
-
 ## Review steps
 
 1. **Triage.** The report is labelled (mismatch / place / transport /
    calibration / interface) and checked for the information needed to
-   reproduce it. Missing seed/time for a mismatch? We will ask.
-2. **Reproduce.** Using the captured seed, simulated time and view, we
+   reproduce it. Missing simulated time/share link for a mismatch? We will ask.
+2. **Reproduce.** Using the simulated time, seed and share link (if provided), we
    replay the moment. Mismatches that reproduce become named
    regression cases in the test suites before any fix is attempted.
 3. **Verify against source.** Data corrections are checked against the
@@ -105,8 +86,7 @@ everyone, not just this site:
 
 ## Ground rules
 
-- **No unauthenticated writes.** Corrections arrive as reports
-  (in-app capture, GitHub issue, email) and are applied by maintainers
+- **No unauthenticated writes.** Corrections arrive as GitHub issues and are applied by maintainers
   through reviewed pull requests. There is no public endpoint that
   writes to the repository or the datasets, and there will not be one:
   it would let anyone vandalise the city data for every visitor.

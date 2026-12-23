@@ -1,50 +1,44 @@
-/* HKPulseLive feature pack: mismatch report, calibration, data freshness,
+/* HKPulseLive feature pack: calibration, data freshness,
  * shareable links, time replay, what-if scenarios, district comparison,
  * language/accessibility settings, changelog, PWA registration.
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-export const APP_VERSION = "20261223i";
+export const APP_VERSION = "20261223j";
 
 const STR = {
   "zh-HK": {
-    more: "更多", report: "回報唔夾", share: "分享", search: "搜尋", cityData: "城市數據",
+    more: "更多", share: "分享", search: "搜尋", cityData: "城市數據",
     liveInfo: "實時資訊", close: "關閉", calibration: "校準", freshness: "數據新鮮度",
     compare: "地區比較", scenario: "如果情境", replay: "時間回放", settings: "設定",
     changelog: "有咩新", copy: "複製", copied: "已複製", copyLink: "複製分享連結",
     simNote: "以下係模擬情境，唔係真實警報。", exitScenario: "離開情境，回復正常",
     apply: "套用", language: "語言", fontSize: "字體大小", colourBlind: "色弱友善活動顏色",
     reducedMotion: "減少動態效果", normal: "正常", large: "大", xlarge: "特大",
-    reportHint: "撳「複製」之後貼俾 Muse 就得，唔使影相打字解釋。內容只包含模擬狀態，冇個人資料。",
-    mailReport: "用電郵寄出", shareNow: "分享出去", jump: "跳去呢個時間",
     earlier: "今日朝早繁忙時間", tomorrow: "聽日同一時間", weekend: "嚟緊週末", holiday: "下一個公眾假期",
     districtA: "地區 A", districtB: "地區 B", whatsNew: "有咩新",
     updateReady: "有新版本，撳呢度更新", scenarioBanner: "模擬情境進行中",
   },
   "zh-CN": {
-    more: "更多", report: "报告不符", share: "分享", search: "搜索", cityData: "城市数据",
+    more: "更多", share: "分享", search: "搜索", cityData: "城市数据",
     liveInfo: "实时信息", close: "关闭", calibration: "校准", freshness: "数据新鲜度",
     compare: "地区比较", scenario: "假设情景", replay: "时间回放", settings: "设置",
     changelog: "有什么新", copy: "复制", copied: "已复制", copyLink: "复制分享链接",
     simNote: "以下为模拟情景，不是真实警报。", exitScenario: "离开情景，恢复正常",
     apply: "应用", language: "语言", fontSize: "字体大小", colourBlind: "色弱友好活动颜色",
     reducedMotion: "减少动态效果", normal: "正常", large: "大", xlarge: "特大",
-    reportHint: "点「复制」后贴给 Muse 即可。内容只包含模拟状态，没有个人资料。",
-    mailReport: "用电邮寄出", shareNow: "分享出去", jump: "跳到这个时间",
     earlier: "今天早上繁忙时间", tomorrow: "明天同一时间", weekend: "即将到来的周末", holiday: "下一个公众假期",
     districtA: "地区 A", districtB: "地区 B", whatsNew: "有什么新",
     updateReady: "有新版本，点这里更新", scenarioBanner: "模拟情景进行中",
   },
   en: {
-    more: "More", report: "Report mismatch", share: "Share", search: "Search", cityData: "City data",
+    more: "More", share: "Share", search: "Search", cityData: "City data",
     liveInfo: "Live info", close: "Close", calibration: "Calibration", freshness: "Data freshness",
     compare: "Compare districts", scenario: "What-if", replay: "Time replay", settings: "Settings",
     changelog: "What's new", copy: "Copy", copied: "Copied", copyLink: "Copy share link",
     simNote: "These are simulated scenarios, not real alerts.", exitScenario: "Exit scenario, back to normal",
     apply: "Apply", language: "Language", fontSize: "Font size", colourBlind: "Colour-blind-safe activity colours",
     reducedMotion: "Reduce motion", normal: "Normal", large: "Large", xlarge: "Extra large",
-    reportHint: "Copy this and paste it to Muse. It contains simulation state only, no personal data.",
-    mailReport: "Send by email", shareNow: "Share", jump: "Jump to this time",
     earlier: "This morning's rush hour", tomorrow: "Tomorrow, same time", weekend: "Coming weekend", holiday: "Next public holiday",
     districtA: "District A", districtB: "District B", whatsNew: "What's new",
     updateReady: "Update available — tap to refresh", scenarioBanner: "Simulated scenario active",
@@ -53,7 +47,7 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261223i", date: "2026-12-23",
+    version: "20261223j", date: "2026-12-23",
     items: [
       "「探索」新面板：導賞、真實 ETA、即時圖層、市民人生、15 分鐘生活圈",
       "規劃／年代對照、城市日報、聽日預測、異常偵測、我的通勤",
@@ -63,9 +57,8 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223i", date: "2026-12-23",
+    version: "20261223j", date: "2026-12-23",
     items: [
-      "「回報唔夾」一撳記錄時間、地圖、選緊邊個同狀態，複製貼俾 Muse 就得",
       "校準面板：模擬數字同真實基準並排，偏差一目了然",
       "數據新鮮度面板：每個來源、更新日期、即時 feed 健康狀態",
       "分享連結：時間、種子、地圖、追蹤對象一條連結重現同一畫面",
@@ -76,7 +69,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223i", date: "2026-12-23",
+    version: "20261223j", date: "2026-12-23",
     items: ["隧道車輛唔再喺海面行", "港鐵跟真軌道、巴士跟真路線", "統一搜尋", "緊急車輛", "人口檔位 6,000–20,000"],
   },
 ];
@@ -132,7 +125,7 @@ function sheetHtml() {
     <div class="feat-card">
       <div class="feat-head">
         <div class="feat-tabs" role="tablist">
-          ${["calibration", "freshness", "compare", "scenario", "replay", "settings", "changelog", "report"]
+          ${["calibration", "freshness", "compare", "scenario", "replay", "settings", "changelog"]
             .map((k) => `<button type="button" role="tab" data-feat-tab="${k}">${t(k)}</button>`).join("")}
         </div>
         <button type="button" class="ghost" id="featClose">${t("close")}</button>
@@ -159,57 +152,10 @@ function renderTab() {
   const body = $("featBody");
   ({ calibration: renderCalibration, freshness: renderFreshness, compare: renderCompare,
      scenario: renderScenario, replay: renderReplay, settings: renderSettings,
-     changelog: renderChangelog, report: renderReport }[activeTab] || renderCalibration)(body);
+     changelog: renderChangelog }[activeTab] || renderCalibration)(body);
 }
 
-/* ---------- 1. Mismatch report ---------- */
-function reportText() {
-  const e = ctx.engine(); const r = ctx.renderer(); const st = ctx.state();
-  const centre = r?.map?.getCenter?.();
-  const sel = st.selected; const fol = st.follow; const veh = st.selectedVehicle;
-  const person = (a) => a ? {
-    name: a.name, role: a.roleLabel || a.role, age: a.age, activity: a.activity,
-    subActivity: a.subActivity || null, place: a.place, district: a.district,
-    lat: +a.lat?.toFixed(5), lng: +a.lng?.toFixed(5), mode: a.mode || null,
-    segment: a.segment?.kind || null, vehicleId: a.vehicleId || null,
-  } : null;
-  const vehicle = veh ? {
-    kind: veh.kind, route: veh.routeLabel || veh.route || null, state: veh.state,
-    lat: +veh.lat?.toFixed(5), lng: +veh.lng?.toFixed(5),
-    passengers: veh.passengers?.size ?? null, capacity: veh.realCapacity || veh.capacity || null,
-  } : null;
-  const payload = {
-    app: "HKPulseLive", version: APP_VERSION, reportedAt: new Date().toISOString(),
-    simTime: e.simTime.toISOString(), seed: e.seedValue ?? null, speed: e.speed,
-    populationTier: e.agents.length, scenario: e.world.scenario || null,
-    map: centre ? { lat: +centre.lat.toFixed(5), lng: +centre.lng.toFixed(5), zoom: r.getZoom(),
-      pitch: r.map3d?.getPitch?.() ?? 0, bearing: r.map3d?.getBearing?.() ?? 0, follow3d: !!r.follow3d } : null,
-    selected: person(sel), following: person(fol), selectedVehicle: vehicle,
-    world: { typhoon: e.world.typhoon, rainstorm: e.world.rainstorm, jam: e.world.jam,
-      delayedLines: e.world.delayedLines, suspendedLines: e.world.suspendedLines || [],
-      closedTunnels: e.world.closedTunnels || [] },
-    url: location.href,
-  };
-  return `HKPulseLive 回報唔夾\n請描述你見到咩唔夾：\n\n\`\`\`json\n${JSON.stringify(payload, null, 2)}\n\`\`\``;
-}
-function renderReport(body) {
-  const text = reportText();
-  body.innerHTML = `<p class="hint">${t("reportHint")}</p>
-    <textarea id="reportText" rows="16" readonly>${esc(text)}</textarea>
-    <div class="row-btns">
-      <button type="button" id="reportCopy">${t("copy")}</button>
-      <a class="btn-link" href="mailto:henrylok@muse.ai?subject=${encodeURIComponent("HKPulseLive 回報唔夾")}&body=${encodeURIComponent(text)}">${t("mailReport")}</a>
-      ${navigator.share ? `<button type="button" id="reportShare" class="ghost">${t("shareNow")}</button>` : ""}
-    </div>`;
-  $("reportCopy").onclick = async (ev) => {
-    await navigator.clipboard.writeText(text).catch(() => { $("reportText").select(); document.execCommand("copy"); });
-    ev.target.textContent = t("copied");
-  };
-  const sh = $("reportShare");
-  if (sh) sh.onclick = () => navigator.share({ title: "HKPulseLive 回報唔夾", text }).catch(() => {});
-}
-
-/* ---------- 2. Calibration ---------- */
+/* ---------- Calibration ---------- */
 function pct(n, d) { return d ? (100 * n / d) : 0; }
 function devClass(sim, bench, tol = 5) {
   const d = Math.abs(sim - bench);
@@ -511,7 +457,6 @@ export function initFeatures(context) {
   document.querySelectorAll("[data-feat-tab]").forEach((b) =>
     b.onclick = () => { activeTab = b.dataset.featTab; renderTab(); });
   $("btnMore")?.addEventListener("click", () => openSheet("calibration"));
-  $("btnReportMismatch")?.addEventListener("click", () => openSheet("report"));
   $("btnShare")?.addEventListener("click", async (ev) => {
     const url = shareUrl();
     if (navigator.share) { navigator.share({ title: "HK Pulse Live", url }).catch(() => {}); return; }
