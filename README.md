@@ -1,177 +1,582 @@
 # HK Pulse Live
 
-全香港市民動態模擬地圖。用公開實時數據推動一座「會呼吸」的城市：你可以睇模擬市民而家做緊咩、準備做咩，亦可以加速時間或者手動掛八號風球。
+A live simulation map of Hong Kong's population. Public real-time data
+drives a city that "breathes": you can see what simulated citizens are
+doing now, what they will do next, speed up time, or manually raise a
+Typhoon Signal No. 8.
 
-**重要：** 呢個網站**唔會追蹤任何真人**。地圖上每一位都係虛構模擬市民，用嚟感受香港一日嘅節奏。瀏覽器無法同時運算 753 萬個獨立個體，所以用 10,000 個代表市民（手機／低功耗裝置自動減少），每人約代表 753 人，再按人口比例放大統計。
+> **Important — simulated, not tracked.** This site **does not track any
+> real person**. Everyone on the map is a fictional simulated citizen,
+> generated to convey the rhythm of a Hong Kong day. A browser cannot
+> simulate 7.53 million independent individuals, so the simulation runs
+> 10,000 representative citizens (automatically fewer on phones and
+> low-power devices); each one represents roughly 753 people, and the
+> statistics are scaled up by population share. Vehicle passenger loads,
+> crowd levels and similar figures are likewise modelled estimates, not
+> real-time counts.
 
-網址：<https://hkpulselive.henrylok.me/>
+Live site: <https://hkpulselive.henrylok.me/>
 
-## 功能
+## Features
 
-### 模擬
-- 全港 10,000 位模擬市民 + 人流熱力圖；活動分佈固定 15 類，屋企生活細分到休息／煮飯／家務等子活動
-- 撳任何一粒光點，睇「而家 / 跟住 / 之後」；撳任何一架車，睇路線、下一站、速度、擠迫程度等總體資料（唔顯示個別乘客）
-- 3D 街區追蹤模式（MapLibre），可以左右旋轉睇其他位置
-- 隨機追蹤一位市民，或者用「搵人」搜尋姓名、地區、職業
-- 收藏市民，收藏清單可以隨時撳返去追蹤
-- 時間加速器：1x、10x、60x、10 分鐘/秒、1 小時/秒
-- 城市日報：最旺／最靜地區、活動分佈、即時天氣交通影響
+### Simulation
 
-### 交通與市民身份
-- 20 種職業，年齡、性別、婚姻、學歷、家庭狀況按香港人口普查結構生成
-- 交通方式比例按 2021 年人口普查表 6.21 校準：港鐵 43%、巴士 25%、步行 10.5%、私家車 7.1%、小巴 5.6%、渡輪 0.8%
-- 12 條真實渡輪航線（天星小輪、新渡輪、港九小輪、愉景灣航運），16 個碼頭
-- 真車輛系統：巴士／小巴／港鐵／輕鐵／渡輪按班次行，市民步行去站、等車、上車、落車；私家車跟住司機，的士有空車／接客／載客狀態。地圖上每一架車都有行程或班次，冇裝飾性隨機車流
-- 全部速度按現實 km/h 計算（步行、私家車、巴士、小巴、港鐵、輕鐵、渡輪），行程時間同地圖移動共用同一套速度模型，計埋停站、加速同繁忙時間擠塞
-- 位置同標籤一致：固定屋企／商場／街市／公園座標，寫住搭緊港鐵嘅人一定喺列車上面沿鐵路移動
-- 每人有獨立作息、習慣、內心對白、日常小儀式
-- 整日行程由起身開始生成，唔會逐分鐘重複記錄
-- 屋企位置限制喺住宅區，唔會落入堆填區、車輛場或貨櫃碼頭
+- 10,000 simulated citizens across Hong Kong plus a population-density
+  heat layer. Activity distribution uses a fixed set of 15 categories,
+  with life at home broken down into sub-activities such as resting,
+  cooking and housework.
+- Tap any dot to see what that citizen is doing "now / next / later".
+  Tap any vehicle to see aggregate data only — route, next stop, speed,
+  crowding — never individual passengers.
+- 3D street-level follow mode (MapLibre), rotatable to look around.
+- Follow a random citizen, or use unified search (see below) to find
+  citizens, places, districts, routes, stations, live vehicles and
+  today's events.
+- Favourite citizens and jump back to following them at any time.
+- Time accelerator: 1x, 10x, 60x, 10 minutes/second, 1 hour/second.
+- City daily report: busiest/quietest districts, activity distribution,
+  and the immediate effects of weather and traffic.
 
-### 事件與實時數據
-- 突發事件：一至十號風球、黃紅黑雨、港鐵延誤、過海塞車、演唱會、賽馬、煙花、公眾假期
-- 天文台如發出真實警告，會自動套用到模擬
-- 連接公開 API：天文台、港鐵、輕鐵、九巴、城巴、運輸署行車時間 / 特別交通消息、AQHI、急症室輪候
-- 日夜地圖自動切換、落雨 / 颱風粒子
+### Transport and citizen identity
 
-### 介面
-- 手機優先：底部卡片只佔約五分之二，可以拉高睇完整行程
-- 側欄改為抽屜，一次只開一邊，點地圖自動收起
-- 支援「加入主畫面」，以獨立 App 形式開啟
-- 尊重系統「減少動態效果」設定
+- 20 occupations; age, sex, marital status, education and household
+  composition are generated from Hong Kong census structure.
+- Mode share is calibrated to the 2021 Population Census, Table 6.21:
+  MTR 43%, franchised bus 25%, walking 10.5%, private car 7.1%,
+  minibus 5.6%, ferry 0.8%.
+- 12 real ferry routes (Star Ferry, New World First Ferry, Hong Kong &
+  Kowloon Ferry, Discovery Bay Transportation Services) and 16 piers.
+- A real vehicle system: buses, minibuses, MTR, Light Rail and ferries
+  run to headways; citizens walk to the stop, wait, board and alight.
+  Private cars travel with their driver; taxis have vacant / en route
+  to pickup / occupied states. Every vehicle on the map is on a trip or
+  a scheduled service — there is no decorative ambient traffic.
+- All speeds are modelled in realistic km/h (walking, private car, bus,
+  minibus, MTR, Light Rail, ferry). Trip times and on-map movement
+  share one speed model that includes station dwell, acceleration and
+  peak-hour congestion.
+- Position and label always agree: home, mall, market and park anchors
+  are fixed coordinates, and a citizen labelled "on the MTR" is always
+  aboard a train moving along the railway.
+- Each citizen has an individual routine, habits, inner monologue and
+  small daily rituals. The full day's itinerary is generated from the
+  moment they wake up, rather than being re-recorded minute by minute.
+- Homes are restricted to residential areas — never landfills, vehicle
+  depots or container terminals.
 
-## 本機預覽
+### Events and live data
 
-ES modules 需要 HTTP 伺服器，唔好直接雙擊 `index.html`。
+- Simulated incidents: typhoon signals No. 1 to No. 10, amber/red/black
+  rainstorm warnings, MTR delays, cross-harbour congestion, concerts,
+  horse racing, fireworks and public holidays.
+- Real Hong Kong Observatory warnings are applied to the simulation
+  automatically when issued.
+- Connected public APIs: Hong Kong Observatory, MTR, Light Rail, KMB,
+  Citybus, Transport Department journey times and special traffic news,
+  AQHI, and Hospital Authority accident & emergency waiting times.
+- Day/night map switching, plus rain and typhoon particles.
+
+### Interface
+
+- Phone-first: the bottom card takes roughly two-fifths of the screen
+  and can be pulled up to reveal the full itinerary.
+- Side panels are drawers; only one opens at a time, and tapping the
+  map closes them. On iPad, selecting a citizen or vehicle opens the
+  floating detail panel immediately.
+- "Add to Home Screen" support, opening as a standalone app.
+- Respects the system "reduce motion" setting.
+
+### Feedback, transparency and calibration
+
+- **Mismatch report button.** If a citizen or vehicle ever appears in
+  the wrong place or carries the wrong label (for example, labelled "at
+  a mall" but drawn somewhere else), a report button on the card
+  captures the state needed to reproduce the problem — citizen/vehicle,
+  place, activity, simulated time and view — so the case can be turned
+  into a regression test.
+- **Calibration panel.** Shows how the simulation's headline numbers
+  compare with the real-world benchmarks they are calibrated against:
+  population and mode share (2021 Census), transport patronage and
+  peak load factors, visitor arrivals, and similar reference values,
+  each with its source. Simulated values are labelled as simulated.
+- **Data freshness panel.** Lists every data source the site uses —
+  build-time registries and live feeds alike — with when it was last
+  retrieved or updated, so stale or fallback data is visible rather
+  than silent. Live feeds that fail fall back to labelled estimates.
+- **In-app changelog.** A "What's new" view inside the site summarises
+  recent changes for visitors, without needing to read this repository.
+
+### Sharing, time replay, scenarios and district comparison
+
+- **Shareable links.** The URL encodes the simulation seed, simulated
+  time, map view (centre/zoom/pitch/bearing) and current selection, so
+  a link reopens the same city moment for whoever receives it. Because
+  citizens are simulated from the seed, the shared view shows the same
+  fictional people — no real person's data is ever in a link.
+- **Time replay / scrub.** Scrub backwards and forwards through the
+  simulated day to replay how the morning peak built up or how an
+  incident unfolded, then return to "now" with one tap.
+- **What-if scenarios.** One-tap counterfactuals layered on the live
+  simulation: Typhoon Signal No. 8 (T8), an MTR line suspension, a
+  cross-harbour tunnel closure, and concert-egress crowds at a major
+  venue. Each scenario shows its knock-on effects — mode shift,
+  crowding, people heading home early — and can be compared against
+  the normal situation or cleared to return to baseline. Scenarios are
+  clearly labelled as hypothetical and never presented as real alerts.
+- **District comparison.** Pick two districts and compare them side by
+  side: population present, activity mix, busiest places, transport
+  crowding and how each district's rhythm differs across the day.
+
+### Language and accessibility
+
+- **Language switch: Traditional Chinese (zh-HK), Simplified Chinese
+  (zh-CN) and English.** Interface text, panels and citizen cards
+  follow the selected language; Hong Kong place names keep their
+  official Chinese names alongside romanisation where available.
+- **Accessibility options.** Larger text, higher contrast, reduced
+  motion (also honouring the operating-system setting), and full
+  keyboard/screen-reader labelling of key controls. Touch targets are
+  at least 44px on coarse-pointer devices.
+
+### Performance, offline use and map style
+
+- **Lazy data loading.** The large generated datasets (places, road
+  graph) load in parts and only as needed, so first paint is not
+  blocked on downloading the full city registry; a loading progress
+  indicator runs to a genuine 100%.
+- **PWA offline cache.** A service worker caches the app shell and
+  versioned data so the installed app reopens instantly and keeps
+  working offline, clearly labelling anything that could not be
+  refreshed. Cache invalidation follows the `?v=` versioning rule
+  described below.
+- **Custom dark map style with 3D building heights.** The basemap uses
+  a custom dark style tuned for the simulation's glow markers, with
+  extruded buildings using real height data where available (capped
+  for legibility; see "3D follow view" below).
+
+## Local preview
+
+ES modules require an HTTP server; do not open `index.html` by
+double-clicking it.
 
 ```bash
 python -m http.server 8080
 ```
 
-然後打開 http://localhost:8080
+Then open http://localhost:8080
 
-## 免費託管
+## Free hosting
 
-呢個係純靜態網站，無須後端。
+This is a purely static site with no backend.
 
-### Cloudflare Pages（現時使用）
+### Cloudflare Pages (currently used)
 
-1. 連接 GitHub repo
-2. Framework preset 揀 None
-3. Build command 留空，Output directory 填 `/` 或 `.`
-4. 自訂網域指向 `hkpulselive.pages.dev`
+1. Connect the GitHub repository.
+2. Framework preset: None.
+3. Build command: leave empty. Output directory: `/` or `.`
+4. Point the custom domain at `hkpulselive.pages.dev`.
 
-每次 push 到 `main` 都會自動重新部署。
+Every push to `main` redeploys automatically.
 
 ### GitHub Pages
 
-1. Settings → Pages → Deploy from branch → `main` / root
-2. 等一兩分鐘就會有公開網址
+1. Settings → Pages → Deploy from branch → `main` / root.
+2. Wait a minute or two for the public URL.
 
 ### Vercel / Netlify
 
-匯入 repo，Framework 揀 Other，Build command 留空，Publish directory 設做 `.`。
+Import the repository, framework "Other", build command empty, publish
+directory `.`.
 
-## 專案結構
+## Project structure
 
 ```
-index.html          版面、SEO / OG 標籤、說明層
-manifest.json       PWA manifest（加入主畫面）
-css/app.css         全部樣式，含手機與 reduced-motion 媒體查詢
-js/app.js           UI 綁定、卡片、搜尋、收藏、城市日報
-js/engine.js        人口生成、作息、行程 segment、真車輛系統、統計
-js/data.js          地區、職業、車站、POI、常數
-js/land.js          陸地遮罩、水面、住宅區限制
-js/roads.js         道路圖與 A* 路徑
-js/render.js        Leaflet / MapLibre 圖層、粒子、3D 追蹤
-js/apis.js          公開 API 封裝與正規化
-data/               地區界線、道路、活動資料
-assets/             App 圖示與分享封面
+index.html          Layout, SEO/OG tags, about overlay
+manifest.json       PWA manifest (Add to Home Screen)
+css/app.css         All styles, incl. phone/iPad and reduced-motion queries
+js/app.js           UI bindings, cards, search, favourites, city report
+js/engine.js        Population generation, routines, trip segments,
+                    real vehicle system, statistics
+js/data.js          Districts, occupations, stations, POIs, constants
+js/land.js          Land mask, water, residential-area restrictions
+js/roads.js         Road graph and A* routing
+js/render.js        Leaflet/MapLibre layers, particles, 3D follow
+js/apis.js          Public API wrappers and normalisation
+js/opendata.js      Generated open-data registry loading and rules
+data/               District boundaries, roads, places, transit,
+                    manifests (see "Open-data foundation")
+assets/             App icons and social-sharing cover
+scripts/            Build-time open-data pipeline + screenshot QA
+tests/              Node validation suites (geometry, invariants,
+                    placement, layout)
+.github/workflows/  CI and the weekly open-data update (see below)
 ```
 
-## 測試
+## Tests and CI
 
 ```bash
-node tests/validate-placement.mjs   # 屋企/意圖位置驗證（需要 data/ 檔案）
-node tests/validate-invariants.mjs  # 位置標籤、鐵路/道路幾何、速度上限、載客量、車輛總體資料不變式
+node tests/validate-geometry.mjs    # tunnels hidden, rail/road geometry
+node tests/validate-layout.mjs      # responsive breakpoints, aria, touch targets
+node tests/validate-placement.mjs   # home/intent placement (needs data/)
+node tests/validate-invariants.mjs  # position/label, rail/road geometry,
+                                    # speed limits, loads, vehicle aggregates
+node scripts/qa-screenshots.mjs     # optional responsive screenshots
+                                    # (390/820/1180/1440px widths; prints
+                                    # SKIP and exits 0 without a browser
+                                    # driver installed)
 ```
 
-## 資料來源
 
-- 香港天文台開放數據 API
-- 港鐵 / 輕鐵 Next Train
-- 九巴 ETA、城巴 ETA
-- 運輸署行車時間及特別交通消息
+> **Activation note:** the workflow files currently live in
+> `docs/workflows/` because the GitHub App used to push this change does
+> not hold the `workflows` permission (GitHub returns 403 for
+> `.github/workflows/*`). To activate CI and the weekly data update,
+> move both files to `.github/workflows/` (repository owner, one
+> commit) or grant the app the workflows permission and re-push.
+
+GitHub Actions (`.github/workflows/ci.yml`, pending activation as above) runs on pushes to `main`
+and on pull requests:
+
+- **checks** (blocking): `node --check` on every file in `js/`,
+  `tests/` and `scripts/`, then the geometry and layout suites.
+- **invariants**: the placement and full-population invariant suites as
+  a separate job with a generous timeout (the suite has no
+  reduced-scale mode). It reports pass/fail on the PR; it is not
+  allowed to fail silently.
+- **screenshots** (best effort, `continue-on-error`): captures the four
+  layout widths via `scripts/qa-screenshots.mjs` and uploads them as a
+  build artifact for visual review.
+
+Requiring these checks before merge is a repository setting, not
+something a workflow file can enforce: the repository owner can enable
+it under Settings → Branches → Branch protection rules → "Require
+status checks to pass".
+
+## Live data sources
+
+- Hong Kong Observatory open data API
+- MTR / Light Rail Next Train
+- KMB ETA, Citybus ETA
+- Transport Department journey times and special traffic news
 - data.gov.hk AQHI
-- 醫院管理局急症室輪候時間
-- 入境處口岸輪候（部分瀏覽器可能因跨域限制而改用提示）
-- 人口結構參考 2021 年人口普查主要結果
+- Hospital Authority A&E waiting times
+- Immigration Department control-point waiting times (some browsers may
+  fall back to an advisory because of cross-origin restrictions)
+- Population structure referenced to the 2021 Population Census main
+  results
 
-地圖底圖：© OpenStreetMap © CARTO
+Basemap: © OpenStreetMap © CARTO
 
-## 更新快取
+## Cache versioning
 
-JS、CSS 同數據檔（`hk-roads-*.json`、`places-*.json`、`hk-districts.geojson`；大數據檔由 `scripts/split-data.py` 拆成 parts 出貨，loader 併返原數據）喺 `_headers` 設定咗一年 `immutable` 快取，靠 `?v=` 版本號分辨新舊。所以改動 JS、CSS 或呢啲數據檔之後，**必須**同步更新所有 `?v=` 版本號：`index.html`（包括 preload / modulepreload 連結）、各模組 import，同埋 `js/land.js`、`js/roads.js` 入面 fetch 數據嘅 URL，以及 `tests/validate-placement.mjs` 嘅 import。唔改版本號，用戶會用到舊快取。HTML 本身每次都會重新驗證，所以新版本號會即時生效。`data/events.json` 用 `cache: "no-store"` 載入，唔受影響。
+JS, CSS and data files (`hk-roads-*.json`, `places-*.json`,
+`hk-districts.geojson`; large datasets are split into parts by
+`scripts/split-data.py` and reassembled by the loader) are served with
+a one-year `immutable` cache via `_headers`, distinguished by the `?v=`
+version query string (for example `?v=20261223g`). After changing any
+JS, CSS or such data file you **must** bump every `?v=` version string
+in sync: `index.html` (including preload/modulepreload links), module
+imports, the data-fetch URLs inside `js/land.js` and `js/roads.js`, and
+the imports in `tests/validate-placement.mjs`. Skip the bump and
+returning visitors keep using the stale cached files. HTML itself is
+revalidated on every load, so a new version string takes effect
+immediately. `data/events.json` is loaded with `cache: "no-store"` and
+is unaffected.
 
-## 開放數據基礎（2026-12-23）
+## Open-data foundation (2026-12-23)
 
-地點同交通唔再靠少量 hardcode，改為 build-time 開放數據 pipeline 生成嘅版本化數據（`data/`），瀏覽器只載入生成檔，唔會逐個 call API。來源、擷取日期、授權同記錄數喺 `data/open-data-manifest.json`。
+Places and transport no longer rely on a handful of hardcoded entries.
+They are versioned datasets in `data/`, generated by a build-time
+open-data pipeline; the browser only loads the generated files and
+never calls the source APIs one by one. Sources, retrieval dates,
+licences and record counts are recorded in
+`data/open-data-manifest.json`.
 
-- **交通**（`scripts/build-transit.mjs`）：運輸署 DATA.GOV.HK GTFS 班次數據集（巴士／綠色小巴／渡輪／電車／山頂纜車／港鐵巴士／居民巴士／過境巴士）+ 港鐵開放數據 CSV（重鐵線路車站、輕鐵路線車站）。每條路線方向有真實站序、站座標、班次（繁忙／非繁忙）、首末班車同行車時間；三家村↔西灣河渡輪包含在內（回歸測試斷言）。港鐵 CSV 無座標／時間表嘅車站，座標以同路線已知站插值（標記 approx），班次用標明嘅假設預設值，唔會扮係官方時間表。
-- **地點**（`scripts/build-places.py`）：房屋署開放數據（公共屋邨、居屋、商場、工廠大廈）+ 香港房屋協會 + OpenStreetMap 全港 extract（私人屋苑、住宅大廈、村屋、商場、餐廳、學校、醫院、公園、辦公室、工業大廈等所有分類建築物同 POI，**包括無名但有分類嘅建築物**，以「地區＋建築分類」標籤保留做錨點）。建築物分類（住宅／商業／零售／工業／教育／醫療／交通等）保留喺數據入面，用嚟強制活動／地點相容性。CSDI 建築物數據集無直接免登入下載連結，改用 OSM footprint，manifest 有記錄。
-- **學校同官方名冊**（`scripts/build-official-places.py`）：教育局幼稚園／小學／中學／特殊學校名單 + 大學／大專／VTC 校園等官方來源，學生按年齡入讀啱程度嘅真學校（小學近屋企、中學較闊、大學全港），教師喺真學校返工；醫院／圖書館／街市等有官方名冊嘅類別同樣優先用官方來源。未能 geocode 嘅學校列喺 manifest，唔會作座標。
-- **道路圖**（`scripts/build-roads.py`）：OpenStreetMap 道路分類同 access 標籤生成帶 flag 嘅道路圖（行人可走／車輛可走／快速公路／隧道／橋／行人專用）。行人只會行行人路、街道同行人設施，**唔會行快速公路、車輛隧道或者鐵路**（觀塘繞道回歸案例）；車輛唔會行行人專用路。
-- **職業同工作地點**：職業比例按人口普查／綜合住戶統計調查行業結構校準，工作地點按職業配對真實地點類型（教師→學校、醫護→醫院／診所、飲食→餐廳、零售→商場／商店、金融／文職／IT→寫字樓、建造→工業／地盤類建築、運輸物流→倉庫／交通樞紐、外賣速遞→餐廳／商店、家務助理→僱主屋企）。開放數據無僱主—僱員配對，工作地點係「啱類型、啱地區嘅真地點」，唔聲稱係真僱主。
-- **乘客量**：模擬市民只係抽樣（約 1 人代表 753 人），在服務中嘅公共交通另有按路線、方向、時段、星期、班次同站位推算嘅基線乘客量，停站上落客會改變載客量；車輛卡顯示「估計乘客（模擬）」同真實車輛容量（小巴 19、巴士約 110、港鐵 8 卡約 2000、渡輪約 350、電車約 115）。在服務車輛唔會顯示 0 乘客；空車只限總站落客、的士空車／接客等有標籤狀態。
-- **位置／標籤一致**：市民狀態只存 `place_id`／行程 segment／`vehicle_id`，座標同標籤由狀態衍生；活動／地點相容矩陣喺每次轉換強制執行（食飯只喺餐廳／商場／屋企、購物只喺商場／街市／超市、瞓覺只喺自己屋企、返工喺工作地點或明確 WFH、返學喺學校、醫療喺醫院／診所；喺街上面只會標籤步行／等車／通勤）。到達先開始活動，未到達只標籤前往途中。商場入面嘅人企喺商場 footprint／驗證半徑內同陸地上（淘大商場回歸案例）。`window.__hkpulseAudit()` 可掃描全部市民報告違規，正常運作必須係 0。
+- **Transport** (`scripts/build-transit.mjs`): the Transport
+  Department's DATA.GOV.HK GTFS headway dataset (franchised bus, green
+  minibus, ferry, tram, Peak Tram, MTR Bus, residents' services,
+  cross-boundary bus) plus MTR Corporation open-data CSVs (heavy-rail
+  lines/stations, Light Rail routes/stops). Every route-direction has
+  its real stop sequence, stop coordinates, headways (peak/off-peak),
+  first/last departures and journey time; the Sam Ka Tsuen （三家村） ↔
+  Sai Wan Ho （西灣河） ferry is included and asserted by a regression
+  test. Where the MTR CSVs have no coordinates or timetable, station
+  coordinates are interpolated from known stations on the same line
+  (marked approx) and headways use clearly labelled assumed defaults —
+  never passed off as an official timetable.
+- **Places** (`scripts/build-places.py`): Housing Authority open data
+  (public rental estates, Home Ownership Scheme estates, shopping
+  centres, factory buildings), the Hong Kong Housing Society, and a
+  full OpenStreetMap extract of Hong Kong (private estates, residential
+  buildings, village houses, malls, restaurants, schools, hospitals,
+  parks, offices, industrial buildings and every other classified
+  building and POI, **including unnamed but classified buildings**,
+  retained as anchors labelled "district + building class"). Building
+  classification (residential / commercial / retail / industrial /
+  education / medical / transport, etc.) is kept in the data and used
+  to enforce activity/place compatibility. The CSDI building dataset
+  has no direct unauthenticated download link, so OSM footprints are
+  used instead; this is recorded in the manifest.
+- **Schools and official registers** (`scripts/build-official-places.py`):
+  Education Bureau lists of kindergartens, primary, secondary and
+  special schools, plus universities, post-secondary institutions and
+  VTC campuses from official sources. Students attend a real school of
+  the right level for their age (primary near home, secondary over a
+  wider area, university territory-wide); teachers work at real
+  schools. Categories with official registers — hospitals, libraries,
+  markets and similar — likewise prefer the official source. Schools
+  that could not be geocoded are listed in the manifest; coordinates
+  are never invented for them.
+- **Road graph** (`scripts/build-roads.py`): a flagged road graph built
+  from OpenStreetMap road classification and access tags (pedestrian /
+  vehicle / expressway / tunnel / bridge / pedestrian-only).
+  Pedestrians use pavements, streets and pedestrian facilities only and
+  **never walk on expressways, vehicular tunnels or railways** (the
+  Kwun Tong Bypass regression case); vehicles never use
+  pedestrian-only paths. Pedestrians walk on a pavement offset beside
+  the carriageway, entering it only briefly when crossing.
+- **Occupations and workplaces**: occupation mix is calibrated to
+  census / General Household Survey industry structure, and workplaces
+  are matched by occupation to real place types (teachers → schools,
+  medical staff → hospitals/clinics, catering → restaurants, retail →
+  malls/shops, finance/clerical/IT → offices, construction →
+  industrial/site buildings, transport & logistics → warehouses and
+  transport hubs, delivery riders → restaurants/shops, domestic helpers
+  → the employer's home). Open data contains no employer–employee
+  matching, so a workplace is "a real place of the right type in the
+  right district", never claimed to be the person's real employer.
+- **Passenger loads**: simulated citizens are a sample (about 1 person
+  representing 753), so in-service public transport carries an
+  additional baseline load modelled by route, direction, time of day,
+  day of week, headway and position along the route; boarding and
+  alighting at stops change the load. The vehicle card shows
+  "estimated passengers (simulated)" alongside real vehicle capacity
+  (minibus 19, bus about 110, 8-car MTR train about 2,000, ferry about
+  350, tram about 115; see the detailed capacity table under
+  "Visitors, carrying capacity, events and city life"). An in-service
+  vehicle never shows 0 passengers; empty states are limited to
+  labelled cases such as terminus set-down and vacant/en-route taxis.
+- **Position/label consistency**: citizen state stores only `place_id`,
+  trip segment and `vehicle_id`; coordinates and labels are derived
+  from that state, and an activity/place compatibility matrix is
+  enforced on every transition (eating only at a restaurant/mall/home,
+  shopping only at a mall/market/supermarket, sleeping only at one's
+  own home, working at the workplace or explicitly WFH, school at a
+  school, medical care at a hospital/clinic; on the street, only
+  walking/waiting/commuting labels). An activity starts on arrival;
+  before that the label is "on the way". People inside a mall stand
+  within the mall footprint/validated radius and on land (the Amoy
+  Plaza （淘大商場） regression case). `window.__hkpulseAudit()` scans
+  every citizen and reports violations; in normal operation it must
+  return 0.
 
-### 重新生成數據
+### Regenerating the data
+
+Most producers write to an `out/` directory outside the shipped site
+and name their manifest `out/manifest.json`, so copy each producer's
+outputs into `data/` under the shipped names immediately after running
+it, before the next producer overwrites the manifest:
 
 ```bash
-node scripts/build-transit.mjs          # 運輸署 GTFS（雙週更新）+ 港鐵 CSV（每月）
-python3 scripts/build-places.py         # 房署 + 房協 + OSM（每月或來源更新時）
-python3 scripts/build-roads.py          # OSM 道路分類圖
-python3 scripts/build-official-places.py # 教育局等官方名冊
-node scripts/build-open-data.mjs        # 合併 manifest
+node scripts/build-transit.mjs --force   # TD GTFS (fortnightly) + MTR CSVs (monthly)
+cp out/transit.json data/transit.json
+cp out/manifest.json data/transit-manifest.json
+
+python3 scripts/build-places.py --refresh  # HA + HKHS + OSM (monthly / on source update)
+cp ../out/places-residential.json ../out/places-poi.json ../out/places-buildings.json data/
+cp ../out/manifest.json data/places-manifest.json
+
+python3 scripts/build-official-places.py   # EDB and other official registers
+cp ../out/official-places.json data/official-places.json
+cp ../out/manifest.json data/official-manifest.json
+
+python3 scripts/build-roads.py --out-dir ../out  # OSM classified road graph
+cp ../out/hk-roads.json data/hk-roads.json
+cp ../out/manifest.json data/roads-manifest.json
+
+python3 scripts/build-rail-geometry.py     # OSM rail geometry, writes data/ directly
+node scripts/build-open-data.mjs           # merge manifests
+python3 scripts/split-data.py              # split large files into shipped parts
 ```
 
-原始下載 cache 喺 repo 外面（唔入 shipped site）。重新生成後要同步 bump `index.html` 同各 module 嘅 `?v=` 版本字串。
+Raw download caches live outside the shipped site. After regenerating,
+bump the `?v=` version strings in `index.html` and every module (see
+"Cache versioning").
 
-### 授權同出處
+### Weekly automatic data updates
 
-- 運輸署／DATA.GOV.HK、房屋署、教育局等政府開放數據：按 DATA.GOV.HK 條款使用並註明出處。
-- 港鐵開放數據：© 港鐵公司。
-- OpenStreetMap：© OpenStreetMap contributors，ODbL 1.0，必須註明出處；衍生數據庫 share-alike。
+`.github/workflows/data-update.yml` re-runs the pipeline above every
+Monday (03:17 UTC / 11:17 HKT) and on manual dispatch. If `data/`
+changed, it opens a pull request with the diff stat and changed-file
+list for human review. It never pushes to `main` and never auto-merges;
+a failed download or parse fails the run loudly rather than proposing
+stale or partial data, and no duplicate PR is opened while a previous
+weekly update is still awaiting review. The `?v=` cache-version bump
+remains a required manual step before merging such a PR, and the PR
+body says so as a checklist.
 
-### 已知限制
+### Licensing and attribution
 
-- GTFS 無路線 shape（`shapes.txt` 回 403），巴士／小巴路線幾何以站與站之間道路 routing 生成；港鐵／輕鐵軌道幾何由 OSM route relations＋軌道圖生成（`data/rail-geometry.json`，`scripts/build-rail-geometry.py` 可重跑）；巴士／小巴／電車每段站距以分類道路圖 map-match，唔用直線 chord。
-- 42 個港鐵／輕鐵站座標喺 CSV 缺失，以同路線插值／站名配對補上（approx）。
-- 紅色小巴、的士無官方路線數據，的士以行程制模擬。
-- 乘客量、擠迫程度係模擬估計，唔係實時點算；班次以平日為準，公眾假期班次未完全分開。
-- CSDI 建築物數據未能直接下載，地點 footprint 以 OSM 為準。
+- Transport Department / DATA.GOV.HK, Housing Authority, Education
+  Bureau and other government open data: used under the DATA.GOV.HK
+  terms, with attribution.
+- MTR open data: © MTR Corporation Limited.
+- OpenStreetMap: © OpenStreetMap contributors, ODbL 1.0; attribution
+  required and derived databases are share-alike.
 
-### 3D 跟隨視角
+### Known limitations
 
-打橫（pitch）睇 3D 嗰陣，車輛以真實尺寸（巴士 11m、港鐵 80m、的士 4.7m 等）嘅地面 footprint 四角經 MapLibre 投影（pitch／bearing／透視縮短）再按車高擠出，遠至近 depth-sort，加地面影，接觸點貼住路面，唔會係平面貼紙浮喺半空。戶外市民企喺地面（點＋短莖＋地面接觸），室內市民唔畫浮點，靠跟隨卡顯示。跟隨相機預設 zoom 15.8／pitch 52°（手機 15.4／48°），建築物高度封頂 70m、透明度 0.52，避免半透明大廈填滿畫面。已知限制：canvas overlay 無 depth buffer，建築物唔可以真正遮擋車輛；投影數學有自動測試（地面錨定、pitch 下垂直偏移、朝向旋轉）。
+- The GTFS feed has no route shapes (`shapes.txt` returns 403), so
+  bus/minibus route geometry is generated by routing between stops on
+  the road graph. MTR/Light Rail track geometry comes from OSM route
+  relations plus the track graph (`data/rail-geometry.json`,
+  regenerable with `scripts/build-rail-geometry.py`); every
+  bus/minibus/tram inter-stop leg is map-matched onto the classified
+  road graph rather than drawn as a straight chord.
+- 42 MTR/Light Rail station coordinates are missing from the CSVs and
+  are filled in by interpolation along the line / station-name matching
+  (approx).
+- Red minibuses and taxis have no official route data; taxis are
+  simulated trip-by-trip, and red minibuses use representative routes.
+- Passenger loads and crowding are simulated estimates, not real-time
+  counts. Headways follow weekday patterns; public-holiday services are
+  not fully separated.
+- CSDI building data could not be downloaded directly, so place
+  footprints follow OpenStreetMap.
 
-### DATA.GOV.HK 數據清單
+### 3D follow view
 
-2026-12-23 對 DATA.GOV.HK 目錄做咗系統審計（CKAN API，20 個類別、449 個數據集篩選、121 個詳細評估），清單喺 `data/datagov-inventory.json`：即時整合 26、build-time 登記冊 41、統計校準 21、顯示層 8、拒絕 25（附原因）。已用即時 feed：天文台天氣／警告（連 UV）、環保署 AQHI、港鐵／輕鐵／九巴／城巴到站、運輸署行車時間＋特別交通消息、入境處口岸輪候（跨域受限時標明改用時段推估）、醫管局急症室輪候；全部 fail-soft，離線照行並標明模擬／過時。優先待整合（已驗證可用）：運輸署主要道路分段車速、綠色小巴／新大嶼山巴士／渡輪 ETA、停車場空位、天文台 warningInfo／酷熱天氣警告、道路工程 GeoJSON。授權：DATA.GOV.HK 使用條款 v1.2，須註明政府／相關機構出處。
+When the camera is pitched, vehicles are drawn as ground-anchored
+footprints at real size (bus 11 m, MTR train 80 m, taxi 4.7 m, etc.):
+the four footprint corners are projected through MapLibre (pitch,
+bearing and perspective foreshortening), extruded by vehicle height,
+depth-sorted far-to-near and given a ground shadow, with the contact
+point on the road surface — never a flat sticker floating in the air.
+Citizens outdoors stand on the ground (dot, short stem and ground
+contact); citizens indoors are not drawn as floating dots and are
+shown through the follow card instead. The follow camera defaults to
+zoom 15.8 / pitch 52° (phone: 15.4 / 48°); building heights are capped
+at 70 m with 0.52 opacity so translucent towers do not fill the screen.
+Known limitation: the canvas overlay has no depth buffer, so buildings
+cannot truly occlude vehicles. The projection maths is covered by
+automated tests (ground anchoring, vertical offset under pitch,
+heading rotation).
 
-### 旅客、載客量、活動同城市生活
+### DATA.GOV.HK dataset inventory
 
-- **旅客**：按旅發局／統計處 2025 年訪港旅客 4,989 萬（過夜 46.5%、即日 53.5%、過夜平均留 3.1 晚）推算典型日子約 27 萬旅客在港；來源地分佈（內地 75.8%、台灣 3.2%、菲律賓 2.7%、澳門 2.4%、美國 2.1%、南韓 1.9%、日本 1.5% 等）、目的（旅遊／商務會議／探親／過境）、留宿晚數、入境口岸／機場／碼頭、酒店（地點登記冊真酒店，容量加權）同景點行程（開放時間、熱門程度加權）全部按數據建模，姓名按來源地常用名。基準：`data/tourist-manifest.json`。
-- **載客量**：最高載客量按實際車型（雙層巴士 136、單層 70、小巴 16/19 座、港鐵市區線 8 卡 2,496、東鐵 9 卡 2,845、南港島 3 卡 936、輕鐵單卡 245／重聯 490、電車 115、山頂纜車 210、渡輪按航線 100–1,300），定義（座位／座位＋企位設計密度）喺車輛卡顯示；模擬乘客永不超過上限，小巴唔超座位。來源：運輸署《運輸資料年報》、港鐵／立法會載客率文件、渡輪公司船隻資料，見 `data/capacity-manifest.json`。典型載客按班次、方向、時段、路線位置（中段最迫）校準，測試報告 mean／p90／%滿／%零。
-- **活動**：代表性活動曆按真實 fixture 模式生成（跑馬地週三夜賽、沙田週日賽馬、週末啟德／紅館演唱會、會展展覽、國慶／除夕煙花、馬拉松、七人欖球），場地容量同預計入場（容量×入座率，永不超容量）、入場／散場人潮、戶外活動八號風球取消。唔會捏造具體演唱會／歌手／日期；場地同來源見 `data/events-manifest.json`。
-- **城市生活**：日出日落真實時間驅動地圖光線、黃昏窗燈、霓虹光暈、20:00 幻彩詠香江、12 月聖誕燈飾、霧／酷熱／暴雨氛圍、颱風冷清；街頭生活包括繁忙時間排隊、地盤吊機／竹棚、大排檔夜市光暈、渡輪碼頭提示、校巴、紅色小巴（代表性路線，冇官方路線數據）、垃圾車清晨收集、的士交更時段（約 16:00）供應減少、外賣高峰、週六賣旗、清晨掃街；季節紋理包括年宵花市、拜年利是、中秋、蘭桂坊萬聖節、DSE、迎新、畢業聚餐、夏季游水、冬季打邊爐、出糧購物、商場涼冷氣、簷篷避雨、探病時間；「街區脈搏」同「城市時刻」面板由模擬狀態即時衍生；環境聲預設關閉，全部即時生成（噪音濾波＋電車鐘聲），冇用任何錄音。
+On 2026-12-23 the DATA.GOV.HK catalogue was audited systematically
+(CKAN API: 20 categories, 449 datasets screened, 121 assessed in
+detail). The inventory is in `data/datagov-inventory.json`: 26
+integrated live, 41 build-time registries, 21 statistical calibrations,
+8 display layers and 25 rejected with reasons. Live feeds in use:
+Hong Kong Observatory weather/warnings (including UV), Environmental
+Protection Department AQHI, MTR/Light Rail/KMB/Citybus arrivals,
+Transport Department journey times and special traffic news,
+Immigration Department control-point waiting times (labelled as
+time-of-day estimates when cross-origin restrictions apply), and
+Hospital Authority A&E waits. All fail soft: the simulation keeps
+running offline and labels simulated/stale values. Verified candidates
+queued for integration: Transport Department segment speeds on major
+roads, green minibus / New Lantao Bus / ferry ETAs, car-park vacancy,
+Observatory `warningInfo` / Very Hot Weather Warning, and road-works
+GeoJSON. Licence: DATA.GOV.HK Terms and Conditions v1.2, with
+attribution to the Government and the relevant organisations.
 
-### 隧道、軌道、搜尋同緊急車輛（2026-12-23 修復）
+### Visitors, carrying capacity, events and city life
 
-- **隧道唔顯示車輛**：道路圖 tunnel flag（OSM `tunnel=yes`）同港鐵地底段分類決定 `vehicle.underground`；隧道／地底段唔畫 marker（包括跟隨同選取圈），卡片同 banner 註明「隧道內／地底」，出隧道先再出現。隧道走線以淡色虛線顯示，三條過海隧道有「隧道內約 N 架車」總數。橋樑（bridge flag）同渡輪照常顯示。行人隧道市民同樣隱藏。
-- **港鐵／輕鐵跟真軌道**：`data/rail-geometry.json`（OSM，ODbL）46 條路線方向有序軌道 polyline，列車以弧長沿軌道行，停站位置同站序跟 `stopDistKm`。
-- **巴士／小巴跟真路線**：每段站距以分類道路圖 routing（唔再短距離直線）；圖缺口 fallback 會標記 `chordFallback` 計入 QA，唔會靜默畫 chord 過海／穿樓。
-- **統一搜尋**：「搜尋」可搵市民、地點（全港登記冊）、地區、港鐵／輕鐵／巴士／小巴／渡輪／電車路線、車站／巴士站／碼頭、行駛中車輛（包括消防車／警車／救護車）同今日活動；結果分組，路線顯示全線 highlight＋行駛中車輛清單。
-- **iPad 撳人即彈卡**：1024–1279px 選取市民／車輛自動打開浮動詳情 panel，唔使再撳「實時資訊」；旋轉／resize 唔會唔見卡。
-- **隨機一位唔跳返**：follow generation token 防止舊嘅 async 3D 跟隨完成時將相機跳返前一位；手動隨機同時取消 cinema 自動輪換。
-- **緊急車輛**：消防車／救護車由真消防局、警車由真警署出發（地點登記冊），事故地點為真地點，救護車現場後送最近醫院再回署，警車巡邏／處理後回署；紅藍閃燈、專屬顏色同圖例，撳車顯示所屬、任務、狀態同人員（總體資料，唔顯示傷者資料）。同時活躍單位維持數十架（樣本模型，唔係全港車隊點算）。
+- **Visitors**: modelled from Hong Kong Tourism Board / Census and
+  Statistics Department figures for 2025 — 49.89 million visitor
+  arrivals (46.5% overnight, 53.5% same-day; overnight visitors stayed
+  3.1 nights on average), implying roughly 270,000 visitors in Hong
+  Kong on a typical day. Origin mix (Mainland 75.8%, Taiwan 3.2%,
+  Philippines 2.7%, Macao 2.4%, USA 2.1%, South Korea 1.9%, Japan 1.5%,
+  etc.), purpose (leisure / business & meetings / visiting friends and
+  relatives / transit), length of stay, entry point (control points,
+  airport, ferry terminals), hotels (real hotels from the places
+  registry, capacity-weighted) and sightseeing itineraries (opening
+  hours, popularity-weighted) are all data-modelled, with names drawn
+  from common names of each origin. Benchmarks:
+  `data/tourist-manifest.json`.
+- **Carrying capacity**: maximum capacity follows the actual vehicle
+  type — double-decker bus 136, single-decker 70, minibus 16/19 seats,
+  MTR urban lines 8 cars 2,496, East Rail 9 cars 2,845, South Island
+  Line 3 cars 936, Light Rail single car 245 / coupled pair 490, tram
+  115, Peak Tram 210, ferries 100–1,300 by route — with the definition
+  (seats, or seats plus standing at design density) shown on the
+  vehicle card. Simulated passengers never exceed the cap, and
+  minibuses never exceed their seat count. Sources: Transport
+  Department *Transport in Hong Kong* annual digest, MTR / Legislative
+  Council loading papers, and ferry operators' vessel data; see
+  `data/capacity-manifest.json`. Typical loads are calibrated by
+  headway, direction, time of day and position along the route
+  (busiest mid-route); tests report mean / p90 / % full / % zero.
+- **Events**: a representative events calendar generated from real
+  fixture patterns (Wednesday night racing at Happy Valley, Sunday
+  racing at Sha Tin, weekend concerts at Kai Tak / Hong Kong Coliseum,
+  exhibitions at HKCEC, National Day and New Year's Eve fireworks, the
+  marathon, the Rugby Sevens), with venue capacity and expected
+  attendance (capacity × occupancy rate, never above capacity),
+  ingress/egress crowds, and outdoor events cancelled under Typhoon
+  Signal No. 8. No specific concert, artist or date is fabricated.
+  Venues and sources: `data/events-manifest.json`.
+- **City life**: real sunrise/sunset times drive map lighting, dusk
+  window lights, neon glow, the 20:00 Symphony of Lights, December
+  Christmas lights, fog/heat/rainstorm ambience and typhoon quiet.
+  Street life includes peak-hour queues, construction cranes and bamboo
+  scaffolding, dai pai dong / night-market glow, ferry-pier cues,
+  school buses, red minibuses (representative routes; no official route
+  data), early-morning refuse collection, the taxi shift-change dip
+  around 16:00, delivery peaks, Saturday flag days and dawn street
+  sweeping. Seasonal texture includes Lunar New Year flower markets,
+  New Year visits and red packets, Mid-Autumn Festival, Lan Kwai Fong
+  Halloween, DSE exam season, university orientation, graduation
+  dinners, summer swimming, winter hotpot, pay-day shopping, sheltering
+  from heat in malls and from rain under canopies, and hospital
+  visiting hours. The "neighbourhood pulse" and "city moments" panels
+  are derived live from simulation state. Ambient sound is off by
+  default and fully synthesised (filtered noise plus tram bells); no
+  recordings are used.
+
+### Tunnels, track geometry, search and emergency vehicles (2026-12-23 fixes)
+
+- **Vehicles are hidden in tunnels.** The road graph's tunnel flag (OSM
+  `tunnel=yes`) and the MTR underground-segment classification set
+  `vehicle.underground`; in tunnel/underground sections no marker is
+  drawn (including the follow and selection rings), the card and banner
+  say "in tunnel / underground", and the vehicle reappears on exit.
+  Tunnel alignments are shown as faint dashed lines, with an aggregate
+  "about N vehicles in tunnel" count for the three cross-harbour
+  tunnels. Bridges (bridge flag) and ferries remain visible. Citizens
+  in pedestrian tunnels are hidden the same way.
+- **MTR/Light Rail follow real track.** `data/rail-geometry.json` (OSM,
+  ODbL) holds ordered track polylines for 46 route-directions; trains
+  move by arc length along the track, with station stops and ordering
+  following `stopDistKm`.
+- **Buses/minibuses follow real roads.** Every inter-stop leg is routed
+  on the classified road graph (no more short straight-line hops); any
+  graph-gap fallback is flagged `chordFallback` and counted in QA
+  rather than silently drawing a chord across the harbour or through
+  buildings.
+- **Unified search.** Search covers citizens, places (the full Hong
+  Kong registry), districts, MTR/Light Rail/bus/minibus/ferry/tram
+  routes, stations/stops/piers, vehicles currently in service
+  (including fire engines, police cars and ambulances) and today's
+  events. Results are grouped; a route shows the full-line highlight
+  plus its live vehicles.
+- **iPad tap-to-card.** At 1024–1279 px, selecting a citizen or vehicle
+  opens the floating detail panel immediately — no extra tap on "live
+  info" — and rotation/resizing does not lose the card.
+- **"Random citizen" never jumps back.** A follow-generation token
+  stops a stale asynchronous 3D-follow completion from snapping the
+  camera back to the previous person; a manual random pick also cancels
+  cinema auto-rotation.
+- **Emergency vehicles.** Fire engines and ambulances depart from real
+  fire stations, police cars from real police stations (places
+  registry); incident locations are real places. Ambulances convey
+  patients to the nearest hospital after scene work, then return to
+  station; police patrol or return after handling an incident. They
+  have red/blue flashing lights, dedicated colours and legend entries,
+  and their cards show unit, mission, status and crew as aggregate
+  data only — no casualty information. Active units number in the
+  dozens at a time (a sample model, not a count of the territory-wide
+  fleet).

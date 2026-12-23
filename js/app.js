@@ -2,16 +2,19 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261223f";
+} from "./data.js?v=20261223g";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261223f";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223f";
-import { PulseRenderer } from "./render.js?v=20261223f";
-import { loadLand } from "./land.js?v=20261223f";
-import { loadRoads } from "./roads.js?v=20261223f";
-import { loadOpenData, transitStats, registry } from "./opendata.js?v=20261223f";
+} from "./apis.js?v=20261223g";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223g";
+import { PulseRenderer } from "./render.js?v=20261223g";
+import { loadLand } from "./land.js?v=20261223g";
+import { loadRoads } from "./roads.js?v=20261223g";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261223g";
+import { initFeatures, parseShareParams, showScenarioBanner } from "./features.js?v=20261223g";
+
+const shareParams = parseShareParams();
 
 let engine;
 let renderer;
@@ -277,6 +280,39 @@ function clearEvents() {
   engine.replanAll(false);
   for (const btn of $("eventGrid").querySelectorAll("button")) btn.classList.remove("active");
   $("ticker").textContent = "已清除手動模擬，恢復跟實時天氣同行程。";
+}
+
+// What-if scenarios (features panel): clearly labelled simulation,
+// citizens/vehicles replan through the same world-state machinery as
+// live warnings and manual events. Exit restores live world.
+function applyScenario(kind, opts = {}) {
+  if (!state.baseline) state.baseline = engine.stats();
+  state.manual = true;
+  const base = { scenario: null, suspendedLines: [], closedTunnels: [] };
+  if (kind === "t8") {
+    engine.setWorld({ ...base, typhoon: 8, rainstorm: 2, scenario: "八號風球" });
+  } else if (kind === "mtr") {
+    engine.setWorld({ ...base, mtrDelay: true, mtrDelayMins: 60,
+      delayedLines: [opts.line], suspendedLines: [opts.line],
+      scenario: `${opts.line}停駛` });
+  } else if (kind === "tunnel") {
+    engine.setWorld({ ...base, jam: true, closedTunnels: [opts.tunnel],
+      scenario: `${opts.tunnel}封閉` });
+  } else if (kind === "kaitak") {
+    engine.setWorld({ ...base, funEvent: "kaiTak", funEvents: ["kaiTak"],
+      concertCrowd: 50000, scenario: "啟德演唱會散場" });
+  } else if (kind === "coliseum") {
+    engine.setWorld({ ...base, funEvent: "coliseum", funEvents: ["coliseum"],
+      concertCrowd: 12500, scenario: "紅館演唱會散場" });
+  }
+  engine.replanAll(false);
+  showScenarioBanner(engine.world.scenario);
+  $("ticker").textContent = `模擬情境：${engine.world.scenario}。市民同車輛已重新規劃，唔係真實警報。`;
+}
+function exitScenario() {
+  engine.setWorld({ scenario: null, suspendedLines: [], closedTunnels: [] });
+  showScenarioBanner(null);
+  clearEvents();
 }
 
 function applyLiveWorld(weather) {
@@ -1323,6 +1359,7 @@ function renderSearchResults(query) {
 }
 
 function openSearch() {
+  loadDeferredOpenData(); // full registry for search, fire-and-forget
   $("searchSheet").classList.add("open");
   $("searchInput").value = "";
   renderSearchResults("");
@@ -1741,23 +1778,23 @@ async function boot() {
     // 100% is shown briefly before the overlay fades out.
     setLoadingProgress(0, "正在載入香港地圖、道路同公開數據…");
     await nextPaint();
-    let mapPct = 0;
-    const mapStage = (share) => {
-      mapPct += share;
-      setLoadingProgress(mapPct, "正在載入香港地圖、道路同公開數據…");
-    };
+    let landP = 0; let roadsP = 0; let odP = 0;
+    const paintMapStage = () => setLoadingProgress(
+      landP * 10 + roadsP * 12 + odP * 13, "正在載入香港地圖、道路同公開數據…");
     await Promise.all([
-      loadLand().then(() => mapStage(10)),
-      loadRoads().then(() => mapStage(12)),
-      // Generated open data: all-HK places registry + real transit network.
-      loadOpenData().then(() => mapStage(13)),
+      loadLand().then(() => { landP = 1; paintMapStage(); }),
+      loadRoads((f) => { roadsP = f; paintMapStage(); }),
+      // Core open data (spawn-ready); unnamed buildings merge in background.
+      loadOpenData((f, phase) => { if (phase === "core") { odP = f; paintMapStage(); } }),
     ]);
     const od = transitStats();
     if (od.places || od.routes) {
       console.info(`[HKPulseLive] open data: ${od.places} places, ${od.routes} routes, ${od.stops} stops`);
     }
     window.__hkpulseAudit = () => engine?.audit();
-    engine = new PulseEngine({ deferSpawn: true, agentCount: agentCountForQuality() });
+    engine = new PulseEngine({ deferSpawn: true,
+      agentCount: [6000, 10000, 15000, 20000].includes(shareParams.tier) ? shareParams.tier : agentCountForQuality(),
+      seed: shareParams.seed ?? undefined });
     const total = engine.spawnCount();
     setLoadingProgress(35, `正在生成 ${total.toLocaleString()} 位模擬市民…`);
     await nextPaint();
@@ -1768,6 +1805,37 @@ async function boot() {
     await nextPaint();
     renderer = new PulseRenderer(engine);
     bindUi();
+    initFeatures({
+      engine: () => engine, renderer: () => renderer, state: () => state,
+      districts: DISTRICTS, activities: ACTIVITIES, apiStatus: getApiStatus,
+      applyScenario, exitScenario,
+      jumpTo: (date) => { engine.jumpTo(date); $("timeSlider").value = String(date.getHours() * 60 + date.getMinutes()); updateStats(); },
+      onPaletteChange: () => { renderLegend(); },
+    });
+    // Shareable link: restore time, view, selection/follow, scenario.
+    if (shareParams.time) {
+      const when = new Date(shareParams.time);
+      if (!Number.isNaN(when.getTime())) engine.jumpTo(when);
+    }
+    if (shareParams.lat != null && shareParams.lng != null) {
+      renderer.map.setView([shareParams.lat, shareParams.lng], shareParams.zoom || 13);
+    }
+    if (shareParams.sel != null) {
+      const agent = engine.agents.find((a) => a.id === shareParams.sel);
+      if (agent) showPerson(agent);
+    }
+    if (shareParams.follow != null) {
+      const agent = engine.agents.find((a) => a.id === shareParams.follow);
+      if (agent) followAgent(agent);
+    }
+    if (shareParams.scenario) {
+      const sc = shareParams.scenario;
+      if (sc.includes("八號")) applyScenario("t8");
+      else if (sc.includes("停駛")) applyScenario("mtr", { line: sc.replace("停駛", "") });
+      else if (sc.includes("封閉")) applyScenario("tunnel", { tunnel: sc.replace("封閉", "") });
+      else if (sc.includes("啟德")) applyScenario("kaitak");
+      else if (sc.includes("紅館")) applyScenario("coliseum");
+    }
     renderFavList();
     updateStats();
     refreshSlow();

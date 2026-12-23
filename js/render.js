@@ -1,8 +1,8 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223f";
-import { isLand } from "./land.js?v=20261223f";
-import { tunnelAlignments } from "./roads.js?v=20261223f";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223g";
+import { isLand } from "./land.js?v=20261223g";
+import { tunnelAlignments } from "./roads.js?v=20261223g";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -58,9 +58,11 @@ function followStyle() {
     sources: {
       osm: {
         type: "raster",
-        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tiles: ["https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
+          "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
+          "https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],
         tileSize: 256,
-        attribution: "&copy; OpenStreetMap",
+        attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
         maxzoom: 19,
       },
       openfreemap: {
@@ -78,8 +80,8 @@ function followStyle() {
         minzoom: 14.5,
         filter: ["!", ["has", "hide_3d"]],
         paint: {
-          "fill-extrusion-color": "#d5dde6",
-          "fill-extrusion-height": ["min", ["coalesce", ["get", "render_height"], 15], 70],
+          "fill-extrusion-color": "#8fa3b8",
+          "fill-extrusion-height": ["min", ["coalesce", ["get", "render_height"], ["*", ["coalesce", ["get", "building:levels"], 5], 3.2]], 160],
           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
           "fill-extrusion-opacity": 0.52,
         },
@@ -99,9 +101,10 @@ export class PulseRenderer {
       attributionControl: true,
     }).setView([22.352, 114.145], 11);
 
-    this.light = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap",
-      maxZoom: 18,
+    this.light = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+      subdomains: "abcd",
+      maxZoom: 19,
     });
     this.light.addTo(this.map);
     L.control.zoom({ position: "bottomright" }).addTo(this.map);
@@ -170,9 +173,9 @@ export class PulseRenderer {
     if (!pane) return;
     const { sunrise, sunset } = this.sunTimes(this.engine?.simTime || new Date());
     // Real sunrise/sunset lighting; night map stays colourful.
-    if (hour >= sunset + 0.4 || hour < sunrise - 0.4) pane.style.filter = "brightness(0.78) saturate(1.15)";
-    else if (hour >= sunset - 0.8 || hour < sunrise + 0.5) pane.style.filter = "sepia(0.22) saturate(1.14) brightness(0.95)";
-    else pane.style.filter = "none";
+    if (hour >= sunset + 0.4 || hour < sunrise - 0.4) pane.style.filter = "brightness(0.82) saturate(1.05)";
+    else if (hour >= sunset - 0.8 || hour < sunrise + 0.5) pane.style.filter = "sepia(0.18) saturate(1.1) brightness(1.02)";
+    else pane.style.filter = "brightness(1.12)";
   }
 
   mtrLatLngs(ids) {

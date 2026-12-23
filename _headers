@@ -2,7 +2,17 @@
 # picked up immediately. JS/CSS/data are only ever requested with a ?v=
 # version query (see README cache section), so they can be cached hard:
 # bumping the version changes the URL and bypasses the old cache entry.
-# events.json is fetched with cache:"no-store" and stays fresh regardless.
+# events.json is fetched with cache:"no-store" and stays fresh regardless;
+# the explicit rule below also keeps it out of shared caches.
+# sw.js must never be cached hard or browsers would not see worker
+# updates; the service worker itself then manages runtime caching
+# (cache-first versioned assets, stale-while-revalidate data,
+# network-first index.html -- see sw.js).
+
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+  Service-Worker-Allowed: /
+
 /js/*
   Cache-Control: public, max-age=31536000, immutable
 
@@ -11,6 +21,9 @@
 
 /data/*
   Cache-Control: public, max-age=31536000, immutable
+
+/data/events.json
+  Cache-Control: no-store
 
 /assets/*
   Cache-Control: public, max-age=604800

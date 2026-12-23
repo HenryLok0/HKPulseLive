@@ -12,7 +12,7 @@
  * standing at home or on a hillside.
  */
 
-const VERSION = "20261223f";
+const VERSION = "20261223g";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -93,6 +93,14 @@ export const registry = {
   manifest: null,
   railGeometry: {},
   loaded: false,
+  // Progressive loading: `loaded` flips when the core subset (every
+  // district's residential + named POI + official places, transit and
+  // rail geometry) is in and spawn may proceed. `complete` flips only
+  // after the deferred unnamed-buildings parts and the open-data
+  // manifest have merged in the background. Search / later place picks
+  // automatically see the fuller registry once `complete` is true.
+  complete: false,
+  deferredPending: false,
 };
 
 const CELL = 0.01; // ~1.1 km
@@ -158,12 +166,22 @@ function normalisePlace(raw, payload) {
   };
 }
 
-export function setPlaces(payloads) {
-  registry.places = [];
-  registry.byId = new Map();
-  registry.byType = new Map();
-  registry.grid = new Map();
-  registry.gridByType = new Map();
+// Index place payloads into the registry. With `reset` the registry is
+// rebuilt from scratch (setPlaces); without it, payloads merge into the
+// live registry (addPlaces) so deferred parts can land after spawn
+// without invalidating place ids/coords agents already hold. Duplicate
+// ids are skipped either way, so merging is idempotent.
+function indexPlaces(payloads, reset) {
+  if (reset) {
+    registry.places = [];
+    registry.byId = new Map();
+    registry.byType = new Map();
+    registry.grid = new Map();
+    registry.gridByType = new Map();
+  }
+  const touchedCells = []; // [typeGrid, key] pairs needing the cap re-applied
+  const touchedTypes = new Set();
+  let added = 0;
   for (const payload of payloads || []) {
     if (!payload) continue;
     const list = payload.records || payload.places || payload;
@@ -172,6 +190,8 @@ export function setPlaces(payloads) {
       const place = normalisePlace(raw, payload);
       if (!Number.isFinite(place.lat) || !Number.isFinite(place.lng) || !place.type) continue;
       if (registry.byId.has(place.id)) continue;
+      added += 1;
+      touchedTypes.add(place.type);
       registry.places.push(place);
       registry.byId.set(place.id, place);
       if (!registry.byType.has(place.type)) registry.byType.set(place.type, []);
@@ -183,22 +203,30 @@ export function setPlaces(payloads) {
       const typeGrid = registry.gridByType.get(place.type);
       if (!typeGrid.has(key)) typeGrid.set(key, []);
       typeGrid.get(key).push(place);
+      touchedCells.push([typeGrid, key]);
     }
   }
   // Picking grid: keep the highest-capacity places per type per ~1 km
   // cell (weighted picks favour them anyway). The full registry above
   // retains every place; this only bounds candidate scanning so spawn
-  // stays fast with 160k+ places.
-  for (const typeGrid of registry.gridByType.values()) {
-    for (const [key, list] of typeGrid) {
-      if (list.length > 25) {
-        list.sort((a, b) => (b.weight || 1) - (a.weight || 1));
-        typeGrid.set(key, list.slice(0, 25));
-      }
+  // stays fast with 160k+ places. On merge only touched cells are
+  // re-capped (a previously capped cell may gain a heavier place).
+  const capped = new Map(); // typeGrid -> Set of cell keys already capped
+  for (const [typeGrid, key] of touchedCells) {
+    if (!capped.has(typeGrid)) capped.set(typeGrid, new Set());
+    if (capped.get(typeGrid).has(key)) continue;
+    capped.get(typeGrid).add(key);
+    const list = typeGrid.get(key);
+    if (list && list.length > 25) {
+      list.sort((a, b) => (b.weight || 1) - (a.weight || 1));
+      typeGrid.set(key, list.slice(0, 25));
     }
   }
-  // Cumulative weights per type for fast weighted picks.
-  for (const list of registry.byType.values()) {
+  // Cumulative weights per type for fast weighted picks. Recomputed for
+  // every touched type because appended places extend the totals.
+  for (const type of touchedTypes) {
+    const list = registry.byType.get(type);
+    if (!list) continue;
     let acc = 0;
     for (const p of list) {
       acc += Math.max(0.01, p.weight || 1);
@@ -206,7 +234,18 @@ export function setPlaces(payloads) {
     }
     list._totalWeight = acc;
   }
+  return added;
+}
+
+export function setPlaces(payloads) {
+  indexPlaces(payloads, true);
   return registry.places.length;
+}
+
+// Merge additional place payloads into the live registry (deferred
+// background parts). Returns how many new places were added.
+export function addPlaces(payloads) {
+  return indexPlaces(payloads, false);
 }
 
 export function setTransit(payload) {
@@ -304,35 +343,57 @@ export function setTransit(payload) {
   return registry.routes.length;
 }
 
-async function fetchJson(url) {
-  const res = await fetch(url);
+async function fetchJson(url, priority) {
+  // fetchPriority is a hint (Chromium); other browsers ignore the option.
+  const res = await fetch(url, priority ? { priority } : undefined);
   if (!res.ok) throw new Error(`${url} ${res.status}`);
   return res.json();
 }
 
-// Load generated open data. Missing files degrade to the curated fallback
-// in data.js rather than failing the whole boot.
-export async function loadOpenData(onProgress = () => {}) {
-  // Large generated files ship split into parts (scripts/split-data.py);
-  // setPlaces merges the payloads, reproducing the unsplit data exactly.
-  const files = [
-    ["data/places-residential-1.json", "places"],
-    ["data/places-residential-2.json", "places"],
-    ["data/places-residential-3.json", "places"],
-    ["data/places-poi-1.json", "places"],
-    ["data/places-poi-2.json", "places"],
-    ["data/places-buildings-1.json", "places"],
-    ["data/places-buildings-2.json", "places"],
-    ["data/official-places.json", "places"],
-    ["data/transit.json", "transit"],
-    ["data/rail-geometry.json", "rail"],
-    ["data/open-data-manifest.json", "manifest"],
-  ];
+// Core vs deferred split (measured 2026-12-23, see README/perf notes):
+// the places parts are district-grouped, NOT random slices --
+// residential-2 is mostly Yuen Long/North/Tai Po village houses,
+// residential-3 Sai Kung/Tai Po/Sha Tin/Islands, poi-1 urban HK/Kowloon,
+// poi-2 the New Territories. Deferring any of them would leave whole
+// districts with no homes/workplaces at spawn (pickPlace would reach
+// up to 12 km into another district), so all residential + POI +
+// official places, transit and rail geometry are core: spawn, vehicle
+// init and transit planning need them. The buildings parts are 45,588
+// UNNAMED classified anchors (other_building/sports/parking/school...)
+// that only enrich workplace/leisure picks and are not meaningfully
+// searchable, and registry.manifest is not read by engine/app at all,
+// so those three files (~4.0 MB raw / ~0.61 MB gzip) load in the
+// background after boot and merge into the live registry.
+const CORE_FILES = [
+  ["data/places-residential-1.json", "places"],
+  ["data/places-residential-2.json", "places"],
+  ["data/places-residential-3.json", "places"],
+  ["data/places-poi-1.json", "places"],
+  ["data/places-poi-2.json", "places"],
+  ["data/official-places.json", "places"],
+  ["data/transit.json", "transit"],
+  ["data/rail-geometry.json", "rail"],
+];
+const DEFERRED_FILES = [
+  ["data/places-buildings-1.json", "places"],
+  ["data/places-buildings-2.json", "places"],
+  ["data/open-data-manifest.json", "manifest"],
+];
+
+// Resolves with the registry once deferred parts have merged (or have
+// failed soft -- core data alone is a valid simulation). Never rejects.
+let resolveComplete;
+export const openDataComplete = new Promise((resolve) => { resolveComplete = resolve; });
+let deferredPromise = null;
+let deferredIdleId = null;
+let coreStarted = false;
+
+async function fetchFiles(files, priority, onProgress, phase) {
   const placePayloads = [];
   let done = 0;
   await Promise.all(files.map(async ([path, kind]) => {
     try {
-      const payload = await fetchJson(`${path}?v=${VERSION}`);
+      const payload = await fetchJson(`${path}?v=${VERSION}`, priority);
       if (kind === "places") placePayloads.push(payload);
       else if (kind === "transit") setTransit(payload);
       else if (kind === "rail") registry.railGeometry = payload.lines || {};
@@ -341,10 +402,80 @@ export async function loadOpenData(onProgress = () => {}) {
       // Optional generated data; engine falls back to curated anchors.
     }
     done += 1;
-    onProgress(done / files.length);
+    onProgress(done / files.length, phase);
   }));
+  return placePayloads;
+}
+
+function finishDeferred() {
+  registry.complete = true;
+  registry.deferredPending = false;
+  resolveComplete(registry);
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new CustomEvent("hkpulse:opendata-complete", {
+      detail: { places: registry.places.length },
+    }));
+  }
+}
+
+// Force the deferred parts to load now (e.g. first time search opens,
+// so results cover the full registry). Idempotent; safe to call before
+// or after loadOpenData(). Returns the openDataComplete promise.
+export function loadDeferredOpenData(onProgress = () => {}) {
+  if (registry.complete) return openDataComplete;
+  // Before core load, setPlaces() would wipe an early merge; the caller
+  // still gets the completion promise and loadOpenData() will schedule
+  // (or, with defer:false, immediately run) the deferred fetch.
+  if (!coreStarted) return openDataComplete;
+  if (deferredIdleId !== null && typeof cancelIdleCallback === "function") {
+    cancelIdleCallback(deferredIdleId);
+    deferredIdleId = null;
+  }
+  if (!deferredPromise) {
+    registry.deferredPending = true;
+    deferredPromise = fetchFiles(DEFERRED_FILES, "low", onProgress, "deferred")
+      .then((payloads) => { addPlaces(payloads); })
+      .catch(() => { /* fetchFiles already fails soft per file */ })
+      .then(finishDeferred);
+  }
+  return openDataComplete;
+}
+
+function scheduleDeferred() {
+  registry.deferredPending = true;
+  const run = () => { deferredIdleId = null; loadDeferredOpenData(); };
+  if (typeof requestIdleCallback === "function") {
+    // Timeout caps the wait on busy pages so the registry still completes.
+    deferredIdleId = requestIdleCallback(run, { timeout: 8000 });
+  } else {
+    deferredIdleId = setTimeout(run, 1500);
+  }
+}
+
+// Load generated open data. Missing files degrade to the curated fallback
+// in data.js rather than failing the whole boot.
+//
+// Resolves after the CORE subset above (spawn-ready); deferred parts
+// merge in the background -- await openDataComplete or listen for the
+// "hkpulse:opendata-complete" window event for the full registry.
+// onProgress(fraction, phase) reports 0..1 for phase "core" (the boot
+// bar contract is unchanged), then 0..1 for phase "deferred" if the
+// same callback is still attached. Pass { defer: false } to block on
+// everything; outside a browser (Node tests/audits) deferral is off by
+// default so validators always see the complete registry.
+export async function loadOpenData(onProgress = () => {}, options = {}) {
+  coreStarted = true;
+  // Large generated files ship split into parts (scripts/split-data.py);
+  // setPlaces/addPlaces merge the payloads, reproducing unsplit data.
+  const placePayloads = await fetchFiles(CORE_FILES, "high", onProgress, "core");
   setPlaces(placePayloads);
   registry.loaded = registry.places.length > 0 || registry.routes.length > 0;
+  const defer = options.defer ?? (typeof window !== "undefined");
+  if (!defer) {
+    await loadDeferredOpenData(onProgress);
+  } else if (!registry.complete && !deferredPromise) {
+    scheduleDeferred();
+  }
   return registry;
 }
 
