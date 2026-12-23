@@ -1,0 +1,3796 @@
+[
+ {
+  "id": "hk-hko-rss-current-weather-report",
+  "title": "Current weather report",
+  "provider": "Hong Kong Observatory",
+  "category": [
+   "Climate and Weather"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-hko-rss-current-weather-report",
+  "resource_urls_sample": [
+   "https://rss.weather.gov.hk/rss/CurrentWeather.xml",
+   "https://rss.weather.gov.hk/rss/CurrentWeather_uc.xml",
+   "https://rss.weather.gov.hk/sc/rss/CurrentWeather_uc.xml",
+   "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=en"
+  ],
+  "formats": [
+   "API",
+   "JSON",
+   "RSS"
+  ],
+  "num_resources": 7,
+  "update_frequency": "Hourly and when there is update",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "~3KB rhrread, ~1KB flw, ~5KB fnd",
+  "sample_verification": "2026-12-23 ~19:17 HKT rhrread 2,889B; fields rainfall/temperature/humidity/uvindex(icon)/updateTime; warnsum {} (no warning)",
+  "tier": "integrate-live",
+  "simulation_effect": "ALREADY USED (rhrread/flw): temp/humidity/district rainfall/icon drive outdoor activity, clothing, beach/park propensity. Add uvindex+warningMessage fields already in payload.",
+  "already_in_apis_js": true,
+  "ckan_queries": [
+   "current weather"
+  ],
+  "metadata_modified": "2022-12-22T16:45:10.459833",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-hko-rss-weather-warning-summary",
+  "title": "Weather warning summary",
+  "provider": "Hong Kong Observatory",
+  "category": [
+   "Climate and Weather"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-hko-rss-weather-warning-summary",
+  "resource_urls_sample": [
+   "https://rss.weather.gov.hk/rss/WeatherWarningSummaryv2.xml",
+   "https://rss.weather.gov.hk/rss/WeatherWarningSummaryv2_uc.xml",
+   "https://rss.weather.gov.hk/sc/rss/WeatherWarningSummaryv2_uc.xml",
+   "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=warnsum&lang=en"
+  ],
+  "formats": [
+   "JSON",
+   "RSS"
+  ],
+  "num_resources": 6,
+  "update_frequency": "As and when there is update",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "2B empty; small when active",
+  "sample_verification": "2026-12-23 warnsum={} 2B (none in force); warningInfo={}",
+  "tier": "integrate-live",
+  "simulation_effect": "ALREADY USED (warnsum): TC/rainstorm/hot/cold/monsoon codes -> warningToWorld() shutdown/slowdown logic.",
+  "already_in_apis_js": true,
+  "ckan_queries": [
+   "weather warning"
+  ],
+  "metadata_modified": "2022-12-22T16:44:52.621514",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-hko-rss-weather-warning-information",
+  "title": "Weather warning information",
+  "provider": "Hong Kong Observatory",
+  "category": [
+   "Climate and Weather"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-hko-rss-weather-warning-information",
+  "resource_urls_sample": [
+   "https://rss.weather.gov.hk/rss/WeatherWarningBulletin.xml",
+   "https://rss.weather.gov.hk/rss/WeatherWarningBulletin_uc.xml",
+   "https://rss.weather.gov.hk/sc/rss/WeatherWarningBulletin_uc.xml",
+   "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=warningInfo&lang=en"
+  ],
+  "formats": [
+   "JSON",
+   "RSS"
+  ],
+  "num_resources": 6,
+  "update_frequency": "As and when there is update",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS * (warningInfo, swt sampled)",
+  "payload_size": "small",
+  "sample_verification": "2026-12-23 warningInfo={} 2B; swt={\"swt\":[]} 10B",
+  "tier": "integrate-live",
+  "simulation_effect": "Add warningInfo+swt: detailed warning text/subtype + special weather tips refine behaviour (landslip/flood/thunderstorm/fire-danger) beyond warnsum codes.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "weather warning"
+  ],
+  "metadata_modified": "2022-12-22T16:44:59.308089",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-ld-ohs-ohs-heat-stress-at-work-warning",
+  "title": "Heat Stress at Work Warning",
+  "provider": "Labour Department",
+  "category": [
+   "Employment and Labour"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-ld-ohs-ohs-heat-stress-at-work-warning",
+  "resource_urls_sample": [
+   "https://data.weather.gov.hk/weatherAPI/opendata/hsww.php?lang=en",
+   "https://data.weather.gov.hk/weatherAPI/opendata/hsww.php?lang=tc",
+   "https://data.weather.gov.hk/weatherAPI/opendata/hsww.php?lang=sc"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 3,
+  "update_frequency": "As and when there is update",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "2B empty",
+  "sample_verification": "2026-12-23 hsww.php {} 2B (evening, none)",
+  "tier": "integrate-live",
+  "simulation_effect": "Heat-stress-at-work level (Amber/Red/Black) -> outdoor workers (construction/delivery/cleaning) rest cycles, slower outdoor work, shade-seeking.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "weather warning"
+  ],
+  "metadata_modified": "2023-06-20T17:47:47.481267",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-hko-rss-latest-fifteen-minute-mean-uv-index",
+  "title": "Latest 15-minute mean UV index from 7:00 a.m. to 6:00 p.m. Hong Kong time",
+  "provider": "Hong Kong Observatory",
+  "category": [
+   "Climate and Weather"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-hko-rss-latest-fifteen-minute-mean-uv-index",
+  "resource_urls_sample": [
+   "https://data.weather.gov.hk/weatherAPI/hko_data/regional-weather/latest_15min_uvindex.csv",
+   "https://data.weather.gov.hk/weatherAPI/hko_data/regional-weather/latest_15min_uvindex_uc.csv",
+   "https://data.weather.gov.hk/weatherAPI/hko_data/regional-weather/latest_15min_uvindex_sc.csv",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=hko_rcd_1634894904080_80327"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 4,
+  "update_frequency": "Every 15 minutes from 7:00 a.m. to 6:00 p.m. Hong Kong time",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified (CSV file; rhrread uvindex CORS * verified)",
+  "payload_size": "small CSV",
+  "sample_verification": "not sampled directly; rhrread uvindex empty string at night (type-change guard needed)",
+  "tier": "integrate-live",
+  "simulation_effect": "UV -> beach/park/hiking propensity, shade/sunscreen, midday outdoor avoidance. Note rhrread already carries uvindex daytime; this is finer 15-min series.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "UV index"
+  ],
+  "metadata_modified": "2022-12-22T17:21:19.256837",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-hko-rss-rainfall-in-the-past-hour",
+  "title": "Rainfall in the past hour from Automatic Weather Station",
+  "provider": "Hong Kong Observatory",
+  "category": [
+   "Climate and Weather"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-hko-rss-rainfall-in-the-past-hour",
+  "resource_urls_sample": [
+   "https://data.weather.gov.hk/weatherAPI/opendata/hourlyRainfall.php?lang=en",
+   "https://data.weather.gov.hk/weatherAPI/opendata/hourlyRainfall.php?lang=sc",
+   "https://data.weather.gov.hk/weatherAPI/opendata/hourlyRainfall.php?lang=tc",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=hko_rcd_1666097185091_14408"
+  ],
+  "formats": [
+   "API",
+   "JSON"
+  ],
+  "num_resources": 4,
+  "update_frequency": "Every 15 minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small JSON/CSV",
+  "sample_verification": "not sampled",
+  "tier": "integrate-live",
+  "simulation_effect": "Station-level past-hour rainfall -> localised wet districts: cancel outdoor plans where raining, slower walking/cycling, umbrella mode. Finer than rhrread district max.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "current weather",
+   "rainfall"
+  ],
+  "metadata_modified": "2024-06-19T16:32:50.334721",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-hko-rss-gridded-rainfall-nowcast-in-hong-kong",
+  "title": "Gridded rainfall nowcast in Hong Kong",
+  "provider": "Hong Kong Observatory",
+  "category": [
+   "Climate and Weather"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-hko-rss-gridded-rainfall-nowcast-in-hong-kong",
+  "resource_urls_sample": [
+   "https://data.weather.gov.hk/weatherAPI/hko_data/F3/Gridded_rainfall_nowcast.csv",
+   "https://data.weather.gov.hk/weatherAPI/hko_data/F3/Gridded_rainfall_nowcast_tc.csv",
+   "https://data.weather.gov.hk/weatherAPI/hko_data/F3/Gridded_rainfall_nowcast_sc.csv",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=hko_rcd_1634958531320_87755"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 4,
+  "update_frequency": "Every 12 Minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified NO CORS header",
+  "payload_size": " >400KB (full unverified)",
+  "sample_verification": "2026-12-23 19:00 grid, >400KB truncated, LM 19:10 HKT, fields lat/lon/half-hourly mm",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED for browser-live: >400KB gridded CSV, no CORS header in sample, covers beyond HK bbox. Behaviour value real but needs build/proxy + spatial aggregation to districts; revisit only via proxy.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "rainfall"
+  ],
+  "metadata_modified": "2022-12-22T17:24:17.175584",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-hko-rss-latest-tidal-info",
+  "title": "Latest tidal information",
+  "provider": "Hong Kong Observatory",
+  "category": [
+   "Climate and Weather"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-hko-rss-latest-tidal-info",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=hko_rcd_1634874483073_96594",
+   "https://data.weather.gov.hk/weatherAPI/hko_data/tide/ALL_en.csv",
+   "https://data.weather.gov.hk/weatherAPI/hko_data/tide/ALL_tc.csv",
+   "https://data.weather.gov.hk/weatherAPI/hko_data/tide/ALL_sc.csv"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 4,
+  "update_frequency": "Every 5 Minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified NO CORS header (ALL_en.csv)",
+  "payload_size": "266B CSV",
+  "sample_verification": "2026-12-23 19:10 heights e.g. Quarry Bay 2.61m, 7 stations, 266B",
+  "tier": "display",
+  "simulation_effect": "Latest tide height by station -> harbour/beach/ferry visual layer, sampan/typhoon-shelter ambience; weak behaviour effect.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "tide"
+  ],
+  "metadata_modified": "2024-10-16T16:34:11.818418",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-md-hydro-10mintues-latest-tidal-information",
+  "title": "Latest tidal information",
+  "provider": "Marine Department",
+  "category": [
+   "Climate and Weather"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-md-hydro-10mintues-latest-tidal-information",
+  "resource_urls_sample": [
+   "https://tide1.hydro.gov.hk/hotide/OpenData/All_en.csv",
+   "https://tide1.hydro.gov.hk/hotide/OpenData/All_tc.csv",
+   "https://tide1.hydro.gov.hk/hotide/OpenData/All_sc.csv",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=mardep_rcd_1638860616268_1438"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 4,
+  "update_frequency": "10 minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED duplicate of HKO latest tidal info (Marine Dept 10-min). Use one source only.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "tide"
+  ],
+  "metadata_modified": "2026-12-18T16:41:38.942456",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-hko-rss-hourly-heights-of-tides",
+  "title": "Predicted tidal information (Hourly heights of astronomical tides)",
+  "provider": "Hong Kong Observatory",
+  "category": [
+   "Climate and Weather"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-hko-rss-hourly-heights-of-tides",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=hko_rcd_1634808062104_80740",
+   "https://data.weather.gov.hk/weatherAPI/opendata/opendata.php?dataType=HHOT&station=CCH&year=2026&rformat=csv",
+   "https://data.weather.gov.hk/weatherAPI/opendata/opendata.php?dataType=HHOT&station=CLK&year=2026&rformat=csv",
+   "https://data.weather.gov.hk/weatherAPI/opendata/opendata.php?dataType=HHOT&station=CMW&year=2026&rformat=csv"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 379,
+  "update_frequency": "Yearly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "per-file small; bulk large",
+  "sample_verification": "not sampled (379 resources = per station/year files)",
+  "tier": "build-time",
+  "simulation_effect": "Predicted hourly tide heights (yearly file, 379 resources) -> precompute annual tide curve at build time for display/ferry/beach timing; no live fetch needed.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "tide"
+  ],
+  "metadata_modified": "2026-06-18T16:38:21.403725",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-epd-airteam-current-aqhi-of-individual-air-quality-monitoring-stations",
+  "title": "Current Air Quality Health Index of individual Air Quality Monitoring stations",
+  "provider": "Environmental Protection Department",
+  "category": [
+   "Environment"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-epd-airteam-current-aqhi-of-individual-air-quality-monitoring-stations",
+  "resource_urls_sample": [
+   "https://www.aqhi.gov.hk/epd/ddata/html/out/aqhi_ind_rss_Eng.xml",
+   "https://www.aqhi.gov.hk/epd/ddata/html/out/aqhi_ind_rss_ChT.xml",
+   "https://www.aqhi.gov.hk/epd/ddata/html/out/aqhi_ind_rss_ChS.xml"
+  ],
+  "formats": [
+   "RSS"
+  ],
+  "num_resources": 3,
+  "update_frequency": "Hourly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified (RSS)",
+  "payload_size": "small RSS",
+  "sample_verification": "not sampled; dashboard equivalent sampled fresh 18:30",
+  "tier": "integrate-live",
+  "simulation_effect": "AQHI by station -> outdoor exercise/park/beach suppression at high AQHI, mask/health-sensitive behaviour. Prefer dashboard JSON already used (below) over RSS.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "air quality health index",
+   "air quality"
+  ],
+  "metadata_modified": "2025-08-04T16:32:22.894352",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-dpo-datagovhk2-city-dashboard-aqhi",
+  "title": "Air Quality Health Index (City Dashboard Version)",
+  "provider": "Digital Policy Office",
+  "category": [
+   "Environment"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-dpo-datagovhk2-city-dashboard-aqhi",
+  "resource_urls_sample": [
+   "https://static.data.gov.hk/opendata/dataset/aqhi/aqhi.csv",
+   "https://static.data.gov.hk/opendata/dataset/aqhi/aqhi.json",
+   "https://static.data.gov.hk/opendata/dataset/aqhi/aqhi.xml",
+   "https://dashboard.data.gov.hk/api/aqhi-individual?format=csv"
+  ],
+  "formats": [
+   "CSV",
+   "JSON",
+   "XML"
+  ],
+  "num_resources": 9,
+  "update_frequency": "AQHI: Hourly / Forecast: 00:30, 10:30 and 16:30 everyday and as required",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "~1.7KB",
+  "sample_verification": "2026-12-23 publish_date 18:30, AQHI 4 Moderate at sampled stations, 1,696B",
+  "tier": "integrate-live",
+  "simulation_effect": "ALREADY USED via dashboard.data.gov.hk/api/aqhi-individual: station AQHI+health_risk. Use per-station (not just avg) to localise outdoor suppression.",
+  "already_in_apis_js": true,
+  "ckan_queries": [
+   "air quality health index",
+   "air quality"
+  ],
+  "metadata_modified": "2026-07-14T16:31:45.736188",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-epd-beachteam-beach-water-quality-grading",
+  "title": "Beach Water Quality Grading",
+  "provider": "Environmental Protection Department",
+  "category": [
+   "Environment"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-epd-beachteam-beach-water-quality-grading",
+  "resource_urls_sample": [
+   "https://cd.epic.epd.gov.hk/beachpsi/en/beach2.rss",
+   "https://cd.epic.epd.gov.hk/beachpsi/tc/beach2.rss",
+   "https://cd.epic.epd.gov.hk/beachpsi/sc/beach2.rss",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=epd_rcd_1631501467099_56497"
+  ],
+  "formats": [
+   "API",
+   "RSS"
+  ],
+  "num_resources": 6,
+  "update_frequency": "Updated data are generally posted onto this webpage within 48 hours after sampling",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified NO CORS header",
+  "payload_size": "~6KB RSS",
+  "sample_verification": "2026-12-23 RSS 5,998B fetched server-side OK",
+  "tier": "build-time",
+  "simulation_effect": "Beach grading (48h after sampling, weekly in season) -> suppress swimming at Poor/Very Poor beaches, redirect to pools/other beaches. No CORS => daily build-time snapshot, label sample date.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "beach water quality",
+   "water quality"
+  ],
+  "metadata_modified": "2026-12-18T16:38:47.871808",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-afcd-afcdlist-red-tide-location",
+  "title": "Update of Red Tide Situation",
+  "provider": "Agriculture, Fisheries and Conservation Department",
+  "category": [
+   "Environment"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-afcd-afcdlist-red-tide-location",
+  "resource_urls_sample": [
+   "https://redtide.afcd.gov.hk/data/RTMS_ob_RTLE.csv",
+   "https://redtide.afcd.gov.hk/data/RTMS_ob_RTLC.csv",
+   "https://redtide.afcd.gov.hk/data/RTMS_ob_RTLS.csv",
+   "https://redtide.afcd.gov.hk/data/RTMS_ob_RTLE.json"
+  ],
+  "formats": [
+   "API",
+   "CSV",
+   "JSON"
+  ],
+  "num_resources": 7,
+  "update_frequency": "Every Week",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "display",
+  "simulation_effect": "Weekly red-tide situation -> display layer / minor beach-fish-farm ambience; too slow/rare for core behaviour.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "tide"
+  ],
+  "metadata_modified": "2025-01-21T16:30:32.499441",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-td-sm_4-traffic-data-strategic-major-roads",
+  "title": "Traffic Data of Strategic / Major Roads",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-sm_4-traffic-data-strategic-major-roads",
+  "resource_urls_sample": [
+   "https://static.data.gov.hk/td/traffic-data-strategic-major-roads/info/traffic_speed_volume_occ_info.csv",
+   "https://resource.data.one.gov.hk/td/traffic-detectors/rawSpeedVol-all.xml",
+   "https://static.data.gov.hk/td/traffic-data-strategic-major-roads/info/speed_segments_info.csv",
+   "https://resource.data.one.gov.hk/td/traffic-detectors/irnAvgSpeed-all.xml"
+  ],
+  "formats": [
+   "API",
+   "CSV",
+   "XML"
+  ],
+  "num_resources": 5,
+  "update_frequency": " Every 1 minute (Raw Data). Every 2 minutes (Processed Data)",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "383KB processed XML /2min",
+  "sample_verification": "2026-12-23 19:17 segment_speed_list, 4,539 segments, 383,028B, fields segment_id/speed/valid; raw file >400KB",
+  "tier": "integrate-live",
+  "simulation_effect": "TOP ADD: processed segment speeds (irnAvgSpeed) -> scale vehicle speeds/congestion on strategic/major roads in real time, rush/incident slowdowns propagate to car/taxi/bus ETAs. Join segment_id to road-network info CSV at build time.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "traffic speed map",
+   "traffic detector"
+  ],
+  "metadata_modified": "2026-04-29T16:43:27.518877",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-td-tis_33-traffic-data-traffic-detectors-installed-at-smart-lampposts",
+  "title": "Traffic Data collected by Traffic Detectors Installed at Smart Lampposts",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-tis_33-traffic-data-traffic-detectors-installed-at-smart-lampposts",
+  "resource_urls_sample": [
+   "https://static.data.gov.hk/td/traffic-data-slp/info/traffic_speed_volume_occ_info-slp.csv",
+   "https://resource.data.one.gov.hk/td/traffic-detectors/rawSpeedVol_SLP-all.xml",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=td_rcd_1671693670072_72800"
+  ],
+  "formats": [
+   "API",
+   "CSV",
+   "XML"
+  ],
+  "num_resources": 3,
+  "update_frequency": "Every 1 minute",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED for now: overlaps strategic-roads detector speeds; extra volume/occupancy at lamppost points, unverified join value vs payload/complexity. Revisit if segment coverage gaps.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "traffic speed map",
+   "traffic detector"
+  ],
+  "metadata_modified": "2024-01-18T16:47:19.198127",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-td-tis_28-traffic-data-tdas",
+  "title": "Traffic data from Traffic Data Analytics System",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-tis_28-traffic-data-tdas",
+  "resource_urls_sample": [
+   "https://tdas-api.hkemobility.gov.hk/tdas/api/route"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "EVERY 5 MINUTES.",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified (500 without params)",
+  "payload_size": "unverified",
+  "sample_verification": "2026-12-23 GET /tdas/api/route -> HTTP 500",
+  "tier": "integrate-live",
+  "simulation_effect": "TDAS route average speed + journey time (5-min) could give corridor-level car speeds; CONDITIONAL: endpoint returned 500 without parameters in sample - verify required params/docs before committing.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "traffic speed map",
+   "journey time"
+  ],
+  "metadata_modified": "2022-04-29T11:29:57.084216",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-td-sm_8-journey-time-indicators-v2",
+  "title": "Journey time indicators (2nd Generation)",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-sm_8-journey-time-indicators-v2",
+  "resource_urls_sample": [
+   "https://resource.data.one.gov.hk/td/jss/Journeytimev2.xml",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=td_rcd_1671692669689_59165"
+  ],
+  "formats": [
+   "API",
+   "XML"
+  ],
+  "num_resources": 2,
+  "update_frequency": "Every 2 minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "~27KB /2min",
+  "sample_verification": "2026-12-23 CAPTURE_DATE 19:21, 27,295B, 166 jtis_journey_time mentions",
+  "tier": "integrate-live",
+  "simulation_effect": "ALREADY USED (Journeytimev2.xml, 4 corridors only): expand to all ~83 location-destination pairs for tunnel/arterial congestion colour -> route choice + car speed scaling.",
+  "already_in_apis_js": true,
+  "ckan_queries": [
+   "journey time"
+  ],
+  "metadata_modified": "2025-12-18T19:08:56.526376",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-td-tis_19-special-traffic-news-v2",
+  "title": "Special Traffic News (2nd Generation)",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-tis_19-special-traffic-news-v2",
+  "resource_urls_sample": [
+   "https://www.td.gov.hk/en/special_news/trafficnews.xml",
+   "https://www.td.gov.hk/tc/special_news/trafficnews.xml",
+   "https://www.td.gov.hk/sc/special_news/trafficnews.xml"
+  ],
+  "formats": [
+   "XML"
+  ],
+  "num_resources": 3,
+  "update_frequency": "real-time",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "v1 verified CORS *; v2 td.gov.hk unverified",
+  "payload_size": "~30-38KB",
+  "sample_verification": "2026-12-23 v1 30,086B, ReferenceDate 19:10:46",
+  "tier": "integrate-live",
+  "simulation_effect": "ALREADY USED via v1 specialtrafficnews.xml: incidents/closures text -> local slowdown/avoidance. Check v2 endpoint vs v1 (apis.js uses resource.data.one.gov.hk/td/tc/...).",
+  "already_in_apis_js": true,
+  "ckan_queries": [
+   "special traffic news"
+  ],
+  "metadata_modified": "2021-07-05T08:42:15.410432",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-td-tis_18-roadworks-location",
+  "title": "Roadworks location data",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-tis_18-roadworks-location",
+  "resource_urls_sample": [
+   "https://resource.data.one.gov.hk/td/roadworks-location/get_all_the_roadworks.json",
+   "https://resource.data.one.gov.hk/td/roadworks-location/get_all_the_roadworks.geojson",
+   "https://portal.csdi.gov.hk/geoportal/?lang=en&datasetId=td_rcd_1760062790897_57588"
+  ],
+  "formats": [
+   "API",
+   "GeoJSON",
+   "JSON"
+  ],
+  "num_resources": 3,
+  "update_frequency": "As and when necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "62B empty; unverified when populated",
+  "sample_verification": "2026-12-23 GeoJSON 62B features:[] LM 19:19 HKT",
+  "tier": "integrate-live",
+  "simulation_effect": "Roadworks (in progress/under preparation) GeoJSON -> lane-closure slowdowns, pedestrian detours near works. Sample was EMPTY feature list at 19:19 - verify daytime/non-empty before relying; treat empty as no-data not no-works.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "road works",
+   "road closure"
+  ],
+  "metadata_modified": "2026-12-18T08:34:27.045831",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-td-tis_22-traffic-notices",
+  "title": "Traffic notices",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-tis_22-traffic-notices",
+  "resource_urls_sample": [
+   "https://www.td.gov.hk/datagovhk_tis/traffic-notices/Notices_on_Prohibited_Zone.xml",
+   "https://www.td.gov.hk/datagovhk_tis/traffic-notices/Notices_on_Temporary_Speed_Limits.xml",
+   "https://www.td.gov.hk/datagovhk_tis/traffic-notices/Notices_on_Temporary_Road_Closure.xml",
+   "https://www.td.gov.hk/datagovhk_tis/traffic-notices/Notices_on_Clearways.xml"
+  ],
+  "formats": [
+   "XML"
+  ],
+  "num_resources": 8,
+  "update_frequency": "Daily and as necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS * (closure file)",
+  "payload_size": " >400KB per notice type",
+  "sample_verification": "2026-12-23 closure XML >400KB truncated, LM 08:52 HKT",
+  "tier": "integrate-live",
+  "simulation_effect": "Traffic notices (temporary closure/speed limit/clearway/prohibited zone/public transport arrangements) -> scheduled closures for events/works change routing + bus diversions. Large XML: fetch selectively / build-time daily + live closure file only.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "traffic speed map",
+   "special traffic news",
+   "road closure"
+  ],
+  "metadata_modified": "2021-12-29T16:39:13.642980",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-dpo-datagovhk1-carpark-info-vacancy",
+  "title": "Parking Vacancy Data (One-Stop Version)",
+  "provider": "Digital Policy Office",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-dpo-datagovhk1-carpark-info-vacancy",
+  "resource_urls_sample": [
+   "https://api.data.gov.hk/v1/carpark-info-vacancy"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Real-Time",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "~100KB vacancy; ~423KB info (build-time)",
+  "sample_verification": "2026-12-23 19:19 vacancy 99,602B, 592 parks, 760 records, 619 updated in 19:00 hour, oldest 2026-10-15; info 422,506B",
+  "tier": "integrate-live",
+  "simulation_effect": "Car-park vacancy (592 parks) -> drivers cruise/search when destination car park full, park-and-ride/switch-mode, occupancy visual. Filter stale records per-park (sample min lastupdate 2026-10-15!). Info file is build-time registry.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "car park vacancy",
+   "parking vacancy",
+   "car park information"
+  ],
+  "metadata_modified": "2024-07-25T09:04:05.064598",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-td-tis_5-real-time-parking-vacancy-data",
+  "title": "Parking vacancy data",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-tis_5-real-time-parking-vacancy-data",
+  "resource_urls_sample": [
+   "https://resource.data.one.gov.hk/td/carpark/basic_info_all.json",
+   "https://resource.data.one.gov.hk/td/carpark/vacancy_all.json",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=td_rcd_1638948197838_85279"
+  ],
+  "formats": [
+   "API",
+   "JSON"
+  ],
+  "num_resources": 3,
+  "update_frequency": "FROM HOURLY TO REAL-TIME",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED duplicate subset of one-stop parking vacancy (TD-only basic_info/vacancy_all). Use one-stop API.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "car park vacancy",
+   "parking vacancy",
+   "car park information",
+   "park"
+  ],
+  "metadata_modified": "2025-10-30T16:32:17.727974",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-devb-sps-sps",
+  "title": "Real-time Parking Vacancy Data in Kowloon East (i.e. Kwun Tong, Kowloon Bay and San Po Kong Business Areas, and Kai Tak Development Area)",
+  "provider": "Development Bureau",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-devb-sps-sps",
+  "resource_urls_sample": [
+   "https://sps-opendata.pilotsmartke.gov.hk/rest/getCarparkInfos",
+   "https://sps-opendata.pilotsmartke.gov.hk/rest/getCarparkInfo",
+   "https://sps-opendata.pilotsmartke.gov.hk/rest/getCarparkVacancies",
+   "https://sps-opendata.pilotsmartke.gov.hk/rest/getCarparkVacancy"
+  ],
+  "formats": [
+   "API",
+   "JSON"
+  ],
+  "num_resources": 5,
+  "update_frequency": "Real-time",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED duplicate subset: Kowloon East real-time parking only, covered by one-stop API.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "car park vacancy",
+   "parking vacancy"
+  ],
+  "metadata_modified": "2024-11-06T16:32:10.497465",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "mtr-data2-nexttrain-data",
+  "title": "Real-time MTR train information",
+  "provider": "MTR Corporation Limited",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/mtr-data2-nexttrain-data",
+  "resource_urls_sample": [
+   "https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Every 10 seconds",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "~0.6KB per station/line query",
+  "sample_verification": "2026-12-23 19:17 TWL-CEN sys_time, ttnt 2/valid Y, 615B per station query",
+  "tier": "integrate-live",
+  "simulation_effect": "ALREADY USED (sampled stations): isdelay + next trains. Expand: delay flag per line -> MTR riders wait/divert to bus/taxi, platform crowding.",
+  "already_in_apis_js": true,
+  "ckan_queries": [
+   "MTR next train",
+   "airport flight information",
+   "public holiday"
+  ],
+  "metadata_modified": "2025-03-13T16:37:32.689110",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "mtr-lrnt_data-light-rail-nexttrain-data",
+  "title": "Real-time Light Rail train information",
+  "provider": "MTR Corporation Limited",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/mtr-lrnt_data-light-rail-nexttrain-data",
+  "resource_urls_sample": [
+   "https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id="
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Every 10 seconds",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified in this audit (apis.js uses rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule)",
+  "payload_size": "small per station",
+  "sample_verification": "not sampled",
+  "tier": "integrate-live",
+  "simulation_effect": "ALREADY USED: LRT next train per station.",
+  "already_in_apis_js": true,
+  "ckan_queries": [
+   "MTR next train",
+   "light rail",
+   "swimming pool",
+   "public holiday"
+  ],
+  "metadata_modified": "2026-07-04T16:32:36.530463",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "mtr-mtr_bus-mtr-bus-eta-data",
+  "title": "Real-time MTR Bus and Feeder Bus Schedule",
+  "provider": "MTR Corporation Limited",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/mtr-mtr_bus-mtr-bus-eta-data",
+  "resource_urls_sample": [
+   "https://rt.data.gov.hk/v1/transport/mtr/bus/getSchedule"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Every 10 seconds",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified (404 on plain GET)",
+  "payload_size": "unverified",
+  "sample_verification": "2026-12-23 GET getSchedule -> 404",
+  "tier": "integrate-live",
+  "simulation_effect": "MTR Bus/feeder ETA -> feeder-bus leg realism in NT. CONDITIONAL: sampled GET returned 404 (likely needs POST/params per spec) - verify spec before committing.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "public holiday"
+  ],
+  "metadata_modified": "2026-12-18T16:42:50.769576",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-td-tis_21-etakmb",
+  "title": "Real time Arrival Data of Kowloon Motor Bus and Long Win Bus Services",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-tis_21-etakmb",
+  "resource_urls_sample": [
+   "https://data.etabus.gov.hk/v1/transport/kmb/route/",
+   "https://data.etabus.gov.hk/v1/transport/kmb/route/{route}/{direction}/{service_type}",
+   "https://data.etabus.gov.hk/v1/transport/kmb/stop",
+   "https://data.etabus.gov.hk/v1/transport/kmb/stop/{stop_id}"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 9,
+  "update_frequency": "Estimated Time of Arrival (ETA) data updated every 1 minute.  Other data updated daily.",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "small per ETA query; 345KB route list",
+  "sample_verification": "2026-12-23 route list generated 19:17:28, 345,298B",
+  "tier": "integrate-live",
+  "simulation_effect": "ALREADY USED (KMB ETA per stop/route): bus bunching/delay -> waiting crowds, headway realism. Route list 345KB is build-time.",
+  "already_in_apis_js": true,
+  "ckan_queries": [
+   "bus estimated time arrival"
+  ],
+  "metadata_modified": "2024-11-11T16:36:15.857189",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "ctb-eta-transport-realtime-eta",
+  "title": "Real-time “Next Bus”\narrival time and related data of Citybus.",
+  "provider": "Citybus Limited",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/ctb-eta-transport-realtime-eta",
+  "resource_urls_sample": [
+   "https://rt.data.gov.hk/v1/transport/citybus-nwfb/company/ctb",
+   "https://rt.data.gov.hk/v1/transport/citybus-nwfb/route/ctb",
+   "https://rt.data.gov.hk/v1/transport/citybus-nwfb/stop",
+   "https://rt.data.gov.hk/v1/transport/citybus-nwfb/route-stop/ctb"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 5,
+  "update_frequency": "Estimated Time of Arrival (ETA) data updated every 1 minute. \n\nOther data set update upon there is any adjustment.",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "~0.1KB per query",
+  "sample_verification": "2026-12-23 sample stop/route returned data:[] 97B generated 19:17:31 (empty != down)",
+  "tier": "integrate-live",
+  "simulation_effect": "ALREADY USED (Citybus ETA): as KMB for HK Island/Kowloon CTB routes.",
+  "already_in_apis_js": true,
+  "ckan_queries": [
+   "bus estimated time arrival"
+  ],
+  "metadata_modified": "2026-06-26T16:30:27.706787",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-dpo-datagovhk1-transport-bus-route-list-and-eta-spcific-bus-stop",
+  "title": "Estimated arrival time of a specific bus stop for Citybus and New Lantao Bus",
+  "provider": "Digital Policy Office",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-dpo-datagovhk1-transport-bus-route-list-and-eta-spcific-bus-stop",
+  "resource_urls_sample": [
+   "https://rt.data.gov.hk/v1.1/transport/batch/stop-route",
+   "https://rt.data.gov.hk/v1/transport/batch/stop-eta"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 2,
+  "update_frequency": "ETA within 1 minute. Other data is updated daily or as necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED duplicate: Citybus+NLB ETA via DPO wrapper; use operator endpoints directly (CTB already, NLB below).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "bus estimated time arrival"
+  ],
+  "metadata_modified": "2024-07-25T09:04:08.446483",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "nlb-bus-nlb-bus-service-v2",
+  "title": "Bus service of New Lantao Bus Company (1973) Limited (Second generation)",
+  "provider": "New Lantao Bus Company (1973) Limited",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/nlb-bus-nlb-bus-service-v2",
+  "resource_urls_sample": [
+   "https://rt.data.gov.hk/v2/transport/nlb/route.php?action=list",
+   "https://rt.data.gov.hk/v2/transport/nlb/stop.php?action=list&routeId={routeId}",
+   "https://rt.data.gov.hk/v2/transport/nlb/stop.php?action=estimatedArrivals&routeId={routeId}&stopId={stopId}&language={languageCode}"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 3,
+  "update_frequency": "Real-time",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS * (route list)",
+  "payload_size": "~19KB route list; small ETA",
+  "sample_verification": "2026-12-23 route list 19,181B e.g. route 1 Tai O-Mui Wo",
+  "tier": "integrate-live",
+  "simulation_effect": "NLB (Lantau) routes/ETA -> Lantau bus realism (Mui Wo/Tai O/Airport corridors), complements KMB/CTB. Route list sampled; ETA endpoint pattern to confirm from spec.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "bus estimated time arrival"
+  ],
+  "metadata_modified": "2026-08-14T08:00:18.040967",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-td-sm_7-real-time-arrival-data-of-gmb",
+  "title": "Real-time arrival data of green minibuses (GMBs)",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-sm_7-real-time-arrival-data-of-gmb",
+  "resource_urls_sample": [
+   "https://data.etagmb.gov.hk/route/{region}",
+   "https://data.etagmb.gov.hk/route/{region}/{route_code}",
+   "https://data.etagmb.gov.hk/stop/{stop_id}",
+   "https://data.etagmb.gov.hk/route-stop/{route_id}/{route_seq}"
+  ],
+  "formats": [
+   "API",
+   "JSON"
+  ],
+  "num_resources": 9,
+  "update_frequency": "Estimated Time of Arrival (ETA) data: every minute. Other data: when necessary.",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "small per query",
+  "sample_verification": "2026-12-23 route list 3,541B generated 19:17:58; ETA route-stop sample 147B eta:[]",
+  "tier": "integrate-live",
+  "simulation_effect": "TOP ADD: Green minibus ETA (1-min) -> minibus waiting/headway realism territory-wide; currently minibuses presumably timetable-only. Route/stop registry build-time, ETA live for followed/nearby stops only (per-stop queries).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "bus estimated time arrival",
+   "minibus estimated"
+  ],
+  "metadata_modified": "2024-12-17T16:45:18.781796",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "sunferry-eta-eta",
+  "title": "Next ferry trip estimated time of arrivals of Sun Ferry",
+  "provider": "Sun Ferry Services Company Limited",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/sunferry-eta-eta",
+  "resource_urls_sample": [
+   "https://www.sunferry.com.hk/eta/?route=<routecode>"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Estimated time of arrivals of next ferry trip updated every 1 mintue.",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "~1KB per route",
+  "sample_verification": "2026-12-23 19:20 CECC Central-Cheung Chau vessel GUANG depart 18:45 eta 19:37, 973B",
+  "tier": "integrate-live",
+  "simulation_effect": "Sun Ferry next-trip ETA (1-min) -> ferry waiting, vessel position inference, island commute realism (Cheung Chau/Mui Wo/Peng Chau...).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "bus estimated time arrival",
+   "ferry estimated"
+  ],
+  "metadata_modified": "2025-11-28T16:34:53.152128",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hkkf-hkkfdata-hkkf-eta-data",
+  "title": "Ferry Service Timetables, Faretables and Estimated Time of Arrival Data of Hong Kong & Kowloon Ferry",
+  "provider": "Hong Kong & Kowloon Ferry Limited",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hkkf-hkkfdata-hkkf-eta-data",
+  "resource_urls_sample": [
+   "https://www.hkkfeta.com/opendata/pier",
+   "https://www.hkkfeta.com/opendata/route",
+   "https://www.hkkfeta.com/opendata/time_table/",
+   "https://www.hkkfeta.com/opendata/eta/"
+  ],
+  "formats": [
+   "CSV",
+   "JSON"
+  ],
+  "num_resources": 5,
+  "update_frequency": "Estimated time of arrival (ETA) data updates every 1 minute. Other dataset update upon there is any adjustment.",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified (422 without params)",
+  "payload_size": "unverified",
+  "sample_verification": "2026-12-23 GET eta/ -> 422",
+  "tier": "integrate-live",
+  "simulation_effect": "HKKF ferry ETA/timetables -> harbour/island ferry realism. CONDITIONAL: /opendata/eta/ returned 422 without params - verify required query params.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "bus estimated time arrival",
+   "ferry estimated",
+   "pier"
+  ],
+  "metadata_modified": "2022-01-10T09:47:10.538318",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hktramways-hktramways-tram-stops",
+  "title": "Tramways Tram Stops",
+  "provider": "Hong Kong Tramways, Limited",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hktramways-hktramways-tram-stops",
+  "resource_urls_sample": [
+   "http://static.data.gov.hk/tramways/datasets/tram_stops/summary_tram_stops_en.csv",
+   "http://static.data.gov.hk/tramways/datasets/tram_stops/summary_tram_stops_tc.csv",
+   "http://static.data.gov.hk/tramways/datasets/tram_stops/summary_tram_stops_sc.csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 3,
+  "update_frequency": "As and when necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Tram stops registry (build-time). NOTE: no tram real-time ETA dataset found in catalogue search (tram query count=6, stops only) - tram remains timetable/headway simulated.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "tram"
+  ],
+  "metadata_modified": "2021-07-05T10:07:01.467349",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "big-boss-taxi-tis_42-taxi-fleet-information-bbt",
+  "title": "Taxi Fleet Information (Big Boss Taxi)",
+  "provider": "Big Boss Taxi (Taxi Fleet Licensee)",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/big-boss-taxi-tis_42-taxi-fleet-information-bbt",
+  "resource_urls_sample": [
+   "https://data.bigboss.hk/api/opendata/get_data/all"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Every 30 seconds",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified (404)",
+  "payload_size": "unverified",
+  "sample_verification": "2026-12-23 GET data.bigboss.hk/api/opendata/get_data/all -> 404",
+  "tier": "display",
+  "simulation_effect": "Fleet-taxi info every 30s (also Amigo/Joie datasets found) -> display/aggregate taxi availability layer. CONDITIONAL: sampled endpoint 404 - verify current URL/spec; do not show individual vehicle tracking beyond aggregate.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "taxi fleet"
+  ],
+  "metadata_modified": "2026-06-30T06:27:03.991246",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-immd-set28-land-boundary-control-points-waiting-time",
+  "title": "Land Boundary Control Points Waiting Time",
+  "provider": "Immigration Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-immd-set28-land-boundary-control-points-waiting-time",
+  "resource_urls_sample": [
+   "https://secure1.info.gov.hk/immd/mobileapps/2bb9ae17/data/CPQueueTimeR.json",
+   "https://secure1.info.gov.hk/immd/mobileapps/2bb9ae17/data/CPQueueTimeV.json"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 2,
+  "update_frequency": "Every 15 minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified NO CORS header",
+  "payload_size": "485B",
+  "sample_verification": "2026-12-23 CPQueueTimeR.json 485B arrQueue/depQueue per point (HGP/HYW/HZM/LSC/LWS...) all 0 at 19:17",
+  "tier": "integrate-live",
+  "simulation_effect": "ALREADY ATTEMPTED in apis.js but CORS-BLOCKED: queue codes per control point (resident+visitor files) -> border-crossing wait, northbound trip timing/diversion between crossings. Needs proxy or build-time relay; apis.js fallback time-of-day estimate is correct interim.",
+  "already_in_apis_js": true,
+  "ckan_queries": [
+   "boundary control point waiting"
+  ],
+  "metadata_modified": "2025-12-29T16:45:53.806853",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-immd-set5-statistics-daily-passenger-traffic",
+  "title": "Statistics on Daily Passenger Traffic",
+  "provider": "Immigration Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-immd-set5-statistics-daily-passenger-traffic",
+  "resource_urls_sample": [
+   "https://www.immd.gov.hk/opendata/eng/transport/immigration_clearance/statistics_on_daily_passenger_traffic.csv",
+   "https://www.immd.gov.hk/opendata/hkt/transport/immigration_clearance/statistics_on_daily_passenger_traffic.csv",
+   "https://www.immd.gov.hk/opendata/hks/transport/immigration_clearance/statistics_on_daily_passenger_traffic.csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 3,
+  "update_frequency": "Daily",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified NO CORS header",
+  "payload_size": "large multi-year CSV (build-time slice)",
+  "sample_verification": "2026-12-23 CSV >400KB truncated, starts 01-01-2021, LM 08:54 HKT",
+  "tier": "calibration",
+  "simulation_effect": "Daily passenger traffic by control point/resident-visitor split (CSV from 2021, daily) -> calibrate northbound/southbound volumes, weekend/holiday surge factors, airport share. Build-time ingest, no CORS.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "ferry passenger statistics"
+  ],
+  "metadata_modified": "2021-07-02T05:51:27.571034",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "aahk-team1-flight-info",
+  "title": "Flight Information",
+  "provider": "Airport Authority Hong Kong",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/aahk-team1-flight-info",
+  "resource_urls_sample": [
+   "https://www.hongkongairport.com/flightinfo-rest/rest/flights/past?date=<date>&lang=en&cargo=false&arrival=false"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Daily (updated to previous calendar day)",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified 403 (audit network, both UAs); browser CORS unverified",
+  "payload_size": "unverified (per-day JSON large)",
+  "sample_verification": "2026-12-23 past?date=today dep+arr -> 403",
+  "tier": "calibration",
+  "simulation_effect": "Flight schedule/status: catalogue says Daily (previous calendar day) historical - NOT a live board. Use build-time to calibrate airport trip generation (flight banks, destinations, delay/cancel rates). Live fetch returned 403 Cloudflare from audit network - do not depend on browser-live.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "airport flight information",
+   "flight"
+  ],
+  "metadata_modified": "2021-07-02T03:33:14.581271",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hospital-hadata-ae-waiting-time",
+  "title": "Accident and Emergency Waiting Time",
+  "provider": "Hospital Authority",
+  "category": [
+   "Health"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hospital-hadata-ae-waiting-time",
+  "resource_urls_sample": [
+   "https://www.ha.org.hk/opendata/aed/aedwtdata2-en.json",
+   "https://www.ha.org.hk/opendata/aed/aedwtdata2-tc.json",
+   "https://www.ha.org.hk/opendata/aed/aedwtdata2-sc.json",
+   "https://www.ha.org.hk/opendata/aed/aedwtdata2-en.xlsx"
+  ],
+  "formats": [
+   "API",
+   "JSON",
+   "XLSX"
+  ],
+  "num_resources": 7,
+  "update_frequency": "Every 15 minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS *",
+  "payload_size": "~3.8KB",
+  "sample_verification": "2026-12-23 3,817B e.g. AHNH t3p50 40min t45p95 3.5h",
+  "tier": "integrate-live",
+  "simulation_effect": "ALREADY USED: A&E wait by hospital (15-min) -> hospital choice/avoidance, ambulance/patient flow ambience. Parse t3/t45 percentiles already in payload.",
+  "already_in_apis_js": true,
+  "ckan_queries": [
+   "accident emergency waiting"
+  ],
+  "metadata_modified": "2025-10-12T15:56:33.688595",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-lcsd-event-event-cultural",
+  "title": "Cultural Programmes",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-event-event-cultural",
+  "resource_urls_sample": [
+   "https://www.lcsd.gov.hk/datagovhk/event/events.xml",
+   "https://www.lcsd.gov.hk/datagovhk/event/eventDates.xml",
+   "https://www.lcsd.gov.hk/datagovhk/event/holiday.xml",
+   "https://www.lcsd.gov.hk/datagovhk/event/venues.xml"
+  ],
+  "formats": [
+   "XML"
+  ],
+  "num_resources": 4,
+  "update_frequency": "Daily",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS restricted (not *)",
+  "payload_size": " >400KB XML (build-time)",
+  "sample_verification": "2026-12-23 events.xml >400KB truncated, event id/title/venue fields",
+  "tier": "build-time",
+  "simulation_effect": "LCSD cultural programmes+venues+dates (daily XML) -> evening/weekend cultural trips to actual venues on actual dates. CORS restricted to wcms.lcsd.hksarg in sample => daily build-time snapshot.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "leisure cultural events"
+  ],
+  "metadata_modified": "2021-12-16T19:30:28.077303",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-lcsd-event-urbtix-event",
+  "title": "Events on Sale through URBTIX",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-event-urbtix-event",
+  "resource_urls_sample": [
+   "https://fs-open-1304240968.cos.ap-hongkong.myqcloud.com/prod/gprd/URBTIX_eventBatch_YYYYMMDD.xml"
+  ],
+  "formats": [
+   "XML"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Daily",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled (URL contains YYYYMMDD template)",
+  "tier": "build-time",
+  "simulation_effect": "URBTIX events on sale (daily) -> major concert/theatre trip generation. Resource URL is a dated-template on cloud storage - verify pattern at build time.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "leisure cultural events"
+  ],
+  "metadata_modified": "2024-12-23T16:41:32.286644",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-lcsd-prog-smartplay-prog",
+  "title": "Community Recreation and Sports Programmes (from 15 May 2026)",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-prog-smartplay-prog",
+  "resource_urls_sample": [
+   "https://data.smartplay.lcsd.gov.hk/rest/cms/api/v1/publ/contents/open-data/activity-prog/file"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Every 10 Minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified NO CORS header",
+  "payload_size": " >400KB (build-time)",
+  "sample_verification": "2026-12-23 >400KB truncated, fields ACTIVITY_NO/programme/district/start date",
+  "tier": "build-time",
+  "simulation_effect": "SmartPlay community recreation/sports programmes (10-min JSON, from 2026-05-15) -> sports-centre class trips by district/venue/time. No CORS + huge => build-time/daily snapshot, filter to next 7 days.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "sports programme"
+  ],
+  "metadata_modified": "2026-07-02T16:35:11.560899",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-lcsd-lib-lib-computers",
+  "title": "Availability of Computer Facilities at Hong Kong Public Libraries",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-lib-lib-computers",
+  "resource_urls_sample": [
+   "https://sls.hkpl.gov.hk/api/cfm-admin-service/open-api/library/selectLibraryPageInfoForPSI?language=en-US",
+   "https://sls.hkpl.gov.hk/api/cfm-admin-service/open-api/library/selectLibraryPageInfoForPSI?language=zh-HK",
+   "https://sls.hkpl.gov.hk/api/cfm-admin-service/open-api/library/selectLibraryPageInfoForPSI?language=zh-CN"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 3,
+  "update_frequency": "Every 10 Minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS header '0' (unusable)",
+  "payload_size": "~19KB",
+  "sample_verification": "2026-12-23 18,841B, libraryCode/isOpen/lastUpdateDate",
+  "tier": "display",
+  "simulation_effect": "Library computer availability + isOpen per library (10-min) -> display layer / library busyness proxy. CORS header value '0' in sample = not browser-usable as-is.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "public libraries list"
+  ],
+  "metadata_modified": "2025-06-27T16:37:07.270616",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-cstb-cstbdiv013-mega-ace-fund-events",
+  "title": "Mega Arts and Cultural Events (Mega ACE) Fund Events",
+  "provider": "Culture, Sports and Tourism Bureau",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-cstb-cstbdiv013-mega-ace-fund-events",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=cstb_rcd_1730083459672_43996",
+   "https://www.cstb.gov.hk/datagovhk/cstbdiv013/resource.csv"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 2,
+  "update_frequency": "Mega Arts and Cultural Events Committee Secretariat: as necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "display",
+  "simulation_effect": "Mega arts/cultural events list -> display + manual event-day surge scenarios (build-time curation).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "leisure cultural events"
+  ],
+  "metadata_modified": "2026-07-06T16:31:20.212715",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-cstb-cstbdiv011-result-of-m-mark-events",
+  "title": "\"M\" Mark Events",
+  "provider": "Culture, Sports and Tourism Bureau",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-cstb-cstbdiv011-result-of-m-mark-events",
+  "resource_urls_sample": [
+   "https://www.cstb.gov.hk/datagovhk/cstbdiv011/resource.csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when there is update",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "display",
+  "simulation_effect": "M Mark major sports events -> display + event-day crowd scenarios (Kai Tak/HK Stadium etc.), build-time curation.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "leisure cultural events"
+  ],
+  "metadata_modified": "2026-08-25T16:33:06.099271",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-hkpo-hkpo_ds01-hkpo-post-office",
+  "title": "Post Office Information",
+  "provider": "Hongkong Post",
+  "category": [
+   "Commerce and Industry"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-hkpo-hkpo_ds01-hkpo-post-office",
+  "resource_urls_sample": [
+   "https://www.hongkongpost.hk/opendata/post-office.json",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=hkpo_rcd_1638773445050_9581"
+  ],
+  "formats": [
+   "API",
+   "JSON"
+  ],
+  "num_resources": 2,
+  "update_frequency": "Monthly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Post offices -> errand/parcel-pickup destinations (monthly).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "post office"
+  ],
+  "metadata_modified": "2023-02-17T16:39:35.449757",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-hkpf-asdp-locations-of-police-stations",
+  "title": "Police Stations (Districts / Divisions)",
+  "provider": "Hong Kong Police Force",
+  "category": [
+   "Law and Security"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-hkpf-asdp-locations-of-police-stations",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=police_rcd_1639562064290_95464"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when there is update",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Police stations (districts/divisions) -> civic destinations, report-room trips, landmark layer.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "police station"
+  ],
+  "metadata_modified": "2023-02-20T16:35:28.196247",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-fsd-fsd1-fsdfirestation",
+  "title": "Fire Station",
+  "provider": "Fire Services Department",
+  "category": [
+   "Development, Geography and Land Information"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-fsd-fsd1-fsdfirestation",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?lang=zh-hk&datasetId=hkfsd_rcd_1634798867463_89696"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Fire stations -> workplace (firefighters), landmark layer; pair with ambulance depots if in FEHD/FSD sets.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "fire station"
+  ],
+  "metadata_modified": "2026-03-10T16:33:57.072227",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-fehd-fehdlocatn-fehd-facility-and-service-locations",
+  "title": "FEHD facility and service locations",
+  "provider": "Food and Environmental Hygiene Department",
+  "category": [
+   "Health"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-fehd-fehdlocatn-fehd-facility-and-service-locations",
+  "resource_urls_sample": [
+   "https://www.fehd.gov.hk/english/map/fehd_map_e.xml",
+   "https://www.fehd.gov.hk/tc_chi/map/fehd_map_c.xml",
+   "https://www.fehd.gov.hk/sc_chi/map/fehd_map_s.xml",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=fehd_rcd_1629969687926_30590"
+  ],
+  "formats": [
+   "API",
+   "XML"
+  ],
+  "num_resources": 4,
+  "update_frequency": "As and when necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "FEHD facility/service locations incl. public toilets/markets/cemeteries-type facilities (verify facility-type field covers toilets - no standalone FEHD toilet dataset found) -> toilet/errand destinations. Cross-check vs OSM toilets.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "public toilets FEHD"
+  ],
+  "metadata_modified": "2023-02-20T16:34:54.789381",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-epd-recycteam-waste-less-recyclable-collection-points-data",
+  "title": "Recyclable Collection Points Data",
+  "provider": "Environmental Protection Department",
+  "category": [
+   "Environment"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-epd-recycteam-waste-less-recyclable-collection-points-data",
+  "resource_urls_sample": [
+   "https://www.wastereduction.gov.hk/zh-hk/resources-centre/recyclable-collection-points-dataset",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=epd_rcd_1630899452408_9505"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 2,
+  "update_frequency": "Irregular update - The update will only be done when there are changes of locations informed by different content owners",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Recyclable collection points (incl. GREEN@COMMUNITY) -> recycling errand trips.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "recycling",
+   "barbecue"
+  ],
+  "metadata_modified": "2026-07-13T16:33:05.524912",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-epd-wrrteam-recycling-station",
+  "title": "Open Space Database of Recycling Station",
+  "provider": "Environmental Protection Department",
+  "category": [
+   "Environment"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-epd-wrrteam-recycling-station",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=epd_rcd_1669597014943_12158"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when there is update",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED likely duplicate/subset of recyclable collection points; use the broader collection-points set, verify overlap at ingest.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "recycling"
+  ],
+  "metadata_modified": "2023-03-22T10:52:04.118972",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-fsd-fsd1-fsdaedapi",
+  "title": "Location of Automated External Defibrillator (AED)",
+  "provider": "Fire Services Department",
+  "category": [
+   "Health"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-fsd-fsd1-fsdaedapi",
+  "resource_urls_sample": [
+   "https://es.hkfsd.gov.hk/aed_api/export_aed.php?lang=EN",
+   "https://es.hkfsd.gov.hk/aed_api/export_aed.php?lang=TC",
+   "https://es.hkfsd.gov.hk/aed_api/export_aed.php?lang=SC"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 3,
+  "update_frequency": "REAL-TIME",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "AED locations (FSD, labelled REAL-TIME but effectively registry) -> display layer + cardiac-event scenario realism; not behaviour-driving.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "automated external defibrillator AED"
+  ],
+  "metadata_modified": "2022-01-31T07:34:47.308678",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-cas-hq_section-cas-aed",
+  "title": "Location of Automated External Defibrillator (AED)",
+  "provider": "Civil Aid Service",
+  "category": [
+   "Health"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-cas-hq_section-cas-aed",
+  "resource_urls_sample": [
+   "https://www.cas.gov.hk/datagovhk/cas-aed-en.csv",
+   "https://www.cas.gov.hk/datagovhk/cas-aed-tc.csv",
+   "https://www.cas.gov.hk/datagovhk/cas-aed-sc.csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 3,
+  "update_frequency": "As and when necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED duplicate AED registry (Civil Aid Service subset); use FSD set.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "automated external defibrillator AED"
+  ],
+  "metadata_modified": "2025-12-01T16:30:31.511690",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-lcsd-facility-facility-dgpg",
+  "title": "Dog Gardens/Pet Gardens",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-facility-facility-dgpg",
+  "resource_urls_sample": [
+   "http://www.lcsd.gov.hk/datagovhk/facility/facility-dgpg.json",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=lcsd_rcd_1670384486075_71092"
+  ],
+  "formats": [
+   "API",
+   "JSON"
+  ],
+  "num_resources": 2,
+  "update_frequency": "As and when new facility is added or amendment is made",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Dog/pet gardens -> dog-walking destinations (pairs with pet-ownership activity).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "parks gardens LCSD"
+  ],
+  "metadata_modified": "2024-12-27T16:36:28.594684",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-lcsd-csdi-barbecue-areas",
+  "title": "Barbecue Areas (LCSD)",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-csdi-barbecue-areas",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=lcsd_rcd_1634540957025_61259"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when there are new entries or records",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "LCSD barbecue areas (urban) -> weekend BBQ trips; combine AFCD country-park BBQ sites.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "barbecue"
+  ],
+  "metadata_modified": "2024-10-31T16:33:31.441609",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-afcd-afcdlist-bbq-site",
+  "title": "Barbecue Sites in Country Parks",
+  "provider": "Agriculture, Fisheries and Conservation Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-afcd-afcdlist-bbq-site",
+  "resource_urls_sample": [
+   "https://www.afcd.gov.hk/data/AFCD_Barbecue_Site.csv",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=afcd_rcd_1635132752214_22438"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 2,
+  "update_frequency": "As and when there are new entries",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Country-park barbecue sites -> weekend/holiday BBQ trips.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "barbecue"
+  ],
+  "metadata_modified": "2025-01-21T16:31:03.448880",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-afcd-afcdlist-campsite",
+  "title": "Campsites in Country Parks",
+  "provider": "Agriculture, Fisheries and Conservation Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-afcd-afcdlist-campsite",
+  "resource_urls_sample": [
+   "https://www.afcd.gov.hk/data/AFCD_Campsite.csv",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=afcd_rcd_1635133060194_82554"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 2,
+  "update_frequency": "As and when there are new entries",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Country-park campsites -> overnight camping trips (weekend/holiday).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "park"
+  ],
+  "metadata_modified": "2025-01-21T16:30:50.817471",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-afcd-afcdlist-hikingtrailscp",
+  "title": "Hiking Trails in Country Parks",
+  "provider": "Agriculture, Fisheries and Conservation Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-afcd-afcdlist-hikingtrailscp",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=afcd_rcd_1665568199103_4360"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when there are new entries",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Hiking trails in country parks -> hiking route destinations/trailheads; pair distance-post dataset for geometry.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "hiking trail"
+  ],
+  "metadata_modified": "2025-01-21T16:31:30.830967",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-cedd-csu-public-piers",
+  "title": "Public Piers",
+  "provider": "Civil Engineering and Development Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-cedd-csu-public-piers",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=cedd_rcd_1696844622988_9055"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Yearly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Public piers -> ferry/kaito boarding points, fishing/leisure destinations; validate ferry pier anchors.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "pier"
+  ],
+  "metadata_modified": "2024-01-30T16:31:19.310959",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-md-hydro-typhoon-shelters",
+  "title": "Typhoon Shelters",
+  "provider": "Marine Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-md-hydro-typhoon-shelters",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=mardep_rcd_1730971403590_9667"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when there is update",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Typhoon shelters -> fishing-boat refuge during TC signals, harbour layer.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "typhoon shelter"
+  ],
+  "metadata_modified": "2025-06-24T16:32:43.557271",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-gpa-msd-gpa-psi-t-cp",
+  "title": "Government car parks open for public use under the purview of GPA",
+  "provider": "Government Property Agency",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-gpa-msd-gpa-psi-t-cp",
+  "resource_urls_sample": [
+   "https://www.gpa.gov.hk/doc/psi/ds/psi-t-cp_ENG.json",
+   "https://www.gpa.gov.hk/doc/psi/ds/psi-t-cp_TC.json",
+   "https://www.gpa.gov.hk/doc/psi/ds/psi-t-cp_SC.json",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=gpa_rcd_1633339555031_86884"
+  ],
+  "formats": [
+   "API",
+   "CSV",
+   "JSON"
+  ],
+  "num_resources": 7,
+  "update_frequency": "As and when there are changes to data",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED subset: GPA government car parks only; one-stop parking info (423KB) is the superset registry.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "car park vacancy",
+   "car park information"
+  ],
+  "metadata_modified": "2026-11-03T16:35:37.520889",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-emsd-emsd1-lpg-filling-station",
+  "title": "LPG Filling Stations in Operation",
+  "provider": "Electrical and Mechanical Services Department",
+  "category": [
+   "Commerce and Industry"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-emsd-emsd1-lpg-filling-station",
+  "resource_urls_sample": [
+   "https://www.emsd.gov.hk/filemanager/en/content_268/dataset/lpg_filling_station.csv",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=emsd_rcd_1639019886080_8190"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 2,
+  "update_frequency": "Quarterly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "LPG filling stations (quarterly) -> taxi/minibus refuelling trips. NOTE: no general petrol-station registry found in catalogue (petrol query returned LPG only) - petrol stations remain OSM-sourced.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "petrol filling station"
+  ],
+  "metadata_modified": "2024-12-19T16:32:40.527763",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-epd-evcpateam-evc-1",
+  "title": "Electric Vehicle Chargers for Public Access",
+  "provider": "Environmental Protection Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-epd-evcpateam-evc-1",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=epd_rcd_1631080339740_69941"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Quarterly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Public EV chargers (quarterly) -> EV charging trips/dwell; pair CLP set for coverage check.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "electric vehicle charging"
+  ],
+  "metadata_modified": "2024-09-19T16:53:11.252251",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "clp-team1-electric-vehicle-charging-stations",
+  "title": "Electric Vehicle Charging Stations",
+  "provider": "CLP Power Hong Kong Limited",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/clp-team1-electric-vehicle-charging-stations",
+  "resource_urls_sample": [
+   "https://api.clp.com.hk/evcharger/list"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED likely subset/duplicate of EPD public EV chargers (CLP-network only); use EPD, diff at ingest if gaps.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "electric vehicle charging"
+  ],
+  "metadata_modified": "2026-08-06T16:30:23.246014",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-landsd-openmap-public-facilities",
+  "title": "Public Facilities (excluding Public Open Space) (Available in GML)",
+  "provider": "Lands Department",
+  "category": [
+   "Development, Geography and Land Information"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-landsd-openmap-public-facilities",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637304790394_97921"
+  ],
+  "formats": [
+   "GML"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Half-yearly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "large GML (build-time)",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "LandsD public facilities (GML, half-yearly, CSDI/OpenMap) -> authoritative facility footprints to validate/augment places registry. GML conversion at build time.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "public facilities"
+  ],
+  "metadata_modified": "2023-06-18T16:50:26.236801",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-archsd-archsddata-govbnf",
+  "title": "Government buildings and facilities maintained by ArchSD",
+  "provider": "Architectural Services Department",
+  "category": [
+   "Development, Geography and Land Information"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-archsd-archsddata-govbnf",
+  "resource_urls_sample": [
+   "https://www.archsd.gov.hk/en/psi/govbnf.zip",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=archsd_rcd_1629267205233_15823"
+  ],
+  "formats": [
+   "API",
+   "FGDB"
+  ],
+  "num_resources": 2,
+  "update_frequency": "Annually",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Government buildings/facilities maintained by ArchSD (annual, FGDB/API) -> government workplace destinations (civil servants).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "government facilities"
+  ],
+  "metadata_modified": "2023-02-16T16:31:45.224589",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-had-json1-chcc",
+  "title": "List of community halls/ community centres",
+  "provider": "Home Affairs Department",
+  "category": [
+   "City Management and Utilities"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-had-json1-chcc",
+  "resource_urls_sample": [
+   "https://www.had.gov.hk/psi/chcc/chsccs_en.csv",
+   "https://www.had.gov.hk/psi/chcc/chsccs_tc.csv",
+   "https://www.had.gov.hk/psi/chcc/chsccs_sc.csv",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=had_rcd_1634531497753_36049"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 4,
+  "update_frequency": "As and when necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Community halls/centres -> community activity, voting, banquet/wedding destinations.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "community centre"
+  ],
+  "metadata_modified": "2022-12-22T16:44:37.100945",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-swd-elderly-list-of-district-elderly-community-centres",
+  "title": "List of District Elderly Community Centres",
+  "provider": "Social Welfare Department",
+  "category": [
+   "Community and Social Welfare"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-swd-elderly-list-of-district-elderly-community-centres",
+  "resource_urls_sample": [
+   "https://www.swd.gov.hk/datagovhk/elderly/list-of-district-elderly-community-centres.csv",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205235_1216"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 2,
+  "update_frequency": "As and when data is updated",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "District elderly community centres (+neighbourhood/social centres/day care in sibling datasets) -> elderly daytime destinations, elder-care trips.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "community centre",
+   "elderly centre"
+  ],
+  "metadata_modified": "2023-06-21T17:08:53.593228",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-swd-fcw-list-ccc",
+  "title": "List of Aided Standalone Child Care Centre",
+  "provider": "Social Welfare Department",
+  "category": [
+   "Community and Social Welfare"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-swd-fcw-list-ccc",
+  "resource_urls_sample": [
+   "https://www.swd.gov.hk/datagovhk/fcw/list-ccc.csv",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=swd_rcd_1629267205216_48300"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 2,
+  "update_frequency": "As necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Child care centres (aided standalone; sibling sets for KG-attached/private) -> childcare drop-off/pick-up trips. Complements EDB kindergartens.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "child care"
+  ],
+  "metadata_modified": "2025-09-02T16:47:47.856562",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-dh-dh_hq-list-of-dh-clinics",
+  "title": "Lists of Clinics / Centres of the Department of Health",
+  "provider": "Department of Health",
+  "category": [
+   "Health"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-dh-dh_hq-list-of-dh-clinics",
+  "resource_urls_sample": [
+   "https://www.schooldental.gov.hk/wsmile/psi/Item8SchoolDentalCareService_e.csv",
+   "https://www.schooldental.gov.hk/wsmile/psi/Item8SchoolDentalCareService_c.csv",
+   "https://www.schooldental.gov.hk/wsmile/psi/Item8SchoolDentalCareService_z.csv",
+   "https://www.schooldental.gov.hk/wsmile/psi/Item9ListOfDesignatedSchoolDentalClinics_e.csv"
+  ],
+  "formats": [
+   "CSV",
+   "XLSX",
+   "XML"
+  ],
+  "num_resources": 22,
+  "update_frequency": "As and when necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Department of Health clinics/centres -> clinic-visit destinations beyond HA hospitals/clinics already used.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "government facilities",
+   "elderly centre"
+  ],
+  "metadata_modified": "2026-02-06T16:34:27.368537",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-dh-dh_hq-dh-orphf-phl",
+  "title": "List of Private Hospitals Licensed under Private Healthcare Facilities Ordinance (Cap. 633)",
+  "provider": "Department of Health",
+  "category": [
+   "Health"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-dh-dh_hq-dh-orphf-phl",
+  "resource_urls_sample": [
+   "https://www.dh.gov.hk/datagovhk/orphf/PH_Cap.633_20251217_eng.csv",
+   "https://www.dh.gov.hk/datagovhk/orphf/PH_Cap.633_20251217_tc.csv",
+   "https://www.dh.gov.hk/datagovhk/orphf/PH_Cap.633_20251217_sc.csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 3,
+  "update_frequency": "As and when necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Licensed private hospitals -> private healthcare destinations/workplaces (HA set already used covers public).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "hospital"
+  ],
+  "metadata_modified": "2026-07-03T16:34:03.655887",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-fehd-fehdmsms-market-information",
+  "title": "Public Market Information",
+  "provider": "Food and Environmental Hygiene Department",
+  "category": [
+   "Food"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-fehd-fehdmsms-market-information",
+  "resource_urls_sample": [
+   "https://www.fehd.gov.hk/english/pleasant_environment/tidy_market/marketInfo.xml",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=fehd_rcd_1629965523312_76550"
+  ],
+  "formats": [
+   "API",
+   "XML"
+  ],
+  "num_resources": 2,
+  "update_frequency": "Monthly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Public market information (monthly) -> wet-market shopping destinations; VERIFY against existing FEHD markets ingest (task said check) and dedupe.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "public toilets FEHD"
+  ],
+  "metadata_modified": "2023-02-20T16:34:57.822048",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-fehd-fehdlmis-restaurant-licences",
+  "title": "Restaurant licences",
+  "provider": "Food and Environmental Hygiene Department",
+  "category": [
+   "Food"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-fehd-fehdlmis-restaurant-licences",
+  "resource_urls_sample": [
+   "https://www.fehd.gov.hk/english/licensing/license/text/LP_Restaurants_EN.XML",
+   "https://www.fehd.gov.hk/tc_chi/licensing/license/text/LP_Restaurants_TC.XML",
+   "https://portal.csdi.gov.hk/geoportal/?lang=en&datasetId=fehd_rcd_1630036390312_58893"
+  ],
+  "formats": [
+   "API",
+   "XML"
+  ],
+  "num_resources": 3,
+  "update_frequency": "Daily at 9:00am",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "large (build-time)",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Restaurant licences (daily 09:00, API/XML) -> authoritative restaurant registry (name/address/type) far beyond OSM; eating-out destinations + F&B workplaces. Large: build-time, geocode via ALS.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "restaurant licence"
+  ],
+  "metadata_modified": "2025-06-12T16:36:13.260982",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-fehd-fehdhlcs-hawker-information",
+  "title": "Hawker licence information",
+  "provider": "Food and Environmental Hygiene Department",
+  "category": [
+   "City Management and Utilities"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-fehd-fehdhlcs-hawker-information",
+  "resource_urls_sample": [
+   "https://www.fehd.gov.hk/english/pleasant_environment/hawker/hawkerinfo.xml",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=fehd_rcd_1629967776542_52851"
+  ],
+  "formats": [
+   "API",
+   "XML"
+  ],
+  "num_resources": 2,
+  "update_frequency": "Monthly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Hawker licence info (monthly) -> hawker stalls/cooked-food centres, street-food destinations + hawker workplaces.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "hawker"
+  ],
+  "metadata_modified": "2023-02-20T16:34:59.264202",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-lcsd-facility-facility-beaches",
+  "title": "Beaches",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-facility-facility-beaches",
+  "resource_urls_sample": [
+   "https://www.lcsd.gov.hk/datagovhk/facility/facility-beaches.json"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when new facility and service are added or amendment is made",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "LCSD beaches registry -> swimming destinations; join EPD beach grading by beach name.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "gazetted beaches"
+  ],
+  "metadata_modified": "2022-09-15T16:43:27.137867",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-lcsd-csdi-parks-zoos-gardens",
+  "title": "Parks, Zoos and Gardens",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-csdi-parks-zoos-gardens",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=lcsd_rcd_1629267205215_19292"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when there are new entries or records",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "unverified",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Parks/zoos/gardens (CSDI) -> park destinations; validate LCSD parks already ingested, add zoos/gardens.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "parks gardens LCSD"
+  ],
+  "metadata_modified": "2024-10-31T16:33:38.095230",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-lcsd-csdi-museums",
+  "title": "Museums",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-csdi-museums",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=lcsd_rcd_1629267205214_78787"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when there are new entries or records",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Museums (CSDI) -> museum-visit destinations (weekend/tourist).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "museum"
+  ],
+  "metadata_modified": "2024-10-31T16:33:36.615503",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-afcd-afcdlist-countrypark",
+  "title": "Country Parks",
+  "provider": "Agriculture, Fisheries and Conservation Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-afcd-afcdlist-countrypark",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=afcd_rcd_1635129924112_81508"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when there are new entries",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Country parks -> hiking/picnic destination polygons/trailheads.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "park"
+  ],
+  "metadata_modified": "2023-01-27T16:30:21.029141",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-dpo-als_01-als",
+  "title": "Address Lookup Service",
+  "provider": "Digital Policy Office",
+  "category": [
+   "Housing"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-dpo-als_01-als",
+  "resource_urls_sample": [
+   "https://www.als.gov.hk/lookup?q=central%20government%20offices",
+   "https://www.als.gov.hk/lookup?q=central%20government%20offices",
+   "https://www.als.gov.hk/galookup?ga=3508215732T20110704",
+   "https://www.als.gov.hk/galookup?ga=3508215732T20110704"
+  ],
+  "formats": [
+   "JSON",
+   "XML"
+  ],
+  "num_resources": 5,
+  "update_frequency": "Monthly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "API per query",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Address Lookup Service (monthly) -> build-time geocoding/standardisation for licence registries (restaurants etc.); not a runtime dependency.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "sports programme",
+   "government facilities",
+   "sports centre",
+   "elderly centre",
+   "address building"
+  ],
+  "metadata_modified": "2026-07-22T16:32:15.417009",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-rvd-tsinfo_rvd-names-of-buildings",
+  "title": "Names of Buildings",
+  "provider": "Rating and Valuation Department",
+  "category": [
+   "Housing"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-rvd-tsinfo_rvd-names-of-buildings",
+  "resource_urls_sample": [
+   "http://www.rvd.gov.hk/doc/en/urban_print.xls",
+   "http://www.rvd.gov.hk/datagovhk/bnb-u.xml",
+   "http://www.rvd.gov.hk/doc/en/nt_print.xls",
+   "http://www.rvd.gov.hk/datagovhk/bnb-nt.xml"
+  ],
+  "formats": [
+   "XLS",
+   "XML"
+  ],
+  "num_resources": 4,
+  "update_frequency": "Quarterly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "large (build-time)",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Names of buildings (quarterly XLS/XML) -> building-name registry to label OSM footprints / private estates.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "address building"
+  ],
+  "metadata_modified": "2026-10-30T16:34:44.402191",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-bd-opendata-building-information",
+  "title": "Building information and age records",
+  "provider": "Buildings Department",
+  "category": [
+   "Development, Geography and Land Information"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-bd-opendata-building-information",
+  "resource_urls_sample": [
+   "https://static.csdi.gov.hk/csdi-webpage/download/0e55c533715b5da3ae0ca6e6024e90b4/csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Yearly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "large CSV",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED for places registry: building age/records, no activity/destination value beyond OSM+names-of-buildings; possible display trivia only.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "address building"
+  ],
+  "metadata_modified": "2026-08-25T16:30:38.146938",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-had-json1-hong-kong-administrative-boundaries",
+  "title": "District boundary",
+  "provider": "Home Affairs Department",
+  "category": [
+   "Development, Geography and Land Information"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-had-json1-hong-kong-administrative-boundaries",
+  "resource_urls_sample": [
+   "https://www.had.gov.hk/psi/hong-kong-administrative-boundaries/hksar_18_district_boundary.json",
+   "https://www.had.gov.hk/psi/hong-kong-administrative-boundaries/hksar_18_district_boundary.gml",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=had_rcd_1634523272907_75218"
+  ],
+  "formats": [
+   "API",
+   "GML",
+   "JSON"
+  ],
+  "num_resources": 3,
+  "update_frequency": "As and when necessary",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "small-medium GeoJSON/GML",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "District boundaries -> authoritative 18-district polygons for district assignment/labelling/calibration joins.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "government facilities"
+  ],
+  "metadata_modified": "2025-11-14T08:35:05.376457",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-td-tis_15-road-network-v2",
+  "title": "Road Network (2nd Generation)",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-tis_15-road-network-v2",
+  "resource_urls_sample": [
+   "https://static.data.gov.hk/td/road-network-v2/RdNet_IRNP.gdb.zip",
+   "https://static.data.gov.hk/td/road-network-v2/BUS_ONLY_LANE.kmz",
+   "https://static.data.gov.hk/td/road-network-v2/CENTERLINE.kmz",
+   "https://static.data.gov.hk/td/road-network-v2/INTERSECTION.kmz"
+  ],
+  "formats": [
+   "API",
+   "CSV",
+   "FGDB",
+   "GFS",
+   "GML",
+   "KML"
+  ],
+  "num_resources": 61,
+  "update_frequency": "Monthly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "large (build-time)",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Road Network 2nd Gen (monthly, CSDI) -> authoritative road geometry/classification; segment IDs join strategic-speeds feed. Validate vs OSM routing graph; likely source of irn segment IDs.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "traffic speed map",
+   "car park vacancy"
+  ],
+  "metadata_modified": "2025-06-06T16:36:05.227632",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-td-tis_23-routes-fares-geojson",
+  "title": "Routes and fares of public transport (GeoJSON)",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-tis_23-routes-fares-geojson",
+  "resource_urls_sample": [
+   "https://static.data.gov.hk/td/routes-fares-geojson/JSON_BUS.json",
+   "https://static.data.gov.hk/td/routes-fares-geojson/JSON_GMB.json",
+   "https://static.data.gov.hk/td/routes-fares-geojson/JSON_FERRY.json",
+   "https://static.data.gov.hk/td/routes-fares-geojson/JSON_PTRAM.json"
+  ],
+  "formats": [
+   "API",
+   "CSV",
+   "JSON"
+  ],
+  "num_resources": 12,
+  "update_frequency": "Biweekly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "large (build-time)",
+  "sample_verification": "not sampled",
+  "tier": "build-time",
+  "simulation_effect": "Public transport routes+fares GeoJSON (biweekly) -> route geometry/fares validation for bus/GMB/ferry/tram; complements TD GTFS already used.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "tram"
+  ],
+  "metadata_modified": "2023-03-30T16:34:15.314007",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-censtatd-census21c-d5212101",
+  "title": "2021 Population Census - Table E2021A : 2021  Population Census - Main Tables (Demographic)",
+  "provider": "Census and Statistics Department",
+  "category": [
+   "Population"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-censtatd-census21c-d5212101",
+  "resource_urls_sample": [
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212101/att/D5212101E2021XXXXE.xlsx",
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212101/att/D5212101C2021XXXXC.xlsx",
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212101/att/D5212101S2021XXXXS.xlsx",
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212101/att/D5212101E2021XXXXE.zip"
+  ],
+  "formats": [
+   "CSV",
+   "XLSX",
+   "XML"
+  ],
+  "num_resources": 7,
+  "update_frequency": "One-off",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "CSV/XLSX/XML tables",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "2021 Census main tables (demographic) -> age/sex/ethnicity/language mix of agents by district.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "census 2021 population"
+  ],
+  "metadata_modified": "2026-04-17T16:35:24.344213",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-censtatd-census21c-d5212103",
+  "title": "2021 Population Census - Table E2021C : 2021 Population Census - Main Tables (Economic)",
+  "provider": "Census and Statistics Department",
+  "category": [
+   "Population"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-censtatd-census21c-d5212103",
+  "resource_urls_sample": [
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212103/att/D5212103E2021XXXXE.xlsx",
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212103/att/D5212103C2021XXXXC.xlsx",
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212103/att/D5212103S2021XXXXS.xlsx",
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212103/att/D5212103E2021XXXXE.zip"
+  ],
+  "formats": [
+   "CSV",
+   "XLSX",
+   "XML"
+  ],
+  "num_resources": 7,
+  "update_frequency": "One-off",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "tables",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "2021 Census main tables (economic) -> occupation/industry/labour-force mix, working hours.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "census 2021 population"
+  ],
+  "metadata_modified": "2026-04-17T16:35:42.896460",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-censtatd-census21c-d5212104",
+  "title": "2021 Population Census - Table E2021D : 2021  Population Census - Main Tables (Household)",
+  "provider": "Census and Statistics Department",
+  "category": [
+   "Population"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-censtatd-census21c-d5212104",
+  "resource_urls_sample": [
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212104/att/D5212104E2021XXXXE.xlsx",
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212104/att/D5212104C2021XXXXC.xlsx",
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212104/att/D5212104S2021XXXXS.xlsx",
+   "https://www.censtatd.gov.hk/en/data/stat_report/product/D5212104/att/D5212104E2021XXXXE.zip"
+  ],
+  "formats": [
+   "CSV",
+   "XLSX",
+   "XML"
+  ],
+  "num_resources": 7,
+  "update_frequency": "One-off",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "tables",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "2021 Census main tables (household) -> household size/composition/income for household generation.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "census 2021 population"
+  ],
+  "metadata_modified": "2026-04-17T16:35:52.732808",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-censtatd-census_geo-2021-population-census-by-dcd",
+  "title": "2021 Population Census (Statistics and Boundaries of District Council Districts)",
+  "provider": "Census and Statistics Department",
+  "category": [
+   "Population"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-censtatd-census_geo-2021-population-census-by-dcd",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=censtatd_rcd_1635932856094_19982",
+   "https://www.census2021.gov.hk/doc/DC_21C.zip",
+   "https://www.census2021.gov.hk/doc/DC_21C.xlsx"
+  ],
+  "formats": [
+   "API",
+   "CSV",
+   "XLSX"
+  ],
+  "num_resources": 3,
+  "update_frequency": "One-off",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "API/CSV/XLSX",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "2021 Census by District Council district + boundaries -> district population weights for agent home assignment.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "district population"
+  ],
+  "metadata_modified": "2026-04-17T16:54:47.888300",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-censtatd-tablechart-110-06811",
+  "title": "Population and Household Statistics Analysed by District Council District - Table 110-06811 : Land-based non-institutional population by District Council district, sex and age",
+  "provider": "Census and Statistics Department",
+  "category": [
+   "Population"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-110-06811",
+  "resource_urls_sample": [
+   "https://www.censtatd.gov.hk/en/web_table.html?id=110-06811&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/tc/web_table.html?id=110-06811&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/sc/web_table.html?id=110-06811&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/en/web_table.html?id=110-06811&full_series=1&download_csv=1"
+  ],
+  "formats": [
+   "CSV",
+   "JSON",
+   "XLSX"
+  ],
+  "num_resources": 9,
+  "update_frequency": "Annual",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "CSV/JSON/XLSX",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Annual district population by sex/age (land-based non-institutional) -> update 2021 census weights to current year.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "district council district population age"
+  ],
+  "metadata_modified": "2026-03-27T16:31:02.061970",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-pland-pland1-2021-based-tpedm",
+  "title": "2021-based Territorial Population and Employment Data Matrix",
+  "provider": "Planning Department",
+  "category": [
+   "Population"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-pland-pland1-2021-based-tpedm",
+  "resource_urls_sample": [
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=pland_rcd_1634282699272_79084"
+  ],
+  "formats": [
+   "API"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Every five years",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "API (large)",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Territorial Population & Employment Data Matrix (5-yearly) -> small-area population+employment distribution: home/workplace gravity model calibration. High value.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "boundary control point waiting",
+   "government facilities",
+   "population estimate"
+  ],
+  "metadata_modified": "2024-12-30T16:50:37.676965",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-pland-pland1-projections-of-population-distribution-2023-to-2031",
+  "title": "Projections of Population Distribution 2023-2031",
+  "provider": "Planning Department",
+  "category": [
+   "Population"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-pland-pland1-projections-of-population-distribution-2023-to-2031",
+  "resource_urls_sample": [
+   "https://www.pland.gov.hk/file/resources/population_data/pop_dist_proj/csv/Tables_21_based_Table_1.csv",
+   "https://www.pland.gov.hk/file/resources/population_data/pop_dist_proj/csv/Tables_21_based_Table_2.csv",
+   "https://www.pland.gov.hk/file/resources/population_data/pop_dist_proj/csv/Tables_21_based_Table_3.csv",
+   "https://www.pland.gov.hk/file/resources/population_data/pop_dist_proj/csv/Tables_21_based_Table_4.csv"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 16,
+  "update_frequency": "Every one to two years",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "API/CSV",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Population distribution projections 2023-2031 -> new-town growth weights (NDAs) for future scenarios.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "population estimate"
+  ],
+  "metadata_modified": "2024-03-06T16:36:05.224124",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-censtatd-tablechart-210-06101",
+  "title": "Statistics on Labour Force, Unemployment and Underemployment - Table 210-06101 : Statistics on labour force, employment, unemployment and underemployment",
+  "provider": "Census and Statistics Department",
+  "category": [
+   "Employment and Labour"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-210-06101",
+  "resource_urls_sample": [
+   "https://www.censtatd.gov.hk/en/web_table.html?id=210-06101&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/tc/web_table.html?id=210-06101&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/sc/web_table.html?id=210-06101&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/en/web_table.html?id=210-06101&full_series=1&download_csv=1"
+  ],
+  "formats": [
+   "CSV",
+   "JSON",
+   "XLSX"
+  ],
+  "num_resources": 9,
+  "update_frequency": "Monthly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "CSV/JSON/XLSX",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Monthly labour force/employment/unemployment -> employed share of agents, unemployment activity pool; refresh quarterly at build.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "unemployment labour force"
+  ],
+  "metadata_modified": "2026-12-17T16:32:16.867801",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-censtatd-tablechart-210-06305",
+  "title": "Statistics on Labour Force, Unemployment and Underemployment - Table 210-06305 : Employed persons by detailed industry of main employment and sex",
+  "provider": "Census and Statistics Department",
+  "category": [
+   "Employment and Labour"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-210-06305",
+  "resource_urls_sample": [
+   "https://www.censtatd.gov.hk/en/web_table.html?id=210-06305&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/tc/web_table.html?id=210-06305&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/sc/web_table.html?id=210-06305&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/en/web_table.html?id=210-06305&full_series=1&download_csv=1"
+  ],
+  "formats": [
+   "CSV",
+   "JSON",
+   "XLSX"
+  ],
+  "num_resources": 9,
+  "update_frequency": "Monthly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "tables",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Monthly employed persons by detailed industry+sex -> industry mix of workers.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "employment by industry"
+  ],
+  "metadata_modified": "2026-12-17T16:34:55.101477",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-censtatd-tablechart-210-06308",
+  "title": "Statistics on Labour Force, Unemployment and Underemployment - Table 210-06308 : Employed persons by industry and occupation of main employment",
+  "provider": "Census and Statistics Department",
+  "category": [
+   "Employment and Labour"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-210-06308",
+  "resource_urls_sample": [
+   "https://www.censtatd.gov.hk/en/web_table.html?id=210-06308&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/tc/web_table.html?id=210-06308&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/sc/web_table.html?id=210-06308&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/en/web_table.html?id=210-06308&full_series=1&download_csv=1"
+  ],
+  "formats": [
+   "CSV",
+   "JSON",
+   "XLSX"
+  ],
+  "num_resources": 9,
+  "update_frequency": "Quarterly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "tables",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Quarterly employed by industry x occupation -> occupation assignment conditional on industry.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "employment by industry"
+  ],
+  "metadata_modified": "2026-11-27T16:36:22.675347",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-censtatd-tablechart-650-80001",
+  "title": "Visitor statistics - Table 650-80001 : Visitor arrivals by nationality/region",
+  "provider": "Census and Statistics Department",
+  "category": [
+   "Tourism"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-650-80001",
+  "resource_urls_sample": [
+   "https://www.censtatd.gov.hk/en/web_table.html?id=650-80001&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/tc/web_table.html?id=650-80001&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/sc/web_table.html?id=650-80001&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/en/web_table.html?id=650-80001&full_series=1&download_csv=1"
+  ],
+  "formats": [
+   "CSV",
+   "JSON",
+   "XLSX"
+  ],
+  "num_resources": 9,
+  "update_frequency": "Monthly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "tables",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Monthly visitor arrivals by nationality/region -> tourist agent volume/mix seasonality.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "visitor arrivals tourism"
+  ],
+  "metadata_modified": "2026-12-15T16:41:09.031632",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-censtatd-tablechart-650-80006",
+  "title": "Visitor statistics - Table 650-80006 : Hong Kong resident departures by control point",
+  "provider": "Census and Statistics Department",
+  "category": [
+   "Tourism"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-650-80006",
+  "resource_urls_sample": [
+   "https://www.censtatd.gov.hk/en/web_table.html?id=650-80006&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/tc/web_table.html?id=650-80006&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/sc/web_table.html?id=650-80006&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/en/web_table.html?id=650-80006&full_series=1&download_csv=1"
+  ],
+  "formats": [
+   "CSV",
+   "JSON",
+   "XLSX"
+  ],
+  "num_resources": 9,
+  "update_frequency": "Monthly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "tables",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Monthly HK resident departures by control point -> northbound/outbound trip rates by crossing.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "visitor arrivals tourism"
+  ],
+  "metadata_modified": "2026-12-15T16:41:32.986996",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-dpo-statistic-cal",
+  "title": "Hong Kong Public Holidays Data",
+  "provider": "Digital Policy Office",
+  "category": [
+   "City Management and Utilities"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-dpo-statistic-cal",
+  "resource_urls_sample": [
+   "https://www.1823.gov.hk/common/ical/en.json",
+   "https://www.1823.gov.hk/common/ical/tc.json",
+   "https://www.1823.gov.hk/common/ical/sc.json"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 3,
+  "update_frequency": "Yearly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified NO CORS header",
+  "payload_size": "~15.5KB",
+  "sample_verification": "2026-12-23 15,520B iCal-JSON, LM 2026-05-18",
+  "tier": "build-time",
+  "simulation_effect": "Public holidays JSON (yearly, 1823) -> holiday calendar embedded at build time (no CORS): holiday behaviour, grave-sweeping/festival trips. NOTE: no school-holiday dataset found in catalogue (query count=0) - school holidays need EDB circular/manual table.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "public holiday"
+  ],
+  "metadata_modified": "2026-05-21T16:34:03.165611",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-td-tis_17-monthly-traffic-and-transport-digest-csv",
+  "title": "Monthly Traffic and Transport Digest (CSV)",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-tis_17-monthly-traffic-and-transport-digest-csv",
+  "resource_urls_sample": [
+   "https://www.td.gov.hk/datagovhk_tis/mttd-csv/en/DATA_LAST_REVISION_DATE_eng.csv",
+   "https://www.td.gov.hk/datagovhk_tis/mttd-csv/tc/DATA_LAST_REVISION_DATE_tc.csv",
+   "https://www.td.gov.hk/datagovhk_tis/mttd-csv/sc/DATA_LAST_REVISION_DATE_sc.csv",
+   "https://www.td.gov.hk/datagovhk_tis/mttd-csv/en/table11_eng.csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 234,
+  "update_frequency": "MONTHLY",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "234-resource sibling XLS set; CSV tables",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Monthly Traffic & Transport Digest CSV -> patronage by mode, licensed vehicles, tunnel/boundary flows: mode-share + vehicle-fleet calibration. This is the catalogue's patronage/vehicle-registration source (no standalone patronage dataset found).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "passenger journeys public transport",
+   "bus passenger",
+   "ferry passenger statistics"
+  ],
+  "metadata_modified": "2026-04-29T17:11:41.107117",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-td-sm_5-annual-traffic-census-survey-data",
+  "title": "Annual Traffic Census Survey Data",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-sm_5-annual-traffic-census-survey-data",
+  "resource_urls_sample": [
+   "https://static.data.gov.hk/td/traffic-atc-veh-class/info/traffic_prop_vehicle_class_info.csv",
+   "https://resource.data.one.gov.hk/td/traffic-detectors/volByVClass-all.xml"
+  ],
+  "formats": [
+   "CSV",
+   "XML"
+  ],
+  "num_resources": 2,
+  "update_frequency": "Daily",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "CSV/XML large",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Annual Traffic Census (daily release of hourly volumes by 10 vehicle classes on selected routes) -> vehicle-class mix + link volume calibration.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "traffic detector"
+  ],
+  "metadata_modified": "2022-09-28T16:37:55.089058",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-pland-pland1-cross-boundary-travel-survey-2021",
+  "title": "Cross-boundary Travel Survey 2021",
+  "provider": "Planning Department",
+  "category": [
+   "Tourism"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-pland-pland1-cross-boundary-travel-survey-2021",
+  "resource_urls_sample": [
+   "https://www.pland.gov.hk/file/planning_studies/comp_s/nbsb2021/en/csv/table_cbts2021_ch2/table_cbts2021_ch2.1.csv",
+   "https://www.pland.gov.hk/file/planning_studies/comp_s/nbsb2021/en/csv/table_cbts2021_ch2/table_cbts2021_ch2.2.csv",
+   "https://www.pland.gov.hk/file/planning_studies/comp_s/nbsb2021/en/csv/table_cbts2021_ch2/table_cbts2021_ch2.3.csv",
+   "https://www.pland.gov.hk/file/planning_studies/comp_s/nbsb2021/en/csv/table_cbts2021_ch2/table_cbts2021_ch2.4.csv"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 21,
+  "update_frequency": "As and when there is update",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "API/CSV",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Cross-boundary Travel Survey 2021 -> cross-boundary trip purpose/mode/origin-destination calibration.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "boundary control point waiting",
+   "passenger traffic boundary",
+   "visitor arrivals tourism"
+  ],
+  "metadata_modified": "2025-10-23T02:50:35.776094",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-censtatd-tablechart-130-06605",
+  "title": "Statistics on Domestic Households - Table 130-06605 : Domestic households by household size and monthly household income",
+  "provider": "Census and Statistics Department",
+  "category": [
+   "Population"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-130-06605",
+  "resource_urls_sample": [
+   "https://www.censtatd.gov.hk/en/web_table.html?id=130-06605&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/tc/web_table.html?id=130-06605&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/sc/web_table.html?id=130-06605&full_series=1&download_excel=1",
+   "https://www.censtatd.gov.hk/en/web_table.html?id=130-06605&full_series=1&download_csv=1"
+  ],
+  "formats": [
+   "CSV",
+   "JSON",
+   "XLSX"
+  ],
+  "num_resources": 9,
+  "update_frequency": "Quarterly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "tables",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Quarterly households by size x income -> household income bands for consumption/activity propensity.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "household income"
+  ],
+  "metadata_modified": "2026-11-27T16:32:00.150824",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-lcsd-stats-museum-stats",
+  "title": "Museum Attendance by Venue",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-stats-museum-stats",
+  "resource_urls_sample": [
+   "https://www.lcsd.gov.hk/datagovhk/stats/lcsd_museum_stats.csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Quarterly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "CSV small",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Quarterly museum attendance by venue -> relative museum popularity weights.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "museum"
+  ],
+  "metadata_modified": "2021-07-02T06:08:02.568383",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-lcsd-stats-swimming-pool-attd",
+  "title": "Swimming Pool Attendance by Venue",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-stats-swimming-pool-attd",
+  "resource_urls_sample": [
+   "https://www.lcsd.gov.hk/datagovhk/stats/lcsd_swimming_pool_attd.csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Annually",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "CSV small",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Annual swimming-pool attendance by venue -> pool popularity weights.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "swimming pool"
+  ],
+  "metadata_modified": "2021-07-02T06:08:06.391455",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-lcsd-stats-beaches-attd",
+  "title": "Beach Attendance by Venue",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-stats-beaches-attd",
+  "resource_urls_sample": [
+   "https://www.lcsd.gov.hk/datagovhk/stats/lcsd_beaches_attd.csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Annually",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "CSV small",
+  "sample_verification": "not sampled",
+  "tier": "calibration",
+  "simulation_effect": "Annual beach attendance by venue -> beach popularity weights (seasonality via monthly sibling if present).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "gazetted beaches"
+  ],
+  "metadata_modified": "2021-07-02T06:08:05.399635",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-td-tis_2-traffic-snapshot-images",
+  "title": "Traffic snapshot images",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-tis_2-traffic-snapshot-images",
+  "resource_urls_sample": [
+   "https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml",
+   "https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_Tc.xml",
+   "https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_Sc.xml",
+   "https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.csv"
+  ],
+  "formats": [
+   "API",
+   "CSV",
+   "JPEG",
+   "XML"
+  ],
+  "num_resources": 1022,
+  "update_frequency": "Every 2 minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "JPEG per camera",
+  "sample_verification": "not sampled",
+  "tier": "display",
+  "simulation_effect": "Traffic camera locations + snapshot JPEGs (2-min) -> optional camera layer / click-to-view real traffic image; no behaviour effect, bandwidth if auto-refreshed.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "tram"
+  ],
+  "metadata_modified": "2026-12-11T13:37:38.752160",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-td-sm_9-speed-map-panels-v2",
+  "title": "Speed map panels (2nd Generation)",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-sm_9-speed-map-panels-v2",
+  "resource_urls_sample": [
+   "https://resource.data.one.gov.hk/td/jss/sj1.en.png",
+   "https://resource.data.one.gov.hk/td/jss/sj1.tc.png",
+   "https://resource.data.one.gov.hk/td/jss/sj1.sc.png",
+   "https://resource.data.one.gov.hk/td/jss/sj2.en.png"
+  ],
+  "formats": [
+   "API",
+   "CSV",
+   "PNG"
+  ],
+  "num_resources": 19,
+  "update_frequency": "Every 2 minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "PNG per panel",
+  "sample_verification": "not sampled",
+  "tier": "display",
+  "simulation_effect": "Speed-map panel PNGs (2-min) -> display-only corridor speed graphic; numeric behaviour should use strategic segment speeds instead.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "traffic speed map",
+   "journey time"
+  ],
+  "metadata_modified": "2023-07-10T16:38:41.126178",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-dpo-datagovhk2-city-dashboard-traffic-speed",
+  "title": "Traffic Speed Map (City Dashboard Version)",
+  "provider": "Digital Policy Office",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-dpo-datagovhk2-city-dashboard-traffic-speed",
+  "resource_urls_sample": [
+   "https://static.data.gov.hk/opendata/dataset/traffic-speed/traffic-speed-info.csv",
+   "https://static.data.gov.hk/opendata/dataset/traffic-speed/traffic-speed-info.json",
+   "https://static.data.gov.hk/opendata/dataset/traffic-speed/traffic-speed-info.xml"
+  ],
+  "formats": [
+   "CSV",
+   "JSON",
+   "XML"
+  ],
+  "num_resources": 3,
+  "update_frequency": "No longer being updated",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "-",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED: City Dashboard version, catalogue update_frequency='No longer being updated'. Use TD strategic roads.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "traffic speed map"
+  ],
+  "metadata_modified": "2026-07-14T16:31:15.690114",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-dpo-datagovhk2-city-dashboard-journey-time",
+  "title": "Journey Time Indicators (City Dashboard Version)",
+  "provider": "Digital Policy Office",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-dpo-datagovhk2-city-dashboard-journey-time",
+  "resource_urls_sample": [
+   "https://static.data.gov.hk/opendata/dataset/journey-time/journey-time-info.csv",
+   "https://static.data.gov.hk/opendata/dataset/journey-time/journey-time-info.json",
+   "https://static.data.gov.hk/opendata/dataset/journey-time/journey-time-info.xml"
+  ],
+  "formats": [
+   "CSV",
+   "JSON",
+   "XML"
+  ],
+  "num_resources": 3,
+  "update_frequency": "No longer being updated",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "-",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED: City Dashboard version, 'No longer being updated'. Use Journey Time Indicators v2.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "journey time"
+  ],
+  "metadata_modified": "2026-07-14T16:31:12.169653",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-dpo-mobileapps-eventhk-information",
+  "title": "EventHK information",
+  "provider": "Digital Policy Office",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-dpo-mobileapps-eventhk-information",
+  "resource_urls_sample": [
+   "https://www.gov.hk/en/about/govdirectory/mobileapps/psi/eventhk/event_message.json",
+   "https://www.gov.hk/en/about/govdirectory/mobileapps/psi/eventhk/event_message.json",
+   "https://www.gov.hk/en/about/govdirectory/mobileapps/psi/eventhk/event_message.json"
+  ],
+  "formats": [
+   "ICS",
+   "JSON"
+  ],
+  "num_resources": 3,
+  "update_frequency": "Data will not be further updated",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "-",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED: EventHK, 'Data will not be further updated'. Use LCSD cultural/URBTIX.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "leisure cultural events",
+   "public library events",
+   "museum"
+  ],
+  "metadata_modified": "2026-06-08T16:31:51.872401",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-epd-airteam-past-record-of-air-pollution-index-en",
+  "title": "Past Record of Air Pollution Index (English Version)",
+  "provider": "Environmental Protection Department",
+  "category": [
+   "Environment"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-epd-airteam-past-record-of-air-pollution-index-en",
+  "resource_urls_sample": [
+   "http://www.aqhi.gov.hk/api_history/download/hourly/eng/hr071999.csv",
+   "http://www.aqhi.gov.hk/api_history/download/hourly/eng/hr081999.csv",
+   "http://www.aqhi.gov.hk/api_history/download/hourly/eng/hr091999.csv",
+   "http://www.aqhi.gov.hk/api_history/download/hourly/eng/hr101999.csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 174,
+  "update_frequency": "Only the hourly Air Pollution Index (API) of the period from July 1999 to December 2013 is available",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "CSV archive",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED: pre-AQHI API index, Jul 1999-Dec 2013 only; no current behaviour value.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "air quality health index"
+  ],
+  "metadata_modified": "2025-08-04T17:08:06.158567",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-td-sm_1-traffic-speed-map",
+  "title": "Traffic speed map",
+  "provider": "Transport Department",
+  "category": [
+   "Transportation"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-td-sm_1-traffic-speed-map",
+  "resource_urls_sample": [
+   "https://static.data.gov.hk/td/traffic-speed-map/notification.csv"
+  ],
+  "formats": [
+   "CSV"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Every 5 minutes",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "verified CORS * (notification file)",
+  "payload_size": "70B",
+  "sample_verification": "2026-12-23 notification.csv 70B",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED superseded v1: sole resource is notification.csv saying download 2nd generation (sampled 70B, LM 2023-06-26).",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "traffic speed map"
+  ],
+  "metadata_modified": "2023-07-10T16:38:21.689451",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 + live sample fetched"
+ },
+ {
+  "id": "hk-lcsd-event-event-leisure",
+  "title": "Community Recreation and Sports Programmes (Before 2024)",
+  "provider": "Leisure and Cultural Services Department",
+  "category": [
+   "Recreation, Sports and Culture"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-lcsd-event-event-leisure",
+  "resource_urls_sample": [
+   "http://www.lcsd.gov.hk/datagovhk/event/leisure_prog.json"
+  ],
+  "formats": [
+   "JSON"
+  ],
+  "num_resources": 1,
+  "update_frequency": "Daily",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "JSON archive",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED superseded: Community Recreation/Sports Programmes (Before 2024); use SmartPlay programmes dataset.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "sports programme"
+  ],
+  "metadata_modified": "2026-07-02T16:35:07.047694",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-epd-lamppost-hk-epd-lamppost-air-quality-lamppost",
+  "title": "Smart Lampposts Air Quality Data",
+  "provider": "Environmental Protection Department",
+  "category": [
+   "Environment"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-epd-lamppost-hk-epd-lamppost-air-quality-lamppost",
+  "resource_urls_sample": [
+   "https://app.data.gov.hk/v1/historical-archive/get-file?url=https%3A%2F%2Fpaqs.epd-asmg.gov.hk%2Fdata%2Fdata.json&time=20260201"
+  ],
+  "formats": [
+   "NIL"
+  ],
+  "num_resources": 1,
+  "update_frequency": "As and when there is update",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "NIL",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED: format listed NIL in catalogue, availability unverified; AQHI stations suffice.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "air quality"
+  ],
+  "metadata_modified": "2026-10-22T16:43:59.414283",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "hk-hko-rss-daily-maximum-mean-uv-index",
+  "title": "Daily maximum and mean UV indices",
+  "provider": "Hong Kong Observatory",
+  "category": [
+   "Climate and Weather"
+  ],
+  "dataset_url": "https://data.gov.hk/en-data/dataset/hk-hko-rss-daily-maximum-mean-uv-index",
+  "resource_urls_sample": [
+   "https://data.weather.gov.hk/weatherAPI/cis/csvfile/KP/ALL/daily_KP_UV_ALL.csv",
+   "https://data.weather.gov.hk/weatherAPI/cis/csvfile/KP/ALL/daily_KP_MAXUV_ALL.csv",
+   "https://portal.csdi.gov.hk/geoportal/?datasetId=hko_rcd_1634953489673_27292",
+   "https://data.weather.gov.hk/weatherAPI/cis/csvfile/KP/2026/daily_KP_UV_2026.csv"
+  ],
+  "formats": [
+   "API",
+   "CSV"
+  ],
+  "num_resources": 5,
+  "update_frequency": "Monthly",
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "unverified",
+  "payload_size": "CSV archive",
+  "sample_verification": "not sampled",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED for live: monthly-published daily UV archive; live UV from rhrread/15-min series.",
+  "already_in_apis_js": false,
+  "ckan_queries": [
+   "current weather",
+   "UV index"
+  ],
+  "metadata_modified": "2026-03-19T17:02:30.803991",
+  "verified_availability": "CKAN catalogue entry verified 2026-12-23 (resource not individually fetched)"
+ },
+ {
+  "id": "gap-tram-eta",
+  "title": "Tram real-time ETA",
+  "provider": "Hong Kong Tramways (searched)",
+  "category": [],
+  "dataset_url": null,
+  "resource_urls_sample": [],
+  "formats": [],
+  "num_resources": 0,
+  "update_frequency": null,
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "n/a - not found",
+  "payload_size": "n/a",
+  "sample_verification": "CKAN search 2026-12-23, see effect",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED/not found: CKAN 'tram' query count=6, only Tram Stops + TD routes/fares; no ETA dataset. Tram stays headway-simulated.",
+  "already_in_apis_js": false,
+  "ckan_queries": [],
+  "metadata_modified": null,
+  "verified_availability": "searched, not found in DATA.GOV.HK catalogue top results - unverified beyond that"
+ },
+ {
+  "id": "gap-petrol-stations",
+  "title": "Petrol filling station registry",
+  "provider": "(searched)",
+  "category": [],
+  "dataset_url": null,
+  "resource_urls_sample": [],
+  "formats": [],
+  "num_resources": 0,
+  "update_frequency": null,
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "n/a - not found",
+  "payload_size": "n/a",
+  "sample_verification": "CKAN search 2026-12-23, see effect",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED/not found: 'petrol filling station' returned LPG stations/prices + AFCD water dispensers only; 'petrol filling stations list' count=0. Use OSM for petrol stations.",
+  "already_in_apis_js": false,
+  "ckan_queries": [],
+  "metadata_modified": null,
+  "verified_availability": "searched, not found in DATA.GOV.HK catalogue top results - unverified beyond that"
+ },
+ {
+  "id": "gap-school-holidays",
+  "title": "School holidays calendar",
+  "provider": "EDB (searched)",
+  "category": [],
+  "dataset_url": null,
+  "resource_urls_sample": [],
+  "formats": [],
+  "num_resources": 0,
+  "update_frequency": null,
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "n/a - not found",
+  "payload_size": "n/a",
+  "sample_verification": "CKAN search 2026-12-23, see effect",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED/not found: 'school holidays' query count=0. Use EDB school-holiday circular/manual annual table at build time; public holidays dataset exists.",
+  "already_in_apis_js": false,
+  "ckan_queries": [],
+  "metadata_modified": null,
+  "verified_availability": "searched, not found in DATA.GOV.HK catalogue top results - unverified beyond that"
+ },
+ {
+  "id": "gap-mtr-patronage-standalone",
+  "title": "Standalone MTR/bus patronage dataset",
+  "provider": "MTR/TD (searched)",
+  "category": [],
+  "dataset_url": null,
+  "resource_urls_sample": [],
+  "formats": [],
+  "num_resources": 0,
+  "update_frequency": null,
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "n/a - not found",
+  "payload_size": "n/a",
+  "sample_verification": "CKAN search 2026-12-23, see effect",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED/not found as standalone: 'MTR patronage' count=0; patronage is inside Monthly Traffic & Transport Digest (calibration entry).",
+  "already_in_apis_js": false,
+  "ckan_queries": [],
+  "metadata_modified": null,
+  "verified_availability": "searched, not found in DATA.GOV.HK catalogue top results - unverified beyond that"
+ },
+ {
+  "id": "gap-licensed-vehicles-standalone",
+  "title": "Standalone licensed-vehicle statistics",
+  "provider": "TD (searched)",
+  "category": [],
+  "dataset_url": null,
+  "resource_urls_sample": [],
+  "formats": [],
+  "num_resources": 0,
+  "update_frequency": null,
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "n/a - not found",
+  "payload_size": "n/a",
+  "sample_verification": "CKAN search 2026-12-23, see effect",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED/not found as standalone in top results; licensed vehicles inside Monthly Traffic & Transport Digest.",
+  "already_in_apis_js": false,
+  "ckan_queries": [],
+  "metadata_modified": null,
+  "verified_availability": "searched, not found in DATA.GOV.HK catalogue top results - unverified beyond that"
+ },
+ {
+  "id": "gap-religious-venues",
+  "title": "Religious venues (temples/churches/mosques) registry",
+  "provider": "(searched)",
+  "category": [],
+  "dataset_url": null,
+  "resource_urls_sample": [],
+  "formats": [],
+  "num_resources": 0,
+  "update_frequency": null,
+  "licence_attribution": "DATA.GOV.HK Terms of Use v1.2 (2025-05-26): free commercial/non-commercial use with clear source identification + attribution to Government/Relevant Organisation/DATA.GOV.HK; AS-IS, no warranty. Check provider-specific terms where linked.",
+  "cors_browser_fetchable": "n/a - not found",
+  "payload_size": "n/a",
+  "sample_verification": "CKAN search 2026-12-23, see effect",
+  "tier": "rejected",
+  "simulation_effect": "REJECTED/not found in catalogue search results; religious-practice destinations remain OSM-sourced. Marked unverified - a CSDI-only layer may exist outside DATA.GOV.HK search.",
+  "already_in_apis_js": false,
+  "ckan_queries": [],
+  "metadata_modified": null,
+  "verified_availability": "searched, not found in DATA.GOV.HK catalogue top results - unverified beyond that"
+ }
+]

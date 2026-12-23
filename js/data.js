@@ -29,27 +29,33 @@ export const ACTIVITIES = {
 // Role weights roughly follow Hong Kong Census 2021 labour-force and age structure:
 // high retiree share (ageing population), large service/retail workforce, small
 // finance and IT shares, and about 4% foreign domestic helpers.
+// Role weights = % of population, calibrated to C&SD GHS 2025 industry
+// mix + population groups and Census 2021 (see data/jobs-manifest.json):
+// employed ~49.7%, retired ~22.3%, students ~13.5%, household duties
+// ~7.5%, FDH helpers ~5.1% of population (10.3% of employed). Tourist
+// is a visitor overlay, not a resident share.
 export const ROLES = [
-  { id: "primary", label: "小學生", weight: 6, schedule: "student", ageMin: 6, ageMax: 11, female: 0.49, work: "primary" },
-  { id: "secondary", label: "中學生", weight: 5, schedule: "student", ageMin: 12, ageMax: 17, female: 0.49, work: "secondary" },
-  { id: "university", label: "大學生", weight: 3.2, schedule: "student", ageMin: 18, ageMax: 24, female: 0.53, work: "university" },
-  { id: "office", label: "文職", weight: 7, schedule: "office", ageMin: 20, ageMax: 62, female: 0.56, kids: true, work: "office" },
-  { id: "finance", label: "金融從業", weight: 3, schedule: "office", ageMin: 22, ageMax: 60, female: 0.47, kids: true, work: "finance" },
-  { id: "civil", label: "公務員", weight: 2.8, schedule: "office", ageMin: 21, ageMax: 60, female: 0.48, kids: true, work: "civil" },
-  { id: "it", label: "資訊科技", weight: 2.4, schedule: "office", ageMin: 22, ageMax: 55, female: 0.32, kids: true, work: "it" },
-  { id: "teacher", label: "教師", weight: 2.1, schedule: "office", ageMin: 23, ageMax: 60, female: 0.74, kids: true, work: "school" },
-  { id: "medical", label: "醫護", weight: 2.6, schedule: "retail", ageMin: 22, ageMax: 62, female: 0.73, kids: true, work: "hospital" },
-  { id: "retail", label: "零售店員", weight: 4, schedule: "retail", ageMin: 18, ageMax: 62, female: 0.62, kids: true, work: "retail" },
-  { id: "catering", label: "飲食業", weight: 3.8, schedule: "retail", ageMin: 18, ageMax: 62, female: 0.46, kids: true, work: "retail" },
-  { id: "construction", label: "建造業", weight: 3, schedule: "office", ageMin: 20, ageMax: 64, female: 0.11, kids: true, work: "industrial" },
-  { id: "driver", label: "運輸物流", weight: 3.4, schedule: "driver", ageMin: 21, ageMax: 64, female: 0.08, kids: true, work: "industrial" },
-  { id: "cleaning", label: "清潔", weight: 2, schedule: "office", ageMin: 28, ageMax: 66, female: 0.64, kids: true, work: "office" },
-  { id: "security", label: "保安", weight: 1.8, schedule: "night", ageMin: 24, ageMax: 65, female: 0.18, kids: true, work: "office" },
-  { id: "night", label: "夜更", weight: 1.6, schedule: "night", ageMin: 20, ageMax: 60, female: 0.38, kids: true, work: "office" },
-  { id: "helper", label: "家務助理", weight: 4.1, schedule: "home", ageMin: 24, ageMax: 58, female: 0.97, kids: false, work: "home" },
-  { id: "home", label: "家庭照顧者", weight: 7.6, schedule: "home", ageMin: 28, ageMax: 64, female: 0.78, kids: true, work: "home" },
-  { id: "retiree", label: "退休人士", weight: 18.2, schedule: "retiree", ageMin: 65, ageMax: 88, female: 0.54, work: "home" },
-  { id: "tourist", label: "旅客", weight: 3, schedule: "tourist", ageMin: 16, ageMax: 72, female: 0.52, work: "hotel" },
+  { id: "primary", label: "小學生", weight: 4.5, schedule: "student", ageMin: 6, ageMax: 11, female: 0.49, work: "primary" },
+  { id: "secondary", label: "中學生", weight: 4.5, schedule: "student", ageMin: 12, ageMax: 17, female: 0.49, work: "secondary" },
+  { id: "university", label: "大學生", weight: 4.5, schedule: "student", ageMin: 18, ageMax: 24, female: 0.53, work: "university" },
+  { id: "office", label: "文職", weight: 10.6, schedule: "office", ageMin: 20, ageMax: 62, female: 0.56, kids: true, work: "office" },
+  { id: "finance", label: "金融從業", weight: 3.6, schedule: "office", ageMin: 22, ageMax: 60, female: 0.47, kids: true, work: "finance" },
+  { id: "civil", label: "公務員", weight: 1.8, schedule: "office", ageMin: 21, ageMax: 60, female: 0.48, kids: true, work: "civil" },
+  { id: "it", label: "資訊科技", weight: 0.9, schedule: "office", ageMin: 22, ageMax: 55, female: 0.32, kids: true, work: "it" },
+  { id: "teacher", label: "教師", weight: 3.2, schedule: "office", ageMin: 23, ageMax: 60, female: 0.74, kids: true, work: "school" },
+  { id: "medical", label: "醫護", weight: 2.3, schedule: "retail", ageMin: 22, ageMax: 62, female: 0.73, kids: true, work: "hospital" },
+  { id: "retail", label: "零售店員", weight: 3.2, schedule: "retail", ageMin: 18, ageMax: 62, female: 0.62, kids: true, work: "retail" },
+  { id: "catering", label: "飲食業", weight: 2.9, schedule: "retail", ageMin: 18, ageMax: 62, female: 0.46, kids: true, work: "catering" },
+  { id: "construction", label: "建造業", weight: 4.6, schedule: "office", ageMin: 20, ageMax: 64, female: 0.11, kids: true, work: "construction" },
+  { id: "driver", label: "運輸物流", weight: 3.9, schedule: "driver", ageMin: 21, ageMax: 64, female: 0.08, kids: true, work: "transport" },
+  { id: "gig", label: "外賣速遞", weight: 0.2, schedule: "driver", ageMin: 18, ageMax: 55, female: 0.22, kids: true, work: "gig" },
+  { id: "cleaning", label: "清潔", weight: 1.1, schedule: "office", ageMin: 28, ageMax: 66, female: 0.64, kids: true, work: "cleaning" },
+  { id: "security", label: "保安", weight: 0.9, schedule: "night", ageMin: 24, ageMax: 65, female: 0.18, kids: true, work: "security" },
+  { id: "night", label: "夜更", weight: 1.0, schedule: "night", ageMin: 20, ageMax: 60, female: 0.38, kids: true, work: "night" },
+  { id: "helper", label: "家務助理", weight: 5.1, schedule: "home", ageMin: 24, ageMax: 58, female: 0.97, kids: false, work: "home" },
+  { id: "home", label: "家庭照顧者", weight: 7.5, schedule: "home", ageMin: 28, ageMax: 64, female: 0.78, kids: true, work: "home" },
+  { id: "retiree", label: "退休人士", weight: 22.3, schedule: "retiree", ageMin: 65, ageMax: 88, female: 0.54, work: "home" },
+  { id: "tourist", label: "旅客", weight: 3.4, schedule: "tourist", ageMin: 16, ageMax: 72, female: 0.52, work: "hotel" },
 ];
 
 export const SURNAMES = [
@@ -633,17 +639,49 @@ export const SPEED_KMH = {
   walkMin: 3.5, walkMax: 5.5,
   carUrban: [22, 40], taxiUrban: [22, 40], goodsUrban: [20, 36],
   busMoving: [20, 35], minibus: [25, 45],
-  mtrMax: 80, lrtMax: 35, ferry: [15, 30],
+  mtrMax: 80, lrtMax: 35, ferry: [15, 30], tram: [10, 20],
   expresswayLimits: [70, 80, 100],
 };
-// Simulated-passenger capacities (each agent represents ~753 real people,
-// so crowding is expressed in simulation units, not literal headcounts).
+// Simulated-agent boarding capacities (each agent represents ~753 real
+// people, so only a sample of riders are individual agents).
 export const VEHICLE_CAPACITY = {
-  mtr: 48, lrt: 20, bus: 14, minibus: 5, ferry: 24, car: 5, taxi: 5, goods: 3,
+  mtr: 48, lrt: 20, bus: 14, minibus: 5, ferry: 24, tram: 16, car: 5, taxi: 5, goods: 3,
+};
+// Real-person vehicle capacities for the estimated passenger load shown
+// on the vehicle card: MTR 8-car train, LRT 2-car set, double-deck bus,
+// 19-seat green minibus, typical inner-harbour/outlying ferry, tram.
+// Maximum carrying capacity (seats + standing at design density unless
+// noted). Sources: Transport Department Annual Transport Digest 2025
+// fleet tables, MTR/LegCo load-factor papers, Sun Ferry / Star Ferry
+// vessel information (see data/capacity-manifest.json).
+export const REAL_VEHICLE_CAPACITY = {
+  mtr: 2496, lrt: 245, bus: 136, minibus: 19, ferry: 484, tram: 115,
+  car: 5, taxi: 5, goods: 2,
+};
+export const CAPACITY_BY_TYPE = {
+  busDoubleDeck: 136, busSingleDeck: 70, busAirport: 126,
+  minibus16: 16, minibus19: 19,
+  mtrUrban8: 2496, mtrEastRail9: 2845, mtrTuenMa8: 2620,
+  mtrSouthIsland3: 936, mtrDisney4: 720, airportExpress: 790,
+  lrtSingle: 245, lrtCoupled: 490, tram: 115, peakTram: 210,
+  ferryHarbour: 484, ferryFast: 423, ferryOutlying: 1300,
+  ferryKaito: 100, cableCar: 17,
+};
+export const CAPACITY_DEFINITION = {
+  bus: "座位＋企位（領牌載客量）", minibus: "座位（唔准企）",
+  mtr: "座位＋企位（設計密度約6人/平方米）", lrt: "座位＋企位（設計密度）",
+  ferry: "船隻核定載客量", tram: "座位＋企位", taxi: "座位", car: "座位",
+};
+// Operator liveries (map colours).
+export const OPERATOR_COLORS = {
+  KMB: "#d22630", "KMB+CTB": "#d22630", LWB: "#f26522", "LWB+CTB": "#f26522",
+  CTB: "#ffd200", NLB: "#00a651", GMB: "#8ac926", FERRY: "#22d3ee",
+  TRAM: "#007a3d", PTRAM: "#7c3aed", MTR: "#9bd1ff", LRTFeeder: "#00a651",
+  XB: "#f59e0b", DB: "#38bdf8", PI: "#a78bfa",
 };
 // Typical service headways in minutes; peak services run more often.
 export const HEADWAY_MINS = {
-  mtr: 3.5, lrt: 6, bus: 9, minibus: 7, ferry: 20,
+  mtr: 3.5, lrt: 6, bus: 9, minibus: 7, ferry: 20, tram: 6,
 };
 // Bus/minibus termini coordinates so scheduled vehicles have real endpoints
 // (route.from / route.to are display names, not always resolvable places).
@@ -703,3 +741,139 @@ export const TAXI_STANDS = [
 ];
 
 export const STATION_LIST = Object.entries(STATIONS).map(([id, s]) => ({ id, ...s }));
+
+// Occupation -> workplace place types (registry types). Workplace is a
+// real place of the right type/district; open data does not provide
+// employer-employee matches and none is claimed. Calibrated against
+// Census 2021 / GHS industry mix and employment-by-district data; see
+// data/open-data-manifest.json (jobs) and README.
+export const WORKPLACE_TYPES = {
+  primary: ["primary_school", "special_school"],
+  secondary: ["secondary_school", "special_school"],
+  university: ["university", "college"],
+  school: ["primary_school", "secondary_school", "kindergarten", "special_school", "university", "college"],
+  hospital: ["hospital", "clinic", "elderly_care"],
+  retail: ["mall", "market", "supermarket", "shop"],
+  catering: ["restaurant", "cafe", "bar", "hotel", "mall"],
+  hotel: ["hotel"],
+  office: ["office", "commercial_building"],
+  finance: ["office", "commercial_building"],
+  civil: ["government", "office", "commercial_building"],
+  it: ["office", "commercial_building", "industrial_building"],
+  construction: ["industrial_building", "warehouse", "commercial_building", "other_building"],
+  transport: ["warehouse", "transport_hub", "industrial_building", "pier"],
+  gig: ["restaurant", "shop", "warehouse", "mall"],
+  cleaning: ["commercial_building", "mall", "office", "hospital", "school", "transport_hub"],
+  security: ["commercial_building", "mall", "office", "hospital", "government", "transport_hub"],
+  night: ["hospital", "hotel", "transport_hub", "warehouse", "commercial_building"],
+  industrial: ["industrial_building", "warehouse", "commercial_building"],
+};
+
+// Tourist markets: HKTB/C&SD 2025 arrivals 49.89M (overnight 46.5%,
+// same-day 53.5%, overnight LOS 3.1 nights) -> ~270k visitors present
+// on a typical day. Shares below are 2025 market shares; overnightShare
+// and los are calibrated estimates by market distance (manifest:
+// data/tourist-manifest.json). Name pools are common names per market.
+export const TOURIST_MARKETS = [
+  { id: "mainland", label: "中國內地", share: 75.83, overnight: 0.42, los: 2.9, arrival: "border",
+    family: ["王","李","張","劉","陳","楊","黃","周","吳","徐","孫","胡","朱","高","林","何","郭","馬","羅","梁"],
+    givenM: ["偉","強","磊","軍","洋","勇","傑","濤","明","超","雪峰","建國","子豪","浩宇","宇軒"],
+    givenF: ["娜","靜","敏","麗","艷","娟","濤","明","雪","婷婷","子涵","雨桐","欣怡","梓涵","一諾"] },
+  { id: "taiwan", label: "台灣", share: 3.16, overnight: 0.72, los: 3.2, arrival: "airport",
+    family: ["陳","林","黃","張","李","王","吳","劉","蔡","楊"],
+    givenM: ["志明","俊傑","建宏","家豪","宗翰","冠廷","柏翰","彥廷"],
+    givenF: ["淑芬","美玲","雅婷","怡君","佳穎","欣怡","詩涵","怡萱"] },
+  { id: "philippines", label: "菲律賓", share: 2.70, overnight: 0.85, los: 4.5, arrival: "airport",
+    family: ["Santos","Reyes","Cruz","Bautista","Ocampo","Garcia","Mendoza","Torres"],
+    givenM: ["Jose","Juan","Mark","John","Michael","Carlo"],
+    givenF: ["Maria","Ana","Rosa","Grace","Angel","Kristine"] },
+  { id: "macao", label: "澳門", share: 2.37, overnight: 0.35, los: 1.8, arrival: "sea",
+    family: ["陳","李","黃","梁","何","吳","鄭","林"],
+    givenM: ["志強","家豪","俊傑","偉倫"], givenF: ["嘉欣","詠詩","曉彤","芷晴"] },
+  { id: "usa", label: "美國", share: 2.06, overnight: 0.92, los: 4.8, arrival: "airport",
+    family: ["Smith","Johnson","Brown","Taylor","Miller","Davis","Garcia","Wilson"],
+    givenM: ["James","Michael","David","John","Robert","Daniel"],
+    givenF: ["Mary","Jennifer","Sarah","Emily","Jessica","Ashley"] },
+  { id: "korea", label: "南韓", share: 1.93, overnight: 0.88, los: 3.4, arrival: "airport",
+    family: ["김","이","박","최","정","강","조","윤"],
+    givenM: ["민준","서준","도윤","예준","시우","하준"],
+    givenF: ["서연","서윤","지우","하윤","민서","지아"] },
+  { id: "japan", label: "日本", share: 1.49, overnight: 0.90, los: 3.0, arrival: "airport",
+    family: ["佐藤","鈴木","高橋","田中","伊藤","渡辺","山本","中村"],
+    givenM: ["翔太","蓮","湊","大翔","陽翔","悠真"],
+    givenF: ["陽菜","凛","澪","結菜","葵","さくら"] },
+  { id: "thailand", label: "泰國", share: 1.12, overnight: 0.88, los: 4.2, arrival: "airport",
+    family: ["Srisai","Saetang","Chaiyarat","Wongsa","Phromma"],
+    givenM: ["Somchai","Anan","Kittisak","Nattapong"],
+    givenF: ["Somsri","Malee","Niran","Ploy"] },
+  { id: "singapore", label: "新加坡", share: 0.94, overnight: 0.90, los: 3.8, arrival: "airport",
+    family: ["Tan","Lim","Lee","Ng","Ong","Wong","Goh","Chan"],
+    givenM: ["Wei Jie","Jun Kai","Marcus","Daniel"],
+    givenF: ["Hui Min","Jia Ying","Rachel","Sarah"] },
+  { id: "australia", label: "澳洲", share: 0.94, overnight: 0.93, los: 5.2, arrival: "airport",
+    family: ["Smith","Jones","Williams","Brown","Wilson","Taylor"],
+    givenM: ["Jack","Oliver","Noah","William"], givenF: ["Charlotte","Olivia","Amelia","Isla"] },
+  { id: "malaysia", label: "馬來西亞", share: 0.86, overnight: 0.88, los: 4.0, arrival: "airport",
+    family: ["Ahmad","Mohamed","Abdullah","Tan","Lim","Wong"],
+    givenM: ["Ahmad","Muhammad","Wei Lun","Jun Hao"],
+    givenF: ["Siti","Nurul","Mei Ling","Jia Yi"] },
+  { id: "india", label: "印度", share: 0.84, overnight: 0.92, los: 5.0, arrival: "airport",
+    family: ["Sharma","Verma","Patel","Kumar","Singh","Gupta"],
+    givenM: ["Arjun","Rohan","Aditya","Vikram"], givenF: ["Priya","Ananya","Kavya","Meera"] },
+  { id: "indonesia", label: "印尼", share: 0.76, overnight: 0.88, los: 4.4, arrival: "airport",
+    family: ["Santoso","Wijaya","Kusuma","Pratama","Saputra"],
+    givenM: ["Budi","Agus","Rizky","Dimas"], givenF: ["Sari","Dewi","Putri","Ayu"] },
+  { id: "canada", label: "加拿大", share: 0.73, overnight: 0.93, los: 5.4, arrival: "airport",
+    family: ["Smith","Brown","Tremblay","Martin","Roy","Wilson"],
+    givenM: ["Liam","Noah","Oliver","Lucas"], givenF: ["Olivia","Emma","Charlotte","Amelia"] },
+  { id: "uk", label: "英國", share: 0.68, overnight: 0.93, los: 5.6, arrival: "airport",
+    family: ["Smith","Jones","Taylor","Brown","Williams","Wilson"],
+    givenM: ["Oliver","George","Harry","Jack"], givenF: ["Olivia","Amelia","Isla","Ava"] },
+  { id: "europe", label: "歐洲其他", share: 2.74, overnight: 0.92, los: 5.0, arrival: "airport",
+    family: ["Müller","Schmidt","Dubois","Moreau","Rossi","Russo","Garcia","Fernandez"],
+    givenM: ["Lukas","Felix","Lucas","Hugo","Matteo","Alejandro"],
+    givenF: ["Emma","Mia","Jade","Chloé","Sofia","Lucia"] },
+  { id: "other", label: "其他地區", share: 1.89, overnight: 0.85, los: 4.5, arrival: "airport",
+    family: ["Ali","Khan","Nguyen","Tran","Silva","Santos"],
+    givenM: ["Omar","Yusuf","Minh","Lucas"], givenF: ["Fatima","Layla","Linh","Maria"] },
+];
+
+// Sightseeing circuits with opening hours and popularity weights
+// (HKTB attraction attendance patterns; see tourist manifest).
+export const ATTRACTIONS = [
+  { name: "山頂", lat: 22.2759, lng: 114.1455, open: 7, close: 24, weight: 10, kind: "sight" },
+  { name: "尖沙咀海旁星光大道", lat: 22.2948, lng: 114.1718, open: 0, close: 24, weight: 10, kind: "sight" },
+  { name: "旺角女人街", lat: 22.3170, lng: 114.1705, open: 12, close: 23, weight: 8, kind: "shop" },
+  { name: "廟街夜市", lat: 22.3095, lng: 114.1700, open: 14, close: 24, weight: 7, kind: "shop" },
+  { name: "香港迪士尼樂園", lat: 22.3130, lng: 114.0410, open: 10, close: 21, weight: 8, kind: "theme" },
+  { name: "海洋公園", lat: 22.2467, lng: 114.1756, open: 10, close: 19, weight: 7, kind: "theme" },
+  { name: "昂坪天壇大佛", lat: 22.2539, lng: 113.9050, open: 10, close: 18, weight: 6, kind: "sight" },
+  { name: "大澳", lat: 22.2520, lng: 113.8620, open: 9, close: 18, weight: 4, kind: "sight" },
+  { name: "中環上環文物徑", lat: 22.2840, lng: 114.1500, open: 9, close: 21, weight: 6, kind: "sight" },
+  { name: "西九文化區", lat: 22.3030, lng: 114.1600, open: 10, close: 22, weight: 6, kind: "museum" },
+  { name: "銅鑼灣購物區", lat: 22.2804, lng: 114.1840, open: 10, close: 23, weight: 8, kind: "shop" },
+  { name: "長洲", lat: 22.2080, lng: 114.0280, open: 8, close: 22, weight: 4, kind: "island" },
+  { name: "南丫島榕樹灣", lat: 22.2250, lng: 114.1100, open: 8, close: 22, weight: 3, kind: "island" },
+  { name: "大館", lat: 22.2815, lng: 114.1540, open: 11, close: 23, weight: 5, kind: "museum" },
+  { name: "香港故宮文化博物館", lat: 22.3010, lng: 114.1585, open: 10, close: 18, weight: 5, kind: "museum" },
+  { name: "蘭桂坊", lat: 22.2808, lng: 114.1556, open: 17, close: 24, weight: 5, kind: "night" },
+];
+
+// Event venues (capacity from venue operators; see
+// data/events-manifest.json). Representative templates only — no
+// fabricated named concerts/artists.
+export const EVENT_VENUES = [
+  { id: "kaiTakStadium", name: "啟德體育園主場館", lat: 22.3225, lng: 114.2035, capacity: 50000 },
+  { id: "kaiTakArena", name: "啟德體藝館", lat: 22.3250, lng: 114.2000, capacity: 10000 },
+  { id: "coliseum", name: "香港體育館（紅館）", lat: 22.3015, lng: 114.1820, capacity: 12500 },
+  { id: "awe", name: "亞洲國際博覽館", lat: 22.3215, lng: 113.9410, capacity: 14000 },
+  { id: "hkcec", name: "香港會議展覽中心", lat: 22.2830, lng: 114.1730, capacity: 8000 },
+  { id: "hkStadium", name: "香港大球場", lat: 22.2725, lng: 114.1885, capacity: 40000 },
+  { id: "qeStadium", name: "伊利沙伯體育館", lat: 22.2745, lng: 114.1805, capacity: 3500 },
+  { id: "westK", name: "西九文化區", lat: 22.3030, lng: 114.1600, capacity: 10000 },
+  { id: "centralHarbourfront", name: "中環海濱活動空間", lat: 22.2865, lng: 114.1625, capacity: 30000 },
+  { id: "happyValley", name: "跑馬地馬場", lat: 22.2695, lng: 114.1815, capacity: 55000 },
+  { id: "shaTinRace", name: "沙田馬場", lat: 22.4006, lng: 114.2035, capacity: 80000 },
+  { id: "harbour", name: "維多利亞港海旁", lat: 22.2948, lng: 114.1718, capacity: 300000 },
+  { id: "victoriaPark", name: "維多利亞公園", lat: 22.2820, lng: 114.1885, capacity: 30000 },
+];

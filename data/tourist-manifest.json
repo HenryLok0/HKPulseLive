@@ -1,0 +1,2052 @@
+{
+  "metadata": {
+    "title": "Hong Kong visitor/tourist benchmarks for HKPulseLive simulation",
+    "compiled": "2026-12-23",
+    "latest_full_year": 2025,
+    "latest_available_period": "January-November 2026 (provisional, announced 14 Dec 2026)",
+    "classification_caveat": "Since arrival/departure cards were abolished on 16 Oct 2024, visitors are classified by nationality/region; earlier tables used place of residence. Some HKTB/LegCo tables still say country/region of residence.",
+    "value_types": "official = published by HKTB/C&SD/government; derived = arithmetic on official figures; estimate = simulation calibration, not an official statistic; secondary = non-official reporting used only where official data was unavailable."
+  },
+  "headline_arrivals_2025": {
+    "total": 49894832,
+    "total_yoy_pct_official_rounded": 12,
+    "mainland": 37833784,
+    "mainland_share_pct": 75.83,
+    "non_mainland": 12061048,
+    "non_mainland_share_pct": 24.17,
+    "overnight": 23190097,
+    "same_day": 26704735,
+    "overnight_share_pct": 46.48,
+    "same_day_share_pct": 53.52,
+    "avg_length_of_stay_overnight_nights": 3.1,
+    "overnight_per_capita_spending_hkd": 5503,
+    "satisfaction_out_of_10": 8.9,
+    "teait_hkd_billion_provisional": 217.4,
+    "december_2025": {
+      "total": 4645397,
+      "mainland": 3354406,
+      "non_mainland": 1290991
+    },
+    "comparison_2024": {
+      "total": 44502787,
+      "overnight": 21943913,
+      "same_day": 22558874,
+      "avg_length_of_stay_overnight_nights": 3.2,
+      "mainland": 34043127,
+      "non_mainland": 10459660
+    },
+    "hktb_provisional_groups_2025_note": "HKTB 19 Jan 2026 provisional release grouped non-Mainland as short-haul 6,568,278, long-haul 3,544,181, new markets 763,807 (plus Macao SAR). The LegCo Appendix I grouping used for markets_2025 defines short-haul excluding Mainland as 8,235,463 and long-haul as 3,825,585. Do not mix the two group definitions."
+  },
+  "latest_period_2026_jan_nov_provisional": {
+    "total": 50481277,
+    "total_yoy_pct": 12,
+    "mainland": 39312903,
+    "mainland_share_pct_derived": 77.88,
+    "mainland_yoy_pct": 14,
+    "non_mainland": 11168374,
+    "non_mainland_share_pct_derived": 22.12,
+    "non_mainland_yoy_pct": 4,
+    "short_haul_hktb_group": 5523220,
+    "short_haul_yoy_pct": -6,
+    "long_haul_hktb_group": 3765549,
+    "long_haul_yoy_pct": 19,
+    "new_markets_hktb_group": 823667,
+    "new_markets_yoy_pct": 20,
+    "november_2026": {
+      "total": 4649375,
+      "total_yoy_pct": 11,
+      "mainland": 3440089,
+      "non_mainland": 1209286,
+      "short_haul": 565211,
+      "long_haul": 452386,
+      "new_markets": 98989
+    },
+    "overnight_same_day_split": "not published in the provisional release retrieved",
+    "note": "Jan-Nov 2026 cumulative already exceeds full-year 2025 total."
+  },
+  "markets_2025": [
+    {
+      "market": "Chinese Mainland",
+      "arrivals_2025": 37833784,
+      "share_pct": 75.83
+    },
+    {
+      "market": "Taiwan",
+      "arrivals_2025": 1578494,
+      "share_pct": 3.16
+    },
+    {
+      "market": "Philippines",
+      "arrivals_2025": 1347717,
+      "share_pct": 2.7
+    },
+    {
+      "market": "Macao SAR (incl. 122 not identified)",
+      "arrivals_2025": 1184904,
+      "share_pct": 2.37
+    },
+    {
+      "market": "United States",
+      "arrivals_2025": 1026030,
+      "share_pct": 2.06
+    },
+    {
+      "market": "South Korea",
+      "arrivals_2025": 963616,
+      "share_pct": 1.93
+    },
+    {
+      "market": "Japan",
+      "arrivals_2025": 741860,
+      "share_pct": 1.49
+    },
+    {
+      "market": "Other Europe",
+      "arrivals_2025": 707212,
+      "share_pct": 1.42
+    },
+    {
+      "market": "Thailand",
+      "arrivals_2025": 560681,
+      "share_pct": 1.12
+    },
+    {
+      "market": "Singapore",
+      "arrivals_2025": 471461,
+      "share_pct": 0.94
+    },
+    {
+      "market": "Australia",
+      "arrivals_2025": 469299,
+      "share_pct": 0.94
+    },
+    {
+      "market": "Malaysia",
+      "arrivals_2025": 430139,
+      "share_pct": 0.86
+    },
+    {
+      "market": "India",
+      "arrivals_2025": 416978,
+      "share_pct": 0.84
+    },
+    {
+      "market": "Indonesia",
+      "arrivals_2025": 381530,
+      "share_pct": 0.76
+    },
+    {
+      "market": "Canada",
+      "arrivals_2025": 362421,
+      "share_pct": 0.73
+    },
+    {
+      "market": "United Kingdom",
+      "arrivals_2025": 339097,
+      "share_pct": 0.68
+    },
+    {
+      "market": "Germany",
+      "arrivals_2025": 194021,
+      "share_pct": 0.39
+    },
+    {
+      "market": "Central and South America",
+      "arrivals_2025": 192607,
+      "share_pct": 0.39
+    },
+    {
+      "market": "France",
+      "arrivals_2025": 169497,
+      "share_pct": 0.34
+    },
+    {
+      "market": "Other South and Southeast Asia (incl. Vietnam)",
+      "arrivals_2025": 158083,
+      "share_pct": 0.32
+    },
+    {
+      "market": "Italy",
+      "arrivals_2025": 91937,
+      "share_pct": 0.18
+    },
+    {
+      "market": "Middle East",
+      "arrivals_2025": 91737,
+      "share_pct": 0.18
+    },
+    {
+      "market": "New Zealand",
+      "arrivals_2025": 83804,
+      "share_pct": 0.17
+    },
+    {
+      "market": "Other Africa",
+      "arrivals_2025": 47689,
+      "share_pct": 0.1
+    },
+    {
+      "market": "South Africa",
+      "arrivals_2025": 34793,
+      "share_pct": 0.07
+    },
+    {
+      "market": "Other Oceania and South Pacific",
+      "arrivals_2025": 15441,
+      "share_pct": 0.03
+    }
+  ],
+  "regions_2025_csnd": [
+    {
+      "region": "Chinese Mainland",
+      "arrivals_2025": 37833784,
+      "share_pct": 75.83
+    },
+    {
+      "region": "South and Southeast Asia",
+      "arrivals_2025": 3766589,
+      "share_pct": 7.55
+    },
+    {
+      "region": "North Asia (Japan + South Korea)",
+      "arrivals_2025": 1705476,
+      "share_pct": 3.42
+    },
+    {
+      "region": "Taiwan",
+      "arrivals_2025": 1578494,
+      "share_pct": 3.16
+    },
+    {
+      "region": "The Americas",
+      "arrivals_2025": 1581058,
+      "share_pct": 3.17
+    },
+    {
+      "region": "Europe",
+      "arrivals_2025": 1501764,
+      "share_pct": 3.01
+    },
+    {
+      "region": "Macao SAR",
+      "arrivals_2025": 1184782,
+      "share_pct": 2.37
+    },
+    {
+      "region": "Australia, New Zealand and South Pacific",
+      "arrivals_2025": 568544,
+      "share_pct": 1.14
+    },
+    {
+      "region": "Middle East",
+      "arrivals_2025": 91737,
+      "share_pct": 0.18
+    },
+    {
+      "region": "Africa",
+      "arrivals_2025": 82482,
+      "share_pct": 0.17
+    },
+    {
+      "region": "Not identified",
+      "arrivals_2025": 122,
+      "share_pct": 0.0
+    }
+  ],
+  "mainland_origin_note": {
+    "guangdong_to_non_guangdong_ratio_2025_approx": "7:3 (pre-pandemic 8:2)",
+    "guangdong_share_of_mainland_pct_approx": 70,
+    "ivs_cities_since_2024": 59
+  },
+  "overnight_same_day": {
+    "official_2025": {
+      "overnight": 23190097,
+      "same_day": 26704735,
+      "overnight_share_pct": 46.48,
+      "same_day_share_pct": 53.52
+    },
+    "official_2024_by_origin": {
+      "mainland_overnight_share_pct": 43,
+      "non_mainland_overnight_share_pct": 68,
+      "overall_overnight_share_pct": 50,
+      "note": "HKTB Business Update 2025 (Immigration Department / Departing Visitor Survey). 2018 comparison: Mainland 39%, non-Mainland 66%, overall 45%."
+    },
+    "simulation_estimate_2025_by_origin": {
+      "mainland_overnight_arrivals_estimate": 15500000,
+      "mainland_overnight_share_pct_estimate": 40.97,
+      "non_mainland_overnight_arrivals_estimate": 7690097,
+      "non_mainland_overnight_share_pct_estimate": 63.76,
+      "note": "Estimate reconciled to the official 2025 overnight total and adjusted from the 2024 split; exact 2025 split by origin was not retrieved."
+    }
+  },
+  "length_of_stay": {
+    "official_overall_overnight_nights": {
+      "2025": 3.1,
+      "2024": 3.2,
+      "2023": 3.6
+    },
+    "official_2024_by_origin_nights": {
+      "mainland": 3.2,
+      "non_mainland": 3.3,
+      "note": "HKTB Business Update 2025; 2018: Mainland 3.0, non-Mainland 3.2."
+    },
+    "simulation_estimate_2025_by_origin_nights": {
+      "mainland": 3.0,
+      "non_mainland": 3.3,
+      "note": "Estimate; weighted by estimated overnight counts it reproduces the official 3.1 overall. Exact 2025 split by origin was not retrieved."
+    },
+    "mice_avg_stay_nights_2025": 3.4
+  },
+  "purpose": {
+    "status": "No publicly accessible official full 2025 purpose split was found; HKTB purpose/profile reports are listed on PartnerNet (trade/login). Values below marked estimate are simulation calibrations anchored on the official 2025 MICE total and the HKTB 2019 overnight purpose table reproduced by the Education Bureau.",
+    "official_anchors_2025": {
+      "mice_visitors_total": 2510000,
+      "mice_share_of_all_arrivals_pct_derived": 5.03,
+      "overnight_mice_visitors": 1430000,
+      "overnight_mice_share_of_overnight_pct_derived": 6.17,
+      "overnight_mice_spending_hkd_billion_approx": 10.7,
+      "mice_avg_stay_nights": 3.4,
+      "note": "2.51m and 1.43m are rounded official figures, so derived shares are approximate."
+    },
+    "hktb_2019_overnight_purpose_pct_as_reproduced": {
+      "all_markets": {
+        "leisure_vacation": 61,
+        "visiting_friends_relatives": 18,
+        "business": 13,
+        "other": 5,
+        "unaccounted_transit_rounding": 3
+      },
+      "mainland": {
+        "leisure_vacation": 60,
+        "visiting_friends_relatives": 21,
+        "business": 10,
+        "other": 7,
+        "unaccounted_transit_rounding": 2
+      },
+      "philippines": {
+        "leisure_vacation": 85,
+        "visiting_friends_relatives": 5,
+        "business": 7,
+        "other": 1,
+        "unaccounted_transit_rounding": 2
+      },
+      "united_states": {
+        "leisure_vacation": 47,
+        "visiting_friends_relatives": 18,
+        "business": 22,
+        "other": 3,
+        "unaccounted_transit_rounding": 10
+      },
+      "italy": {
+        "leisure_vacation": 49,
+        "visiting_friends_relatives": 11,
+        "business": 32,
+        "other": 3,
+        "unaccounted_transit_rounding": 5
+      }
+    },
+    "simulation_estimate_overnight_pct": {
+      "overall": {
+        "leisure_vacation": 60,
+        "visiting_friends_relatives": 19,
+        "business_mice": 13,
+        "transit_other": 8
+      },
+      "mainland": {
+        "leisure_vacation": 58,
+        "visiting_friends_relatives": 21,
+        "business_mice": 11,
+        "transit_other": 10
+      },
+      "non_mainland": {
+        "leisure_vacation": 63,
+        "visiting_friends_relatives": 16,
+        "business_mice": 16,
+        "transit_other": 5
+      }
+    },
+    "simulation_estimate_same_day_pct": {
+      "overall": {
+        "leisure_shopping_dining_day_trip": 58,
+        "visiting_friends_relatives": 13,
+        "business_mice": 8,
+        "transit_other": 21
+      },
+      "mainland": {
+        "leisure_shopping_dining_day_trip": 60,
+        "visiting_friends_relatives": 12,
+        "business_mice": 8,
+        "transit_other": 20
+      },
+      "non_mainland": {
+        "leisure_shopping_dining_day_trip": 50,
+        "visiting_friends_relatives": 20,
+        "business_mice": 10,
+        "transit_other": 20
+      },
+      "note": "Same-day purpose has no official split retrieved; purely a simulation assumption. Leisure here includes shopping, dining, events and day sightseeing."
+    },
+    "transit_context": {
+      "overseas_arrivals_proceeding_onward_to_mainland_share_2024_2025_approx_pct": 20,
+      "mainland_visitors_travelling_overseas_via_hk_2025_approx": 1880000,
+      "mainland_visitors_returning_from_overseas_via_hk_2025_approx": 1820000,
+      "mainland_in_transit_through_hk_dvs_pct": {
+        "2018": 18,
+        "2023": 20
+      },
+      "note": "Transit is a trip characteristic that can overlap main purpose; do not add it on top of a mutually exclusive purpose split."
+    }
+  },
+  "seasonality_2025": {
+    "months": [
+      {
+        "month": "2025-01",
+        "arrivals": 4742066,
+        "share_of_year_pct": 9.5,
+        "seasonality_index_avg_month_100": 114.0,
+        "note": "exact C&SD/HKTB monthly total"
+      },
+      {
+        "month": "2025-02",
+        "arrivals": 3667671,
+        "share_of_year_pct": 7.35,
+        "seasonality_index_avg_month_100": 88.2,
+        "note": "exact C&SD/HKTB monthly total"
+      },
+      {
+        "month": "2025-03",
+        "arrivals": 3818512,
+        "share_of_year_pct": 7.65,
+        "seasonality_index_avg_month_100": 91.8,
+        "note": "exact C&SD/HKTB monthly total"
+      },
+      {
+        "month": "2025-04",
+        "arrivals": 3847934,
+        "share_of_year_pct": 7.71,
+        "seasonality_index_avg_month_100": 92.5,
+        "note": "exact C&SD/HKTB monthly total"
+      },
+      {
+        "month": "2025-05",
+        "arrivals": 4078938,
+        "share_of_year_pct": 8.17,
+        "seasonality_index_avg_month_100": 98.1,
+        "note": "exact C&SD/HKTB monthly total"
+      },
+      {
+        "month": "2025-06",
+        "arrivals": 3480979,
+        "share_of_year_pct": 6.98,
+        "seasonality_index_avg_month_100": 83.7,
+        "note": "exact C&SD/HKTB monthly total"
+      },
+      {
+        "month": "2025-07",
+        "arrivals": 4390514,
+        "share_of_year_pct": 8.8,
+        "seasonality_index_avg_month_100": 105.6,
+        "note": "exact C&SD/HKTB monthly total"
+      },
+      {
+        "month": "2025-08",
+        "arrivals": 5152837,
+        "share_of_year_pct": 10.33,
+        "seasonality_index_avg_month_100": 123.9,
+        "note": "exact C&SD/HKTB monthly total"
+      },
+      {
+        "month": "2025-09",
+        "arrivals": 3292197,
+        "share_of_year_pct": 6.6,
+        "seasonality_index_avg_month_100": 79.2,
+        "note": "exact C&SD/HKTB monthly total"
+      },
+      {
+        "month": "2025-10",
+        "arrivals": 4588515,
+        "share_of_year_pct": 9.2,
+        "seasonality_index_avg_month_100": 110.4,
+        "note": "exact C&SD/HKTB monthly total"
+      },
+      {
+        "month": "2025-11",
+        "arrivals": 4189272,
+        "share_of_year_pct": 8.4,
+        "seasonality_index_avg_month_100": 100.8,
+        "note": "November derived as full-year total minus other 11 exact months"
+      },
+      {
+        "month": "2025-12",
+        "arrivals": 4645397,
+        "share_of_year_pct": 9.31,
+        "seasonality_index_avg_month_100": 111.7,
+        "note": "exact C&SD/HKTB monthly total"
+      }
+    ],
+    "peak_month": "2025-08",
+    "trough_month": "2025-09",
+    "pattern_note": "Peaks: August (summer holidays), January and December (festive/Lunar New Year period depending on year), October (National Day Golden Week), July, November. Troughs: September, June, February (short month; Lunar New Year timing shifts Jan/Feb between years).",
+    "rounded_2026_jan_sep_secondary_millions": {
+      "2026-01": 4.81,
+      "2026-02": 5.14,
+      "2026-03": 4.35,
+      "2026-04": 4.22,
+      "2026-05": 4.46,
+      "2026-06": 3.72,
+      "2026-07": 4.5,
+      "2026-08": 5.46,
+      "2026-09": 4.03
+    }
+  },
+  "hotels": {
+    "official_end_dec_2025": {
+      "hotels": 333,
+      "hotel_rooms_approx": 93500,
+      "hotel_rooms_precise_secondary": 93472,
+      "guesthouses_secondary": 1234,
+      "guesthouse_rooms_secondary": 11463,
+      "avg_hotel_room_occupancy_pct_2025": 87,
+      "avg_hotel_room_occupancy_pct_2024": 85,
+      "guesthouse_occupancy_pct_2025_secondary": 68,
+      "scope_note": "A government hotel-accommodation-tax table gives Dec 2025 as 341 hotels / 93,732 rooms and 1,448 guesthouses / 13,042 rooms under a different licence scope. Do not add incompatible series."
+    },
+    "district_occupancy_dec_2025_secondary_pct": {
+      "Yau Ma Tei / Mong Kok": 96,
+      "New Territories": 94,
+      "Eastern and Southern Hong Kong Island": 91,
+      "Wan Chai": 91,
+      "Tsim Sha Tsui": 91,
+      "Central and Western": 90,
+      "Islands (Lantau)": 77
+    },
+    "district_room_stock": "Exact official room stock by district was not found.",
+    "simulation_estimate_overnight_stay_area_weights_pct": {
+      "Tsim Sha Tsui": 22,
+      "Yau Ma Tei / Mong Kok": 18,
+      "Wan Chai / Causeway Bay": 16,
+      "Central / Sheung Wan": 12,
+      "Hung Hom / Kowloon City / Kai Tak": 8,
+      "Sha Tin / Tsuen Wan / other New Territories": 7,
+      "Kwun Tong / Kowloon East": 6,
+      "Eastern / Southern Hong Kong Island": 5,
+      "Tung Chung / Airport / Disneyland / Lantau": 4,
+      "Other": 2
+    },
+    "simulation_estimate_accommodation_type_overnight_pct": {
+      "hotel": 64,
+      "guesthouse_hostel": 7,
+      "friends_relatives_home": 21,
+      "serviced_apartment_short_let_cruise_other": 8
+    },
+    "accommodation_note": "Estimate cross-checked against room stock: 93,500 rooms x 365 x 87% occupancy = about 29.7m room-nights; at roughly 1.6 guests per room that is about 47m guest-nights, roughly two-thirds of 23,190,097 overnight visitors x 3.1 nights (about 71.9m visitor-nights)."
+  },
+  "attractions": {
+    "hktb_popular_places_ranking_jan_may_2024_overnight_visitors": [
+      "Tsim Sha Tsui (waterfront promenade, Avenue of Stars, Clock Tower, harbour, Star Ferry)",
+      "Temple Street / Ladies' Market",
+      "The Peak (Victoria Peak, Peak Tram, Peak Tower)",
+      "Hong Kong Disneyland",
+      "West Kowloon Cultural District (M+, Hong Kong Palace Museum, Xiqu Centre)",
+      "Hong Kong Observation Wheel / Central Harbourfront",
+      "Wong Tai Sin Temple",
+      "Hong Kong Museum of Art",
+      "Ocean Park (incl. Water World)",
+      "Ngong Ping 360 (cable car, Ngong Ping Village, Po Lin Monastery, Giant Buddha, Wisdom Path)"
+    ],
+    "attendance": [
+      {
+        "name": "Hong Kong Disneyland",
+        "period": "FY2025 (29 Sep 2024-27 Sep 2025)",
+        "attendance": 7500000,
+        "type": "reported",
+        "note": "Inbound guests about 64%; hotel occupancy about 80%."
+      },
+      {
+        "name": "Hong Kong Disneyland",
+        "period": "FY2024 (1 Oct 2023-28 Sep 2024)",
+        "attendance": 7700000,
+        "type": "official (LegCo paper)",
+        "note": "Record high, +21%; most visited paid attraction among overnight visitors in HKTB 2024 visitor profile survey."
+      },
+      {
+        "name": "Ocean Park + Water World",
+        "period": "FY2024-25 (Jul 2024-Jun 2025)",
+        "attendance": 3460000,
+        "type": "reported",
+        "note": "Local 2.21m, non-local 1.25m."
+      },
+      {
+        "name": "Ngong Ping 360",
+        "period": "2025",
+        "attendance_approx": 1470000,
+        "type": "reported/approximate",
+        "note": "Mainland about 25% of mix, long-haul about 16%."
+      },
+      {
+        "name": "Ngong Ping 360",
+        "period": "2024",
+        "attendance": 1560000,
+        "type": "official (MTR annual report)",
+        "note": "+13.4%."
+      },
+      {
+        "name": "Peak Tram",
+        "period": "recent years",
+        "attendance_estimate_approx": 6000000,
+        "type": "estimate",
+        "note": "No exact 2024/2025 official annual ridership retrieved. Operator material around 2019 said more than 6m passengers a year; secondary daily figures around 17,000 imply roughly 6.2m/year if sustained. The Peak area overall is often cited around 7m visitors/year (secondary)."
+      },
+      {
+        "name": "LCSD museums (all)",
+        "period": "calendar 2024",
+        "attendance": 7489814,
+        "type": "official",
+        "note": "2023: 6,350,283. Locals and tourists contribute roughly equally (LegCo research)."
+      },
+      {
+        "name": "Hong Kong Museum of Art",
+        "period": "FY2024-25",
+        "attendance": 1692157,
+        "type": "official"
+      },
+      {
+        "name": "Hong Kong Science Museum",
+        "period": "FY2024-25",
+        "attendance": 1477349,
+        "type": "official"
+      },
+      {
+        "name": "Hong Kong Space Museum",
+        "period": "FY2024-25",
+        "attendance": 1026404,
+        "type": "official"
+      },
+      {
+        "name": "Hong Kong Museum of History",
+        "period": "FY2024-25",
+        "attendance": 943534,
+        "type": "official"
+      },
+      {
+        "name": "Oi!",
+        "period": "FY2024-25",
+        "attendance": 916001,
+        "type": "official"
+      },
+      {
+        "name": "Hong Kong Heritage Museum",
+        "period": "FY2024-25",
+        "attendance": 687637,
+        "type": "official"
+      }
+    ],
+    "simulation_estimate_visit_probability_pct": {
+      "note": "Probability an agent visits at least once during the trip. Estimates calibrated from attendance and the HKTB popularity ranking; attendance includes locals and repeat visits, so these are not official rates.",
+      "overnight": {
+        "Tsim Sha Tsui waterfront / Avenue of Stars": 45,
+        "Temple Street / Ladies' Market": 30,
+        "Star Ferry": 25,
+        "The Peak / Peak Tram": 18,
+        "Hong Kong Disneyland": 18,
+        "West Kowloon Cultural District": 15,
+        "Any LCSD museum": 12,
+        "Wong Tai Sin Temple": 10,
+        "Hong Kong Observation Wheel": 8,
+        "Ocean Park": 6,
+        "Ngong Ping 360 / Big Buddha": 5
+      },
+      "same_day": {
+        "Tsim Sha Tsui waterfront / Avenue of Stars": 25,
+        "Temple Street / Ladies' Market": 18,
+        "Star Ferry": 12,
+        "The Peak / Peak Tram": 6,
+        "Hong Kong Disneyland": 3,
+        "West Kowloon Cultural District": 6,
+        "Any LCSD museum": 4,
+        "Wong Tai Sin Temple": 5,
+        "Hong Kong Observation Wheel": 4,
+        "Ocean Park": 1,
+        "Ngong Ping 360 / Big Buddha": 1
+      }
+    }
+  },
+  "arrival_mode_2025": {
+    "overall": {
+      "counts": {
+        "air": 11215880,
+        "sea": 1809703,
+        "land": 36869249
+      },
+      "share_pct": {
+        "air": 22.48,
+        "sea": 3.63,
+        "land": 73.89
+      }
+    },
+    "mainland_share_pct": {
+      "air": 10.69,
+      "sea": 1.84,
+      "land": 87.47
+    },
+    "non_mainland_derived": {
+      "counts": {
+        "air": 7172618,
+        "sea": 1111957,
+        "land": 3776473
+      },
+      "share_pct": {
+        "air": 59.47,
+        "sea": 9.22,
+        "land": 31.31
+      }
+    },
+    "by_region": [
+      {
+        "region": "Chinese Mainland",
+        "total": 37833784,
+        "air": 4043262,
+        "sea": 697746,
+        "land": 33092776,
+        "share_pct": {
+          "air": 10.69,
+          "sea": 1.84,
+          "land": 87.47
+        }
+      },
+      {
+        "region": "South and Southeast Asia",
+        "total": 3766589,
+        "air": 2449860,
+        "sea": 287206,
+        "land": 1029523,
+        "share_pct": {
+          "air": 65.04,
+          "sea": 7.63,
+          "land": 27.33
+        }
+      },
+      {
+        "region": "North Asia (Japan + South Korea)",
+        "total": 1705476,
+        "air": 1129367,
+        "sea": 248739,
+        "land": 327370,
+        "share_pct": {
+          "air": 66.22,
+          "sea": 14.58,
+          "land": 19.2
+        }
+      },
+      {
+        "region": "Taiwan",
+        "total": 1578494,
+        "air": 1081028,
+        "sea": 45891,
+        "land": 451575,
+        "share_pct": {
+          "air": 68.48,
+          "sea": 2.91,
+          "land": 28.61
+        }
+      },
+      {
+        "region": "The Americas",
+        "total": 1581058,
+        "air": 951431,
+        "sea": 115956,
+        "land": 513671,
+        "share_pct": {
+          "air": 60.18,
+          "sea": 7.33,
+          "land": 32.49
+        }
+      },
+      {
+        "region": "Europe, Africa and Middle East",
+        "total": 1675983,
+        "air": 1028675,
+        "sea": 171254,
+        "land": 476054,
+        "share_pct": {
+          "air": 61.38,
+          "sea": 10.22,
+          "land": 28.4
+        }
+      },
+      {
+        "region": "Australia, New Zealand and South Pacific",
+        "total": 568544,
+        "air": 381731,
+        "sea": 41382,
+        "land": 145431,
+        "share_pct": {
+          "air": 67.14,
+          "sea": 7.28,
+          "land": 25.58
+        }
+      },
+      {
+        "region": "Macao SAR / not identified",
+        "total": 1184904,
+        "air": 150526,
+        "sea": 201529,
+        "land": 832849,
+        "share_pct": {
+          "air": 12.7,
+          "sea": 17.01,
+          "land": 70.29
+        }
+      }
+    ],
+    "interpretation": "Land entry for non-Mainland visitors usually means entering from the Mainland via a land boundary control point as part of a multi-destination Greater Bay Area / Mainland trip, not travelling overland from the home country. Sea includes Macao/Mainland ferries and cruise-related arrivals; cruise throughput in 2025 was about 630,000 passengers of whom about 430,000 were visitors (189 calls), so sea arrivals are not all cruise passengers."
+  },
+  "name_pools": [
+    {
+      "market": "Chinese Mainland",
+      "native_script": "Simplified Chinese",
+      "romanisation": "Hanyu Pinyin without tone marks",
+      "name_order": "family + given (native); display romanised as Given Family or Family Given consistently, keep native_order field",
+      "family_names": [
+        "Wang 王",
+        "Li 李",
+        "Zhang 张",
+        "Liu 刘",
+        "Chen 陈",
+        "Yang 杨",
+        "Huang 黄",
+        "Zhou 周",
+        "Wu 吴",
+        "Xu 徐",
+        "Sun 孙",
+        "Hu 胡",
+        "Zhu 朱",
+        "Gao 高",
+        "Lin 林",
+        "He 何",
+        "Guo 郭",
+        "Ma 马",
+        "Luo 罗",
+        "Liang 梁"
+      ],
+      "given_female": [
+        "Wei",
+        "Fang",
+        "Na",
+        "Min",
+        "Jing",
+        "Lei",
+        "Yan",
+        "Jie",
+        "Ting",
+        "Xue",
+        "Ying",
+        "Hui"
+      ],
+      "given_male": [
+        "Wei",
+        "Qiang",
+        "Lei",
+        "Jun",
+        "Tao",
+        "Chao",
+        "Ming",
+        "Kai",
+        "Hao",
+        "Bin",
+        "Feng",
+        "Peng"
+      ],
+      "notes": "Many given names are unisex; do not infer gender from name alone. Guangdong is about 70% of Mainland arrivals (official 7:3 Guangdong:non-Guangdong ratio); an optional Cantonese-romanised sub-pool (Chan, Wong, Cheung, Lau, Ho, Kwok) may be used for Guangdong-origin agents in a Hong Kong display context, but do not imply all Mainland visitors are Cantonese speakers."
+    },
+    {
+      "market": "Taiwan",
+      "native_script": "Traditional Chinese",
+      "romanisation": "Passport/Wade-Giles-style variants common (e.g. Chih-Hao, Ya-Ting); Hanyu Pinyin also seen",
+      "name_order": "family + given",
+      "family_names": [
+        "Chen 陳",
+        "Lin 林",
+        "Huang 黃",
+        "Zhang 張",
+        "Li 李",
+        "Wang 王",
+        "Wu 吳",
+        "Liu 劉",
+        "Cai 蔡",
+        "Yang 楊",
+        "Xu 許",
+        "Zheng 鄭",
+        "Xie 謝",
+        "Hong 洪",
+        "Qiu 邱",
+        "Zeng 曾"
+      ],
+      "given_female": [
+        "Mei-Ling",
+        "Ya-Ting",
+        "Hsin-Yi",
+        "Pei-Chen",
+        "Chia-Ling",
+        "Shu-Fen",
+        "Wan-Ting",
+        "Yu-Hsuan",
+        "Yi-Chun",
+        "Chia-Yi"
+      ],
+      "given_male": [
+        "Chih-Hao",
+        "Wei-Lun",
+        "Chun-Hsuan",
+        "Kuan-Yu",
+        "Cheng-Han",
+        "Yi-Chen",
+        "Bo-Yan",
+        "Jun-Jie",
+        "Chia-Hao",
+        "Wei-Chen"
+      ],
+      "notes": "Hyphenated two-syllable given names are common. Keep Traditional characters in the native field."
+    },
+    {
+      "market": "Macao SAR",
+      "native_script": "Traditional Chinese; Portuguese also official",
+      "romanisation": "Cantonese romanisation for Chinese names; Portuguese names in Latin script",
+      "name_order": "family + given (Chinese); given + family (Portuguese)",
+      "family_names": [
+        "Chan 陳",
+        "Wong 黃",
+        "Cheong 張",
+        "Lam 林",
+        "Ho 何",
+        "Leong 梁",
+        "Ng 吳",
+        "Fong 馮",
+        "Santos",
+        "Silva",
+        "Ferreira",
+        "Costa"
+      ],
+      "given_female": [
+        "Ka-Man",
+        "Wai-Leng",
+        "Chi-Ian",
+        "Man-I",
+        "Sio-Kuan",
+        "Maria",
+        "Ana",
+        "Inês",
+        "Joana",
+        "Catarina"
+      ],
+      "given_male": [
+        "Chi-Keong",
+        "Man-Hou",
+        "Ka-Hou",
+        "Wai-Kit",
+        "Chi-Wai",
+        "João",
+        "Pedro",
+        "Miguel",
+        "Tiago",
+        "André"
+      ],
+      "notes": "Use mostly Cantonese Chinese names with a small Portuguese-name sub-pool; do not over-weight Portuguese names."
+    },
+    {
+      "market": "Philippines",
+      "native_script": "Latin script (Filipino/English)",
+      "romanisation": "As written; Spanish-influenced spellings common",
+      "name_order": "given + family; middle name often mother's family name",
+      "family_names": [
+        "Santos",
+        "Reyes",
+        "Cruz",
+        "Garcia",
+        "Mendoza",
+        "Torres",
+        "Flores",
+        "Ramos",
+        "Aquino",
+        "Navarro",
+        "Salazar",
+        "Mercado",
+        "Dela Cruz",
+        "Del Rosario"
+      ],
+      "given_female": [
+        "Maria",
+        "Ana",
+        "Rosa",
+        "Josefa",
+        "Angelica",
+        "Kristine",
+        "Jenny",
+        "Marites",
+        "Rowena",
+        "Catherine"
+      ],
+      "given_male": [
+        "Jose",
+        "Juan",
+        "Miguel",
+        "Rafael",
+        "Carlo",
+        "Mark",
+        "John",
+        "Paolo",
+        "Ramon",
+        "Enrico"
+      ],
+      "notes": "Avoid any domestic-helper or occupational stereotyping; visitors include leisure, business, VFR and transit travellers like any market."
+    },
+    {
+      "market": "Japan",
+      "native_script": "Kanji/kana",
+      "romanisation": "Hepburn",
+      "name_order": "family + given (native)",
+      "family_names": [
+        "Sato 佐藤",
+        "Suzuki 鈴木",
+        "Takahashi 高橋",
+        "Tanaka 田中",
+        "Watanabe 渡辺",
+        "Yamamoto 山本",
+        "Nakamura 中村",
+        "Kobayashi 小林",
+        "Ito 伊藤",
+        "Kato 加藤",
+        "Yoshida 吉田",
+        "Yamada 山田",
+        "Sasaki 佐々木",
+        "Yamaguchi 山口"
+      ],
+      "given_female": [
+        "Yui",
+        "Aoi",
+        "Hina",
+        "Sakura",
+        "Mei",
+        "Akari",
+        "Yuna",
+        "Mio",
+        "Rin",
+        "Hana"
+      ],
+      "given_male": [
+        "Ren",
+        "Haruto",
+        "Sota",
+        "Yuto",
+        "Hinata",
+        "Riku",
+        "Kaito",
+        "Daiki",
+        "Sho",
+        "Takuya"
+      ],
+      "notes": "Given-name kanji vary; store kana/kanji only if generated consistently, otherwise romanised display is enough."
+    },
+    {
+      "market": "South Korea",
+      "native_script": "Hangul",
+      "romanisation": "Revised Romanization / common passport spellings (Kim, Lee, Park)",
+      "name_order": "family + given (native)",
+      "family_names": [
+        "Kim 김",
+        "Lee 이",
+        "Park 박",
+        "Choi 최",
+        "Jung 정",
+        "Kang 강",
+        "Cho 조",
+        "Yoon 윤",
+        "Jang 장",
+        "Lim 임",
+        "Han 한",
+        "Shin 신"
+      ],
+      "given_female": [
+        "Seo-yeon",
+        "Ji-woo",
+        "Ha-eun",
+        "Seo-a",
+        "Ji-a",
+        "Ha-yoon",
+        "Chae-won",
+        "Su-a",
+        "Ye-rin",
+        "Min-seo"
+      ],
+      "given_male": [
+        "Seo-jun",
+        "Do-yun",
+        "Ha-jun",
+        "Eun-woo",
+        "Si-woo",
+        "Ye-jun",
+        "Ji-ho",
+        "Ju-won",
+        "Hyun-woo",
+        "Min-jun"
+      ],
+      "notes": "Hyphenation and capitalisation of the second syllable vary by passport; pick one style."
+    },
+    {
+      "market": "Thailand",
+      "native_script": "Thai script",
+      "romanisation": "RTGS/passport romanisation",
+      "name_order": "given + family",
+      "family_names": [
+        "Srisai",
+        "Chaiyarat",
+        "Thongchai",
+        "Boonmee",
+        "Kaewta",
+        "Phromma",
+        "Wongsa",
+        "Rattanakul",
+        "Intaraprasert",
+        "Pongsakorn",
+        "Charoenphon",
+        "Suwannarat"
+      ],
+      "given_female": [
+        "Nattaya",
+        "Porntip",
+        "Siriporn",
+        "Kanokwan",
+        "Apinya",
+        "Chanya",
+        "Wilai",
+        "Malee",
+        "Supaporn",
+        "Kanya"
+      ],
+      "given_male": [
+        "Somchai",
+        "Anan",
+        "Prasert",
+        "Chaiwat",
+        "Niran",
+        "Kittisak",
+        "Thanakorn",
+        "Wiroj",
+        "Somsak",
+        "Pichai"
+      ],
+      "notes": "Long family names are normal. Nicknames are widely used socially; use the formal given name unless a separate nickname field is modelled."
+    },
+    {
+      "market": "Singapore",
+      "native_script": "Latin script; Chinese/Malay/Tamil also used",
+      "romanisation": "As written",
+      "name_order": "varies by community; Chinese names often family-first or given-first in English usage",
+      "family_names": [
+        "Tan",
+        "Lim",
+        "Lee",
+        "Ng",
+        "Ong",
+        "Wong",
+        "Goh",
+        "Chan",
+        "Ahmad",
+        "Abdullah",
+        "Ismail",
+        "Rahman",
+        "Rajan",
+        "Kumar",
+        "Singh",
+        "Nair"
+      ],
+      "given_female": [
+        "Xin Yi",
+        "Hui Min",
+        "Nur Aisyah",
+        "Siti Nurhaliza",
+        "Priya",
+        "Divya",
+        "Sarah",
+        "Michelle",
+        "Rachel",
+        "Aisha"
+      ],
+      "given_male": [
+        "Wei Jie",
+        "Jun Kai",
+        "Muhammad Faiz",
+        "Ahmad Danial",
+        "Arjun",
+        "Vikram",
+        "Daniel",
+        "Jason",
+        "Ryan",
+        "Ethan"
+      ],
+      "notes": "Multi-ethnic pool: Chinese, Malay, Indian and other communities. Weights are illustrative only, not an ethnic census claim."
+    },
+    {
+      "market": "Malaysia",
+      "native_script": "Latin script (Malay/English); Chinese/Tamil also used",
+      "romanisation": "As written",
+      "name_order": "Malay names often given + bin/binti + father's name (patronymic, not family name); Chinese family-first or given-first; Indian patronymic patterns also occur",
+      "family_names": [
+        "Lim",
+        "Tan",
+        "Lee",
+        "Wong",
+        "Ng",
+        "Ahmad",
+        "Abdullah",
+        "Rahman",
+        "Ismail",
+        "Hassan",
+        "Raj",
+        "Kumar",
+        "Singh",
+        "Kaur"
+      ],
+      "given_female": [
+        "Mei Chen",
+        "Hui Ling",
+        "Nur Aisyah",
+        "Siti Aminah",
+        "Priya",
+        "Kavitha",
+        "Michelle",
+        "Sarah",
+        "Aina",
+        "Xin Yi"
+      ],
+      "given_male": [
+        "Jun Hao",
+        "Wei Lun",
+        "Muhammad Amir",
+        "Ahmad Zaki",
+        "Arjun",
+        "Ravi",
+        "Jason",
+        "Daniel",
+        "Faiz",
+        "Kevin"
+      ],
+      "notes": "Do not treat a Malay patronymic as a hereditary surname. Multi-ethnic pool; weights illustrative."
+    },
+    {
+      "market": "Indonesia",
+      "native_script": "Latin script",
+      "romanisation": "As written",
+      "name_order": "given + family; some people have a single name; clan/family names in some regions (e.g. Batak, Minangkabau)",
+      "family_names": [
+        "Wijaya",
+        "Saputra",
+        "Nugroho",
+        "Pratama",
+        "Putra",
+        "Hidayat",
+        "Rahman",
+        "Santoso",
+        "Gunawan",
+        "Halim",
+        "Salim",
+        "Hartono"
+      ],
+      "given_female": [
+        "Siti",
+        "Dewi",
+        "Ayu",
+        "Putri",
+        "Rina",
+        "Fitri",
+        "Maya",
+        "Lestari",
+        "Sri",
+        "Indah"
+      ],
+      "given_male": [
+        "Budi",
+        "Agus",
+        "Joko",
+        "Andi",
+        "Rizki",
+        "Dedi",
+        "Bambang",
+        "Eko",
+        "Hendra",
+        "Yusuf"
+      ],
+      "notes": "Allow mononyms in the generator. Chinese-Indonesian family names (Wijaya, Halim, Salim) are part of the pool."
+    },
+    {
+      "market": "India",
+      "native_script": "Devanagari and many regional scripts",
+      "romanisation": "Common English spellings",
+      "name_order": "given + family in most regions; some South Indian names use initials/patronymics",
+      "family_names": [
+        "Sharma",
+        "Patel",
+        "Singh",
+        "Kumar",
+        "Reddy",
+        "Nair",
+        "Iyer",
+        "Khan",
+        "Gupta",
+        "Mehta",
+        "Rao",
+        "Verma",
+        "Das",
+        "Chatterjee"
+      ],
+      "given_female": [
+        "Priya",
+        "Ananya",
+        "Kavita",
+        "Meera",
+        "Divya",
+        "Sneha",
+        "Pooja",
+        "Aisha",
+        "Lakshmi",
+        "Simran"
+      ],
+      "given_male": [
+        "Arjun",
+        "Rohan",
+        "Vikram",
+        "Aditya",
+        "Rahul",
+        "Karan",
+        "Nikhil",
+        "Imran",
+        "Rajesh",
+        "Harpreet"
+      ],
+      "notes": "Regional/linguistic sub-pools recommended (Hindi, Punjabi, Bengali, Tamil, Telugu, Malayalam, Gujarati, Marathi). Sikh names often include Singh (male) / Kaur (female). Do not treat India as one homogeneous name pool."
+    },
+    {
+      "market": "Vietnam and other Southeast Asia",
+      "native_script": "Vietnamese Latin script with diacritics; Khmer/Lao/Burmese scripts for other markets",
+      "romanisation": "Vietnamese without diacritics for display (Nguyen, Tran); keep diacritics in native field if possible",
+      "name_order": "Vietnam: family + middle + given",
+      "family_names": [
+        "Nguyen Nguyễn",
+        "Tran Trần",
+        "Le Lê",
+        "Pham Phạm",
+        "Hoang Hoàng",
+        "Huynh Huỳnh",
+        "Phan Phan",
+        "Vu Vũ",
+        "Vo Võ",
+        "Dang Đặng",
+        "Bui Bùi",
+        "Do Đỗ"
+      ],
+      "given_female": [
+        "Linh",
+        "Thao",
+        "Trang",
+        "Huong",
+        "Mai",
+        "Anh",
+        "Phuong",
+        "Ngoc",
+        "Ha",
+        "Chi"
+      ],
+      "given_male": [
+        "Minh",
+        "Tuan",
+        "Hung",
+        "Dung",
+        "Quang",
+        "Huy",
+        "Nam",
+        "Khanh",
+        "Long",
+        "Duc"
+      ],
+      "notes": "This residual market also includes Cambodia, Laos, Myanmar, Brunei etc.; add small sub-pools rather than labelling everyone Vietnamese."
+    },
+    {
+      "market": "Australia and New Zealand",
+      "native_script": "Latin script; te reo Māori names in NZ",
+      "romanisation": "As written",
+      "name_order": "given + family",
+      "family_names": [
+        "Smith",
+        "Jones",
+        "Williams",
+        "Brown",
+        "Wilson",
+        "Taylor",
+        "Johnson",
+        "White",
+        "Martin",
+        "Anderson",
+        "Thompson",
+        "Nguyen",
+        "Tran",
+        "Patel",
+        "Singh",
+        "Ngata"
+      ],
+      "given_female": [
+        "Charlotte",
+        "Olivia",
+        "Amelia",
+        "Isla",
+        "Mia",
+        "Ava",
+        "Grace",
+        "Sophie",
+        "Aroha",
+        "Mere"
+      ],
+      "given_male": [
+        "Oliver",
+        "Noah",
+        "Jack",
+        "William",
+        "Leo",
+        "Henry",
+        "Lucas",
+        "James",
+        "Wiremu",
+        "Hemi"
+      ],
+      "notes": "Include contemporary diverse populations (Chinese, Vietnamese, Indian, Pacific Islander, Māori in NZ), not Anglo names only."
+    },
+    {
+      "market": "United States",
+      "native_script": "Latin script",
+      "romanisation": "As written",
+      "name_order": "given + family",
+      "family_names": [
+        "Smith",
+        "Johnson",
+        "Williams",
+        "Brown",
+        "Jones",
+        "Garcia",
+        "Miller",
+        "Davis",
+        "Rodriguez",
+        "Martinez",
+        "Hernandez",
+        "Lopez",
+        "Wilson",
+        "Anderson",
+        "Kim",
+        "Nguyen"
+      ],
+      "given_female": [
+        "Olivia",
+        "Emma",
+        "Ava",
+        "Sophia",
+        "Isabella",
+        "Mia",
+        "Amelia",
+        "Harper",
+        "Evelyn",
+        "Abigail"
+      ],
+      "given_male": [
+        "Liam",
+        "Noah",
+        "Oliver",
+        "Elijah",
+        "James",
+        "William",
+        "Benjamin",
+        "Lucas",
+        "Henry",
+        "Alexander"
+      ],
+      "notes": "Hispanic, Asian-American and other communities are a normal part of the pool."
+    },
+    {
+      "market": "Canada",
+      "native_script": "Latin script (English/French)",
+      "romanisation": "As written, French accents optional in display",
+      "name_order": "given + family",
+      "family_names": [
+        "Smith",
+        "Brown",
+        "Tremblay",
+        "Martin",
+        "Roy",
+        "Gagnon",
+        "Lee",
+        "Wilson",
+        "Johnson",
+        "Taylor",
+        "Nguyen",
+        "Patel",
+        "Singh",
+        "Côté",
+        "Bouchard"
+      ],
+      "given_female": [
+        "Olivia",
+        "Emma",
+        "Charlotte",
+        "Amelia",
+        "Sophie",
+        "Ava",
+        "Chloe",
+        "Mia",
+        "Léa",
+        "Florence"
+      ],
+      "given_male": [
+        "Noah",
+        "Liam",
+        "Oliver",
+        "Theodore",
+        "Jack",
+        "Lucas",
+        "Benjamin",
+        "William",
+        "Léo",
+        "Émile"
+      ],
+      "notes": "Include a French-Canadian sub-pool and contemporary diverse populations."
+    },
+    {
+      "market": "United Kingdom",
+      "native_script": "Latin script",
+      "romanisation": "As written",
+      "name_order": "given + family",
+      "family_names": [
+        "Smith",
+        "Jones",
+        "Williams",
+        "Taylor",
+        "Brown",
+        "Davies",
+        "Wilson",
+        "Evans",
+        "Thomas",
+        "Roberts",
+        "Johnson",
+        "Patel",
+        "Khan",
+        "Ahmed",
+        "Singh",
+        "Begum"
+      ],
+      "given_female": [
+        "Olivia",
+        "Amelia",
+        "Isla",
+        "Ava",
+        "Grace",
+        "Sophia",
+        "Freya",
+        "Ivy",
+        "Lily",
+        "Florence"
+      ],
+      "given_male": [
+        "Noah",
+        "Oliver",
+        "George",
+        "Leo",
+        "Arthur",
+        "Harry",
+        "Oscar",
+        "Jack",
+        "Henry",
+        "Muhammad"
+      ],
+      "notes": "Include Welsh/Scottish/Irish and British Asian/African-Caribbean names as part of the normal pool."
+    },
+    {
+      "market": "Germany",
+      "native_script": "Latin script with umlauts",
+      "romanisation": "Müller may display as Muller/Mueller",
+      "name_order": "given + family",
+      "family_names": [
+        "Müller",
+        "Schmidt",
+        "Schneider",
+        "Fischer",
+        "Weber",
+        "Meyer",
+        "Wagner",
+        "Becker",
+        "Hoffmann",
+        "Schulz",
+        "Koch",
+        "Richter"
+      ],
+      "given_female": [
+        "Mia",
+        "Emma",
+        "Hannah",
+        "Sofia",
+        "Emilia",
+        "Lina",
+        "Mila",
+        "Ella",
+        "Lea",
+        "Marie"
+      ],
+      "given_male": [
+        "Noah",
+        "Matteo",
+        "Elias",
+        "Finn",
+        "Leon",
+        "Paul",
+        "Luca",
+        "Emil",
+        "Felix",
+        "Jonas"
+      ],
+      "notes": "Contemporary Germany is diverse; a small Turkish-/Arabic-/Polish-origin sub-pool is realistic."
+    },
+    {
+      "market": "France",
+      "native_script": "Latin script with accents",
+      "romanisation": "Accents optional in display",
+      "name_order": "given + family",
+      "family_names": [
+        "Martin",
+        "Bernard",
+        "Dubois",
+        "Thomas",
+        "Robert",
+        "Richard",
+        "Petit",
+        "Durand",
+        "Leroy",
+        "Moreau",
+        "Simon",
+        "Laurent"
+      ],
+      "given_female": [
+        "Jade",
+        "Louise",
+        "Emma",
+        "Ambre",
+        "Alba",
+        "Rose",
+        "Alice",
+        "Romy",
+        "Lina",
+        "Chloé"
+      ],
+      "given_male": [
+        "Gabriel",
+        "Raphaël",
+        "Louis",
+        "Noah",
+        "Jules",
+        "Maël",
+        "Léo",
+        "Adam",
+        "Arthur",
+        "Hugo"
+      ],
+      "notes": "Include Maghrebi and other contemporary French names in a sub-pool."
+    },
+    {
+      "market": "Italy",
+      "native_script": "Latin script",
+      "romanisation": "As written",
+      "name_order": "given + family",
+      "family_names": [
+        "Rossi",
+        "Russo",
+        "Ferrari",
+        "Greco",
+        "Marino",
+        "Moretti",
+        "Conti",
+        "Fabbri",
+        "Bianchi",
+        "Romano",
+        "Colombo",
+        "Ricci"
+      ],
+      "given_female": [
+        "Sofia",
+        "Giulia",
+        "Aurora",
+        "Ginevra",
+        "Vittoria",
+        "Beatrice",
+        "Alice",
+        "Emma",
+        "Giorgia",
+        "Martina"
+      ],
+      "given_male": [
+        "Leonardo",
+        "Francesco",
+        "Alessandro",
+        "Lorenzo",
+        "Mattia",
+        "Andrea",
+        "Gabriele",
+        "Riccardo",
+        "Tommaso",
+        "Edoardo"
+      ],
+      "notes": "Andrea is typically male in Italian."
+    },
+    {
+      "market": "Other Europe",
+      "native_script": "Latin/Cyrillic/Greek scripts by country",
+      "romanisation": "Country-standard romanisation",
+      "name_order": "given + family in most of Europe; family-first in Hungary",
+      "family_names": [
+        "García",
+        "Fernández",
+        "Silva",
+        "Santos",
+        "de Jong",
+        "Jansen",
+        "Novák",
+        "Kowalski",
+        "Nowak",
+        "Nagy",
+        "Horváth",
+        "Popov",
+        "Ivanov",
+        "Papadopoulos"
+      ],
+      "given_female": [
+        "Lucía",
+        "Sofía",
+        "Inês",
+        "Sanne",
+        "Tereza",
+        "Zofia",
+        "Eszter",
+        "Elena",
+        "Maria",
+        "Anna"
+      ],
+      "given_male": [
+        "Mateo",
+        "Hugo",
+        "João",
+        "Daan",
+        "Jakub",
+        "Jan",
+        "Bence",
+        "Ivan",
+        "Giorgos",
+        "Lars"
+      ],
+      "notes": "Use country sub-pools (Spain/Portugal, Netherlands/Belgium, Nordics, Poland/Czechia, Hungary, Greece, Russia/Ukraine) rather than one generic European pool."
+    },
+    {
+      "market": "Middle East",
+      "native_script": "Arabic script (also Hebrew/Persian/Turkish in the wider region)",
+      "romanisation": "Common transliteration; variants normal (Mohammed/Muhammad, Ahmed/Ahmad)",
+      "name_order": "given + family; patronymic bin/bint optional",
+      "family_names": [
+        "Al-Harbi",
+        "Al-Qahtani",
+        "Al-Ghamdi",
+        "Al-Shehri",
+        "Al-Dossari",
+        "Al-Mutairi",
+        "Haddad",
+        "Khoury",
+        "Nasser",
+        "Mansour",
+        "Aziz",
+        "Rahman"
+      ],
+      "given_female": [
+        "Fatima",
+        "Maryam",
+        "Noura",
+        "Sara",
+        "Huda",
+        "Reem",
+        "Layla",
+        "Aisha",
+        "Mariam",
+        "Noor"
+      ],
+      "given_male": [
+        "Mohammed",
+        "Ahmed",
+        "Khalid",
+        "Omar",
+        "Youssef",
+        "Abdullah",
+        "Saad",
+        "Faisal",
+        "Karim",
+        "Tariq"
+      ],
+      "notes": "Handle religiously significant names respectfully and plainly; no titles, no caricature. Gulf, Levantine and Egyptian sub-pools differ."
+    },
+    {
+      "market": "Africa (incl. South Africa)",
+      "native_script": "Latin script in South Africa/Nigeria/Kenya; Arabic/French elsewhere",
+      "romanisation": "As written",
+      "name_order": "given + family",
+      "family_names": [
+        "van der Merwe",
+        "Botha",
+        "Pretorius",
+        "Naidoo",
+        "Pillay",
+        "Dlamini",
+        "Nkosi",
+        "Mokoena",
+        "Ndlovu",
+        "Khumalo",
+        "Okafor",
+        "Adeyemi",
+        "Mwangi",
+        "Otieno"
+      ],
+      "given_female": [
+        "Thandiwe",
+        "Naledi",
+        "Aisha",
+        "Priya",
+        "Anika",
+        "Sarah",
+        "Chiamaka",
+        "Wanjiku",
+        "Fatima",
+        "Lerato"
+      ],
+      "given_male": [
+        "Sipho",
+        "Thabo",
+        "Johan",
+        "Pieter",
+        "Rajesh",
+        "Ahmed",
+        "Chinedu",
+        "Kamau",
+        "Bongani",
+        "Liam"
+      ],
+      "notes": "South Africa alone has Afrikaans, English, Zulu, Xhosa, Sotho and Indian South African name pools; add Nigerian/Kenyan/Egyptian sub-pools for other Africa."
+    },
+    {
+      "market": "Central and South America",
+      "native_script": "Latin script (Spanish/Portuguese)",
+      "romanisation": "Accents optional in display",
+      "name_order": "given + paternal family + maternal family (two surnames common)",
+      "family_names": [
+        "García",
+        "Hernández",
+        "López",
+        "Martínez",
+        "González",
+        "Rodríguez",
+        "Pérez",
+        "Sánchez",
+        "Ramírez",
+        "Torres",
+        "Silva",
+        "Oliveira"
+      ],
+      "given_female": [
+        "María",
+        "Sofía",
+        "Valentina",
+        "Camila",
+        "Isabella",
+        "Lucía",
+        "Fernanda",
+        "Mariana",
+        "Gabriela",
+        "Ana"
+      ],
+      "given_male": [
+        "Santiago",
+        "Mateo",
+        "Sebastián",
+        "Diego",
+        "Alejandro",
+        "Carlos",
+        "Luis",
+        "Fernando",
+        "Gabriel",
+        "Lucas"
+      ],
+      "notes": "Brazilian Portuguese names (Silva, Oliveira, Gabriel, Lucas) form a sub-pool; Indigenous names exist in several countries."
+    }
+  ],
+  "name_pool_principles": [
+    "Use high-frequency common names only; avoid rare, celebrity, royal, religious-title or joke names.",
+    "Store native script and romanised display separately; UI can show romanised primary with native script secondary.",
+    "Respect name order per market (family-first for Mainland, Taiwan, Japan, Korea, Vietnam in native contexts) with an explicit native_order field.",
+    "Multi-ethnic markets (Singapore, Malaysia, Indonesia, India, USA, Canada, Australia, UK, South Africa) need sub-pools; never default a whole market to one ethnicity.",
+    "Allow neutral/unknown gender in simulation logic; do not force gender from name alone.",
+    "Patronymic systems (Malay bin/binti, some Indian and Arabic names) are not hereditary surnames; model them as such or simplify explicitly."
+  ],
+  "simulation_recommendations": {
+    "spawn_market_weights": "Use markets_2025 share_pct directly as arrival weights; Mainland 75.83% dominates, so cap rendered tourist agents separately from arrival flow if visual balance is needed, and say so in the UI.",
+    "overnight_probability": "Overall 46.49% overnight. By origin use the 2025 estimate: Mainland about 41%, non-Mainland about 64%. Same-day agents should mostly be Mainland/Macao day-trippers entering by land/sea in the morning and leaving the same evening.",
+    "length_of_stay_distribution": "Mean 3.1 nights overall (Mainland est. 3.0, non-Mainland est. 3.3). A right-skewed distribution fits: e.g. 1 night 28%, 2 nights 27%, 3 nights 20%, 4 nights 11%, 5-7 nights 10%, 8+ nights 4% (mean about 3.1; simulation assumption, not official).",
+    "entry_points": "Overall air 22.48%, sea 3.63%, land 73.89%. Mainland: land about 87.5%, air about 10.7%, sea about 1.8%. Non-Mainland: air about 59.5%. Route land arrivals through Lo Wu, Lok Ma Chau, Shenzhen Bay, Heung Yuen Wai, Hong Kong-Zhuhai-Macao Bridge and West Kowloon HSR; sea through Macao ferry terminals / Kai Tak cruise terminal; air through HKIA.",
+    "seasonality_multiplier": "Use seasonality_2025 seasonality_index_avg_month_100 divided by 100 as the monthly arrival multiplier (August 1.24, September 0.79). Shift the Lunar New Year peak between January and February by year.",
+    "hotel_placement": "Place overnight hotel guests with hotels.simulation_estimate_overnight_stay_area_weights_pct; VFR guests sleep in residential areas instead. Keep citywide occupancy near 87% in peak months.",
+    "purpose_behaviour": "Leisure: attractions/shopping/dining. VFR: residential areas, family meals, local malls. Business/MICE: CBD/Kai Tak/AsiaWorld-Expo, weekday-weighted, 3.4-night mean. Transit: airport/boundary dwell, short harbourfront/shopping stops, onward departure.",
+    "attraction_loads": "Use attractions.simulation_estimate_visit_probability_pct per trip, spread over stay days; Disneyland/Ocean Park/Ngong Ping are full-day trips, Peak/TST/museums are half-day or less."
+  },
+  "sources": [
+    {
+      "name": "HKTB 2025 full-year provisional visitor arrivals release",
+      "date": "2026-01-19",
+      "url": "https://www.discoverhongkong.com/content/dam/dhk/intl/corporate/newsroom/press-release/hktb/2026/01-2025-Full-Year-Visitor-Arrivals-E.pdf"
+    },
+    {
+      "name": "HKTB Jan-Nov 2026 provisional arrivals (PartnerNet)",
+      "date": "2026-12-14",
+      "url": "https://partnernet.hktb.com/india/en/industry_news/hktb_updates/index.html?id=10088"
+    },
+    {
+      "name": "C&SD table 650-80001 visitor arrivals by nationality/region (API)",
+      "date": "accessed 2026-12-23",
+      "url": "https://www.censtatd.gov.hk/api/get.php?id=650-80001&lang=en&full_series=1"
+    },
+    {
+      "name": "C&SD table 650-80001 dataset page",
+      "date": "accessed 2026-12-23",
+      "url": "https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-650-80001"
+    },
+    {
+      "name": "C&SD table 650-80002 arrivals by mode of transport and nationality/region (API)",
+      "date": "accessed 2026-12-23",
+      "url": "https://www.censtatd.gov.hk/api/get.php?id=650-80002&lang=en&full_series=1"
+    },
+    {
+      "name": "C&SD table 650-80002 dataset page",
+      "date": "accessed 2026-12-23",
+      "url": "https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-650-80002"
+    },
+    {
+      "name": "C&SD table 650-80005 overnight/same-day and length of stay (API)",
+      "date": "accessed 2026-12-23",
+      "url": "https://www.censtatd.gov.hk/api/get.php?id=650-80005&lang=en&full_series=1"
+    },
+    {
+      "name": "C&SD table 650-80005 dataset page",
+      "date": "accessed 2026-12-23",
+      "url": "https://data.gov.hk/en-data/dataset/hk-censtatd-tablechart-650-80005"
+    },
+    {
+      "name": "HKTB Work Plan 2026-27, LegCo Panel paper Appendix I (2025 arrivals by source market)",
+      "date": "2026-04",
+      "url": "https://www.legco.gov.hk/yr2026/english/panels/edev/papers/edev20260410cb2-411-3-e.pdf"
+    },
+    {
+      "name": "HKTB Business Update 2025 (2024 overnight share / length of stay by origin)",
+      "date": "2025",
+      "url": "https://partnernet.hktb.com/filemanager/sc/content_5025/TO_2025_HKTB_Business_Update.pdf"
+    },
+    {
+      "name": "Government reply LCQ12 (Immigration Department / HKTB overnight and transit context)",
+      "date": "2025-07-02",
+      "url": "https://www.info.gov.hk/gia/general/202507/02/P2025070200544.htm"
+    },
+    {
+      "name": "Government reply LCQ7 (Mainland DVS overnight/transit 2018 vs 2023)",
+      "date": "2024-03-20",
+      "url": "https://www.info.gov.hk/gia/general/202403/20/P2024032000286.htm"
+    },
+    {
+      "name": "LegCo MICE tourism research note ISSH13/2026",
+      "date": "2026-04-13",
+      "url": "https://app7.legco.gov.hk/rpdb/en/uploads/2026/ISSH/ISSH13_2026_20260413_en.pdf"
+    },
+    {
+      "name": "Hong Kong Fact Sheet: Tourism (hotels and occupancy)",
+      "date": "accessed 2026-12-23",
+      "url": "https://www.gov.hk/en/about/abouthk/factsheets/docs/tourism.pdf"
+    },
+    {
+      "name": "HKTB June 2024 arrivals release with popular places Jan-May 2024",
+      "date": "2024-07",
+      "url": "https://www.discoverhongkong.com/content/dam/dhk/intl/corporate/newsroom/press-release/hktb/2024/07-June-Arrivals-E.pdf"
+    },
+    {
+      "name": "Hong Kong Disneyland FY2024 LegCo paper",
+      "date": "2025-04-01",
+      "url": "https://www.legco.gov.hk/yr2025/english/panels/edev/papers/edev20250401cb3-373-2-e.pdf"
+    },
+    {
+      "name": "MTR Annual Report 2024 excerpt (Ngong Ping 360)",
+      "date": "2025",
+      "url": "https://www.mtr.com.hk/archive/corporate/en/investor/annual2024/E15.pdf"
+    },
+    {
+      "name": "LCSD museums attendance government reply",
+      "date": "2026-06-17",
+      "url": "https://www.info.gov.hk/gia/general/202606/17/P2026061700569.htm"
+    },
+    {
+      "name": "Budget Head 95 LCSD (museum attendance 2023/2024)",
+      "date": "2025",
+      "url": "https://www.budget.gov.hk/2025/eng/pdf/head095.pdf"
+    },
+    {
+      "name": "Education Bureau Introduction to Tourism textbook reproducing HKTB 2019 purpose table",
+      "date": "accessed 2026-12-23",
+      "url": "https://www.edb.gov.hk/attachment/en/curriculum-development/kla/pshe/references-and-resources/tourism/Introduction%20to%20Tourism_Eng_Final.pdf"
+    },
+    {
+      "name": "Travel Industry Council latest tourism statistics (HKTB individual markets Dec and Jan-Dec 2025)",
+      "date": "2026-02-13",
+      "url": "https://www.tichk.org/sites/default/files/2026-02/2026_02_13_e.pdf"
+    },
+    {
+      "name": "HKTB PartnerNet research publications catalogue (purpose/profile reports)",
+      "date": "accessed 2026-12-23",
+      "url": "https://partnernet.hktb.com/en/research_statistics/research_publications/index.html"
+    },
+    {
+      "name": "Secondary: monthly rounded pattern cross-check",
+      "date": "accessed 2026-12-23",
+      "url": "https://www.globaltourismstatistics.com/hong-kong"
+    },
+    {
+      "name": "Secondary: hotel district occupancy Dec 2025",
+      "date": "accessed 2026-12-23",
+      "url": "https://hotelinsight.ai/blog/hong-kong-hotel-supply-analysis-2025"
+    },
+    {
+      "name": "Secondary: Ocean Park FY2024-25 reporting",
+      "date": "accessed 2026-12-23",
+      "url": "https://www.thestandard.com.hk/news/article/314853/Ocean-Park-reports-2747mn-losses-despite-revenue-growth-driven-by-giant-pandas"
+    },
+    {
+      "name": "Secondary: Ngong Ping 360 2025 reported visitors (SCMP)",
+      "date": "accessed 2026-12-23",
+      "url": "https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3343098/brilliant-retail-and-dining-revenue-gives-hong-kongs-ngong-ping-360-boost"
+    },
+    {
+      "name": "Secondary: Disneyland FY2025 reporting (RTHK)",
+      "date": "2026-04-28",
+      "url": "https://news.rthk.hk/rthk/en/component/k2/1852723-20260428.htm"
+    }
+  ],
+  "caveats": [
+    "Purpose split for 2025 is an estimate: no publicly accessible official full split was found; HKTB purpose/profile reports sit behind PartnerNet trade access.",
+    "Exact 2025 overnight share and length of stay split by Mainland vs non-Mainland were not retrieved; estimates are reconciled to official totals and the official 2024 split.",
+    "Exact official hotel room stock by district was not found; area weights are simulation estimates. District occupancy is a secondary Dec 2025 snapshot.",
+    "Peak Tram has no exact recent official annual ridership retrieved; about 6m/year is an estimate.",
+    "November 2025 monthly total is derived as the full-year total minus the other 11 exact months.",
+    "Residual market buckets (Other Europe, Other Africa, Other South and Southeast Asia incl. Vietnam, Other Oceania) are arithmetic residuals of official totals; Vietnam's exact 2025 figure was not retrieved (HKTB reported growth of at least 25%).",
+    "HKTB provisional market-group definitions differ between releases; see headline_arrivals_2025.hktb_provisional_groups_2025_note."
+  ]
+}

@@ -1,0 +1,164 @@
+{
+ "generated": "2026-12-23",
+ "count": 2883,
+ "payload_bytes": 362314,
+ "payload_gzip_bytes": 93707,
+ "counts_by_type": {
+  "kindergarten": 994,
+  "primary_school": 614,
+  "secondary_school": 547,
+  "special_school": 83,
+  "university": 12,
+  "college": 19,
+  "hospital": 44,
+  "clinic": 124,
+  "library": 74,
+  "sports": 160,
+  "park": 124,
+  "market": 88
+ },
+ "counts_by_district_zh": {
+  "中西區": 129,
+  "灣仔區": 107,
+  "東區": 188,
+  "南區": 131,
+  "油尖旺區": 133,
+  "深水埗區": 168,
+  "九龍城區": 238,
+  "黃大仙區": 137,
+  "觀塘區": 199,
+  "荃灣區": 96,
+  "屯門區": 189,
+  "元朗區": 221,
+  "北區": 128,
+  "大埔區": 126,
+  "西貢區": 178,
+  "沙田區": 228,
+  "葵青區": 175,
+  "離島區": 112
+ },
+ "weights": {
+  "kindergarten": 6,
+  "primary_school": 30,
+  "secondary_school": 40,
+  "special_school": 15,
+  "university": 200,
+  "college": 80,
+  "hospital": 100,
+  "clinic": 20,
+  "library": 25,
+  "sports": 30,
+  "park": 40,
+  "market": 35
+ },
+ "sources": {
+  "edb": {
+   "dataset": "EDB School Location and Information (DATA.GOV.HK hk-edb-schinfo-school-location-and-information)",
+   "url": "https://www.edb.gov.hk/attachment/en/student-parents/sch-info/sch-search/sch-location-info/SCH_LOC_EDB.csv",
+   "retrieved": "2026-12-23",
+   "licence": "DATA.GOV.HK open data terms; attribution: Education Bureau",
+   "source_rows": 3468,
+   "included_premises": 2238,
+   "unmatched": [],
+   "note": "Rows are per session (A.M./P.M./WHOLE DAY/EVENING) and per section for special schools; collapsed to premises by type+name+address+district. Coordinates/district/session are EDB's own. As-at date per DATA.GOV.HK: 30 Nov 2026 (monthly update).",
+   "by_type": {
+    "primary_school": 614,
+    "secondary_school": 547,
+    "special_school": 83,
+    "kindergarten": 994
+   },
+   "session_combinations": {
+    "kindergarten:A.M.": 26,
+    "kindergarten:A.M.+P.M.": 236,
+    "kindergarten:A.M.+P.M.+WHOLE DAY": 430,
+    "kindergarten:A.M.+WHOLE DAY": 31,
+    "kindergarten:P.M.": 6,
+    "kindergarten:P.M.+WHOLE DAY": 12,
+    "kindergarten:WHOLE DAY": 253,
+    "primary_school:A.M.": 2,
+    "primary_school:A.M.+WHOLE DAY": 2,
+    "primary_school:WHOLE DAY": 610,
+    "secondary_school:A.M.+P.M.+WHOLE DAY": 2,
+    "secondary_school:EVENING": 13,
+    "secondary_school:WHOLE DAY": 532,
+    "special_school:WHOLE DAY": 83
+   }
+  },
+  "ugc": {
+   "dataset": "Geo-referenced data of UGC-funded institutions (DATA.GOV.HK hk-ugc-ugc-institution-location)",
+   "url": "https://www.ugcs.gov.hk/datagovhk/UGC-Funded-Institutions_EN.csv",
+   "retrieved": "2026-12-23",
+   "licence": "DATA.GOV.HK open data terms; attribution: University Grants Committee",
+   "source_rows": 8,
+   "included_premises": 8,
+   "unmatched": [],
+   "note": "Main campus point per institution; district derived from nearest OSM POI, except PolyU (Hung Hom, Kowloon City) overridden by address locality."
+  },
+  "tertiary+osm": {
+   "dataset": "Other degree-awarding institutions (EDB post-secondary overview / HK Yearbook 2024 ch.12: HKAPA, HKMU, THEi + 11 post-secondary colleges) + VTC member campuses (HKDI, IVE x9) from VTC Centres & Locations page",
+   "url": "https://cpe.vtc.edu.hk/en/members-location.html",
+   "retrieved": "2026-12-23",
+   "licence": "Institution list: EDB/VTC official pages; coordinates © OpenStreetMap contributors (ODbL) via places registry name match",
+   "source_rows": 25,
+   "included_premises": 23,
+   "unmatched": [
+    "宏恩基督教學院 (Gratia Christian College)",
+    "香港伍倫貢學院 (UOW College Hong Kong)"
+   ],
+   "note": "CSPE self-financing institutions contacts CSV (cspe.edu.hk) could not be downloaded (connection closed without response, retried); list above is from EDB/Yearbook instead. Sub-degree-only providers, Youth College, HTI/CCI/ICI and Pro-Act centres not included."
+  },
+  "ha": {
+   "dataset": "List of HA Hospitals/Institutions/Specialist Outpatient Clinics/Family Medicine Clinics (DATA.GOV.HK hospital-hadata-health-care-facilities)",
+   "url": "https://www.ha.org.hk/opendata/facility-hosp.json",
+   "retrieved": "2026-12-23",
+   "licence": "DATA.GOV.HK open data terms; attribution: Hospital Authority",
+   "source_rows": {
+    "hospitals_institutions": 44,
+    "specialist_outpatient": 49,
+    "family_medicine": 77
+   },
+   "included_premises": 168,
+   "unmatched": [],
+   "note": "Clinics deduplicated across SOP+FMC lists to 124 unique name+coordinate premises. District derived from nearest OSM POI. Private hospitals/clinics not in this register."
+  },
+  "lcsd": {
+   "dataset": "LCSD Sports Centres + Swimming Pools (DATA.GOV.HK hk-lcsd-facility-facility-sc / -swimming-pools)",
+   "url": "https://www.lcsd.gov.hk/datagovhk/facility/facility-sc.json",
+   "retrieved": "2026-12-23",
+   "licence": "DATA.GOV.HK open data terms; attribution: Leisure and Cultural Services Department",
+   "source_rows": {
+    "sports_centres": 116,
+    "swimming_pools": 45
+   },
+   "included_premises": 160,
+   "unmatched": [
+    "深水埗體育館 (Sham Shui Po Sports Centre): invalid source coords 22-33-04/144-14-90, no OSM match — excluded"
+   ],
+   "note": "Sports centre coordinates are DMS strings in source, converted to decimal."
+  },
+  "lcsd-csdi": {
+   "dataset": "LCSD Libraries + Parks, Zoos and Gardens via CSDI Portal GeoJSON (lcsd_rcd_1629267205214_44807 / lcsd_rcd_1629267205215_19292)",
+   "url": "https://portal.csdi.gov.hk/csdi-webpage/file-api?dataset_id=lcsd_rcd_1629267205214_44807&format=geojson",
+   "retrieved": "2026-12-23",
+   "licence": "CSDI / DATA.GOV.HK open data terms; attribution: Leisure and Cultural Services Department",
+   "source_rows": {
+    "libraries_all": 184,
+    "parks": 124
+   },
+   "included_premises": 198,
+   "unmatched": [],
+   "note": "Libraries: 74 static/self-service included; 110 mobile-library stops excluded (not fixed premises). Parks dataset covers major parks/zoos/gardens only (124), not every LCSD sitting-out area/playground — OSM park layer remains the fuller source."
+  },
+  "fehd": {
+   "dataset": "FEHD Public Market Information (DATA.GOV.HK hk-fehd-fehdmsms-market-information)",
+   "url": "https://www.fehd.gov.hk/english/pleasant_environment/tidy_market/marketInfo.xml",
+   "retrieved": "2026-12-23",
+   "licence": "DATA.GOV.HK open data terms; attribution: Food and Environmental Hygiene Department",
+   "source_rows": 822,
+   "included_premises": 88,
+   "unmatched": [],
+   "note": "Source has one row per stall commodity type; deduplicated to unique market+address. FEHD district 油尖/旺角 mapped to Yau Tsim Mong."
+  }
+ },
+ "validation": "JSON loads; all coords inside HK bbox (22.13, 22.57, 113.82, 114.45); districtIdx 0-17; ids unique (asserted in script)"
+}

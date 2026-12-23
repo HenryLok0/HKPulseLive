@@ -21,10 +21,38 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261223c";
-import { loadRoads, distanceToRoad } from "../js/roads.js?v=20261223c";
-import { PulseEngine, kmBetween } from "../js/engine.js?v=20261223c";
-import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261223c";
+import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261223d";
+import { loadRoads, distanceToRoad, nearestEdgeFlags } from "../js/roads.js?v=20261223d";
+import { PulseEngine, kmBetween } from "../js/engine.js?v=20261223d";
+import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261223d";
+import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261223d";
+import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261223d";
+import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261223d";
+{
+  // Pavement offset: interior points of a carriageway-centreline walk
+  // path are offset ~4.5 m to the side; endpoints exact; footway
+  // (pedestrian-only) geometry untouched.
+  const road = [{lat:22.37,lng:114.10},{lat:22.37,lng:114.101,flags:3},{lat:22.37,lng:114.102,flags:3},{lat:22.37,lng:114.103}];
+  const off = pavementOffset(road);
+  check(off[0].lat === 22.37 && off[3].lat === 22.37, "pavement offset keeps endpoints");
+  const offsetM = Math.abs(off[1].lat - 22.37) * 111000;
+  check(offsetM > PAVEMENT_OFFSET_M * 0.8, `walker on carriageway centreline (offset ${offsetM.toFixed(1)}m)`);
+  const footway = road.map((pt) => ({ ...pt, flags: 33 }));
+  check(pavementOffset(footway)[1].lat === 22.37, "footway geometry must not be offset");
+}
+// 3D projection math: footprint corners on ground plane around centre,
+// length along heading; vertical lift zero at pitch 0, grows with pitch.
+{
+  const c = vehicleFootprintCorners(22.37, 114.11, 0, "bus"); // heading north
+  const lats = c.map((x) => x.lat); const lngs = c.map((x) => x.lng);
+  check(Math.max(...lats) - Math.min(...lats) > 0.00008, "bus footprint length along heading");
+  check(Math.max(...lngs) - Math.min(...lngs) < 0.00004, "bus footprint width across heading");
+  const e = vehicleFootprintCorners(22.37, 114.11, Math.PI / 2, "bus"); // east
+  check(Math.max(...e.map((x) => x.lng)) - Math.min(...e.map((x) => x.lng)) > 0.00008,
+    "bus footprint rotates with heading");
+  check(verticalOffsetPx(4.4, 2, 0) === 0, "no vertical lift looking straight down");
+  check(verticalOffsetPx(4.4, 2, 60) > verticalOffsetPx(4.4, 2, 30), "lift grows with pitch");
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -84,12 +112,17 @@ function syntheticRoads() {
 
 global.fetch = async (url) => {
   const rel = String(url).split("?")[0];
+  const local = path.resolve(root, rel);
+  if (fs.existsSync(local)) {
+    const text = fs.readFileSync(local, "utf8");
+    return { ok: true, json: () => Promise.resolve(JSON.parse(text)) };
+  }
   if (hasRealData) {
     const text = fs.readFileSync(path.resolve(root, rel), "utf8");
-    return { json: () => Promise.resolve(JSON.parse(text)) };
+    return { ok: true, json: () => Promise.resolve(JSON.parse(text)) };
   }
   const data = rel.includes("districts") ? syntheticDistricts() : syntheticRoads();
-  return { json: () => Promise.resolve(data) };
+  return { ok: true, json: () => Promise.resolve(data) };
 };
 
 const failures = [];
@@ -103,11 +136,34 @@ const renderSrc = fs.readFileSync(path.join(root, "js/render.js"), "utf8");
 check(!renderSrc.includes("seedStreetTraffic"), "ambient seedStreetTraffic still in render.js");
 check(!renderSrc.includes("drawTraffic"), "ambient drawTraffic still in render.js");
 check(!renderSrc.includes("seedFlow"), "fake MTR flow particles still in render.js");
+check(!renderSrc.includes("drawHistory"), "history trail straight-line regression: drawHistory still present");
 const engineSrc = fs.readFileSync(path.join(root, "js/engine.js"), "utf8");
 check(!engineSrc.includes("modalFactor"), "old walk-speed multiplier model still in engine.js");
+const cssSrc = fs.readFileSync(path.join(root, "css/app.css"), "utf8");
+check(cssSrc.includes("snap-peek") && cssSrc.includes("snap-full"), "bottom-sheet snap points missing");
+check(cssSrc.includes("pointer: coarse"), "coarse-pointer touch targets missing");
+check(cssSrc.includes("safe-area-inset"), "safe-area insets missing");
+check(cssSrc.includes("min-width: 700px") && cssSrc.includes("max-width: 1023px"), "iPad portrait breakpoint missing");
+check(cssSrc.includes("min-width: 1024px") && cssSrc.includes("max-width: 1279px"), "iPad landscape breakpoint missing");
+const appSrc = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
+check(appSrc.includes("activityZero"), "zero activity categories footnote missing");
+check(appSrc.includes("toFixed(1)"), "activity percentage one-decimal formatting missing");
+check(!appSrc.includes("seedStreetTraffic"), "ambient traffic in app.js");
 
 await loadLand();
 await loadRoads();
+await loadOpenData();
+console.log(`Open data: ${JSON.stringify(transitStats())}`);
+// Named regression: Sam Ka Tsuen <-> Sai Wan Ho ferry must exist both ways.
+const ferryRoutes = registry.routes.filter((r) => r.mode === "ferry");
+check(ferryRoutes.length >= 50, `only ${ferryRoutes.length} ferry route-directions`);
+const samKa = ferryRoutes.filter((r) => r.name.includes("三家村") && r.name.includes("西灣河"));
+check(samKa.length >= 2, `Sam Ka Tsuen-Sai Wan Ho ferry missing (${samKa.length} directions)`);
+console.log(`Ferry route-directions: ${ferryRoutes.length}, Sam Ka Tsuen-Sai Wan Ho: ${samKa.map((r) => r.id).join(",")}`);
+// Named regression: Amoy Plaza in registry on land.
+const amoy = registry.places.find((pl) => pl.name && pl.name.includes("淘大商場"));
+if (registry.places.length) check(!!amoy, "Amoy Plaza (淘大商場) not in places registry");
+if (amoy) console.log(`Amoy Plaza: ${amoy.name} ${amoy.lat},${amoy.lng} type=${amoy.type}`);
 
 const spawnStart = performance.now();
 const engine = new PulseEngine();
@@ -127,6 +183,11 @@ for (const line of Object.values(MTR_LINES)) {
 for (const stops of Object.values(LRT_STOPS)) {
   for (let i = 0; i < stops.length - 1; i += 1) railSegments.push([stops[i], stops[i + 1]]);
 }
+for (const route of registry.routes) {
+  if (route.mode !== "mtr" && route.mode !== "lrt") continue;
+  const stops = route.stops.map((i) => registry.stops[i]).filter(Boolean);
+  for (let i = 0; i < stops.length - 1; i += 1) railSegments.push([stops[i], stops[i + 1]]);
+}
 function distToRailKm(point) {
   let best = Infinity;
   for (const [a, b] of railSegments) {
@@ -139,7 +200,7 @@ function distToRailKm(point) {
   return best;
 }
 
-const SPEED_CAPS = { walk: 6, car: 101, taxi: 101, goods: 101, bus: 71, minibus: 81, mtr: 81, lrt: 36, ferry: 31 };
+const SPEED_CAPS = { walk: 6, car: 101, taxi: 101, goods: 101, bus: 71, minibus: 81, mtr: 81, lrt: 36, ferry: 31, tram: 21 };
 let scanned = 0;
 let riders = 0;
 let waiters = 0;
@@ -152,13 +213,21 @@ function scan(label) {
     const seg = a.segment || {};
     if (seg.kind === "atPlace" && ["sleep", "home", "chores"].includes(a.activity) && a.role !== "tourist") {
       homeChecked += 1;
-      check(isLand(a.lat, a.lng), `${label} #${a.id} home in water`);
-      check(isSleepOk(a.lat, a.lng), `${label} #${a.id} home not residential`);
+      // Real registry homes are typed residential places; the coarse
+      // land mask misclassifies coastal buildings, so residential
+      // validity is the place type + anchor distance, with land check
+      // only for curated fallback homes.
+      if (!a.homePlaceId) {
+        check(isLand(a.lat, a.lng), `${label} #${a.id} home in water`);
+        check(isSleepOk(a.lat, a.lng), `${label} #${a.id} home not residential`);
+      }
       check(kmBetween(a, a.home) < 0.12, `${label} #${a.id} home label ${kmBetween(a, a.home).toFixed(2)}km from home anchor`);
     }
     if (seg.kind === "atPlace" && a.placeType === "mall") {
       mallChecked += 1;
-      check(kmBetween(a, a.mallPos) < 0.12, `${label} #${a.id} mall label ${kmBetween(a, a.mallPos).toFixed(2)}km from mall anchor`);
+      const mallPlace = a.placeId ? registry.byId.get(a.placeId) : null;
+      const mallPoint = mallPlace || a.mallPos;
+      check(kmBetween(a, mallPoint) < 0.12, `${label} #${a.id} mall label ${kmBetween(a, mallPoint).toFixed(2)}km from mall place`);
     }
     if (seg.kind === "wait") {
       waiters += 1;
@@ -177,9 +246,18 @@ function scan(label) {
           check(distToRailKm(a) < 0.35, `${label} #${a.id} rail rider ${distToRailKm(a).toFixed(2)}km from rail geometry`);
         }
         if (["bus", "minibus", "car", "taxi", "goods"].includes(vehicle.kind)) {
-          check(distanceToRoad(a) < (hasRealData ? 0.004 : 0.006), `${label} #${a.id} road vehicle off road geometry`);
+          const edge = nearestEdgeFlags(a);
+          check(!edge || edge.distDeg < 0.004, `${label} #${a.id} road vehicle off road geometry (${edge?.distDeg})`);
         }
       }
+    }
+    if (seg.kind === "atPlace") {
+      check(isCompatible(a.activity, a.placeType || "home"),
+        `${label} #${a.id} incompatible ${a.activity} @ ${a.placeType} (${a.place})`);
+    }
+    if (["walk", "walkToStop", "walkToDest", "wait"].includes(seg.kind)) {
+      check(["commute", "wait"].includes(a.activity),
+        `${label} #${a.id} on street but labelled ${a.activity} (${a.place})`);
     }
     const cap = SPEED_CAPS[seg.mode] || 101;
     check((a.currentKmh || 0) <= cap + 0.5, `${label} #${a.id} speed ${a.currentKmh} > cap ${cap} (${seg.mode})`);
@@ -209,8 +287,38 @@ for (const hour of [8, 12.5, 18, 23]) {
   const tickMs = performance.now() - tickStart;
   console.log(`${hour}:00 tick 30 sim-min: ${tickMs.toFixed(0)} ms, vehicles ${engine.vehicles.length}`);
   scan(`${hour}:30 ticked`);
+  const audit = engine.audit();
+  console.log(`${hour}: audit total=${audit.total} ${JSON.stringify(audit.violations)}`);
+  check(audit.total === 0, `audit violations at ${hour}: ${JSON.stringify(audit.violations)}`);
 }
 
+for (const hour of [8, 12.5, 18, 23]) {
+  const when = new Date(engine.simTime);
+  when.setHours(Math.floor(hour), Math.round((hour % 1) * 60), 0, 0);
+  engine.jumpTo(when);
+  console.log(`Occupancy ${hour}:00 ${JSON.stringify(engine.occupancyStats())}`);
+}
+{
+  // Tourist model: origin/purpose present, no citizen job/school,
+  // same-day visitors have no hotel and do not sleep.
+  const tourists = engine.agents.filter((a) => a.role === "tourist");
+  const byOrigin = {};
+  for (const t of tourists) byOrigin[t.tourist?.origin || "?"] = (byOrigin[t.tourist?.origin || "?"] || 0) + 1;
+  console.log(`Tourists: ${tourists.length} by origin ${JSON.stringify(byOrigin)}`);
+  check(tourists.length > 100, "tourists present");
+  check(tourists.every((t) => t.tourist?.origin && t.tourist?.purpose), "tourist origin/purpose");
+  check(tourists.every((t) => !["work", "school"].includes(t.activity)), "tourist citizen routine");
+  check(tourists.filter((t) => t.tourist.sameDay).every((t) => t.tourist.stayNights === 0), "same-day stay");
+  // Events: attendance never above venue capacity.
+  const events = engine.eventsToday();
+  console.log(`Events today: ${JSON.stringify(events.map((e) => [e.label, e.attendance, e.venue.capacity]))}`);
+  check(events.every((e) => e.attendance <= e.venue.capacity), "event attendance over capacity");
+  // Capacity hard constraint across all vehicles.
+  const over = engine.vehicles.filter((v) => engine.estimatedPassengers(v) > (v.realCapacity || 9999));
+  check(over.length === 0, `vehicles over capacity: ${over.length}`);
+  const minibuses = engine.vehicles.filter((v) => v.kind === "minibus");
+  check(minibuses.every((v) => v.realCapacity === 16 || v.realCapacity === 19), "minibus seats");
+}
 console.log(`Scanned agent-states: ${scanned.toLocaleString()}, riders seen: ${riders.toLocaleString()}, waiters: ${waiters.toLocaleString()}, home checks: ${homeChecked.toLocaleString()}, mall checks: ${mallChecked.toLocaleString()}`);
 console.log(`Failures: ${failures.length}`);
 for (const f of failures.slice(0, 25)) console.log(`  FAIL ${f}`);
