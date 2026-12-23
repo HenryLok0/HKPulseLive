@@ -3,8 +3,8 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { setRoadsGraph, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261223f";
-import { railSegmentUnderground } from "../js/engine.js?v=20261223f";
+import { setRoadsGraph, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261223g";
+import { railSegmentUnderground } from "../js/engine.js?v=20261223g";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let failures = 0;

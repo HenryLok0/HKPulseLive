@@ -11,7 +11,7 @@ import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223g";
 import { PulseRenderer } from "./render.js?v=20261223g";
 import { loadLand } from "./land.js?v=20261223g";
 import { loadRoads } from "./roads.js?v=20261223g";
-import { loadOpenData, transitStats, registry } from "./opendata.js?v=20261223g";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261223g";
 import { initFeatures, parseShareParams, showScenarioBanner } from "./features.js?v=20261223g";
 
 const shareParams = parseShareParams();
@@ -1359,6 +1359,7 @@ function renderSearchResults(query) {
 }
 
 function openSearch() {
+  loadDeferredOpenData(); // full registry for search, fire-and-forget
   $("searchSheet").classList.add("open");
   $("searchInput").value = "";
   renderSearchResults("");
@@ -1777,16 +1778,14 @@ async function boot() {
     // 100% is shown briefly before the overlay fades out.
     setLoadingProgress(0, "正在載入香港地圖、道路同公開數據…");
     await nextPaint();
-    let mapPct = 0;
-    const mapStage = (share) => {
-      mapPct += share;
-      setLoadingProgress(mapPct, "正在載入香港地圖、道路同公開數據…");
-    };
+    let landP = 0; let roadsP = 0; let odP = 0;
+    const paintMapStage = () => setLoadingProgress(
+      landP * 10 + roadsP * 12 + odP * 13, "正在載入香港地圖、道路同公開數據…");
     await Promise.all([
-      loadLand().then(() => mapStage(10)),
-      loadRoads().then(() => mapStage(12)),
-      // Generated open data: all-HK places registry + real transit network.
-      loadOpenData().then(() => mapStage(13)),
+      loadLand().then(() => { landP = 1; paintMapStage(); }),
+      loadRoads((f) => { roadsP = f; paintMapStage(); }),
+      // Core open data (spawn-ready); unnamed buildings merge in background.
+      loadOpenData((f, phase) => { if (phase === "core") { odP = f; paintMapStage(); } }),
     ]);
     const od = transitStats();
     if (od.places || od.routes) {

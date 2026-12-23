@@ -479,14 +479,14 @@ function registerServiceWorker() {
         if (sw.state === "installed" && navigator.serviceWorker.controller) {
           const toast = $("updateToast");
           toast.classList.remove("hidden");
-          toast.onclick = () => { sw.postMessage({ type: "SKIP_WAITING" }); };
+          toast.onclick = () => { window.__hkpulseUpdateAccepted = true; sw.postMessage({ type: "SKIP_WAITING" }); };
         }
       });
     });
   }).catch(() => { /* offline cache is progressive enhancement */ });
   let reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!reloading) { reloading = true; location.reload(); }
+    if (!reloading && window.__hkpulseUpdateAccepted) { reloading = true; location.reload(); }
   });
 }
 
