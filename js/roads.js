@@ -1,4 +1,12 @@
-/* Road-following routes so simulated people walk streets instead of cutting through blocks. */
+/* Road-following routes so simulated people walk streets instead of
+ * cutting through blocks. The generated graph (scripts/build-roads.py,
+ * from OpenStreetMap) carries per-edge access flags so pedestrians are
+ * never routed onto expressways, vehicular tunnels or railways, and
+ * vehicles never onto pedestrian-only paths:
+ *   1 pedestrian allowed · 2 vehicle allowed · 4 expressway/motorway
+ *   8 tunnel · 16 bridge · 32 pedestrian-only
+ * Legacy graphs without flags are treated as both-allowed (documented
+ * fallback only; shipped data always carries flags). */
 
 let GRAPH = null;
 const nearestCache = new Map();
@@ -11,8 +19,23 @@ const routeCache = new Map();
 // so the result is the exact nearest node, same as the old linear scan.
 const GRID_CELL = 0.004;
 let nodeGrid = null;
+let nodePed = null; // node has a pedestrian-allowed incident edge
+let nodeVeh = null;
+export const EDGE_FLAGS = { PED: 1, VEH: 2, EXPRESSWAY: 4, TUNNEL: 8, BRIDGE: 16, PED_ONLY: 32 };
+function edgeFlags(edge) { return edge.length > 3 ? edge[3] : (EDGE_FLAGS.PED | EDGE_FLAGS.VEH); }
+function edgeAllowed(edge, mode) {
+  const f = edgeFlags(edge);
+  return mode === "walk" ? (f & EDGE_FLAGS.PED) !== 0 : (f & EDGE_FLAGS.VEH) !== 0;
+}
 
 function buildNodeGrid() {
+  nodePed = new Uint8Array(GRAPH.nodes.length);
+  nodeVeh = new Uint8Array(GRAPH.nodes.length);
+  for (const edge of GRAPH.edges) {
+    const f = edgeFlags(edge);
+    if (f & EDGE_FLAGS.PED) { nodePed[edge[0]] = 1; nodePed[edge[1]] = 1; }
+    if (f & EDGE_FLAGS.VEH) { nodeVeh[edge[0]] = 1; nodeVeh[edge[1]] = 1; }
+  }
   nodeGrid = new Map();
   for (let i = 0; i < GRAPH.nodes.length; i += 1) {
     const key = `${Math.floor(GRAPH.nodes[i][0] / GRID_CELL)},${Math.floor(GRAPH.nodes[i][1] / GRID_CELL)}`;
@@ -22,7 +45,16 @@ function buildNodeGrid() {
 }
 
 export async function loadRoads() {
-  GRAPH = await fetch("data/hk-roads.json?v=20261223c").then((r) => r.json());
+  // Graph ships split into 6 parts (scripts/split-data.py); concatenating
+  // nodes/edges/adj in part order reproduces the original graph exactly.
+  const parts = await Promise.all([1, 2, 3, 4, 5, 6].map((i) =>
+    fetch(`data/hk-roads-${i}.json?v=20261223e`).then((r) => r.json())));
+  GRAPH = {
+    meta: parts[0].meta,
+    nodes: parts.flatMap((p) => p.nodes),
+    edges: parts.flatMap((p) => p.edges),
+    adj: parts.flatMap((p) => p.adj),
+  };
   nearestCache.clear();
   routeCache.clear();
   buildNodeGrid();
@@ -32,12 +64,14 @@ function dist(a, b) {
   return Math.hypot(a.lat - b.lat, a.lng - b.lng);
 }
 
-function nearestNode(point) {
-  const key = `${point.lat.toFixed(4)},${point.lng.toFixed(4)}`;
+function nearestNode(point, mode = "vehicle") {
+  const eligible = mode === "walk" ? nodePed : nodeVeh;
+  const key = `${mode}:${point.lat.toFixed(4)},${point.lng.toFixed(4)}`;
   if (nearestCache.has(key)) return nearestCache.get(key);
   let best = 0;
   let bestD = Infinity;
   const consider = (i) => {
+    if (eligible && !eligible[i]) return;
     const d = (GRAPH.nodes[i][0] - point.lat) ** 2 + (GRAPH.nodes[i][1] - point.lng) ** 2;
     if (d < bestD) {
       bestD = d;
@@ -81,7 +115,7 @@ function nearestNode(point) {
   return best;
 }
 
-function astar(start, goal) {
+function astar(start, goal, mode = "vehicle", cap = 9000, weight = 4) {
   // Binary heap keyed by f-score, replacing the linear scan for the
   // minimum on every pop.
   const heapF = [0];
@@ -133,6 +167,7 @@ function astar(start, goal) {
     const curLat = GRAPH.nodes[cur][0];
     const curLng = GRAPH.nodes[cur][1];
     for (const edgeId of GRAPH.adj[cur]) {
+      if (!edgeAllowed(GRAPH.edges[edgeId], mode)) continue;
       const [a, b] = GRAPH.edges[edgeId];
       const nb = a === cur ? b : a;
       const step = Math.hypot(curLat - GRAPH.nodes[nb][0], curLng - GRAPH.nodes[nb][1]);
@@ -141,10 +176,10 @@ function astar(start, goal) {
         came.set(nb, [cur, edgeId]);
         gScore.set(nb, tentative);
         const h = Math.hypot(GRAPH.nodes[nb][0] - goalLat, GRAPH.nodes[nb][1] - goalLng);
-        heapPush(tentative + h, nb);
+        heapPush(tentative + h * weight, nb); // weighted A*: near-optimal, far fewer expansions on 165k-node graph
       }
     }
-    if (seen.size > 4000) break;
+    if (seen.size > cap) break;
   }
   if (!came.has(goal) && start !== goal) return null;
   const path = [];
@@ -160,14 +195,14 @@ function astar(start, goal) {
   for (const [from, edgeId] of rev) {
     const [a, , geom] = GRAPH.edges[edgeId];
     const line = a === from ? geom : [...geom].reverse();
-    for (const [lat, lng] of line) path.push({ lat, lng });
+    for (const [lat, lng] of line) path.push({ lat, lng, flags: edgeFlags(GRAPH.edges[edgeId]) });
   }
   return path;
 }
 
-export function snapToRoad(point, maxDeg = 0.0045) {
+export function snapToRoad(point, maxDeg = 0.0045, mode = "vehicle") {
   if (!GRAPH) return point;
-  const id = nearestNode(point);
+  const id = nearestNode(point, mode);
   const road = { lat: GRAPH.nodes[id][0], lng: GRAPH.nodes[id][1] };
   return dist(point, road) <= maxDeg ? road : point;
 }
@@ -178,14 +213,115 @@ export function distanceToRoad(point) {
   return dist(point, { lat: GRAPH.nodes[id][0], lng: GRAPH.nodes[id][1] });
 }
 
-export function routeOnRoads(from, to) {
+export function routeOnRoads(from, to, mode = "vehicle") {
   if (!GRAPH) return [to];
-  const key = `${from.lat.toFixed(4)},${from.lng.toFixed(4)}>${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
+  const key = `${mode}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}>${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
   if (routeCache.has(key)) return routeCache.get(key).map((p) => ({ ...p }));
-  const start = nearestNode(from);
-  const goal = nearestNode(to);
-  const mid = astar(start, goal) || [];
-  const path = [{ lat: from.lat, lng: from.lng }, ...mid, { lat: to.lat, lng: to.lng }];
+  const start = nearestNode(from, mode);
+  const goal = nearestNode(to, mode);
+  let mid = astar(start, goal, mode);
+  if (!mid && mode === "walk") mid = astar(start, goal, mode, 14000, 2.5);
+  mid = mid || []; // retry harder before any straight fallback
+  let path = [{ lat: from.lat, lng: from.lng }, ...mid, { lat: to.lat, lng: to.lng }];
+  if (mode === "walk") path = pavementOffset(path);
+  if (routeCache.size > 6000) routeCache.clear();
   routeCache.set(key, path);
   return path.map((p) => ({ ...p }));
+}
+
+// Nearest edge access flags to a point (for reality-conformance audits:
+// a walking citizen must be on a pedestrian-allowed edge, a vehicle on a
+// vehicle-allowed edge). Returns null when no graph is loaded.
+export function nearestEdgeFlags(point) {
+  if (!GRAPH) return null;
+  const id = nearestNode(point, "vehicle");
+  let best = null;
+  let bestD = Infinity;
+  let pedD = Infinity;
+  let vehD = Infinity;
+  const considerEdge = (edgeId) => {
+    const edge = GRAPH.edges[edgeId];
+    const geom = edge[2];
+    for (let i = 0; i < geom.length - 1; i += 1) {
+      const [alat, alng] = geom[i];
+      const [blat, blng] = geom[i + 1];
+      const abLat = blat - alat; const abLng = blng - alng;
+      const t = Math.max(0, Math.min(1,
+        ((point.lat - alat) * abLat + (point.lng - alng) * abLng)
+        / (abLat * abLat + abLng * abLng || 1e-12)));
+      const d = Math.hypot(point.lat - (alat + abLat * t), point.lng - (alng + abLng * t));
+      const f = edgeFlags(edge);
+      if (f & EDGE_FLAGS.PED) pedD = Math.min(pedD, d);
+      if (f & EDGE_FLAGS.VEH) vehD = Math.min(vehD, d);
+      if (d < bestD) { bestD = d; best = f; }
+    }
+  };
+  const seen = new Set();
+  const considerNode = (nodeId) => {
+    for (const edgeId of GRAPH.adj[nodeId] || []) {
+      if (seen.has(edgeId)) continue;
+      seen.add(edgeId);
+      considerEdge(edgeId);
+    }
+  };
+  considerNode(id);
+  const pedId = nearestNode(point, "walk");
+  if (pedId !== id) considerNode(pedId);
+  // A point mid-way along a long edge is far from both endpoint nodes;
+  // also scan edges incident to nodes in the surrounding grid cells so
+  // distance-to-road is measured to the edge, not to its endpoints.
+  if (nodeGrid && bestD > 0.002) {
+    const cx = Math.floor(point.lat / GRID_CELL);
+    const cy = Math.floor(point.lng / GRID_CELL);
+    for (let dx = -1; dx <= 1; dx += 1) {
+      for (let dy = -1; dy <= 1; dy += 1) {
+        const cell = nodeGrid.get(`${cx + dx},${cy + dy}`);
+        if (cell) for (const nodeId of cell) considerNode(nodeId);
+      }
+    }
+  }
+  return best === null ? null : { flags: best, distDeg: bestD, pedDistDeg: pedD, vehDistDeg: vehD };
+}
+
+export function roadGraphStats() {
+  if (!GRAPH) return null;
+  let ped = 0; let veh = 0; let expressway = 0; let tunnel = 0; let pedOnly = 0;
+  for (const edge of GRAPH.edges) {
+    const f = edgeFlags(edge);
+    if (f & EDGE_FLAGS.PED) ped += 1;
+    if (f & EDGE_FLAGS.VEH) veh += 1;
+    if (f & EDGE_FLAGS.EXPRESSWAY) expressway += 1;
+    if (f & EDGE_FLAGS.TUNNEL) tunnel += 1;
+    if (f & EDGE_FLAGS.PED_ONLY) pedOnly += 1;
+  }
+  return {
+    nodes: GRAPH.nodes.length, edges: GRAPH.edges.length,
+    pedEdges: ped, vehEdges: veh, expresswayEdges: expressway,
+    tunnelEdges: tunnel, pedOnlyEdges: pedOnly,
+    classified: GRAPH.edges.some((e) => e.length > 3),
+  };
+}
+
+// Pedestrians walk on the pavement beside the carriageway, never along
+// it. Footway/path geometry (pedestrian-only edges) is used as-is; where
+// only a road centreline exists, offset the walking line to the left of
+// travel by a pavement offset. Endpoints stay exact (access/crossing),
+// and junction transitions are smoothed by averaging segment normals.
+export const PAVEMENT_OFFSET_M = 4.5;
+export function pavementOffset(path) {
+  if (!path || path.length < 3) return path;
+  const out = path.map((pt) => ({ lat: pt.lat, lng: pt.lng, flags: pt.flags }));
+  for (let i = 1; i < path.length - 1; i += 1) {
+    const flags = path[i].flags;
+    if (flags !== undefined && (flags & EDGE_FLAGS.PED_ONLY)) continue; // real footway
+    const a = path[i - 1]; const b = path[i + 1];
+    const dLat = b.lat - a.lat; const dLng = b.lng - a.lng;
+    const len = Math.hypot(dLat, dLng) || 1e-9;
+    // Left of travel direction.
+    const nLat = -dLng / len; const nLng = dLat / len;
+    const mLat = PAVEMENT_OFFSET_M / 111000;
+    const mLng = PAVEMENT_OFFSET_M / (111000 * Math.cos(path[i].lat * Math.PI / 180));
+    out[i] = { lat: path[i].lat + nLat * mLat, lng: path[i].lng + nLng * mLng, flags: path[i].flags };
+  }
+  return out;
 }

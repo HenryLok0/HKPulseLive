@@ -1,0 +1,807 @@
+{
+    "capacities": {
+        "airport_express_8car_incl_luggage": {
+            "capacity_design": 790,
+            "cars": 8,
+            "lines": [
+                "Airport Express"
+            ],
+            "passenger_cars": 7,
+            "seats": 440,
+            "source": "TD ATD2025 s5-11 (E/J 110, F/G/H 114, K luggage only); seat-based design, ppsm n/a",
+            "standing_design": 350
+        },
+        "ferry_fast": {
+            "capacity_range_per_vessel": [
+                219,
+                500
+            ],
+            "examples": {
+                "First Ferry III/V/VI/VII/VIII": 423,
+                "First Ferry IX/X": 231,
+                "Xin Ming Zhu series": 500
+            },
+            "source": "Sun Ferry vessel information 2025-02-19"
+        },
+        "ferry_other_licensed_est": {
+            "capacity_range_per_vessel": [
+                100,
+                500
+            ],
+            "estimate": true,
+            "note": "Peng Chau/Lamma/Discovery Bay/Park Island/kaito vary widely; use route vessel if known, else 200-350 for licensed, 50-150 kaito (estimate)"
+        },
+        "ferry_star_harbour": {
+            "capacity_range_per_vessel": [
+                399,
+                547
+            ],
+            "capacity_typical": 484,
+            "fleet_capacity_2025": 3873,
+            "source": "Star Ferry company info 2025; EEB pilot reports (Morning Star 399 after retrofit, Northern Star 547)",
+            "vessels_2025": 8
+        },
+        "ferry_sun_double_deck": {
+            "capacity_range_per_vessel": [
+                556,
+                563
+            ],
+            "source": "Sun Ferry vessel information 2025-02-19"
+        },
+        "ferry_sun_outlying_triple_deck": {
+            "capacity_range_per_vessel": [
+                1020,
+                1438
+            ],
+            "examples": {
+                "Xin Chao": 1438,
+                "Xin Fa": 1020,
+                "Xin Fei": 1302,
+                "Xin Guang": 1379,
+                "Xin Guo": 1406
+            },
+            "routes": [
+                "Central-Cheung Chau",
+                "Central-Mui Wo (ordinary)"
+            ],
+            "source": "Sun Ferry vessel information 2025-02-19"
+        },
+        "franchised_bus_double_deck": {
+            "by_length_m": {
+                "10.4-10.6_two_axle": [
+                    79,
+                    98
+                ],
+                "11.3": [
+                    118,
+                    126
+                ],
+                "12.0": [
+                    115,
+                    139
+                ],
+                "12.8": [
+                    129,
+                    155
+                ]
+            },
+            "capacity_typical_11_3m": 124,
+            "capacity_typical_12_8m": 146,
+            "capacity_typical_12m": 136,
+            "definition": "licensed seats+standing (upper deck seated only in practice); seats est. 80-95 on 12m, standing est. 40-55",
+            "estimate_seats": true,
+            "source": "TD ATD2025 s5-5/s5-6; airport/luggage layouts lower (120-132 on 12m Citybus airport)"
+        },
+        "franchised_bus_single_deck": {
+            "by_length_m": {
+                "10.4-10.7": [
+                    59,
+                    66
+                ],
+                "11.6": [
+                    68,
+                    71
+                ],
+                "12.0-12.13": [
+                    70,
+                    81
+                ]
+            },
+            "capacity_typical": 70,
+            "definition": "licensed seats+standing; seats typically ~60-70% (estimate)",
+            "source": "TD ATD2025 s5-5 KMB, s5-6 Citybus fleet tables 31.12.2024"
+        },
+        "light_rail_coupled": {
+            "capacity_design_range": [
+                480,
+                510
+            ],
+            "capacity_design_typical": 490,
+            "capacity_practical_max": 400,
+            "cars": 2,
+            "source": "Derived x2 single"
+        },
+        "light_rail_single": {
+            "capacity_design_range": [
+                240,
+                255
+            ],
+            "capacity_design_typical": 245,
+            "capacity_practical_max": 200,
+            "cars": 1,
+            "estimate_seats": true,
+            "seats_est": 26,
+            "source": "TD ATD2025 s5-11 (COMENG242/Goninan240/UGL255/CRRC245); LegCo CB(4)854/15-16(07) practical ~200, design ~240 = ~8ppsm"
+        },
+        "mtr_disneyland_4car": {
+            "capacity_design": 720,
+            "cars": 4,
+            "lines": [
+                "Disneyland Resort"
+            ],
+            "per_car": 180,
+            "seats": 240,
+            "source": "TD ATD2025 s5-11",
+            "standing_design": 480
+        },
+        "mtr_east_rail_9car": {
+            "capacity_4ppsm_est": 2043,
+            "capacity_atd_car_sum": 2857,
+            "capacity_design": 2845,
+            "cars": 9,
+            "includes_first_class_car_capacity": 101,
+            "lines": [
+                "East Rail"
+            ],
+            "seats": 438,
+            "source": "Govt LCQ 2022-02-23 (2845); TD ATD2025 s5-11 car table sums to 2857",
+            "standing_design_6ppsm": 2407
+        },
+        "mtr_south_island_3car": {
+            "capacity_4ppsm_est": 669,
+            "capacity_design": 936,
+            "cars": 3,
+            "lines": [
+                "South Island"
+            ],
+            "per_car": 312,
+            "seats": 135,
+            "source": "TD ATD2025 s5-11 (30 cars = 10 sets x 3)",
+            "standing_design_6ppsm": 801
+        },
+        "mtr_tuen_ma_8car": {
+            "capacity_4ppsm_est": 1870,
+            "capacity_design_est": 2620,
+            "capacity_design_range": [
+                2560,
+                2660
+            ],
+            "cars": 8,
+            "estimate": true,
+            "lines": [
+                "Tuen Ma"
+            ],
+            "per_car_range": [
+                308,
+                335
+            ],
+            "seats_est": 360,
+            "source": "TD ATD2025 s5-11 per-car 308-335; formation mix varies, total derived"
+        },
+        "mtr_urban_8car": {
+            "capacity_4ppsm": 1780,
+            "capacity_design": 2496,
+            "cars": 8,
+            "lines": [
+                "Kwun Tong",
+                "Tsuen Wan",
+                "Island",
+                "Tseung Kwan O",
+                "Tung Chung"
+            ],
+            "per_car": 312,
+            "seats": 340,
+            "source": "TD ATD2025 s5-11; LegCo CB(4)712/20-21(03) note 6 (340+2160=2500, rounding)",
+            "standing_design_6ppsm": 2156
+        },
+        "ngong_ping_crystal_cabin": {
+            "capacity_design": 10,
+            "source": "NP360 fact sheet (Crystal and Crystal+ both 10)"
+        },
+        "ngong_ping_standard_cabin": {
+            "capacity_design": 17,
+            "seats": 10,
+            "source": "NP360 fact sheet via LegCo CB(1)765/13-14; operator fact sheet",
+            "standing": 7
+        },
+        "peak_tram": {
+            "capacity_design": 210,
+            "seats": 167,
+            "source": "The Peak (operator), 6th generation from 2022-08; pre-2022 was 120 (95+25)",
+            "standing": 43
+        },
+        "public_light_bus": {
+            "capacity_design": 19,
+            "legacy_seats": 16,
+            "seats": 19,
+            "source": "Road Traffic (Amendment) Ordinance 2017, effective 2017-07-07; LegCo brief THB(T)CR 1/1136/2015",
+            "standing": 0
+        },
+        "tram_double_deck": {
+            "capacity_design": 115,
+            "seats": 45,
+            "source": "TD ATD2025 s5-12 (nominal/gazetted 115); seat split TD ATD2011",
+            "standing": 70
+        }
+    },
+    "derived_boardings_intensity_2024": [
+        {
+            "boardings_per_car_km": 5.33,
+            "calc": "1713.210m passengers / 321.454m revenue car-km (ATD2025 s5-11; excludes AEL/HSR split caveat)",
+            "mode": "mtr_heavy"
+        },
+        {
+            "boardings_per_car_km": 14.47,
+            "calc": "154.579m / 10.683m car-km",
+            "mode": "light_rail"
+        },
+        {
+            "boardings_per_vehicle_km": 3.67,
+            "calc": "940.309m / 256.189m veh-km (ATD2025 s5-5)",
+            "mode": "kmb_bus"
+        }
+    ],
+    "headways_weekday_min": {
+        "airport_express_typical_est": 10,
+        "disneyland_typical_est": [
+            5,
+            10
+        ],
+        "early_late_max": 12,
+        "east_rail_admiralty_sheung_shui": {
+            "am_peak": [
+                2.7,
+                5.5
+            ],
+            "non_peak": [
+                4.0,
+                8.0
+            ],
+            "pm_peak": 3.2
+        },
+        "island": {
+            "am_peak": 1.9,
+            "non_peak": [
+                3.6,
+                5.0
+            ],
+            "pm_peak": 2.1
+        },
+        "kwun_tong_core": {
+            "am_peak": 2.1,
+            "non_peak": [
+                3.5,
+                5.0
+            ],
+            "pm_peak": 2.3
+        },
+        "source": "MTR service hours page, accessed 2026-12-23",
+        "south_island": {
+            "am_peak": 3.3,
+            "non_peak": [
+                5.0,
+                7.5
+            ],
+            "pm_peak": 3.3
+        },
+        "tsuen_wan": {
+            "am_peak": 2.1,
+            "non_peak": [
+                3.5,
+                5.0
+            ],
+            "pm_peak": 2.1
+        },
+        "tuen_ma": {
+            "am_peak": [
+                2.7,
+                3.0
+            ],
+            "non_peak": [
+                6.0,
+                7.0
+            ],
+            "pm_peak": [
+                3.2,
+                3.5
+            ]
+        }
+    },
+    "meta": {
+        "base_year": 2024,
+        "compiled": "2026-12-23",
+        "notes": [
+            "capacity_design = licensed/design maximum (seats+standing) unless stated. It is a hard cap, not a typical load.",
+            "MTR heavy-rail design capacity uses 6 standing persons per sq m (ppsm); operational loading is usually quoted against 4 ppsm, which is 71.2% of design for a typical urban train (340 seats + 1440 standees = 1780 vs 2500).",
+            "South Island Line is 3-car, not 4-car (correction to brief).",
+            "load_factor ranges are ONBOARD passengers / capacity_design at the busiest point of a trip, network-typical (not critical-link maximum), unless key says critical_link. They are ESTIMATES calibrated to published peak loadings; see README derivations.",
+            "boardings_per_trip can exceed onboard load because of turnover along a route; do not use it as onboard count."
+        ],
+        "periods": {
+            "am_peak": "07:30-09:30 weekday, peak direction",
+            "evening": "19:30-23:00",
+            "late_night": "23:00-01:00 (or last departures)",
+            "midday": "10:00-16:00 weekday",
+            "pm_peak": "17:00-19:30 weekday, peak direction"
+        },
+        "title": "HKPulseLive Hong Kong public transport capacity + ridership benchmarks"
+    },
+    "patronage_2024": {
+        "annual_thousands": {
+            "airport_express": 13133,
+            "citybus_airport_north_lantau": 35944,
+            "citybus_total": 357693,
+            "citybus_urban_nt": 321749,
+            "ferry_total": 39064,
+            "franchised_bus_total": 1381707,
+            "green_minibus": 485356,
+            "kmb": 940309,
+            "light_rail": 154579,
+            "long_win": 48342,
+            "mtr_avg_weekday_million": 5.64,
+            "mtr_cross_boundary_million": 98.4,
+            "mtr_domestic_avg_weekday_million": 4.68,
+            "mtr_domestic_service_million": 1601.7,
+            "mtr_hsr_million": 26.7,
+            "mtr_light_rail_and_bus_million": 213.6,
+            "mtr_lines_incl_hsr_cross_boundary": 1726806,
+            "mtr_total_million": 1953.5,
+            "new_lantao": 35363,
+            "other_licensed_ferry": 11679,
+            "red_minibus_est": 53492,
+            "star_ferry": 16216,
+            "sun_ferry": 11170,
+            "tram": 50474
+        },
+        "average_daily_thousands": {
+            "ferry": 107,
+            "franchised_bus": 3775,
+            "light_rail": 422,
+            "mtr_lines_plus_ael": 4754,
+            "public_light_bus": 1472,
+            "taxi_est": 683,
+            "total_public_transport": 11698,
+            "tram": 138
+        },
+        "by_mtr_line": "NOT published by MTRCL/TD in annual report or ATD; only Domestic/Cross-boundary/HSR/AEL/Light Rail+Bus split. Do not fabricate line patronage.",
+        "ferry_split_daily_2024": {
+            "inner_harbour": 50600,
+            "outlying_islands": 56100,
+            "source": "HK Yearbook 2024 ch.17"
+        },
+        "source": "TD Annual Transport Digest 2025 s5-2/s5-3 (2024, provisional where marked #); MTR Annual Report 2024"
+    },
+    "published_peak_loadings": [
+        {
+            "metric": "AM peak busiest hour, critical link, vs 4ppsm capacity",
+            "mode": "mtr_heavy",
+            "source": "LegCo CB(4)854/15-16(07), Apr 2016 (2015 data)",
+            "value": "32-104% across lines in 2015; West Rail 104%, Tsuen Wan 102%"
+        },
+        {
+            "metric": "AM peak critical link vs 4ppsm",
+            "mode": "mtr_kwun_tong",
+            "source": "LCQ4 2016-05-11; TLB LCQ reply 2024-07-17",
+            "value": "92% in 2015; 68% in 2023 (Choi Hung-Kowloon Bay, ~34500 pax/h/dir; 48% vs 6ppsm)"
+        },
+        {
+            "metric": "AM peak critical link Tai Wai-Kowloon Tong vs 4ppsm",
+            "mode": "mtr_east_rail",
+            "source": "LCQ 2022-06-15; LegCo CB(4)76/2023(01)",
+            "value": "73% May 2022, 83% Nov 2022"
+        },
+        {
+            "metric": "peak loading (vs ~200 practical)",
+            "mode": "light_rail",
+            "source": "LegCo CB(4)500/16-17(09); LCQ19 2023-02-22",
+            "value": "avg ~80%, routes 69-96% in 2016; 2022 AM busiest section: 505:68% 507:74% 614:70% 615:85%"
+        },
+        {
+            "metric": "TD frequency-increase occupancy thresholds (not observed average)",
+            "mode": "franchised_bus",
+            "source": "LegCo question 2014-10-22 describing TD standard",
+            "value": "100% busiest half-hour peak, 85% busiest hour peak, 60% busiest off-peak hour"
+        },
+        {
+            "metric": "average passengers per sailing, all day",
+            "mode": "star_ferry",
+            "source": "Star Ferry franchise report 2025",
+            "value": "122 in 2025 (fleet avg capacity 484 => ~25% avg load factor)"
+        }
+    ],
+    "target_load_factor_onboard_over_design_capacity": {
+        "_comment": "ESTIMATE ranges for simulation, peak-direction busiest-point onboard load. Multiply by capacity_design. For MTR, 0.71 = 100% of 4ppsm capacity. Cap at 1.0 design (0.85 practical for Light Rail vs design). Weekend/leisure routes (Disneyland, Peak Tram, NP360, outlying ferry, South Island/Ocean Park) peak midday/weekend instead.",
+        "airport_express": {
+            "am_peak": [
+                0.25,
+                0.55
+            ],
+            "evening": [
+                0.2,
+                0.5
+            ],
+            "late_night": [
+                0.1,
+                0.35
+            ],
+            "midday": [
+                0.25,
+                0.55
+            ],
+            "note": "flight-driven, seats 440; rarely standing",
+            "pm_peak": [
+                0.25,
+                0.55
+            ]
+        },
+        "disneyland_resort": {
+            "am_peak": [
+                0.1,
+                0.35
+            ],
+            "evening": [
+                0.35,
+                0.85
+            ],
+            "late_night": [
+                0.05,
+                0.3
+            ],
+            "midday": [
+                0.25,
+                0.6
+            ],
+            "note": "park closing surge in evening",
+            "pm_peak": [
+                0.25,
+                0.65
+            ]
+        },
+        "ferry_harbour": {
+            "am_peak": [
+                0.2,
+                0.5
+            ],
+            "evening": [
+                0.15,
+                0.45
+            ],
+            "late_night": [
+                0.05,
+                0.25
+            ],
+            "midday": [
+                0.2,
+                0.5
+            ],
+            "note": "anchored: Star Ferry all-day avg 122/484=0.25",
+            "pm_peak": [
+                0.25,
+                0.55
+            ]
+        },
+        "ferry_outlying": {
+            "am_peak": [
+                0.4,
+                0.85
+            ],
+            "evening": [
+                0.2,
+                0.6
+            ],
+            "late_night": [
+                0.1,
+                0.5
+            ],
+            "midday": [
+                0.25,
+                0.65
+            ],
+            "note": "weekend island-bound midday can hit 0.85-1.0",
+            "pm_peak": [
+                0.4,
+                0.85
+            ]
+        },
+        "franchised_bus_double_deck": {
+            "am_peak": [
+                0.45,
+                0.9
+            ],
+            "evening": [
+                0.2,
+                0.5
+            ],
+            "late_night": [
+                0.05,
+                0.35
+            ],
+            "midday": [
+                0.2,
+                0.5
+            ],
+            "pm_peak": [
+                0.45,
+                0.85
+            ]
+        },
+        "franchised_bus_single_deck": {
+            "am_peak": [
+                0.4,
+                0.85
+            ],
+            "evening": [
+                0.15,
+                0.45
+            ],
+            "late_night": [
+                0.05,
+                0.3
+            ],
+            "midday": [
+                0.2,
+                0.5
+            ],
+            "pm_peak": [
+                0.4,
+                0.8
+            ]
+        },
+        "green_minibus": {
+            "am_peak": [
+                0.7,
+                1.0
+            ],
+            "evening": [
+                0.3,
+                0.7
+            ],
+            "late_night": [
+                0.1,
+                0.5
+            ],
+            "midday": [
+                0.35,
+                0.75
+            ],
+            "note": "seated only, hard cap 19; full = left-behind queue",
+            "pm_peak": [
+                0.7,
+                1.0
+            ]
+        },
+        "light_rail": {
+            "am_peak": [
+                0.5,
+                0.8
+            ],
+            "evening": [
+                0.2,
+                0.45
+            ],
+            "late_night": [
+                0.05,
+                0.25
+            ],
+            "midday": [
+                0.25,
+                0.5
+            ],
+            "note": "vs design 245; practical cap ~0.82",
+            "pm_peak": [
+                0.45,
+                0.75
+            ]
+        },
+        "mtr_east_rail": {
+            "am_peak": [
+                0.45,
+                0.65
+            ],
+            "evening": [
+                0.15,
+                0.35
+            ],
+            "late_night": [
+                0.05,
+                0.2
+            ],
+            "midday": [
+                0.2,
+                0.4
+            ],
+            "pm_peak": [
+                0.4,
+                0.6
+            ]
+        },
+        "mtr_south_island": {
+            "am_peak": [
+                0.3,
+                0.55
+            ],
+            "evening": [
+                0.1,
+                0.3
+            ],
+            "late_night": [
+                0.03,
+                0.15
+            ],
+            "midday": [
+                0.15,
+                0.4
+            ],
+            "pm_peak": [
+                0.3,
+                0.55
+            ]
+        },
+        "mtr_tuen_ma": {
+            "am_peak": [
+                0.35,
+                0.6
+            ],
+            "evening": [
+                0.12,
+                0.3
+            ],
+            "late_night": [
+                0.05,
+                0.18
+            ],
+            "midday": [
+                0.15,
+                0.35
+            ],
+            "pm_peak": [
+                0.35,
+                0.55
+            ]
+        },
+        "mtr_tung_chung": {
+            "am_peak": [
+                0.35,
+                0.6
+            ],
+            "evening": [
+                0.15,
+                0.35
+            ],
+            "late_night": [
+                0.05,
+                0.25
+            ],
+            "midday": [
+                0.15,
+                0.35
+            ],
+            "pm_peak": [
+                0.35,
+                0.6
+            ]
+        },
+        "mtr_urban": {
+            "am_peak": [
+                0.45,
+                0.72
+            ],
+            "critical_link_am_max": 0.74,
+            "evening": [
+                0.15,
+                0.35
+            ],
+            "late_night": [
+                0.05,
+                0.2
+            ],
+            "midday": [
+                0.15,
+                0.35
+            ],
+            "pm_peak": [
+                0.4,
+                0.65
+            ]
+        },
+        "ngong_ping_cable_car": {
+            "am_peak": [
+                0.1,
+                0.4
+            ],
+            "evening": [
+                0.0,
+                0.2
+            ],
+            "late_night": [
+                0.0,
+                0.0
+            ],
+            "midday": [
+                0.5,
+                1.0
+            ],
+            "note": "operates ~10:00-18:00; per-cabin, queue-driven",
+            "pm_peak": [
+                0.4,
+                0.9
+            ]
+        },
+        "peak_tram": {
+            "am_peak": [
+                0.2,
+                0.5
+            ],
+            "evening": [
+                0.3,
+                0.8
+            ],
+            "late_night": [
+                0.05,
+                0.3
+            ],
+            "midday": [
+                0.5,
+                1.0
+            ],
+            "pm_peak": [
+                0.5,
+                1.0
+            ]
+        },
+        "red_minibus": {
+            "am_peak": [
+                0.6,
+                1.0
+            ],
+            "evening": [
+                0.25,
+                0.65
+            ],
+            "late_night": [
+                0.15,
+                0.6
+            ],
+            "midday": [
+                0.3,
+                0.7
+            ],
+            "pm_peak": [
+                0.6,
+                1.0
+            ]
+        },
+        "tram": {
+            "am_peak": [
+                0.35,
+                0.75
+            ],
+            "evening": [
+                0.2,
+                0.5
+            ],
+            "late_night": [
+                0.05,
+                0.25
+            ],
+            "midday": [
+                0.3,
+                0.65
+            ],
+            "pm_peak": [
+                0.4,
+                0.8
+            ]
+        }
+    }
+}

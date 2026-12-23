@@ -1,6 +1,10 @@
-/* Fetch Hong Kong public live APIs. All calls fail soft so the map still runs offline. */
+/* Fetch Hong Kong public live APIs (DATA.GOV.HK catalogue audit:
+ * data/datagov-inventory.json, 121 datasets evaluated). All calls fail
+ * soft so the map still runs offline; stale/simulated values are
+ * labelled in the UI. Sources: HKO, EPD AQHI, MTR, KMB, Citybus,
+ * Transport Department, Immigration Department, Hospital Authority. */
 
-import { LIVE_FEEDS, STATIONS } from "./data.js?v=20261223c";
+import { LIVE_FEEDS, STATIONS } from "./data.js?v=20261223e";
 
 const status = {};
 
@@ -41,7 +45,8 @@ export async function fetchWeather() {
     const rainMax = Math.max(0, ...(now.rainfall?.data || []).map((d) => Number(d.max) || 0));
     const warnings = Object.values(warn || {}).filter((w) => w && w.code);
     mark("天文台天氣", true, `${temp ?? "?"}°C`);
-    return { temp, humidity, rainMax, warnings, forecast: flw.forecastDesc || "", icon: now.icon?.[0], updateTime: now.updateTime };
+    const uv = now.uvindex?.data?.[0]?.value ?? null;
+    return { temp, humidity, rainMax, uv, warnings, forecast: flw.forecastDesc || "", icon: now.icon?.[0], updateTime: now.updateTime };
   } catch (err) {
     mark("天文台天氣", false, "未能連接");
     return null;

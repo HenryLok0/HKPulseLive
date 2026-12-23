@@ -37,20 +37,35 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app.css?v=20261223c" />
+  <link rel="stylesheet" href="css/app.css?v=20261223e" />
   <!-- Start the big data downloads and module graph immediately instead of
        waiting for the Leaflet script + module discovery waterfall. URLs must
        match the fetch()/import URLs exactly (including ?v=) or the browser
        downloads twice. -->
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads.json?v=20261223c" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-districts.geojson?v=20261223c" />
-  <link rel="modulepreload" href="js/app.js?v=20261223c" />
-  <link rel="modulepreload" href="js/data.js?v=20261223c" />
-  <link rel="modulepreload" href="js/engine.js?v=20261223c" />
-  <link rel="modulepreload" href="js/render.js?v=20261223c" />
-  <link rel="modulepreload" href="js/apis.js?v=20261223c" />
-  <link rel="modulepreload" href="js/land.js?v=20261223c" />
-  <link rel="modulepreload" href="js/roads.js?v=20261223c" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-1.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-2.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-3.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-4.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-5.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-6.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-districts.geojson?v=20261223e" />
+  <link rel="modulepreload" href="js/app.js?v=20261223e" />
+  <link rel="modulepreload" href="js/data.js?v=20261223e" />
+  <link rel="modulepreload" href="js/engine.js?v=20261223e" />
+  <link rel="modulepreload" href="js/render.js?v=20261223e" />
+  <link rel="modulepreload" href="js/apis.js?v=20261223e" />
+  <link rel="modulepreload" href="js/land.js?v=20261223e" />
+  <link rel="modulepreload" href="js/roads.js?v=20261223e" />
+  <link rel="modulepreload" href="js/opendata.js?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-residential-1.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-residential-2.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-residential-3.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-poi-1.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-poi-2.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-buildings-1.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-buildings-2.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/official-places.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/transit.json?v=20261223e" />
 
   <script type="application/ld+json">
   {
@@ -121,11 +136,21 @@
       </section>
       <section>
         <h2>活動分佈</h2>
-        <div id="activityBars" class="bars"></div>
+        <p class="bars-context" id="activityContext">模擬時間 — · 代表約753萬人</p>
+        <ul id="activityBars" class="bars" aria-label="活動分佈，撳一類可以喺地圖篩選"></ul>
+        <p class="bars-zero" id="activityZero" hidden></p>
       </section>
       <section>
         <h2>十八區熱度</h2>
         <div id="districtList" class="districts"></div>
+      </section>
+      <section>
+        <h2>街區脈搏</h2>
+        <div id="pulseBox" class="live-list">載入中…</div>
+      </section>
+      <section>
+        <h2>城市時刻（模擬）</h2>
+        <div id="momentsBox" class="live-list">載入中…</div>
       </section>
       <section>
         <h2>圖層</h2>
@@ -233,15 +258,15 @@
         <p>地圖上每一粒光點都係一個虛構模擬市民，<b>唔會追蹤任何真人</b>。</p>
         <ul>
           <li><b>點解數字咁大？</b>瀏覽器無法同時運算 753 萬人，所以用 10,000 個代表市民（手機／低功耗裝置會自動減少），再按人口比例放大統計。</li>
-          <li><b>位置點保證正確？</b>每人有固定屋企，商場／街市／公園有固定座標；行程分步行、等車、乘車、落車，標籤跟住當前一段。寫住搭緊港鐵嘅人，一定喺列車上面沿鐵路移動。</li>
+          <li><b>位置點保證正確？</b>每人有固定屋企，屋企、商場、餐廳、學校、醫院、公園、辦公室等全部來自香港公開數據地點庫；行程分步行、等車、乘車、落車，標籤跟住當前一段。寫住搭緊港鐵嘅人，一定喺列車上面沿鐵路移動。</li>
           <li><b>資料幾時更新？</b>天氣、港鐵、巴士、行車時間約每 25 秒更新；活動資料約每 90 秒。</li>
           <li><b>模擬點嚟？</b>職業、年齡、家庭狀況同作息參考香港人口普查結構，再按每人獨立種子生成。</li>
           <li><b>交通工具點揀？</b>主要交通方式按 2021 年人口普查表 6.21 的比例分配：港鐵約 43%、巴士 25%、步行 10.5%、私家車 7.1%、小巴 5.6%、渡輪 0.8%。</li>
-          <li><b>巴士路線真實嗎？</b>是。乘客會獲派真實路線，例如九巴 1A、城巴 A11、綠色專線小巴 44A，目的地亦與該線相符。</li>
+          <li><b>巴士路線真實嗎？</b>是。巴士／小巴／港鐵／輕鐵／渡輪路線、站序同班次由運輸署 GTFS、港鐵公開數據同營辦商公開 API 生成，市民喺真實站點等車、上車、落車。</li>
           <li><b>地圖上嘅車輛</b>全部係真模擬實體：巴士、小巴、港鐵、輕鐵、渡輪按班次行，市民等車、上車、落車；私家車跟住司機，的士有空車／接客／載客狀態。撳任何一架車可以睇路線、下一站、速度、擠迫程度等總體資料，唔會顯示個別乘客。速度按現實 km/h 計算。</li>
           <li><b>時間加速器</b>可以快轉一日，睇早晚高峰、午飯、夜生活嘅人流變化。</li>
         </ul>
-        <p class="hint">資料來源：香港天文台、港鐵、九巴、城巴、運輸署、data.gov.hk、醫院管理局。地圖 © OpenStreetMap。</p>
+        <p class="hint">資料來源：香港天文台、運輸署 DATA.GOV.HK GTFS、港鐵公開數據、九巴／城巴／專線小巴公開 API、房屋委員會公開數據、醫院管理局；地點同建築物分類 © OpenStreetMap contributors（ODbL）。地圖 © OpenStreetMap。</p>
       </div>
     </div>
 
@@ -276,6 +301,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=20261223c"></script>
+  <script type="module" src="js/app.js?v=20261223e"></script>
 </body>
 </html>

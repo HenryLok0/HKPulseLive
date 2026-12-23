@@ -1,0 +1,298 @@
+{
+ "generated": "2026-12-23",
+ "source": {
+  "name": "OpenStreetMap Hong Kong extract (Geofabrik)",
+  "url": "https://download.geofabrik.de/asia/china/hong-kong-latest.osm.pbf",
+  "input_file": "hong-kong-261222.osm.pbf",
+  "input_origin": "sibling hkpulselive-opendata-places cache (retrieved 2026-12-23)",
+  "retrieved": "2026-12-23",
+  "input_bytes": 38115355,
+  "input_sha256": "b1367997baa79b5db1b0e108c997f3e92df438a0de538be990d66252e8cdf3e9",
+  "licence": "ODbL 1.0 -- (c) OpenStreetMap contributors; attribution required, share-alike for derived databases"
+ },
+ "options": {
+  "simplify_m": 5.0,
+  "drop_service": false,
+  "keep_sidewalks": false,
+  "keep_parking_aisles": false,
+  "prune_dead_end_m": 0.0,
+  "bbox_lat_lng": [
+   22.13,
+   22.57,
+   113.83,
+   114.45
+  ]
+ },
+ "flags_legend": {
+  "1": "pedestrian allowed",
+  "2": "vehicle allowed",
+  "4": "expressway/motorway/trunk or motorway/trunk link",
+  "8": "tunnel",
+  "16": "bridge",
+  "32": "pedestrian-only class, no vehicle access",
+  "64": "railway (never set; rail excluded from road graph)"
+ },
+ "counts": {
+  "nodes": 165278,
+  "edges": 197997,
+  "pedestrian_allowed_edges": 191482,
+  "vehicle_allowed_edges": 76226,
+  "expressway_edges": 3062,
+  "tunnel_edges": 3542,
+  "bridge_edges": 13928,
+  "pedestrian_only_edges": 117184,
+  "railway_edges": 0,
+  "self_loop_edges": 325,
+  "geom_points": 140867
+ },
+ "payload": {
+  "hk-roads.json_bytes": 13199755,
+  "hk-roads.json_gzip_bytes": 3349057
+ },
+ "highway_ways_seen": 187378,
+ "ways_by_highway_class": {
+  "footway": 83223,
+  "service": 34416,
+  "steps": 11506,
+  "secondary": 9296,
+  "path": 8085,
+  "residential": 6808,
+  "tertiary": 6214,
+  "unclassified": 5633,
+  "primary": 5005,
+  "trunk": 2351,
+  "motorway": 2234,
+  "pedestrian": 2185,
+  "cycleway": 2086,
+  "motorway_link": 1906,
+  "construction": 1548,
+  "trunk_link": 1391,
+  "primary_link": 1202,
+  "track": 868,
+  "secondary_link": 696,
+  "tertiary_link": 210,
+  "corridor": 145,
+  "proposed": 81,
+  "platform": 78,
+  "elevator": 56,
+  "living_street": 49,
+  "junction": 22,
+  "traffic_island": 16,
+  "bridleway": 14,
+  "trailhead": 11,
+  "raceway": 10,
+  "disused": 9,
+  "emergency_bay": 7,
+  "rest_area": 5,
+  "road": 5,
+  "bus_stop": 5,
+  "escape": 1,
+  "ladder": 1
+ },
+ "included_ways": 149981,
+ "included_ways_by_highway_class": {
+  "footway": 59503,
+  "service": 24128,
+  "steps": 11014,
+  "secondary": 9262,
+  "path": 7922,
+  "residential": 6703,
+  "tertiary": 6209,
+  "unclassified": 5537,
+  "primary": 4972,
+  "trunk": 2284,
+  "motorway": 2188,
+  "cycleway": 2055,
+  "pedestrian": 1918,
+  "motorway_link": 1904,
+  "trunk_link": 1389,
+  "primary_link": 1197,
+  "track": 764,
+  "secondary_link": 695,
+  "tertiary_link": 209,
+  "living_street": 48,
+  "platform": 41,
+  "elevator": 20,
+  "bridleway": 14,
+  "road": 5
+ },
+ "excluded_ways_by_reason": {
+  "sidewalk_crossing_stub": 20492,
+  "no_mode_allowed": 8651,
+  "parking_aisle_driveway_stub": 3881,
+  "indoor": 2366,
+  "lifecycle_class": 1638,
+  "area_yes": 294,
+  "unsupported_class": 75
+ },
+ "railway_ways_seen_excluded": 2953,
+ "highway_and_railway_ways": 11,
+ "segment_dropped_by_reason": {
+  "exact_duplicate_segment": 35
+ },
+ "graph_build": {
+  "segments_before_contraction": 237196,
+  "nodes_before_contraction": 204477,
+  "intermediate_geom_points_before_simplify": 722912,
+  "degree2_nodes_contracted": 39199,
+  "dead_end_segments_pruned": 0,
+  "geom_points_after_simplify": 140867
+ },
+ "edges_by_flag_combination": {
+  "1": 3818,
+  "2": 2733,
+  "3": 67519,
+  "6": 2112,
+  "9": 619,
+  "10": 265,
+  "11": 497,
+  "14": 102,
+  "17": 150,
+  "18": 455,
+  "19": 1693,
+  "22": 848,
+  "27": 2,
+  "33": 104350,
+  "41": 2054,
+  "49": 10777,
+  "57": 3
+ },
+ "node_degree_distribution": {
+  "1": 51953,
+  "2": 14411,
+  "3": 81115,
+  "4": 17474,
+  "5": 298,
+  "6": 26,
+  "7": 1
+ },
+ "connectivity": {
+  "all_edges": {
+   "components": 6765,
+   "largest_component_nodes": 140942,
+   "largest_component_share": 0.8528,
+   "isolated_nodes": 132
+  },
+  "pedestrian": {
+   "components": 10025,
+   "largest_component_nodes": 108263,
+   "largest_component_share": 0.655,
+   "isolated_nodes": 3089
+  },
+  "vehicle": {
+   "components": 100693,
+   "largest_component_nodes": 62207,
+   "largest_component_share": 0.3764,
+   "isolated_nodes": 100110
+  }
+ },
+ "regressions": {
+  "kwun_tong_bypass": {
+   "description": "觀塘繞道 Kwun Tong Bypass -- vehicle-only, no pedestrian",
+   "ways_seen": 85,
+   "ways_included": 85,
+   "ways_by_class": {
+    "motorway": 72,
+    "motorway_link": 13
+   },
+   "ways_excluded_by_reason": {},
+   "edges": 16,
+   "pedestrian_allowed_edges": 0,
+   "vehicle_allowed_edges": 16,
+   "expressway_flag_edges": 16,
+   "tunnel_flag_edges": 0
+  },
+  "cross_harbour_tunnel": {
+   "description": "海底隧道 Cross-Harbour Tunnel -- no pedestrian",
+   "ways_seen": 35,
+   "ways_included": 35,
+   "ways_by_class": {
+    "trunk": 35
+   },
+   "ways_excluded_by_reason": {},
+   "edges": 9,
+   "pedestrian_allowed_edges": 0,
+   "vehicle_allowed_edges": 9,
+   "expressway_flag_edges": 9,
+   "tunnel_flag_edges": 2
+  },
+  "lion_rock_tunnel": {
+   "description": "獅子山隧道 Lion Rock Tunnel (exact name) -- no pedestrian",
+   "ways_seen": 2,
+   "ways_included": 2,
+   "ways_by_class": {
+    "trunk": 2
+   },
+   "ways_excluded_by_reason": {},
+   "edges": 2,
+   "pedestrian_allowed_edges": 0,
+   "vehicle_allowed_edges": 2,
+   "expressway_flag_edges": 2,
+   "tunnel_flag_edges": 2
+  },
+  "lion_rock_tunnel_road": {
+   "description": "獅子山隧道公路 Lion Rock Tunnel Road (approach road, reported separately)",
+   "ways_seen": 141,
+   "ways_included": 119,
+   "ways_by_class": {
+    "construction": 6,
+    "footway": 14,
+    "primary": 20,
+    "proposed": 3,
+    "secondary": 14,
+    "trunk": 80,
+    "trunk_link": 4
+   },
+   "ways_excluded_by_reason": {
+    "lifecycle_class": 9,
+    "sidewalk_crossing_stub": 13
+   },
+   "edges": 46,
+   "pedestrian_allowed_edges": 19,
+   "vehicle_allowed_edges": 45,
+   "expressway_flag_edges": 27,
+   "tunnel_flag_edges": 2
+  },
+  "hoi_bun_road": {
+   "description": "海濱道 Hoi Bun Road -- pedestrian allowed",
+   "ways_seen": 44,
+   "ways_included": 28,
+   "ways_by_class": {
+    "construction": 1,
+    "footway": 15,
+    "pedestrian": 1,
+    "secondary": 17,
+    "tertiary": 10
+   },
+   "ways_excluded_by_reason": {
+    "lifecycle_class": 1,
+    "sidewalk_crossing_stub": 15
+   },
+   "edges": 46,
+   "pedestrian_allowed_edges": 46,
+   "vehicle_allowed_edges": 43,
+   "expressway_flag_edges": 0,
+   "tunnel_flag_edges": 0
+  },
+  "amoy_plaza_area": {
+   "centre_lat_lng": [
+    22.324,
+    114.216
+   ],
+   "within_150m": {
+    "edges": 102,
+    "pedestrian_allowed_edges": 99,
+    "vehicle_allowed_edges": 38,
+    "pedestrian_only_edges": 52
+   },
+   "within_300m": {
+    "edges": 386,
+    "pedestrian_allowed_edges": 374,
+    "vehicle_allowed_edges": 116,
+    "pedestrian_only_edges": 251
+   },
+   "nearest_pedestrian_edge_m": 10.3
+  }
+ },
+ "validation": "passed (see validate() in scripts/build-roads.py)"
+}

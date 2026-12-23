@@ -1,10 +1,37 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223c";
-import { isLand } from "./land.js?v=20261223c";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223e";
+import { isLand } from "./land.js?v=20261223e";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
+
+// Real vehicle dimensions (metres) for ground-plane 3D rendering.
+export const VEHICLE_DIMS_M = {
+  mtr: [80, 3.2, 3.8], lrt: [30, 2.7, 3.4], bus: [11, 2.6, 4.4],
+  minibus: [7, 2.1, 2.9], ferry: [35, 9, 6], tram: [9, 2.2, 4.6],
+  taxi: [4.7, 1.9, 1.6], car: [4.6, 1.9, 1.6], goods: [7.5, 2.5, 3.2],
+};
+// Ground footprint corners (lat/lng) of a vehicle centred at lat/lng,
+// oriented by heading (bearing-like atan2(dlng, dlat)). Corners lie ON
+// the ground plane; projecting them through the pitched map gives the
+// correct foreshortening instead of a flat screen-space sticker.
+export function vehicleFootprintCorners(lat, lng, heading, kind) {
+  const [len, wid] = VEHICLE_DIMS_M[kind] || VEHICLE_DIMS_M.car;
+  const fwdLat = Math.cos(heading); const fwdLng = Math.sin(heading);
+  const sideLat = -Math.sin(heading); const sideLng = Math.cos(heading);
+  const mLat = 1 / 111000;
+  const mLng = 1 / (111000 * Math.cos(lat * Math.PI / 180));
+  return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([f, sd]) => ({
+    lat: lat + (fwdLat * f * len / 2 + sideLat * sd * wid / 2) * mLat,
+    lng: lng + (fwdLng * f * len / 2 + sideLng * sd * wid / 2) * mLng,
+  }));
+}
+// Screen-space vertical offset (px, upward) for a height in metres at a
+// given camera pitch: zero looking straight down, growing with pitch.
+export function verticalOffsetPx(heightM, pxPerMetre, pitchDeg) {
+  return heightM * pxPerMetre * Math.sin(pitchDeg * Math.PI / 180);
+}
 
 function loadMapLibre() {
   if (window.maplibregl) return Promise.resolve();
@@ -46,13 +73,13 @@ function followStyle() {
         type: "fill-extrusion",
         source: "openfreemap",
         "source-layer": "building",
-        minzoom: 14,
+        minzoom: 14.5,
         filter: ["!", ["has", "hide_3d"]],
         paint: {
           "fill-extrusion-color": "#d5dde6",
-          "fill-extrusion-height": ["coalesce", ["get", "render_height"], 18],
+          "fill-extrusion-height": ["min", ["coalesce", ["get", "render_height"], 15], 70],
           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-          "fill-extrusion-opacity": 0.78,
+          "fill-extrusion-opacity": 0.52,
         },
       },
     ],
@@ -138,9 +165,10 @@ export class PulseRenderer {
     if (!this.map.hasLayer(this.light)) this.light.addTo(this.map);
     const pane = this.map.getPane("tilePane");
     if (!pane) return;
-    // Keep the night map colourful, with only a light dusk/night tint.
-    if (hour >= 19 || hour < 6) pane.style.filter = "brightness(0.78) saturate(1.15)";
-    else if (hour >= 17) pane.style.filter = "sepia(0.18) saturate(1.12) brightness(0.96)";
+    const { sunrise, sunset } = this.sunTimes(this.engine?.simTime || new Date());
+    // Real sunrise/sunset lighting; night map stays colourful.
+    if (hour >= sunset + 0.4 || hour < sunrise - 0.4) pane.style.filter = "brightness(0.78) saturate(1.15)";
+    else if (hour >= sunset - 0.8 || hour < sunrise + 0.5) pane.style.filter = "sepia(0.22) saturate(1.14) brightness(0.95)";
     else pane.style.filter = "none";
   }
 
@@ -356,38 +384,129 @@ export class PulseRenderer {
     // Real simulated vehicles only; riders are inside them, not drawn twice.
     if (this.showTraffic) this.drawVehicles();
     this.drawAgents();
+    this.drawCityLife();
     if (this.selectedVehicle) this.drawSelectedVehicle();
     if (this.showRain) this.drawWeather(dt);
     if (this.selected) this.drawSelected();
-    if (this.selected) this.drawHistory(this.selected);
   }
 
-  drawHistory(agent) {
-    const pts = (agent.history || []).map((row) => {
-      const moving = row.activity === "commute" || row.activity === "wait";
-      const shown = row; void moving;
-      return this.project(shown.lat, shown.lng);
-    });
-    if (pts.length < 2) return;
+  // Sunrise/sunset for Hong Kong (solar approximation) driving lighting.
+  sunTimes(date = new Date()) {
+    const rad = Math.PI / 180;
+    const day = Math.floor((date - new Date(date.getFullYear(), 0, 0)) / 86400000);
+    const decl = -23.44 * Math.cos(rad * (360 / 365) * (day + 10));
+    const lat = 22.32 * rad;
+    const cosH = -Math.tan(lat) * Math.tan(decl * rad);
+    const halfDay = Math.acos(Math.max(-1, Math.min(1, cosH))) / rad / 15;
+    const solarNoon = 12.33; // HKT, longitude 114.17E
+    return { sunrise: solarNoon - halfDay, sunset: solarNoon + halfDay };
+  }
+
+  drawCityLife() {
+    const engine = this.engine;
+    if (!engine?.simTime) return;
     const ctx = this.ctx;
-    ctx.beginPath();
-    ctx.strokeStyle = "rgba(0,229,195,0.7)";
-    ctx.lineWidth = 2;
-    // Break the trail wherever it would run over water.
-    pts.forEach((p, i) => {
-      if (i === 0) {
-        ctx.moveTo(p.x, p.y);
-        return;
+    const h = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
+    const month = engine.simTime.getMonth() + 1;
+    const { sunrise, sunset } = this.sunTimes(engine.simTime);
+    const night = h < sunrise - 0.3 || h > sunset + 0.3;
+    const dusk = Math.abs(h - sunset) < 0.7 || Math.abs(h - sunrise) < 0.7;
+    const zoom = this.getZoom();
+    const glow = (lat, lng, r, color, alpha) => {
+      const p = this.project(lat, lng);
+      if (p.x < -60 || p.y < -60 || p.x > this.w + 60 || p.y > this.h + 60) return;
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      g.addColorStop(0, color);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    };
+    if (night || dusk) {
+      // Neon/signage glow in nightlife & commercial districts; window
+      // lights coming on at dusk across residential districts.
+      const neon = [[22.3193,114.1694,"rgba(244,114,182,0.55)"],[22.2974,114.1722,"rgba(56,189,248,0.5)"],
+        [22.2808,114.1556,"rgba(232,121,249,0.55)"],[22.2804,114.1840,"rgba(251,191,36,0.5)"],
+        [22.2819,114.1582,"rgba(125,211,252,0.45)"]];
+      for (const [lat, lng, c] of neon) glow(lat, lng, zoom >= 13 ? 90 : 46, c, night ? 0.5 : 0.3);
+      if (zoom >= 12) {
+        ctx.fillStyle = "rgba(253,224,71,0.75)";
+        for (let i = 0; i < 130; i += 1) {
+          const lat = 22.24 + ((i * 7919) % 1000) / 1000 * 0.16;
+          const lng = 114.08 + ((i * 104729) % 1000) / 1000 * 0.17;
+          const p = this.project(lat, lng);
+          if (p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) continue;
+          ctx.fillRect(p.x, p.y, 2, 2);
+        }
       }
-      const prev = (agent.history || [])[i - 1];
-      const row = (agent.history || [])[i];
-      if (prev && row && this.crossesWater(prev, row)) {
-        ctx.moveTo(p.x, p.y);
-        return;
+      // Symphony of Lights 20:00 harbour show.
+      if (h >= 20 && h < 20.25) {
+        ctx.strokeStyle = "rgba(125,211,252,0.65)";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 7; i += 1) {
+          const a = this.project(22.2935, 114.155 + i * 0.006);
+          const b = this.project(22.2860, 114.150 + i * 0.008);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y - 46 - (i % 3) * 16); ctx.stroke();
+        }
       }
-      ctx.lineTo(p.x, p.y);
-    });
-    ctx.stroke();
+      // Christmas lights TST/Central in season.
+      if (month === 12) {
+        glow(22.2974, 114.1722, 110, "rgba(248,113,113,0.5)", 0.45);
+        glow(22.2819, 114.1582, 100, "rgba(52,211,153,0.45)", 0.4);
+      }
+    }
+    // Weather atmosphere: fog / heat haze tied to live world state.
+    const w = engine.world || {};
+    if (w.rainstorm >= 1 || w.fog) {
+      ctx.fillStyle = "rgba(203,213,225,0.14)";
+      ctx.fillRect(0, 0, this.w, this.h);
+    } else if (w.hot && h >= 11 && h < 16) {
+      ctx.fillStyle = "rgba(251,191,36,0.07)";
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
+    if (zoom >= 13) {
+      // Construction cranes/bamboo scaffolding in daytime.
+      if (h >= 8 && h < 18) {
+        ctx.strokeStyle = "rgba(251,191,36,0.85)";
+        ctx.lineWidth = 1.6;
+        for (const [lat, lng] of [[22.3240,114.2030],[22.3030,114.1600],[22.3374,114.1481],[22.3736,114.1178]]) {
+          const p = this.project(lat, lng);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - 26);
+          ctx.moveTo(p.x - 14, p.y - 26); ctx.lineTo(p.x + 18, p.y - 26);
+          ctx.moveTo(p.x + 14, p.y - 26); ctx.lineTo(p.x + 14, p.y - 16);
+          ctx.stroke();
+        }
+      }
+      // Hawker/dai pai dong + busker clusters in the evening.
+      if (h >= 17 && h < 24) {
+        for (const [lat, lng] of [[22.3095,114.1700],[22.2840,114.1500],[22.3170,114.1705],[22.2948,114.1718]]) {
+          glow(lat, lng, 34, "rgba(251,146,60,0.55)", 0.5);
+        }
+      }
+      // Ferry horn visual cue at piers on departure minutes.
+      const minute = engine.simTime.getMinutes();
+      if (minute % 15 === 0) {
+        ctx.strokeStyle = "rgba(34,211,238,0.7)";
+        for (const [lat, lng] of [[22.2935,114.1685],[22.2875,114.1605],[22.2905,114.2005]]) {
+          const p = this.project(lat, lng);
+          ctx.beginPath(); ctx.arc(p.x, p.y, 10 + (minute % 3) * 4, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      // Orderly queues at busy stops in peaks (derived from waiters).
+      if ((h >= 7.3 && h < 9.6) || (h >= 17 && h < 19.6)) {
+        ctx.fillStyle = "rgba(255,209,102,0.9)";
+        let drawn = 0;
+        for (const a of engine.visibleAgents()) {
+          if (a.segment?.kind !== "wait" || drawn > 220) continue;
+          const p = this.project(a.lat, a.lng);
+          if (p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) continue;
+          ctx.fillRect(p.x - 1, p.y - 1, 2.4, 2.4);
+          drawn += 1;
+        }
+      }
+    }
   }
 
   drawMtrLines() {
@@ -426,12 +545,29 @@ export class PulseRenderer {
       // Riders are inside their vehicle entity; drawing them again would
       // put a person dot beside/inside the vehicle.
       if (a.segment && (a.segment.kind === "ride" || a.segment.kind === "drive")) continue;
+      // In pitched 3D, people indoors (at home/work/school/mall) are
+      // inside buildings: hide the dot rather than floating it at
+      // building height; the follow card carries the info. Outdoor
+      // people stand on the ground plane (dot + short stem to ground).
+      if (this.follow3d && a.segment && a.segment.kind === "atPlace" && a !== this.selected) continue;
       const p = this.project(a.lat, a.lng);
       if (p.x < -8 || p.y < -8 || p.x > this.w + 8 || p.y > this.h + 8) continue;
       if (a.activity === "sleep") { asleep.push(p); continue; }
       const color = ACTIVITIES[a.activity]?.color || "#fff";
       if (!awake.has(color)) awake.set(color, []);
       awake.get(color).push(p);
+    }
+    if (this.follow3d) {
+      // Ground contact shadow + stem so outdoor people read as standing
+      // on the street, not floating stickers.
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (const points of awake.values()) {
+        for (const p of points) { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - 5); }
+      }
+      ctx.stroke();
+      for (const points of awake.values()) for (const p of points) p.y -= 5;
     }
     ctx.globalAlpha = 0.72;
     for (const [color, points] of awake) {
@@ -455,6 +591,7 @@ export class PulseRenderer {
   }
 
   drawVehicles() {
+    if (this.follow3d && this.map3d) { this.drawVehicles3d(); return; }
     const ctx = this.ctx;
     const zoom = this.getZoom();
     const scale = zoom >= 15 ? 1.5 : zoom >= 13 ? 1.15 : zoom >= 11 ? 0.85 : 0.65;
@@ -469,7 +606,7 @@ export class PulseRenderer {
       if (p.x < -24 || p.y < -24 || p.x > this.w + 24 || p.y > this.h + 24) continue;
       const sizes = {
         mtr: [16, 4.6], lrt: [12, 4.2], bus: [11, 4.6], minibus: [9, 4.2],
-        ferry: [13, 5], taxi: [8, 3.8], car: [8, 3.8], goods: [10, 4.4],
+        ferry: [13, 5], tram: [12, 4.2], taxi: [8, 3.8], car: [8, 3.8], goods: [10, 4.4],
       };
       const [w0, h0] = sizes[vehicle.kind] || [8, 4];
       const w = w0 * scale;
@@ -480,6 +617,7 @@ export class PulseRenderer {
             : vehicle.kind === "mtr" ? (vehicle.color || "#9bd1ff")
               : vehicle.kind === "lrt" ? "#00a651"
                 : vehicle.kind === "ferry" ? "#22d3ee"
+                : vehicle.kind === "tram" ? "#4ade80"
                   : vehicle.kind === "goods" ? "#94a3b8"
                     : "#ff7a59";
       ctx.save();
@@ -499,7 +637,7 @@ export class PulseRenderer {
         ctx.fillRect(w / 2 - w * 0.24, -h / 2 + 0.8, w * 0.16, h - 1.6);
       }
       // Crowding dot for scheduled services.
-      if (vehicle.capacity && vehicle.passengers.size / vehicle.capacity > 0.75) {
+      if (vehicle.realCapacity && (vehicle.baselineLoad || 0) / vehicle.realCapacity > 0.75) {
         ctx.fillStyle = "#ff3b4e";
         ctx.beginPath();
         ctx.arc(w / 2, -h / 2, 2.2 * scale, 0, Math.PI * 2);
@@ -508,6 +646,69 @@ export class PulseRenderer {
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+  }
+
+  // Pitched 3D: vehicles are ground-anchored boxes. Footprint corners are
+  // projected through MapLibre (pitch/bearing/perspective), extruded by
+  // real height, depth-sorted far-to-near, with a ground shadow. Canvas
+  // overlay limit: buildings cannot occlude vehicles (no depth buffer);
+  // building opacity/height caps keep this readable, documented in README.
+  drawVehicles3d() {
+    const ctx = this.ctx;
+    const pitch = this.map3d.getPitch();
+    const centre = this.map3d.getCenter();
+    const p0 = this.map3d.project([centre.lng, centre.lat]);
+    const pNorth = this.map3d.project([centre.lng, centre.lat + 10 / 111000]);
+    const pxPerMetre = Math.max(0.05, Math.hypot(pNorth.x - p0.x, pNorth.y - p0.y) / 10
+      / Math.max(0.25, Math.cos(pitch * Math.PI / 180)));
+    const items = [];
+    for (const vehicle of this.engine.visibleVehicles()) {
+      const lane = 0.000035;
+      const lat = vehicle.lat + Math.sin(vehicle.heading || 0) * lane;
+      const lng = vehicle.lng - Math.cos(vehicle.heading || 0) * lane;
+      const centrePt = this.project(lat, lng);
+      if (centrePt.x < -60 || centrePt.y < -60 || centrePt.x > this.w + 60 || centrePt.y > this.h + 60) continue;
+      items.push({ vehicle, lat, lng, y: centrePt.y });
+    }
+    items.sort((a, b) => a.y - b.y); // far (top of screen) first
+    for (const { vehicle, lat, lng } of items) {
+      const dims = VEHICLE_DIMS_M[vehicle.kind] || VEHICLE_DIMS_M.car;
+      const corners = vehicleFootprintCorners(lat, lng, vehicle.heading || 0, vehicle.kind)
+        .map((c) => this.project(c.lat, c.lng));
+      const lift = verticalOffsetPx(dims[2], pxPerMetre, pitch);
+      const top = corners.map((c) => ({ x: c.x, y: c.y - lift }));
+      const fill = vehicle.kind === "taxi" ? "#f2f4f7"
+        : vehicle.color || (vehicle.kind === "bus" ? "#ffd166" : "#ff7a59");
+      // Ground shadow/contact cue on the road surface.
+      ctx.beginPath();
+      ctx.fillStyle = "rgba(0,0,0,0.30)";
+      corners.forEach((c, i) => (i ? ctx.lineTo(c.x + 2, c.y + 2) : ctx.moveTo(c.x + 2, c.y + 2)));
+      ctx.closePath(); ctx.fill();
+      // Sides (darker) then roof (lighter).
+      ctx.fillStyle = fill;
+      ctx.globalAlpha = 0.82;
+      for (let i = 0; i < 4; i += 1) {
+        const j = (i + 1) % 4;
+        ctx.beginPath();
+        ctx.moveTo(corners[i].x, corners[i].y);
+        ctx.lineTo(corners[j].x, corners[j].y);
+        ctx.lineTo(top[j].x, top[j].y);
+        ctx.lineTo(top[i].x, top[i].y);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      top.forEach((c, i) => (i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y)));
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(10,20,30,0.45)";
+      ctx.lineWidth = 0.7; ctx.stroke();
+      if (vehicle.realCapacity && (vehicle.baselineLoad || 0) / vehicle.realCapacity > 0.75) {
+        ctx.beginPath();
+        ctx.fillStyle = "#ff3b4e";
+        ctx.arc(top[0].x, top[0].y, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
   drawSelectedVehicle() {
@@ -627,9 +828,11 @@ export class PulseRenderer {
         container: "map3d",
         style: followStyle(),
         center: [114.145, 22.352],
-        zoom: 16.4,
-        pitch: 60,
-        maxPitch: 70,
+        zoom: 15.8,
+        pitch: 52,
+        maxPitch: 65,
+        minZoom: 13.5,
+        maxZoom: 17.5,
         attributionControl: true,
       });
       this.map3d.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
@@ -692,8 +895,8 @@ export class PulseRenderer {
     if (!keepView) {
       this.map3d.jumpTo({
         center: [agent.lng, agent.lat],
-        zoom: window.innerWidth < 800 ? 16 : 16.5,
-        pitch: window.innerWidth < 800 ? 55 : 62,
+        zoom: window.innerWidth < 800 ? 15.4 : 15.8,
+        pitch: window.innerWidth < 800 ? 48 : 52,
         bearing: this.map3d.getBearing(),
       });
     }

@@ -167,11 +167,30 @@ body {
 }
 .stat-grid span { color: var(--muted); font-size: 11px; }
 
-.bars { display: flex; flex-direction: column; gap: 6px; }
-.bar-row { display: grid; grid-template-columns: 78px 1fr 42px; gap: 6px; align-items: center; font-size: 12px; }
-.bar-track { height: 7px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 99px; }
-.bar-row em { font-style: normal; color: var(--muted); text-align: right; font-family: "Share Tech Mono", monospace; }
+/* Activity distribution: compact scannable rows. Label and value never
+   wrap; on narrow widths each row becomes label+value over a full bar. */
+.bars-context { color: var(--muted); font-size: 11px; margin: -4px 0 8px; white-space: nowrap; }
+.bars { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.bar-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) 104px; grid-template-areas: "label value" "bar bar";
+  column-gap: 8px; row-gap: 3px; align-items: center; width: 100%;
+  background: transparent; border: 0; border-radius: 8px; color: var(--text);
+  font: inherit; font-size: 12px; text-align: left; padding: 4px 6px; cursor: pointer;
+}
+.bar-row:hover { background: rgba(255,255,255,0.04); }
+.bar-row:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.bar-row.on { background: rgba(0,229,195,0.10); box-shadow: inset 0 0 0 1px rgba(0,229,195,0.35); }
+.bar-label { grid-area: label; display: flex; align-items: center; gap: 7px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; }
+.bar-track { grid-area: bar; height: 6px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; }
+.bar-fill { height: 100%; min-width: 3px; border-radius: 99px; transition: width 0.45s ease; }
+.bar-value { grid-area: value; display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bar-value b { font-family: "Share Tech Mono", monospace; font-size: 13px; font-weight: 600; color: #fff; }
+.bar-value small { color: #a7b3c6; font-size: 11px; }
+.bars-zero { color: #a7b3c6; font-size: 11px; margin: 6px 6px 0; line-height: 1.5; }
+@media (min-width: 1101px) {
+  .bar-row { grid-template-columns: 92px minmax(0, 1fr) 104px; grid-template-areas: "label bar value"; row-gap: 0; padding: 3px 6px; }
+}
 
 .districts { display: flex; flex-direction: column; gap: 4px; }
 .districts button {
@@ -669,3 +688,151 @@ button.on, .speed button.on { background: var(--red); border-color: var(--red); 
   }
   .pulse-dot { animation: none; box-shadow: none; }
 }
+
+/* ===== Responsive UX: phone / iPad / desktop by width, not device =====
+   Map is primary at every size. Desktop keeps both sidebars; iPad
+   landscape keeps a sidebar + floating detail panel; iPad portrait uses
+   floating panels over a full map; phone portrait uses bottom sheets
+   with snap points; phone landscape keeps a slim side panel. */
+.topbar { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.dock { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.person-sheet { padding-bottom: env(safe-area-inset-bottom); }
+.sheet-handle { touch-action: none; }
+.panel { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+@media (pointer: coarse) {
+  button, .ghost { min-height: 44px; }
+  .speed button, .filters button { min-height: 44px; padding: 8px 12px; }
+  .districts button { min-height: 44px; }
+  .toggles label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .toggles input { width: 20px; height: 20px; }
+  .bar-row { min-height: 44px; }
+  .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
+  .search-item { min-height: 52px; }
+  input[type="range"] { height: 32px; }
+}
+
+/* iPad landscape / small laptop: sidebar + map, detail panel floats. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  #app {
+    grid-template-columns: 292px 1fr;
+    grid-template-areas: "top top" "left stage" "dock dock";
+  }
+  .panel.right {
+    position: fixed; top: 72px; right: 12px; bottom: 84px;
+    width: min(360px, 42vw); z-index: 1100;
+    border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: var(--shadow);
+    transform: translateX(calc(100% + 24px));
+    transition: transform 0.22s ease;
+  }
+  .panel.right.open { transform: translateX(0); }
+  .panel.right .panel-close { display: block; }
+  .top-actions { display: flex; }
+  #btnLeft { display: none; }
+  .brand { min-width: 0; }
+}
+
+/* iPad portrait / narrow windows: full map, floating panels. */
+@media (min-width: 700px) and (max-width: 1023px) {
+  #app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "top" "stage" "dock";
+  }
+  .topbar { min-height: 56px; padding-top: env(safe-area-inset-top); }
+  .brand { min-width: 0; }
+  .brand small { display: none; }
+  .top-actions { display: flex; }
+  .panel {
+    position: fixed; top: calc(64px + env(safe-area-inset-top)); bottom: 92px;
+    width: min(384px, 88vw); z-index: 1100;
+    border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: var(--shadow);
+    transition: transform 0.22s ease;
+  }
+  .panel.left { left: 12px; transform: translateX(calc(-100% - 24px)); }
+  .panel.right { right: 12px; left: auto; transform: translateX(calc(100% + 24px)); }
+  .panel.open { transform: translateX(0); }
+  .panel-close { display: block; min-height: 44px; }
+  .legend { max-width: 62%; }
+  .person-sheet { left: auto; right: 12px; bottom: 92px; width: min(420px, 92vw); border-radius: 16px; max-height: 72dvh; }
+}
+
+/* Phone portrait: bottom sheets with snap points, thumb-reach dock. */
+@media (max-width: 699px) {
+  #app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "top" "stage" "dock";
+  }
+  .topbar {
+    min-height: 52px; gap: 8px; flex-wrap: nowrap;
+    padding-top: env(safe-area-inset-top);
+  }
+  .brand { min-width: 0; flex: 0 1 auto; }
+  .brand small { display: none; }
+  .brand h1 { font-size: 14px; white-space: nowrap; }
+  .top-meta { flex: 1 1 auto; min-width: 0; overflow: hidden; flex-wrap: nowrap; }
+  .top-meta .chip { white-space: nowrap; }
+  .top-meta .chip:nth-child(n+3) { display: none; }
+  .top-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+  .top-actions button { padding: 8px 10px; white-space: nowrap; }
+  .panel {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto;
+    width: auto; height: 58dvh; max-height: 88dvh; z-index: 1100;
+    border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
+    box-shadow: 0 -12px 40px rgba(0,0,0,0.45);
+    padding: 26px 14px calc(16px + env(safe-area-inset-bottom));
+    transform: translateY(105%);
+    transition: transform 0.24s ease, height 0.24s ease;
+  }
+  .panel::before {
+    content: ""; position: absolute; top: 8px; left: 50%;
+    width: 44px; height: 5px; border-radius: 99px;
+    background: rgba(255,255,255,0.28); transform: translateX(-50%);
+  }
+  .panel.open { transform: translateY(0); }
+  .panel.snap-peek { height: 34dvh; }
+  .panel.snap-half { height: 58dvh; }
+  .panel.snap-full { height: 88dvh; }
+  .panel-close { display: block; top: 16px; }
+  .legend { left: 8px; bottom: 8px; max-width: calc(100% - 16px); }
+  .legend span:nth-child(n+7) { display: none; }
+  .follow-banner { top: 8px; max-width: calc(100% - 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock { gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+  .ticker { display: none; }
+  .person-sheet { max-height: 58dvh; }
+  .person-sheet.expanded { max-height: 88dvh; }
+  .search-sheet, .about-sheet { padding: calc(12px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); }
+  .about-card { max-height: 88dvh; }
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* Phone landscape: slim side panel, compact chrome, map keeps width. */
+@media (max-height: 500px) and (max-width: 1023px) and (orientation: landscape) {
+  #app { grid-template-rows: 46px 1fr auto; }
+  .topbar { min-height: 46px; }
+  .brand small, .ticker { display: none; }
+  .panel {
+    top: 0; bottom: 0; left: auto; right: 0;
+    width: min(340px, 46vw); height: auto; max-height: none;
+    border-radius: 0; padding-top: 44px;
+    transform: translateX(105%);
+  }
+  .panel.left { left: 0; right: auto; transform: translateX(-105%); }
+  .panel.open { transform: translateX(0); }
+  .panel::before { display: none; }
+  .dock { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+  .legend { display: none; }
+  .person-sheet { left: auto; right: 0; width: min(380px, 52vw); max-height: 100dvh; border-radius: 16px 0 0 0; }
+}
+@media (max-width: 699px) {
+  .person-sheet.snap-peek { max-height: 34dvh; }
+  .person-sheet.snap-half { max-height: 58dvh; }
+  .person-sheet.snap-full { max-height: 88dvh; }
+}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chips span{font-size:12px;padding:2px 8px;border:1px solid var(--line,#334);border-radius:999px;opacity:.9}
+.travel-line{font-size:13px;opacity:.85;margin-top:4px}

@@ -1,0 +1,530 @@
+{
+ "generated": "2026-12-23",
+ "total_records": 162201,
+ "named_records": 69625,
+ "unnamed_typed_records": 92576,
+ "by_type": {
+  "village_house": 47108,
+  "other_building": 32782,
+  "residential_building": 24805,
+  "sports": 6754,
+  "shop": 6445,
+  "private_estate": 5286,
+  "restaurant": 4932,
+  "industrial_building": 3356,
+  "parking": 2938,
+  "park": 2870,
+  "neighbourhood": 2700,
+  "attraction": 2429,
+  "commercial_building": 2025,
+  "school": 1940,
+  "religious": 1741,
+  "office": 1217,
+  "pier": 951,
+  "mall": 950,
+  "playground": 945,
+  "service": 943,
+  "transport_hub": 719,
+  "cafe": 690,
+  "hotel": 689,
+  "clinic": 604,
+  "secondary_school": 510,
+  "supermarket": 507,
+  "government": 495,
+  "community": 471,
+  "primary_school": 415,
+  "beach": 380,
+  "warehouse": 368,
+  "university": 367,
+  "kindergarten": 287,
+  "bar": 279,
+  "pharmacy": 270,
+  "hospital": 260,
+  "hos_court": 246,
+  "public_estate": 245,
+  "market": 205,
+  "elderly_care": 202,
+  "fuel": 180,
+  "museum": 130,
+  "police": 120,
+  "library": 107,
+  "fire_station": 106,
+  "hkhs_estate": 82,
+  "theatre": 58,
+  "cinema": 53,
+  "farm": 30,
+  "childcare": 9
+ },
+ "by_district": {
+  "中西區": 7700,
+  "灣仔區": 6705,
+  "東區": 5250,
+  "南區": 6637,
+  "油尖旺區": 9355,
+  "深水埗區": 5775,
+  "九龍城區": 7436,
+  "黃大仙區": 2577,
+  "觀塘區": 4575,
+  "荃灣區": 6621,
+  "屯門區": 7771,
+  "元朗區": 22862,
+  "北區": 12576,
+  "大埔區": 17400,
+  "西貢區": 13821,
+  "沙田區": 10917,
+  "葵青區": 4436,
+  "離島區": 9787
+ },
+ "by_source": {
+  "ha": 549,
+  "hkhs+osm": 82,
+  "osm": 161570
+ },
+ "files": {
+  "places-residential.json": {
+   "records": 80472,
+   "bytes": 6839622,
+   "gzip_bytes": 1105054
+  },
+  "places-poi.json": {
+   "records": 36141,
+   "bytes": 3465803,
+   "gzip_bytes": 1044324
+  },
+  "places-buildings.json": {
+   "records": 45588,
+   "bytes": 3691850,
+   "gzip_bytes": 526411
+  }
+ },
+ "rejected_by_reason": {
+  "natural_not_a_place_anchor": 36591,
+  "public_transport_not_a_place_anchor": 17694,
+  "micro_amenity_not_a_place": 14410,
+  "unnamed_landuse_no_anchor_name": 12619,
+  "railway_not_a_place_anchor": 6854,
+  "man_made_not_a_place_anchor": 4317,
+  "building_part_layer": 3425,
+  "micro_tourism_not_a_place": 1970,
+  "relation_type_not_place_geometry": 1922,
+  "aeroway_not_a_place_anchor": 1419,
+  "duplicate_unnamed_near_named_same_type_40m": 1259,
+  "inside_water_polygon": 876,
+  "duplicate_same_name_type_30m": 857,
+  "place_not_a_place_anchor": 827,
+  "landuse_not_a_place": 690,
+  "duplicate_of_ha_or_hkhs": 619,
+  "unnamed_place": 607,
+  "micro_leisure_not_a_place": 131,
+  "vacant_shop": 95,
+  "unknown_amenity_unnamed": 56,
+  "relation_missing_outer_geometry": 32,
+  "duplicate_unnamed_node_vs_polygon_10m": 27,
+  "unknown_leisure_unnamed": 14,
+  "outside_hk_bbox": 12,
+  "hkhs_no_coordinates_no_osm_name_match": 12,
+  "unknown_tourism_unnamed": 9,
+  "hkhs_multiple_rows_same_osm_record": 8,
+  "ha_invalid_coordinates_no_osm_match": 1
+ },
+ "osm_element_totals": {
+  "osm_nodes": 3532624,
+  "osm_ways": 422752,
+  "osm_relations": 15404
+ },
+ "district_assignment": {
+  "method": "point-in-polygon over OSM boundary=administrative admin_level=6 relations, cached on a ~170m grid (cell centre); HA records use HA district; nearest district centre fallback",
+  "district_polygons_found": 18,
+  "lookup_counts": {
+   "pip": 17778,
+   "pip_grid_cache": 146547,
+   "nearest_centre_fallback": 89
+  }
+ },
+ "water_rejected_examples": [
+  [
+   "osm:way/109743706",
+   "",
+   "other_building",
+   22.33908,
+   114.20509
+  ],
+  [
+   "osm:way/125640769",
+   "",
+   "village_house",
+   22.35512,
+   114.25043
+  ],
+  [
+   "osm:way/135906000",
+   "",
+   "other_building",
+   22.41485,
+   114.21011
+  ],
+  [
+   "osm:way/136027753",
+   "",
+   "other_building",
+   22.40547,
+   114.21247
+  ],
+  [
+   "osm:way/136887572",
+   "",
+   "other_building",
+   22.39155,
+   114.20198
+  ],
+  [
+   "osm:way/144097327",
+   "",
+   "village_house",
+   22.47112,
+   114.04399
+  ],
+  [
+   "osm:way/144097328",
+   "",
+   "village_house",
+   22.47068,
+   114.04214
+  ],
+  [
+   "osm:way/144097331",
+   "",
+   "village_house",
+   22.47115,
+   114.04381
+  ],
+  [
+   "osm:way/144097335",
+   "",
+   "village_house",
+   22.47108,
+   114.04431
+  ],
+  [
+   "osm:way/146920517",
+   "",
+   "village_house",
+   22.50374,
+   114.14669
+  ],
+  [
+   "osm:way/146920525",
+   "",
+   "village_house",
+   22.50414,
+   114.14807
+  ],
+  [
+   "osm:way/159012307",
+   "",
+   "other_building",
+   22.38259,
+   114.19347
+  ],
+  [
+   "osm:way/178199590",
+   "",
+   "other_building",
+   22.36992,
+   114.11836
+  ],
+  [
+   "osm:way/179006294",
+   "",
+   "other_building",
+   22.36674,
+   114.11682
+  ],
+  [
+   "osm:way/180798925",
+   "",
+   "other_building",
+   22.51763,
+   114.21105
+  ],
+  [
+   "osm:way/201043929",
+   "",
+   "village_house",
+   22.44664,
+   114.00558
+  ],
+  [
+   "osm:way/201043931",
+   "",
+   "village_house",
+   22.44658,
+   114.00558
+  ],
+  [
+   "osm:way/240804191",
+   "",
+   "other_building",
+   22.51319,
+   114.07809
+  ],
+  [
+   "osm:way/240804225",
+   "",
+   "other_building",
+   22.51402,
+   114.08215
+  ],
+  [
+   "osm:way/257057267",
+   "",
+   "residential_building",
+   22.39677,
+   113.97315
+  ],
+  [
+   "osm:way/258413551",
+   "",
+   "other_building",
+   22.39193,
+   114.20393
+  ],
+  [
+   "osm:way/258414088",
+   "",
+   "other_building",
+   22.39148,
+   114.20383
+  ],
+  [
+   "osm:way/258430964",
+   "",
+   "other_building",
+   22.31133,
+   114.04135
+  ],
+  [
+   "osm:way/313120730",
+   "",
+   "other_building",
+   22.47089,
+   114.00628
+  ],
+  [
+   "osm:way/313120734",
+   "",
+   "other_building",
+   22.47108,
+   114.00557
+  ]
+ ],
+ "water_check": "rejected if centroid inside a <=2km2 OSM natural=water / landuse=reservoir|basin polygon (pier/beach exempt); sea/coastline NOT checked",
+ "ha_coverage": {
+  "prh-estates": {
+   "source_total": 245,
+   "included": 245
+  },
+  "hos-courts": {
+   "source_total": 246,
+   "included": 246
+  },
+  "shopping-centres": {
+   "source_total": 57,
+   "included": 56
+  },
+  "flatted-factory": {
+   "source_total": 2,
+   "included": 2
+  }
+ },
+ "ha_unmatched_invalid_coordinates": [
+  "翔東@潮薈"
+ ],
+ "hkhs_coverage": {
+  "source_total": 104,
+  "matched_to_osm": 84,
+  "unmatched_no_coordinates": [
+   "樂嶺樓 (專用安置屋邨)",
+   "四季大廈",
+   "龍濤苑",
+   "建和閣",
+   "砲台街39C號",
+   "灝然",
+   "樂啟軒 (專用安置屋邨)",
+   "峻然",
+   "聚然",
+   "翱然",
+   "朗然",
+   "樂嶺軒 (專用安置屋邨)"
+  ]
+ },
+ "weight_definition": "capacity proxy units: HA/HKHS estates = flats/10; HA malls = lettable m2/50; residential buildings = footprint*levels/350; other buildings = footprint*levels/500; parks/estates land = area/800; point POIs = per-type default; clamped 1..2000",
+ "sources": [
+  {
+   "name": "Housing Authority open data API",
+   "urls": [
+    "https://data.housingauthority.gov.hk/psi/rest/criteriafilter/prh-estates/tc/json",
+    "https://data.housingauthority.gov.hk/psi/rest/criteriafilter/prh-estates/en/json",
+    "https://data.housingauthority.gov.hk/psi/rest/criteriafilter/hos-courts/tc/json",
+    "https://data.housingauthority.gov.hk/psi/rest/criteriafilter/hos-courts/en/json",
+    "https://data.housingauthority.gov.hk/psi/rest/criteriafilter/shopping-centres/tc/json",
+    "https://data.housingauthority.gov.hk/psi/rest/criteriafilter/shopping-centres/en/json",
+    "https://data.housingauthority.gov.hk/psi/rest/criteriafilter/flatted-factory/tc/json",
+    "https://data.housingauthority.gov.hk/psi/rest/criteriafilter/flatted-factory/en/json"
+   ],
+   "spec": "https://data.housingauthority.gov.hk/dataset/hahdweb/ha_hahdweb_dataspec.pdf",
+   "licence": "Hong Kong Government open data (data.gov.hk terms); attribute Housing Authority",
+   "raw": [
+    {
+     "file": "ha_prh-estates_tc.json",
+     "bytes": 268072,
+     "sha256": "3735e227616768f0283b028248ac3bd5b683793cd34d46ec3b6f6a120d717a85",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "ha_prh-estates_en.json",
+     "bytes": 300098,
+     "sha256": "2f57e9e9a380354377a19b560b0ad90a955cf06f858bc645b578fbed699e2d12",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "ha_hos-courts_tc.json",
+     "bytes": 208838,
+     "sha256": "163ddd79e729a4ef55c6fabbf90cf60e7981fb99d9222a8c94be5aa602c4687e",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "ha_hos-courts_en.json",
+     "bytes": 224651,
+     "sha256": "e7a2c855ed114b448abccfa0d39540bb16576d6a9f00f944dca3e24d38b3d1e0",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "ha_shopping-centres_tc.json",
+     "bytes": 39481,
+     "sha256": "095946e2b53ef68e66dac45a46284e6cdd92f732b102bc40a8c335891c0ecb44",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "ha_shopping-centres_en.json",
+     "bytes": 44298,
+     "sha256": "eff81eb4d1b23ecc1be5e8c092296307a89082c841698ac1c76821ce080d3cdc",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "ha_flatted-factory_tc.json",
+     "bytes": 1506,
+     "sha256": "474dad66d9a26c77a2ca59ee1b03bd344115773c3d5217b76511e76c5b46d76d",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "ha_flatted-factory_en.json",
+     "bytes": 1601,
+     "sha256": "70497842afdd6af39e0ac3adc28eab04fcd15f13ee1e8b1231e879d47253ce30",
+     "cached_mtime": "2026-12-23"
+    }
+   ],
+   "retrieved": "2026-12-23"
+  },
+  {
+   "name": "Hong Kong Housing Society estates and projects",
+   "urls": [
+    "https://www.hkhs.com/api/json?type=ha&id=4_5",
+    "https://www.hkhs.com/api/json?type=ha&id=9",
+    "https://www.hkhs.com/api/json?type=ha&id=1",
+    "https://www.hkhs.com/api/json?type=ha&id=6",
+    "https://www.hkhs.com/api/json?type=ha&id=2",
+    "https://www.hkhs.com/api/json?type=ha&id=7",
+    "https://www.hkhs.com/api/json?type=ha&id=10",
+    "https://www.hkhs.com/api/json?type=ha&id=3",
+    "https://www.hkhs.com/api/json?type=ha&id=8"
+   ],
+   "listing": "https://data.gov.hk/en-data/dataset/hkhs-hkhs-hkhs-estates-and-projects",
+   "licence": "data.gov.hk terms; attribute Hong Kong Housing Society; source has names/addresses/flats but NO coordinates",
+   "raw": [
+    {
+     "file": "hkhs_4_5.json",
+     "bytes": 81496,
+     "sha256": "030d3437521a7e083af39f3bddfd163ba4b92658cd7f643397f345785bf7f861",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "hkhs_9.json",
+     "bytes": 35445,
+     "sha256": "3bf7482deee1ebd313c4ff83dca3c4d8d29233f4b130ae412ecd58f299c4cac3",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "hkhs_1.json",
+     "bytes": 26599,
+     "sha256": "5f0ebd0dfd83a534ed0dab2c331d3e3f7a9f3da72ccbe6c80abf89b13005e83d",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "hkhs_6.json",
+     "bytes": 13593,
+     "sha256": "bda9895ed16604268a52d9efa990a881663753afebb4dbd0b86d34047a7b57e1",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "hkhs_2.json",
+     "bytes": 4666,
+     "sha256": "86f544c60eeebdff5b375491e35e1065cf7c16677cac535115989504fa1cad67",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "hkhs_7.json",
+     "bytes": 4379,
+     "sha256": "c423ac00d8fc27d4832fd748690c1cdfcf451ec6fb816499cd8b224a3d9ccb1e",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "hkhs_10.json",
+     "bytes": 10007,
+     "sha256": "44075cbeaca936484d93a42d86da930fe5f69fe04a685590979e22b2a28117f2",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "hkhs_3.json",
+     "bytes": 2519,
+     "sha256": "e4d32fa7c9212fe83b3c06002b2166f263ae2b1e6847f39cfd4fe78714db9635",
+     "cached_mtime": "2026-12-23"
+    },
+    {
+     "file": "hkhs_8.json",
+     "bytes": 18061,
+     "sha256": "3b808ae3a46718c5197fb6491b850667d80fe6a7b59668c16d7a174747ca90cc",
+     "cached_mtime": "2026-12-23"
+    }
+   ],
+   "retrieved": "2026-12-23"
+  },
+  {
+   "name": "OpenStreetMap Hong Kong extract (Geofabrik)",
+   "urls": [
+    "https://download.geofabrik.de/asia/china/hong-kong-latest.osm.pbf",
+    "https://download.geofabrik.de/asia/china/hong-kong.html"
+   ],
+   "licence": "ODbL 1.0 — © OpenStreetMap contributors; attribution required, share-alike for derived databases",
+   "raw": [
+    {
+     "file": "hong-kong-261222.osm.pbf",
+     "bytes": 38115355,
+     "sha256": "b1367997baa79b5db1b0e108c997f3e92df438a0de538be990d66252e8cdf3e9",
+     "cached_mtime": "2026-12-23"
+    }
+   ],
+   "retrieved": "2026-12-23"
+  },
+  {
+   "name": "CSDI / Lands Department Building dataset",
+   "urls": [
+    "https://data.gov.hk/en-data/dataset/hk-landsd-openmap-landsd-building",
+    "https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637211194312_35158"
+   ],
+   "licence": "not obtained",
+   "status": "BLOCKED/not used: data.gov.hk metadata exposes only the CSDI geoportal link, no direct unauthenticated download; OSM building footprints used instead",
+   "retrieved": "2026-12-23"
+  }
+ ]
+}

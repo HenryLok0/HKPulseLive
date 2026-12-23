@@ -1,0 +1,429 @@
+{
+  "generated": "2026-12-23",
+  "output": {
+    "file": "transit.json",
+    "bytes": 2108590,
+    "gzipBytes": 413152,
+    "stops": 9624,
+    "routes": 3697,
+    "routesByMode": {
+      "bus": 2366,
+      "minibus": 1167,
+      "ferry": 104,
+      "mtr": 24,
+      "lrt": 22,
+      "tram": 14
+    },
+    "routesByOperator": {
+      "GMB": 1167,
+      "KMB": 1164,
+      "CTB": 667,
+      "KMB+CTB": 187,
+      "LWB": 150,
+      "FERRY": 104,
+      "NLB": 94,
+      "MTR": 46,
+      "LRTFeeder": 45,
+      "XB": 27,
+      "DB": 16,
+      "PI": 13,
+      "TRAM": 12,
+      "LWB+CTB": 3,
+      "PTRAM": 2
+    },
+    "stopsByMode": {
+      "minibus": 4772,
+      "bus": 4492,
+      "tram": 123,
+      "mtr": 97,
+      "ferry": 72,
+      "lrt": 68
+    },
+    "stopsWithoutCoords": 42
+  },
+  "sources": [
+    {
+      "name": "Transport Department — Headway information of public transport services (GTFS, Traditional Chinese)",
+      "dataset": "https://data.gov.hk/en-data/dataset/hk-td-tis_11-pt-headway-en",
+      "licence": "DATA.GOV.HK Terms and Conditions: browse/download/distribute/reproduce for commercial and non-commercial purposes free of charge, conditional on identifying the source and giving proper attribution to the Government, the relevant organisations and DATA.GOV.HK. https://data.gov.hk/en/terms-and-conditions",
+      "attribution": "Transport Department, HKSAR Government, via DATA.GOV.HK",
+      "files": [
+        {
+          "file": "pt-headway-agency.txt",
+          "url": "https://static.data.gov.hk/td/pt-headway-tc/agency.txt",
+          "status": "cached",
+          "retrieved": "2026-12-23",
+          "bytes": 1366,
+          "sha256": "0d73d2913c5719951a8189a630528d7d014096b2c089b072903cebf294f7a09d",
+          "records": 14
+        },
+        {
+          "file": "pt-headway-routes.txt",
+          "url": "https://static.data.gov.hk/td/pt-headway-tc/routes.txt",
+          "status": "cached",
+          "retrieved": "2026-12-23",
+          "bytes": 330999,
+          "sha256": "f29d3a0d3c9760df114c8babaff926b0e49ed0bffd3e82e61b5693d5e7f74c4a",
+          "records": 2467
+        },
+        {
+          "file": "pt-headway-stops.txt",
+          "url": "https://static.data.gov.hk/td/pt-headway-tc/stops.txt",
+          "status": "cached",
+          "retrieved": "2026-12-23",
+          "bytes": 924393,
+          "sha256": "cc326034365a6f60a61f4b02a8d6c863032b697fef71209114eda8293f837e3f",
+          "records": 9484
+        },
+        {
+          "file": "pt-headway-trips.txt",
+          "url": "https://static.data.gov.hk/td/pt-headway-tc/trips.txt",
+          "status": "cached",
+          "retrieved": "2026-12-23",
+          "bytes": 2413795,
+          "sha256": "11443d5b4f518abd405a0ac423dba29ad986391f305960fe2fedf45347d1c57d",
+          "records": 82876
+        },
+        {
+          "file": "pt-headway-stop_times.txt",
+          "url": "https://static.data.gov.hk/td/pt-headway-tc/stop_times.txt",
+          "status": "cached",
+          "retrieved": "2026-12-23",
+          "bytes": 51250012,
+          "sha256": "6ec3669f4bc205aeb5e66941d4d6296014ecd3844694f84c6a35074c78c8c86a",
+          "records": 1387136
+        },
+        {
+          "file": "pt-headway-frequencies.txt",
+          "url": "https://static.data.gov.hk/td/pt-headway-tc/frequencies.txt",
+          "status": "cached",
+          "retrieved": "2026-12-23",
+          "bytes": 3141720,
+          "sha256": "b9fe199d79c7528d855d01e54a51690187859869d156e168e2d1ce114ba41f61",
+          "records": 76883
+        },
+        {
+          "file": "pt-headway-calendar.txt",
+          "url": "https://static.data.gov.hk/td/pt-headway-tc/calendar.txt",
+          "status": "cached",
+          "retrieved": "2026-12-23",
+          "bytes": 18888,
+          "sha256": "7c02972ce4de2f9e79929afb1b2ce179a6d1ef4b1ffae6f1edea107f06a2161f",
+          "records": 511
+        },
+        {
+          "file": "pt-headway-shapes.txt",
+          "url": "https://static.data.gov.hk/td/pt-headway-tc/shapes.txt",
+          "status": "absent (cached error body)",
+          "httpStatus": 403,
+          "retrieved": "2026-12-23",
+          "bytes": 111,
+          "sha256": "a824bc7739e226e1b40ea0f8c4e4f4c6f796fc3b4abfa6e9abe3bd119a30d938"
+        },
+        {
+          "file": "pt-headway-feed_info.txt",
+          "url": "https://static.data.gov.hk/td/pt-headway-tc/feed_info.txt",
+          "status": "absent (cached error body)",
+          "httpStatus": 403,
+          "retrieved": "2026-12-23",
+          "bytes": 111,
+          "sha256": "a824bc7739e226e1b40ea0f8c4e4f4c6f796fc3b4abfa6e9abe3bd119a30d938"
+        }
+      ],
+      "coverage": "Franchised bus (KMB/CTB/LWB/NLB + joint), green minibus, ferry, tram, Peak Tram, MTR Bus (LRTFeeder), cross-boundary and residents buses. Does NOT include MTR heavy rail or Light Rail."
+    },
+    {
+      "name": "MTR Corporation — MTR Lines (except Light Rail) & Stations; Light Rail Routes & Stops (CSV)",
+      "dataset": "https://data.gov.hk/en-data/dataset/mtr-data-routes-fares-barrier-free-facilities",
+      "licence": "Listed on DATA.GOV.HK under the DATA.GOV.HK Terms and Conditions (attribution required); intellectual property owner: MTR Corporation Limited. https://data.gov.hk/en/terms-and-conditions",
+      "attribution": "MTR Corporation Limited, via DATA.GOV.HK / opendata.mtr.com.hk",
+      "files": [
+        {
+          "file": "mtr_lines_and_stations.csv",
+          "url": "https://opendata.mtr.com.hk/data/mtr_lines_and_stations.csv",
+          "status": "cached",
+          "retrieved": "2026-12-23",
+          "bytes": 14161,
+          "sha256": "e0e781152e2e6c5f6d7763262acbae76577b71ca4c66b4b7b72a97252175e0c3",
+          "records": 270
+        },
+        {
+          "file": "light_rail_routes_and_stops.csv",
+          "url": "https://opendata.mtr.com.hk/data/light_rail_routes_and_stops.csv",
+          "status": "cached",
+          "retrieved": "2026-12-23",
+          "bytes": 14204,
+          "sha256": "f2fec60de38b72f38d3478fcdeecea4e3332b300b73c23bf41b22d412a2c2066",
+          "records": 382
+        }
+      ],
+      "coverage": "Line/route, direction, station/stop code, Chinese + English name, sequence. No coordinates, no timetable/headway, no fares used."
+    }
+  ],
+  "investigatedNotUsed": [
+    {
+      "name": "Transport Department — Routes and fares of public transport (GeoJSON)",
+      "dataset": "https://data.gov.hk/en-data/dataset/hk-td-tis_23-routes-fares-geojson",
+      "note": "Verified 2026-12-23: features are stop Points (not route line geometry) with routeId matching GTFS route_id and clean zh/en stop names. JSON_BUS.json is 77,292,955 bytes and JSON_GMB.json 20,018,994 bytes (HEAD, last-modified 2026-12-21); JSON_FERRY.json / JSON_TRAM.json downloaded to raw/ for inspection. Not used in transit.json because GTFS already carries stops/patterns/headways; revisit only if English stop names are needed."
+    },
+    {
+      "name": "Operator APIs (KMB / Citybus / GMB / NLB)",
+      "note": "Not called: GTFS already covers these operators in bulk (routes, stop patterns, headways). Avoids thousands of per-route requests."
+    }
+  ],
+  "derivation": {
+    "gtfsRouteDirections": 3651,
+    "gtfsSourceRoutes": 2467,
+    "distinctWeekdayPatterns": 3651,
+    "routeDirectionsWithVariantPatterns": 0,
+    "variantTripsNotOnRepresentativePattern": 0,
+    "tripIdRouteMismatches": 0,
+    "headwayFromFrequencies": 2455,
+    "headwayFromExactDepartures": 671,
+    "headwayNotDerivable": 525,
+    "duplicateStopsMerged": 25,
+    "railConsecutiveDuplicateRowsCollapsed": 3,
+    "routesWithNonWeekdayBasis": 151,
+    "gtfsStopsInSource": 9484,
+    "gtfsStopsUsed": 9484,
+    "rail": {
+      "mtr": {
+        "csvRows": 270,
+        "stations": 97,
+        "routeDirections": 24,
+        "coordsMatchedExact": 65,
+        "coordsMatchedPartial": 19,
+        "coordsUnmatched": [
+          {
+            "code": "AWE",
+            "nameZh": "博覽館",
+            "nameEn": "AsiaWorld-Expo"
+          },
+          {
+            "code": "AIR",
+            "nameZh": "機場",
+            "nameEn": "Airport"
+          },
+          {
+            "code": "LOW",
+            "nameZh": "羅湖",
+            "nameEn": "Lo Wu"
+          },
+          {
+            "code": "CAB",
+            "nameZh": "銅鑼灣",
+            "nameEn": "Causeway Bay"
+          },
+          {
+            "code": "WAC",
+            "nameZh": "灣仔",
+            "nameEn": "Wan Chai"
+          },
+          {
+            "code": "YMT",
+            "nameZh": "油麻地",
+            "nameEn": "Yau Ma Tei"
+          },
+          {
+            "code": "WHA",
+            "nameZh": "黃埔",
+            "nameEn": "Whampoa"
+          },
+          {
+            "code": "MOS",
+            "nameZh": "馬鞍山",
+            "nameEn": "Ma On Shan"
+          },
+          {
+            "code": "HEO",
+            "nameZh": "恆安",
+            "nameEn": "Heng On"
+          },
+          {
+            "code": "TKW",
+            "nameZh": "土瓜灣",
+            "nameEn": "To Kwa Wan"
+          },
+          {
+            "code": "LAK",
+            "nameZh": "茘景",
+            "nameEn": "Lai King"
+          },
+          {
+            "code": "LCK",
+            "nameZh": "茘枝角",
+            "nameEn": "Lai Chi Kok"
+          },
+          {
+            "code": "TST",
+            "nameZh": "尖沙咀",
+            "nameEn": "Tsim Sha Tsui"
+          }
+        ]
+      },
+      "lrt": {
+        "csvRows": 382,
+        "stations": 68,
+        "routeDirections": 22,
+        "coordsMatchedExact": 24,
+        "coordsMatchedPartial": 15,
+        "coordsUnmatched": [
+          {
+            "code": "ONT",
+            "nameZh": "安定",
+            "nameEn": "On Ting"
+          },
+          {
+            "code": "SKS",
+            "nameZh": "山景(南)",
+            "nameEn": "Shan King (South)"
+          },
+          {
+            "code": "SKN",
+            "nameZh": "山景(北)",
+            "nameEn": "Shan King (North)"
+          },
+          {
+            "code": "LEK",
+            "nameZh": "良景",
+            "nameEn": "Leung King"
+          },
+          {
+            "code": "KIS",
+            "nameZh": "建生",
+            "nameEn": "Kin Sang"
+          },
+          {
+            "code": "CHC",
+            "nameZh": "青松",
+            "nameEn": "Ching Chung"
+          },
+          {
+            "code": "SHE",
+            "nameZh": "兆禧",
+            "nameEn": "Siu Hei"
+          },
+          {
+            "code": "TSP",
+            "nameZh": "海皇路",
+            "nameEn": "Hoi Wong Road"
+          },
+          {
+            "code": "HOT",
+            "nameZh": "河田",
+            "nameEn": "Ho Tin"
+          },
+          {
+            "code": "CYB",
+            "nameZh": "蔡意橋",
+            "nameEn": "Choy Yee Bridge"
+          },
+          {
+            "code": "NGW",
+            "nameZh": "銀圍",
+            "nameEn": "Ngan Wai"
+          },
+          {
+            "code": "THS",
+            "nameZh": "大興(南)",
+            "nameEn": "Tai Hing (South)"
+          },
+          {
+            "code": "THN",
+            "nameZh": "大興(北)",
+            "nameEn": "Tai Hing (North)"
+          },
+          {
+            "code": "PUT",
+            "nameZh": "杯渡",
+            "nameEn": "Pui To"
+          },
+          {
+            "code": "HFT",
+            "nameZh": "何福堂",
+            "nameEn": "Hoh Fuk Tong"
+          },
+          {
+            "code": "SAH",
+            "nameZh": "新墟",
+            "nameEn": "San Hui"
+          },
+          {
+            "code": "PRV",
+            "nameZh": "景峰",
+            "nameEn": "Prime View"
+          },
+          {
+            "code": "TSS",
+            "nameZh": "青山村",
+            "nameEn": "Tsing Shan Tsuen"
+          },
+          {
+            "code": "MEG",
+            "nameZh": "美樂",
+            "nameEn": "Melody Garden"
+          },
+          {
+            "code": "AFF",
+            "nameZh": "澤豐",
+            "nameEn": "Affluence"
+          },
+          {
+            "code": "TWU",
+            "nameZh": "天湖",
+            "nameEn": "Tin Wu"
+          },
+          {
+            "code": "TWI",
+            "nameZh": "天榮",
+            "nameEn": "Tin Wing"
+          },
+          {
+            "code": "TYU",
+            "nameZh": "天悅",
+            "nameEn": "Tin Yuet"
+          },
+          {
+            "code": "TSA",
+            "nameZh": "天秀",
+            "nameEn": "Tin Sau"
+          },
+          {
+            "code": "TYA",
+            "nameZh": "天逸",
+            "nameEn": "Tin Yat"
+          },
+          {
+            "code": "TFU",
+            "nameZh": "天富",
+            "nameEn": "Tin Fu"
+          },
+          {
+            "code": "CHF",
+            "nameZh": "頌富",
+            "nameEn": "Chung Fu"
+          },
+          {
+            "code": "LOC",
+            "nameZh": "樂湖",
+            "nameEn": "Locwood"
+          },
+          {
+            "code": "YAO",
+            "nameZh": "友愛",
+            "nameEn": "Yau Oi"
+          }
+        ]
+      }
+    }
+  },
+  "gaps": [
+    "MTR/LRT: no coordinates in source CSVs. Coordinates supplemented by name-matching \"<station>站\" against TD GTFS stop names (median of best-scoring candidates); unmatched stations have lat/lng=null and are listed in derivation.rail.*.coordsUnmatched for the places/OSM pipeline to fill. Matched coordinates are bus-stop/station-entrance proxies, typically within ~100-300 m of the station, not surveyed station centroids.",
+    "MTR/LRT: no headway, first/last or run time in source CSVs — fields are null, not estimated. Integrator should apply explicit defaults (e.g. peak 2-5 min heavy rail) and label them as assumptions.",
+    "No route geometry/shapes for any mode: TD GTFS shapes.txt and feed_info.txt return HTTP 403; the GeoJSON dataset contains stop points only. Vehicles must be interpolated stop-to-stop or snapped to road/rail lines downstream.",
+    "One representative weekday stop pattern per route-direction: short workings, special departures and weekend-only pattern variants are counted in derivation but not emitted.",
+    "Headways are weekday only (peak/offpeak/typical). Saturday/Sunday headways, public-holiday exceptions (calendar_dates.txt) and fares are not included.",
+    "Stop names are Traditional Chinese only for GTFS modes (cleaned from per-operator variants); English names included only for MTR/LRT stations (stopNameEn).",
+    "Red minibus, taxi, and non-franchised/residents services beyond those in the TD feed are not covered."
+  ]
+}

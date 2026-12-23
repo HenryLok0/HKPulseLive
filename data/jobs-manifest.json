@@ -1,0 +1,3158 @@
+{
+ "generated": "2026-12-23",
+ "basis": "Industry/occupation/population groups: GHS 2025 annual unless stated. Work district: persons engaged Sep 2026 (establishment district, excl. civil service) + Census 2021 place-of-work areas. Mode/OD: Census 2021.",
+ "sources": [
+  {
+   "name": "C&SD open-data API Table 210-06305 Employed persons by detailed industry of main employment and sex (GHS, 2025 annual)",
+   "url": "https://www.censtatd.gov.hk/api/get.php?id=210-06305&lang=en&full_series=1",
+   "year": 2025,
+   "licence": "C&SD Statistical Information: free download/adapt/distribute incl. commercial, with acknowledgement (https://www.censtatd.gov.hk/en/page_31.html)"
+  },
+  {
+   "name": "C&SD API Tables 210-06101 / 210-06201 / 210-06301 / 210-06307 / 210-06311 / 210-06704 (GHS labour force, LFPR by age, employed by age, occupation, median hours, inactive by reason; 2025 annual)",
+   "url": "https://www.censtatd.gov.hk/en/API.html",
+   "year": 2025,
+   "licence": "As above"
+  },
+  {
+   "name": "C&SD API Table 215-16002 Establishments/persons engaged by industry section, District Council district and sex (Sep 2026); 215-16003 by industry division; 215-16011 civil servants",
+   "url": "https://www.censtatd.gov.hk/api/get.php?id=215-16002&lang=en&full_series=1",
+   "year": 2026,
+   "licence": "As above"
+  },
+  {
+   "name": "C&SD API Table 110-01001 Population by sex and age group (end-2025)",
+   "url": "https://www.censtatd.gov.hk/api/get.php?id=110-01001&lang=en&full_series=1",
+   "year": 2025,
+   "licence": "As above"
+  },
+  {
+   "name": "2021 Population Census Main Tables C101/C102/C104/C106/C108/C109/C112/C113/C115/C140/C204, B105/B106 (CSV downloads)",
+   "url": "https://www.census2021.gov.hk/en/main_tables.html",
+   "year": 2021,
+   "licence": "C&SD Statistical Information terms as above; table CSVs e.g. https://www.census2021.gov.hk/data/static_file/en/Table%20C109.csv"
+  },
+  {
+   "name": "LCQ16: Management of foreign domestic helpers (GovHK press release, 21 Oct 2026): FDHs about 368,000 Dec 2024 / 379,000 Dec 2025 / 382,000 Jun 2026",
+   "url": "https://www.info.gov.hk/gia/general/202610/21/P2026102100251.htm",
+   "year": 2026,
+   "licence": "GovHK press release; cite source"
+  },
+  {
+   "name": "C&SD Thematic Household Survey Report No.81 (survey Dec 2023-Mar 2024, released 17 Mar 2025): 12,900 food/goods delivery platform workers; 10.6% of non-government employees had flexible work arrangement",
+   "url": "https://www.info.gov.hk/gia/general/202503/17/P2025031400443.htm",
+   "year": 2025,
+   "licence": "GovHK press release / C&SD publication terms as above"
+  },
+  {
+   "name": "LegCo Secretariat Information Note IN05/2025 (18 Feb 2025) s1.1/s3.1: crude estimate 114,000 delivery couriers + ride-hailing drivers in 2023 (64,000 + 50,000), ~3-3.4% of employment - NOT official count, likely double-counts registrations",
+   "url": "https://app7.legco.gov.hk/rpdb/en/uploads/2025/IN/IN05_2025_20250218_en.pdf",
+   "year": 2025,
+   "licence": "LegCo Secretariat publication; cite source. Direct curl download returned empty reply 2026-12-23; verified via fetched page text."
+  }
+ ],
+ "industryShares": [
+  {
+   "industry": "Manufacturing",
+   "persons": 88300,
+   "sharePct": 2.4,
+   "femalePct": 33.6,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Construction",
+   "persons": 338100,
+   "sharePct": 9.21,
+   "femalePct": 12.9,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Import/export trade and wholesale",
+   "persons": 282600,
+   "sharePct": 7.7,
+   "femalePct": 50.8,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Retail",
+   "persons": 236100,
+   "sharePct": 6.43,
+   "femalePct": 60.9,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Accommodation services",
+   "persons": 41600,
+   "sharePct": 1.13,
+   "femalePct": 50.5,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Food and beverage service activities",
+   "persons": 216000,
+   "sharePct": 5.88,
+   "femalePct": 54.9,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Transportation and storage",
+   "persons": 262500,
+   "sharePct": 7.15,
+   "femalePct": 23.5,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Postal and courier activities",
+   "persons": 25200,
+   "sharePct": 0.69,
+   "femalePct": 21.0,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Information and communications",
+   "persons": 130800,
+   "sharePct": 3.56,
+   "femalePct": 30.4,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Financing",
+   "persons": 199600,
+   "sharePct": 5.44,
+   "femalePct": 49.2,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Insurance",
+   "persons": 67400,
+   "sharePct": 1.84,
+   "femalePct": 58.5,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Real estate",
+   "persons": 173300,
+   "sharePct": 4.72,
+   "femalePct": 42.9,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Professional and business services (excl. cleaning and similar activities)",
+   "persons": 351200,
+   "sharePct": 9.56,
+   "femalePct": 51.2,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Cleaning and similar activities",
+   "persons": 68500,
+   "sharePct": 1.87,
+   "femalePct": 67.4,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Public administration",
+   "persons": 131700,
+   "sharePct": 3.59,
+   "femalePct": 40.4,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Education",
+   "persons": 239300,
+   "sharePct": 6.52,
+   "femalePct": 65.9,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Human health activities",
+   "persons": 170800,
+   "sharePct": 4.65,
+   "femalePct": 70.0,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Social work activities",
+   "persons": 93400,
+   "sharePct": 2.54,
+   "femalePct": 75.6,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Arts, entertainment and recreation",
+   "persons": 55500,
+   "sharePct": 1.51,
+   "femalePct": 47.6,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Other service activities",
+   "persons": 474200,
+   "sharePct": 12.91,
+   "femalePct": 87.5,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  },
+  {
+   "industry": "Other industries",
+   "persons": 26100,
+   "sharePct": 0.71,
+   "femalePct": 25.7,
+   "source": "C&SD Table 210-06305, 2025 annual (GHS)"
+  }
+ ],
+ "industrySharesTotalPersons": 3672000,
+ "occupationShares": [
+  {
+   "occupation": "Managers",
+   "persons": 426400,
+   "sharePct": 11.61,
+   "femalePct": 38.5,
+   "source": "C&SD Table 210-06307, 2025 annual (GHS)"
+  },
+  {
+   "occupation": "Professionals",
+   "persons": 462600,
+   "sharePct": 12.6,
+   "femalePct": 49.0,
+   "source": "C&SD Table 210-06307, 2025 annual (GHS)"
+  },
+  {
+   "occupation": "Associate professionals",
+   "persons": 604800,
+   "sharePct": 16.47,
+   "femalePct": 43.6,
+   "source": "C&SD Table 210-06307, 2025 annual (GHS)"
+  },
+  {
+   "occupation": "Clerical support workers",
+   "persons": 443700,
+   "sharePct": 12.08,
+   "femalePct": 74.1,
+   "source": "C&SD Table 210-06307, 2025 annual (GHS)"
+  },
+  {
+   "occupation": "Services and sales workers",
+   "persons": 697200,
+   "sharePct": 18.99,
+   "femalePct": 57.5,
+   "source": "C&SD Table 210-06307, 2025 annual (GHS)"
+  },
+  {
+   "occupation": "Craft and related trades workers",
+   "persons": 218700,
+   "sharePct": 5.96,
+   "femalePct": 6.0,
+   "source": "C&SD Table 210-06307, 2025 annual (GHS)"
+  },
+  {
+   "occupation": "Plant and machine operators and assemblers",
+   "persons": 147000,
+   "sharePct": 4.0,
+   "femalePct": 3.3,
+   "source": "C&SD Table 210-06307, 2025 annual (GHS)"
+  },
+  {
+   "occupation": "Elementary occupations",
+   "persons": 663900,
+   "sharePct": 18.08,
+   "femalePct": 73.5,
+   "source": "C&SD Table 210-06307, 2025 annual (GHS)"
+  },
+  {
+   "occupation": "Other occupations",
+   "persons": 7700,
+   "sharePct": 0.21,
+   "femalePct": 37.7,
+   "source": "C&SD Table 210-06307, 2025 annual (GHS)"
+  }
+ ],
+ "workDistrictShares": [
+  {
+   "district": "Kwun Tong",
+   "districtZh": "觀塘區",
+   "persons": 324836,
+   "sharePct": 11.99,
+   "femalePct": 48.6,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Central and Western",
+   "districtZh": "中西區",
+   "persons": 319042,
+   "sharePct": 11.77,
+   "femalePct": 50.0,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Yau Tsim Mong",
+   "districtZh": "油尖旺區",
+   "persons": 288330,
+   "sharePct": 10.64,
+   "femalePct": 53.1,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Kowloon City",
+   "districtZh": "九龍城區",
+   "persons": 218290,
+   "sharePct": 8.05,
+   "femalePct": 59.1,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Wan Chai",
+   "districtZh": "灣仔區",
+   "persons": 216232,
+   "sharePct": 7.98,
+   "femalePct": 51.7,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Eastern",
+   "districtZh": "東區",
+   "persons": 185251,
+   "sharePct": 6.84,
+   "femalePct": 49.7,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Sham Shui Po",
+   "districtZh": "深水埗區",
+   "persons": 171835,
+   "sharePct": 6.34,
+   "femalePct": 48.3,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Kwai Tsing",
+   "districtZh": "葵青區",
+   "persons": 156549,
+   "sharePct": 5.78,
+   "femalePct": 45.8,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Sha Tin",
+   "districtZh": "沙田區",
+   "persons": 138053,
+   "sharePct": 5.09,
+   "femalePct": 51.9,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Tsuen Wan",
+   "districtZh": "荃灣區",
+   "persons": 111455,
+   "sharePct": 4.11,
+   "femalePct": 51.8,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Islands",
+   "districtZh": "離島區",
+   "persons": 103781,
+   "sharePct": 3.83,
+   "femalePct": 42.5,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Yuen Long",
+   "districtZh": "元朗區",
+   "persons": 87224,
+   "sharePct": 3.22,
+   "femalePct": 46.8,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Tuen Mun",
+   "districtZh": "屯門區",
+   "persons": 78614,
+   "sharePct": 2.9,
+   "femalePct": 52.9,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Sai Kung",
+   "districtZh": "西貢區",
+   "persons": 72008,
+   "sharePct": 2.66,
+   "femalePct": 52.0,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Southern",
+   "districtZh": "南區",
+   "persons": 71034,
+   "sharePct": 2.62,
+   "femalePct": 50.1,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Wong Tai Sin",
+   "districtZh": "黃大仙區",
+   "persons": 66108,
+   "sharePct": 2.44,
+   "femalePct": 53.1,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "North",
+   "districtZh": "北區",
+   "persons": 53259,
+   "sharePct": 1.97,
+   "femalePct": 43.5,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  },
+  {
+   "district": "Tai Po",
+   "districtZh": "大埔區",
+   "persons": 48236,
+   "sharePct": 1.78,
+   "femalePct": 51.2,
+   "source": "C&SD Table 215-16002, Sep 2026 (persons engaged, excl. civil service)"
+  }
+ ],
+ "workDistrictTotalPersonsEngagedExclCivilService": 2710137,
+ "industryByWorkDistrict": {
+  "C: Manufacturing": {
+   "personsEngagedTotal": 74243,
+   "byDistrict": [
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 9868,
+     "sharePct": 13.3
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 9420,
+     "sharePct": 12.7
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 7849,
+     "sharePct": 10.6
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 6849,
+     "sharePct": 9.2
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 5967,
+     "sharePct": 8.0
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 5484,
+     "sharePct": 7.4
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 4493,
+     "sharePct": 6.1
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 3717,
+     "sharePct": 5.0
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 3502,
+     "sharePct": 4.7
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 3227,
+     "sharePct": 4.3
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 2613,
+     "sharePct": 3.5
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 2426,
+     "sharePct": 3.3
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 2389,
+     "sharePct": 3.2
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 2208,
+     "sharePct": 3.0
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 1839,
+     "sharePct": 2.5
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 1211,
+     "sharePct": 1.6
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 629,
+     "sharePct": 0.8
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 552,
+     "sharePct": 0.7
+    }
+   ]
+  },
+  "F: Construction sites (manual workers only)": {
+   "personsEngagedTotal": 110676,
+   "byDistrict": [
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 15162,
+     "sharePct": 13.7
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 14969,
+     "sharePct": 13.5
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 12762,
+     "sharePct": 11.5
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 8271,
+     "sharePct": 7.5
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 6937,
+     "sharePct": 6.3
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 6267,
+     "sharePct": 5.7
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 5877,
+     "sharePct": 5.3
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 5227,
+     "sharePct": 4.7
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 5155,
+     "sharePct": 4.7
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 5117,
+     "sharePct": 4.6
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 5020,
+     "sharePct": 4.5
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 4086,
+     "sharePct": 3.7
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 3289,
+     "sharePct": 3.0
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 3282,
+     "sharePct": 3.0
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 2978,
+     "sharePct": 2.7
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 2682,
+     "sharePct": 2.4
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 2653,
+     "sharePct": 2.4
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 942,
+     "sharePct": 0.9
+    }
+   ]
+  },
+  "G45-46: Import/export trade and wholesale": {
+   "personsEngagedTotal": 389999,
+   "byDistrict": [
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 75369,
+     "sharePct": 19.3
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 48778,
+     "sharePct": 12.5
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 46635,
+     "sharePct": 12.0
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 29794,
+     "sharePct": 7.6
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 27979,
+     "sharePct": 7.2
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 23873,
+     "sharePct": 6.1
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 23622,
+     "sharePct": 6.1
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 22080,
+     "sharePct": 5.7
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 21942,
+     "sharePct": 5.6
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 18010,
+     "sharePct": 4.6
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 13325,
+     "sharePct": 3.4
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 9752,
+     "sharePct": 2.5
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 9392,
+     "sharePct": 2.4
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 8399,
+     "sharePct": 2.2
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 4382,
+     "sharePct": 1.1
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 4349,
+     "sharePct": 1.1
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 1966,
+     "sharePct": 0.5
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 352,
+     "sharePct": 0.1
+    }
+   ]
+  },
+  "G47: Retail": {
+   "personsEngagedTotal": 225655,
+   "byDistrict": [
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 38468,
+     "sharePct": 17.0
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 16538,
+     "sharePct": 7.3
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 15571,
+     "sharePct": 6.9
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 15555,
+     "sharePct": 6.9
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 15060,
+     "sharePct": 6.7
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 14411,
+     "sharePct": 6.4
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 13873,
+     "sharePct": 6.1
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 13646,
+     "sharePct": 6.0
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 13189,
+     "sharePct": 5.8
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 12768,
+     "sharePct": 5.7
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 9627,
+     "sharePct": 4.3
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 8172,
+     "sharePct": 3.6
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 7995,
+     "sharePct": 3.5
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 7442,
+     "sharePct": 3.3
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 6554,
+     "sharePct": 2.9
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 6223,
+     "sharePct": 2.8
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 5493,
+     "sharePct": 2.4
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 5070,
+     "sharePct": 2.2
+    }
+   ]
+  },
+  "H: Transportation, storage, postal and courier services": {
+   "personsEngagedTotal": 166016,
+   "byDistrict": [
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 43202,
+     "sharePct": 26.0
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 32562,
+     "sharePct": 19.6
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 21464,
+     "sharePct": 12.9
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 19082,
+     "sharePct": 11.5
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 7445,
+     "sharePct": 4.5
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 6217,
+     "sharePct": 3.7
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 6037,
+     "sharePct": 3.6
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 4857,
+     "sharePct": 2.9
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 4697,
+     "sharePct": 2.8
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 4550,
+     "sharePct": 2.7
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 4021,
+     "sharePct": 2.4
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 3724,
+     "sharePct": 2.2
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 1917,
+     "sharePct": 1.2
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 1746,
+     "sharePct": 1.1
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 1453,
+     "sharePct": 0.9
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 1192,
+     "sharePct": 0.7
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 1115,
+     "sharePct": 0.7
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 735,
+     "sharePct": 0.4
+    }
+   ]
+  },
+  "I: Accommodation and food services": {
+   "personsEngagedTotal": 257702,
+   "byDistrict": [
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 44172,
+     "sharePct": 17.1
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 27829,
+     "sharePct": 10.8
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 23345,
+     "sharePct": 9.1
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 16016,
+     "sharePct": 6.2
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 15964,
+     "sharePct": 6.2
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 15522,
+     "sharePct": 6.0
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 15181,
+     "sharePct": 5.9
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 13886,
+     "sharePct": 5.4
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 13883,
+     "sharePct": 5.4
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 13101,
+     "sharePct": 5.1
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 12689,
+     "sharePct": 4.9
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 10600,
+     "sharePct": 4.1
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 6755,
+     "sharePct": 2.6
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 6746,
+     "sharePct": 2.6
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 6303,
+     "sharePct": 2.4
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 5506,
+     "sharePct": 2.1
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 5127,
+     "sharePct": 2.0
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 5077,
+     "sharePct": 2.0
+    }
+   ]
+  },
+  "J: Information and communications": {
+   "personsEngagedTotal": 105702,
+   "byDistrict": [
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 19342,
+     "sharePct": 18.3
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 15059,
+     "sharePct": 14.2
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 11602,
+     "sharePct": 11.0
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 9219,
+     "sharePct": 8.7
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 7777,
+     "sharePct": 7.4
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 7344,
+     "sharePct": 6.9
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 6280,
+     "sharePct": 5.9
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 5937,
+     "sharePct": 5.6
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 4945,
+     "sharePct": 4.7
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 4471,
+     "sharePct": 4.2
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 3422,
+     "sharePct": 3.2
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 2965,
+     "sharePct": 2.8
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 2788,
+     "sharePct": 2.6
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 2377,
+     "sharePct": 2.2
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 1096,
+     "sharePct": 1.0
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 484,
+     "sharePct": 0.5
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 345,
+     "sharePct": 0.3
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 249,
+     "sharePct": 0.2
+    }
+   ]
+  },
+  "K: Financing and insurance": {
+   "personsEngagedTotal": 237043,
+   "byDistrict": [
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 99134,
+     "sharePct": 41.8
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 34101,
+     "sharePct": 14.4
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 23082,
+     "sharePct": 9.7
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 22281,
+     "sharePct": 9.4
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 21900,
+     "sharePct": 9.2
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 7228,
+     "sharePct": 3.0
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 4480,
+     "sharePct": 1.9
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 3691,
+     "sharePct": 1.6
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 3654,
+     "sharePct": 1.5
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 3007,
+     "sharePct": 1.3
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 2873,
+     "sharePct": 1.2
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 2831,
+     "sharePct": 1.2
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 2236,
+     "sharePct": 0.9
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 1897,
+     "sharePct": 0.8
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 1513,
+     "sharePct": 0.6
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 1312,
+     "sharePct": 0.6
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 1228,
+     "sharePct": 0.5
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 595,
+     "sharePct": 0.3
+    }
+   ]
+  },
+  "L: Real estate": {
+   "personsEngagedTotal": 153964,
+   "byDistrict": [
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 26467,
+     "sharePct": 17.2
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 24013,
+     "sharePct": 15.6
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 18997,
+     "sharePct": 12.3
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 15542,
+     "sharePct": 10.1
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 13779,
+     "sharePct": 8.9
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 11363,
+     "sharePct": 7.4
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 7485,
+     "sharePct": 4.9
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 5237,
+     "sharePct": 3.4
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 4765,
+     "sharePct": 3.1
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 4622,
+     "sharePct": 3.0
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 4343,
+     "sharePct": 2.8
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 4170,
+     "sharePct": 2.7
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 3535,
+     "sharePct": 2.3
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 3426,
+     "sharePct": 2.2
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 2132,
+     "sharePct": 1.4
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 1473,
+     "sharePct": 1.0
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 1316,
+     "sharePct": 0.9
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 1299,
+     "sharePct": 0.8
+    }
+   ]
+  },
+  "M: Professional, scientific and technical services": {
+   "personsEngagedTotal": 201214,
+   "byDistrict": [
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 47942,
+     "sharePct": 23.8
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 26464,
+     "sharePct": 13.2
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 23590,
+     "sharePct": 11.7
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 18934,
+     "sharePct": 9.4
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 18326,
+     "sharePct": 9.1
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 15413,
+     "sharePct": 7.7
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 7824,
+     "sharePct": 3.9
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 7061,
+     "sharePct": 3.5
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 6081,
+     "sharePct": 3.0
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 5854,
+     "sharePct": 2.9
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 4729,
+     "sharePct": 2.4
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 4488,
+     "sharePct": 2.2
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 4378,
+     "sharePct": 2.2
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 2723,
+     "sharePct": 1.4
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 2539,
+     "sharePct": 1.3
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 2422,
+     "sharePct": 1.2
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 1570,
+     "sharePct": 0.8
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 876,
+     "sharePct": 0.4
+    }
+   ]
+  },
+  "N: Administrative and support services": {
+   "personsEngagedTotal": 199662,
+   "byDistrict": [
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 58832,
+     "sharePct": 29.5
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 22473,
+     "sharePct": 11.3
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 17093,
+     "sharePct": 8.6
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 15836,
+     "sharePct": 7.9
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 14702,
+     "sharePct": 7.4
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 14544,
+     "sharePct": 7.3
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 13807,
+     "sharePct": 6.9
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 11625,
+     "sharePct": 5.8
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 6794,
+     "sharePct": 3.4
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 5693,
+     "sharePct": 2.9
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 4504,
+     "sharePct": 2.3
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 3014,
+     "sharePct": 1.5
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 2891,
+     "sharePct": 1.4
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 2269,
+     "sharePct": 1.1
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 1772,
+     "sharePct": 0.9
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 1599,
+     "sharePct": 0.8
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 1354,
+     "sharePct": 0.7
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 860,
+     "sharePct": 0.4
+    }
+   ]
+  },
+  "P: Education": {
+   "personsEngagedTotal": 215919,
+   "byDistrict": [
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 25926,
+     "sharePct": 12.0
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 21889,
+     "sharePct": 10.1
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 20568,
+     "sharePct": 9.5
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 20518,
+     "sharePct": 9.5
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 17274,
+     "sharePct": 8.0
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 14716,
+     "sharePct": 6.8
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 14680,
+     "sharePct": 6.8
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 11917,
+     "sharePct": 5.5
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 10689,
+     "sharePct": 5.0
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 10163,
+     "sharePct": 4.7
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 10161,
+     "sharePct": 4.7
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 8561,
+     "sharePct": 4.0
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 8349,
+     "sharePct": 3.9
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 5573,
+     "sharePct": 2.6
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 5485,
+     "sharePct": 2.5
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 3542,
+     "sharePct": 1.6
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 3024,
+     "sharePct": 1.4
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 2884,
+     "sharePct": 1.3
+    }
+   ]
+  },
+  "Q: Human health and social work services": {
+   "personsEngagedTotal": 239458,
+   "byDistrict": [
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 107376,
+     "sharePct": 44.8
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 19812,
+     "sharePct": 8.3
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 12536,
+     "sharePct": 5.2
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 12427,
+     "sharePct": 5.2
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 11173,
+     "sharePct": 4.7
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 10415,
+     "sharePct": 4.3
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 8121,
+     "sharePct": 3.4
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 7393,
+     "sharePct": 3.1
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 7240,
+     "sharePct": 3.0
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 6307,
+     "sharePct": 2.6
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 6162,
+     "sharePct": 2.6
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 5921,
+     "sharePct": 2.5
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 5754,
+     "sharePct": 2.4
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 5131,
+     "sharePct": 2.1
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 4935,
+     "sharePct": 2.1
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 3326,
+     "sharePct": 1.4
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 2906,
+     "sharePct": 1.2
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 2523,
+     "sharePct": 1.1
+    }
+   ]
+  },
+  "R: Arts, entertainment and recreation": {
+   "personsEngagedTotal": 50091,
+   "byDistrict": [
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 21269,
+     "sharePct": 42.5
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 7617,
+     "sharePct": 15.2
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 5084,
+     "sharePct": 10.1
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 3716,
+     "sharePct": 7.4
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 2227,
+     "sharePct": 4.4
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 1783,
+     "sharePct": 3.6
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 1455,
+     "sharePct": 2.9
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 1376,
+     "sharePct": 2.7
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 838,
+     "sharePct": 1.7
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 828,
+     "sharePct": 1.7
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 698,
+     "sharePct": 1.4
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 612,
+     "sharePct": 1.2
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 551,
+     "sharePct": 1.1
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 537,
+     "sharePct": 1.1
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 529,
+     "sharePct": 1.1
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 523,
+     "sharePct": 1.0
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 297,
+     "sharePct": 0.6
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 151,
+     "sharePct": 0.3
+    }
+   ]
+  },
+  "S: Other services": {
+   "personsEngagedTotal": 69830,
+   "byDistrict": [
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 11961,
+     "sharePct": 17.1
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 8432,
+     "sharePct": 12.1
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 6266,
+     "sharePct": 9.0
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 5795,
+     "sharePct": 8.3
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 5001,
+     "sharePct": 7.2
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 4419,
+     "sharePct": 6.3
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 4275,
+     "sharePct": 6.1
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 3726,
+     "sharePct": 5.3
+    },
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 3547,
+     "sharePct": 5.1
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 3371,
+     "sharePct": 4.8
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 3227,
+     "sharePct": 4.6
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 2831,
+     "sharePct": 4.1
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 2186,
+     "sharePct": 3.1
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 1336,
+     "sharePct": 1.9
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 1195,
+     "sharePct": 1.7
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 967,
+     "sharePct": 1.4
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 768,
+     "sharePct": 1.1
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 527,
+     "sharePct": 0.8
+    }
+   ]
+  },
+  "B, D & E: Mining and quarrying; and electricity and gas supply, and waste management": {
+   "personsEngagedTotal": 12963,
+   "byDistrict": [
+    {
+     "district": "Kowloon City",
+     "districtZh": "九龍城區",
+     "persons": 4437,
+     "sharePct": 34.2
+    },
+    {
+     "district": "Eastern",
+     "districtZh": "東區",
+     "persons": 2228,
+     "sharePct": 17.2
+    },
+    {
+     "district": "Central and Western",
+     "districtZh": "中西區",
+     "persons": 1899,
+     "sharePct": 14.6
+    },
+    {
+     "district": "Sham Shui Po",
+     "districtZh": "深水埗區",
+     "persons": 852,
+     "sharePct": 6.6
+    },
+    {
+     "district": "Yuen Long",
+     "districtZh": "元朗區",
+     "persons": 572,
+     "sharePct": 4.4
+    },
+    {
+     "district": "Kwun Tong",
+     "districtZh": "觀塘區",
+     "persons": 549,
+     "sharePct": 4.2
+    },
+    {
+     "district": "Tuen Mun",
+     "districtZh": "屯門區",
+     "persons": 459,
+     "sharePct": 3.5
+    },
+    {
+     "district": "Islands",
+     "districtZh": "離島區",
+     "persons": 427,
+     "sharePct": 3.3
+    },
+    {
+     "district": "North",
+     "districtZh": "北區",
+     "persons": 394,
+     "sharePct": 3.0
+    },
+    {
+     "district": "Kwai Tsing",
+     "districtZh": "葵青區",
+     "persons": 364,
+     "sharePct": 2.8
+    },
+    {
+     "district": "Sha Tin",
+     "districtZh": "沙田區",
+     "persons": 241,
+     "sharePct": 1.9
+    },
+    {
+     "district": "Tsuen Wan",
+     "districtZh": "荃灣區",
+     "persons": 178,
+     "sharePct": 1.4
+    },
+    {
+     "district": "Yau Tsim Mong",
+     "districtZh": "油尖旺區",
+     "persons": 143,
+     "sharePct": 1.1
+    },
+    {
+     "district": "Sai Kung",
+     "districtZh": "西貢區",
+     "persons": 139,
+     "sharePct": 1.1
+    },
+    {
+     "district": "Wong Tai Sin",
+     "districtZh": "黃大仙區",
+     "persons": 60,
+     "sharePct": 0.5
+    },
+    {
+     "district": "Southern",
+     "districtZh": "南區",
+     "persons": 13,
+     "sharePct": 0.1
+    },
+    {
+     "district": "Tai Po",
+     "districtZh": "大埔區",
+     "persons": 6,
+     "sharePct": 0.0
+    },
+    {
+     "district": "Wan Chai",
+     "districtZh": "灣仔區",
+     "persons": 2,
+     "sharePct": 0.0
+    }
+   ]
+  }
+ },
+ "personsEngagedByDivisionSep2026": {
+  "49 Land transport": 44628,
+  "50 Water transport": 9243,
+  "51 Air transport": 31105,
+  "52 Warehousing and support services for transportation": 67886,
+  "53 Postal and courier services": 13154,
+  "55 Accommodation services": 38201,
+  "56 Food and beverage services": 219501,
+  "61 Telecommunications": 18083,
+  "62 Information technology services": 52793,
+  "63 Information services": 7739,
+  "80 Security and investigation services": 52407,
+  "81 Services to buildings and landscape care": 86050,
+  "85 Education": 215919,
+  "86 Human health services": 165203,
+  "87 Residential care services": 40403,
+  "88 Social work services": 33852,
+  "64 Financial services (except insurance and pension funding)": 136464,
+  "65 Insurance": 16566,
+  "66 Services auxiliary to financial and insurance services": 84013,
+  "68 Real estate": 153964,
+  "69 Legal and accounting services": 59763,
+  "70 Activities of head offices; management and management consultancy services": 52228,
+  "71 Architecture and engineering services, technical testing and analysis": 43485,
+  "78 Employment services": 24677,
+  "82 Office administrative, office support and other business support services": 22372,
+  "96 Other personal services": 43953
+ },
+ "civilServantsSep2026": {
+  "Total": 168267,
+  "Male": 103627,
+  "Female": 64640
+ },
+ "census2021PlaceOfWorkAreas": {
+  "totalFixedPlaceWorkers": 2659558,
+  "areas": [
+   {
+    "placeArea": "Central and Western",
+    "persons": 314609,
+    "byIndustry": {
+     "Manufacturing": 3614,
+     "Construction": 6774,
+     "Import/export, wholesale and retail trades": 37125,
+     "Transportation, storage, postal and courier services": 10812,
+     "Accommodation and food services": 21641,
+     "Information and communications": 9853,
+     "Financing and insurance": 88662,
+     "Real estate, professional and business services": 80515,
+     "Public administration, education, human health and social work activities": 46593,
+     "Miscellaneous social and personal services": 8147,
+     "Others (2)": 873
+    },
+    "sharePct": 11.83
+   },
+   {
+    "placeArea": "Wan Chai (4)",
+    "persons": 221894,
+    "byIndustry": {
+     "Manufacturing": 2614,
+     "Construction": 7539,
+     "Import/export, wholesale and retail trades": 33209,
+     "Transportation, storage, postal and courier services": 5863,
+     "Accommodation and food services": 20189,
+     "Information and communications": 13263,
+     "Financing and insurance": 29318,
+     "Real estate, professional and business services": 46826,
+     "Public administration, education, human health and social work activities": 50817,
+     "Miscellaneous social and personal services": 10821,
+     "Others (2)": 1435
+    },
+    "sharePct": 8.34
+   },
+   {
+    "placeArea": "Eastern (4)",
+    "persons": 186845,
+    "byIndustry": {
+     "Manufacturing": 6812,
+     "Construction": 9336,
+     "Import/export, wholesale and retail trades": 29728,
+     "Transportation, storage, postal and courier services": 5947,
+     "Accommodation and food services": 12560,
+     "Information and communications": 12040,
+     "Financing and insurance": 26499,
+     "Real estate, professional and business services": 38869,
+     "Public administration, education, human health and social work activities": 37891,
+     "Miscellaneous social and personal services": 5671,
+     "Others (2)": 1492
+    },
+    "sharePct": 7.03
+   },
+   {
+    "placeArea": "Southern",
+    "persons": 80384,
+    "byIndustry": {
+     "Manufacturing": 2288,
+     "Construction": 3255,
+     "Import/export, wholesale and retail trades": 11228,
+     "Transportation, storage, postal and courier services": 3900,
+     "Accommodation and food services": 6095,
+     "Information and communications": 3968,
+     "Financing and insurance": 3666,
+     "Real estate, professional and business services": 14774,
+     "Public administration, education, human health and social work activities": 28409,
+     "Miscellaneous social and personal services": 2370,
+     "Others (2)": 431
+    },
+    "sharePct": 3.02
+   },
+   {
+    "placeArea": "Yau Tsim Mong",
+    "persons": 305858,
+    "byIndustry": {
+     "Manufacturing": 6457,
+     "Construction": 10588,
+     "Import/export, wholesale and retail trades": 72488,
+     "Transportation, storage, postal and courier services": 9531,
+     "Accommodation and food services": 38022,
+     "Information and communications": 7969,
+     "Financing and insurance": 37952,
+     "Real estate, professional and business services": 50798,
+     "Public administration, education, human health and social work activities": 55715,
+     "Miscellaneous social and personal services": 15719,
+     "Others (2)": 619
+    },
+    "sharePct": 11.5
+   },
+   {
+    "placeArea": "Sham Shui Po",
+    "persons": 147832,
+    "byIndustry": {
+     "Manufacturing": 6721,
+     "Construction": 8139,
+     "Import/export, wholesale and retail trades": 35582,
+     "Transportation, storage, postal and courier services": 9171,
+     "Accommodation and food services": 11635,
+     "Information and communications": 7303,
+     "Financing and insurance": 4512,
+     "Real estate, professional and business services": 24554,
+     "Public administration, education, human health and social work activities": 32556,
+     "Miscellaneous social and personal services": 5866,
+     "Others (2)": 1793
+    },
+    "sharePct": 5.56
+   },
+   {
+    "placeArea": "Kowloon City",
+    "persons": 130240,
+    "byIndustry": {
+     "Manufacturing": 3337,
+     "Construction": 10414,
+     "Import/export, wholesale and retail trades": 22447,
+     "Transportation, storage, postal and courier services": 4125,
+     "Accommodation and food services": 9851,
+     "Information and communications": 3559,
+     "Financing and insurance": 5214,
+     "Real estate, professional and business services": 25046,
+     "Public administration, education, human health and social work activities": 40260,
+     "Miscellaneous social and personal services": 5127,
+     "Others (2)": 860
+    },
+    "sharePct": 4.9
+   },
+   {
+    "placeArea": "Wong Tai Sin",
+    "persons": 63057,
+    "byIndustry": {
+     "Manufacturing": 2889,
+     "Construction": 3078,
+     "Import/export, wholesale and retail trades": 12553,
+     "Transportation, storage, postal and courier services": 2633,
+     "Accommodation and food services": 6680,
+     "Information and communications": 1671,
+     "Financing and insurance": 1650,
+     "Real estate, professional and business services": 11951,
+     "Public administration, education, human health and social work activities": 16982,
+     "Miscellaneous social and personal services": 2599,
+     "Others (2)": 371
+    },
+    "sharePct": 2.37
+   },
+   {
+    "placeArea": "Kwun Tong",
+    "persons": 287126,
+    "byIndustry": {
+     "Manufacturing": 14912,
+     "Construction": 19344,
+     "Import/export, wholesale and retail trades": 60858,
+     "Transportation, storage, postal and courier services": 21733,
+     "Accommodation and food services": 15822,
+     "Information and communications": 20273,
+     "Financing and insurance": 35229,
+     "Real estate, professional and business services": 51538,
+     "Public administration, education, human health and social work activities": 39857,
+     "Miscellaneous social and personal services": 6636,
+     "Others (2)": 924
+    },
+    "sharePct": 10.8
+   },
+   {
+    "placeArea": "Tsuen Wan New Town - Tsuen Wan area",
+    "persons": 103909,
+    "byIndustry": {
+     "Manufacturing": 5675,
+     "Construction": 4244,
+     "Import/export, wholesale and retail trades": 25558,
+     "Transportation, storage, postal and courier services": 9989,
+     "Accommodation and food services": 10698,
+     "Information and communications": 3965,
+     "Financing and insurance": 2279,
+     "Real estate, professional and business services": 17637,
+     "Public administration, education, human health and social work activities": 18709,
+     "Miscellaneous social and personal services": 4601,
+     "Others (2)": 554
+    },
+    "sharePct": 3.91
+   },
+   {
+    "placeArea": "Tsuen Wan New Town - Kwai Chung area",
+    "persons": 135278,
+    "byIndustry": {
+     "Manufacturing": 9405,
+     "Construction": 6134,
+     "Import/export, wholesale and retail trades": 30248,
+     "Transportation, storage, postal and courier services": 26097,
+     "Accommodation and food services": 7170,
+     "Information and communications": 5954,
+     "Financing and insurance": 3811,
+     "Real estate, professional and business services": 18595,
+     "Public administration, education, human health and social work activities": 24005,
+     "Miscellaneous social and personal services": 3347,
+     "Others (2)": 512
+    },
+    "sharePct": 5.09
+   },
+   {
+    "placeArea": "Tsuen Wan New Town - Tsing Yi area",
+    "persons": 26421,
+    "byIndustry": {
+     "Manufacturing": 1619,
+     "Construction": 1128,
+     "Import/export, wholesale and retail trades": 4265,
+     "Transportation, storage, postal and courier services": 5741,
+     "Accommodation and food services": 2336,
+     "Information and communications": 1269,
+     "Financing and insurance": 415,
+     "Real estate, professional and business services": 3831,
+     "Public administration, education, human health and social work activities": 4648,
+     "Miscellaneous social and personal services": 917,
+     "Others (2)": 252
+    },
+    "sharePct": 0.99
+   },
+   {
+    "placeArea": "Tuen Mun New Town",
+    "persons": 96260,
+    "byIndustry": {
+     "Manufacturing": 4261,
+     "Construction": 5632,
+     "Import/export, wholesale and retail trades": 14313,
+     "Transportation, storage, postal and courier services": 8898,
+     "Accommodation and food services": 10488,
+     "Information and communications": 939,
+     "Financing and insurance": 1045,
+     "Real estate, professional and business services": 15033,
+     "Public administration, education, human health and social work activities": 30412,
+     "Miscellaneous social and personal services": 4067,
+     "Others (2)": 1172
+    },
+    "sharePct": 3.62
+   },
+   {
+    "placeArea": "Yuen Long New Town",
+    "persons": 38357,
+    "byIndustry": {
+     "Manufacturing": 2227,
+     "Construction": 1787,
+     "Import/export, wholesale and retail trades": 8136,
+     "Transportation, storage, postal and courier services": 2770,
+     "Accommodation and food services": 5131,
+     "Information and communications": 118,
+     "Financing and insurance": 627,
+     "Real estate, professional and business services": 6647,
+     "Public administration, education, human health and social work activities": 7993,
+     "Miscellaneous social and personal services": 2450,
+     "Others (2)": 471
+    },
+    "sharePct": 1.44
+   },
+   {
+    "placeArea": "Tin Shui Wai New Town",
+    "persons": 24807,
+    "byIndustry": {
+     "Manufacturing": 269,
+     "Construction": 1150,
+     "Import/export, wholesale and retail trades": 3448,
+     "Transportation, storage, postal and courier services": 1200,
+     "Accommodation and food services": 3836,
+     "Information and communications": 116,
+     "Financing and insurance": 244,
+     "Real estate, professional and business services": 3943,
+     "Public administration, education, human health and social work activities": 9361,
+     "Miscellaneous social and personal services": 989,
+     "Others (2)": 251
+    },
+    "sharePct": 0.93
+   },
+   {
+    "placeArea": "Fanling/‌ Sheung Shui/ Kwu Tung New Town",
+    "persons": 46380,
+    "byIndustry": {
+     "Manufacturing": 1543,
+     "Construction": 2762,
+     "Import/export, wholesale and retail trades": 8587,
+     "Transportation, storage, postal and courier services": 3389,
+     "Accommodation and food services": 4272,
+     "Information and communications": 194,
+     "Financing and insurance": 910,
+     "Real estate, professional and business services": 7593,
+     "Public administration, education, human health and social work activities": 14841,
+     "Miscellaneous social and personal services": 1454,
+     "Others (2)": 835
+    },
+    "sharePct": 1.74
+   },
+   {
+    "placeArea": "Tai Po New Town",
+    "persons": 72982,
+    "byIndustry": {
+     "Manufacturing": 7768,
+     "Construction": 2973,
+     "Import/export, wholesale and retail trades": 11874,
+     "Transportation, storage, postal and courier services": 3031,
+     "Accommodation and food services": 6685,
+     "Information and communications": 5067,
+     "Financing and insurance": 1321,
+     "Real estate, professional and business services": 11716,
+     "Public administration, education, human health and social work activities": 20083,
+     "Miscellaneous social and personal services": 1849,
+     "Others (2)": 615
+    },
+    "sharePct": 2.74
+   },
+   {
+    "placeArea": "Sha Tin New Town - Sha Tin area",
+    "persons": 125477,
+    "byIndustry": {
+     "Manufacturing": 4264,
+     "Construction": 7035,
+     "Import/export, wholesale and retail trades": 23100,
+     "Transportation, storage, postal and courier services": 8688,
+     "Accommodation and food services": 11219,
+     "Information and communications": 3466,
+     "Financing and insurance": 3004,
+     "Real estate, professional and business services": 18932,
+     "Public administration, education, human health and social work activities": 40531,
+     "Miscellaneous social and personal services": 4375,
+     "Others (2)": 863
+    },
+    "sharePct": 4.72
+   },
+   {
+    "placeArea": "Sha Tin New Town - Ma On Shan area",
+    "persons": 16830,
+    "byIndustry": {
+     "Manufacturing": 318,
+     "Construction": 745,
+     "Import/export, wholesale and retail trades": 2986,
+     "Transportation, storage, postal and courier services": 736,
+     "Accommodation and food services": 2287,
+     "Information and communications": 142,
+     "Financing and insurance": 229,
+     "Real estate, professional and business services": 3280,
+     "Public administration, education, human health and social work activities": 5317,
+     "Miscellaneous social and personal services": 694,
+     "Others (2)": 96
+    },
+    "sharePct": 0.63
+   },
+   {
+    "placeArea": "Tseung Kwan O New Town",
+    "persons": 53861,
+    "byIndustry": {
+     "Manufacturing": 1544,
+     "Construction": 3100,
+     "Import/export, wholesale and retail trades": 7804,
+     "Transportation, storage, postal and courier services": 2331,
+     "Accommodation and food services": 7059,
+     "Information and communications": 3468,
+     "Financing and insurance": 1397,
+     "Real estate, professional and business services": 9208,
+     "Public administration, education, human health and social work activities": 16257,
+     "Miscellaneous social and personal services": 1508,
+     "Others (2)": 185
+    },
+    "sharePct": 2.03
+   },
+   {
+    "placeArea": "Tung Chung New Town",
+    "persons": 10732,
+    "byIndustry": {
+     "Manufacturing": 72,
+     "Construction": 751,
+     "Import/export, wholesale and retail trades": 1450,
+     "Transportation, storage, postal and courier services": 956,
+     "Accommodation and food services": 1854,
+     "Information and communications": 58,
+     "Financing and insurance": 85,
+     "Real estate, professional and business services": 1938,
+     "Public administration, education, human health and social work activities": 3248,
+     "Miscellaneous social and personal services": 265,
+     "Others (2)": 55
+    },
+    "sharePct": 0.4
+   },
+   {
+    "placeArea": "Hung Shui Kiu/‌ Ha Tsuen New Town",
+    "persons": 6633,
+    "byIndustry": {
+     "Manufacturing": 273,
+     "Construction": 638,
+     "Import/export, wholesale and retail trades": 1280,
+     "Transportation, storage, postal and courier services": 1190,
+     "Accommodation and food services": 659,
+     "Information and communications": 24,
+     "Financing and insurance": 90,
+     "Real estate, professional and business services": 1181,
+     "Public administration, education, human health and social work activities": 840,
+     "Miscellaneous social and personal services": 391,
+     "Others (2)": 67
+    },
+    "sharePct": 0.25
+   },
+   {
+    "placeArea": "Other areas in the New Territories",
+    "persons": 163786,
+    "byIndustry": {
+     "Manufacturing": 7319,
+     "Construction": 16937,
+     "Import/export, wholesale and retail trades": 17618,
+     "Transportation, storage, postal and courier services": 38185,
+     "Accommodation and food services": 12781,
+     "Information and communications": 3715,
+     "Financing and insurance": 1509,
+     "Real estate, professional and business services": 23764,
+     "Public administration, education, human health and social work activities": 33488,
+     "Miscellaneous social and personal services": 5936,
+     "Others (2)": 2534
+    },
+    "sharePct": 6.16
+   }
+  ],
+  "note": "Table C140. NT areas are new towns, not DC districts; do not sum with workDistrictShares."
+ },
+ "modeShare": [
+  {
+   "mode": "Mass Transit Railway (Local line) (1)",
+   "persons": 1150100,
+   "sharePct": 43.2
+  },
+  {
+   "mode": "Bus (2)",
+   "persons": 663685,
+   "sharePct": 25.0
+  },
+  {
+   "mode": "On foot only",
+   "persons": 278993,
+   "sharePct": 10.5
+  },
+  {
+   "mode": "Private car/‌ Passenger van",
+   "persons": 189891,
+   "sharePct": 7.1
+  },
+  {
+   "mode": "Public light bus (3)",
+   "persons": 149219,
+   "sharePct": 5.6
+  },
+  {
+   "mode": "Company bus/‌ van",
+   "persons": 63033,
+   "sharePct": 2.4
+  },
+  {
+   "mode": "Mass Transit Railway (Light Rail)",
+   "persons": 45876,
+   "sharePct": 1.7
+  },
+  {
+   "mode": "Taxi",
+   "persons": 37857,
+   "sharePct": 1.4
+  },
+  {
+   "mode": "Residential coach service",
+   "persons": 22317,
+   "sharePct": 0.8
+  },
+  {
+   "mode": "Ferry/‌ Vessel",
+   "persons": 21075,
+   "sharePct": 0.8
+  },
+  {
+   "mode": "Others",
+   "persons": 37512,
+   "sharePct": 1.4
+  }
+ ],
+ "modeShareNote": "Census 2021 Table C109: working population with fixed place of work in HK (2,659,558). Excludes work-at-home (375,286), no-fixed-place/marine (597,140) and work outside HK (49,311) - Table C108.",
+ "modeShareToStudy": [
+  {
+   "mode": "On foot only",
+   "persons": 281179,
+   "sharePct": 26.4
+  },
+  {
+   "mode": "Mass Transit Railway (Local line) (2)",
+   "persons": 281023,
+   "sharePct": 26.4
+  },
+  {
+   "mode": "Bus (3)",
+   "persons": 191322,
+   "sharePct": 18.0
+  },
+  {
+   "mode": "School bus (4)",
+   "persons": 126106,
+   "sharePct": 11.9
+  },
+  {
+   "mode": "Public light bus (5)",
+   "persons": 63677,
+   "sharePct": 6.0
+  },
+  {
+   "mode": "Private car/‌ Passenger van",
+   "persons": 63486,
+   "sharePct": 6.0
+  },
+  {
+   "mode": "Mass Transit Railway (Light Rail)",
+   "persons": 32356,
+   "sharePct": 3.0
+  },
+  {
+   "mode": "Residential coach service",
+   "persons": 7864,
+   "sharePct": 0.7
+  },
+  {
+   "mode": "Taxi",
+   "persons": 6439,
+   "sharePct": 0.6
+  },
+  {
+   "mode": "Ferry/‌ Vessel",
+   "persons": 3089,
+   "sharePct": 0.3
+  },
+  {
+   "mode": "Others",
+   "persons": 7001,
+   "sharePct": 0.7
+  }
+ ],
+ "commutingOD2021": {
+  "broad": {
+   "Hong Kong | Work in the same district (1)": {
+    "persons": 586187,
+    "sharePctOfWorkingPop": 15.9,
+    "byResidenceArea": {
+     "Hong Kong Island": 146419,
+     "Kowloon": 178077,
+     "New Towns": 244525,
+     "Other NT and Marine": 17166
+    }
+   },
+   "Hong Kong | Work in another district (Hong Kong Island)": {
+    "persons": 657313,
+    "sharePctOfWorkingPop": 17.9,
+    "byResidenceArea": {
+     "Hong Kong Island": 171273,
+     "Kowloon": 201077,
+     "New Towns": 251755,
+     "Other NT and Marine": 33208
+    }
+   },
+   "Hong Kong | Work in another district (Kowloon)": {
+    "persons": 756036,
+    "sharePctOfWorkingPop": 20.5,
+    "byResidenceArea": {
+     "Hong Kong Island": 88058,
+     "Kowloon": 247133,
+     "New Towns": 381026,
+     "Other NT and Marine": 39819
+    }
+   },
+   "Hong Kong | Work in another district (New Towns)": {
+    "persons": 513402,
+    "sharePctOfWorkingPop": 13.9,
+    "byResidenceArea": {
+     "Hong Kong Island": 29412,
+     "Kowloon": 122200,
+     "New Towns": 316798,
+     "Other NT and Marine": 44992
+    }
+   },
+   "Hong Kong | Work in another district (Other areas in the New Territories)": {
+    "persons": 146620,
+    "sharePctOfWorkingPop": 4.0,
+    "byResidenceArea": {
+     "Hong Kong Island": 9048,
+     "Kowloon": 30586,
+     "New Towns": 100293,
+     "Other NT and Marine": 6693
+    }
+   },
+   "Hong Kong | No fixed place/‌ Marine": {
+    "persons": 597140,
+    "sharePctOfWorkingPop": 16.2,
+    "byResidenceArea": {
+     "Hong Kong Island": 69937,
+     "Kowloon": 185130,
+     "New Towns": 303697,
+     "Other NT and Marine": 38376
+    }
+   },
+   "Hong Kong | Work at home": {
+    "persons": 375286,
+    "sharePctOfWorkingPop": 10.2,
+    "byResidenceArea": {
+     "Hong Kong Island": 102631,
+     "Kowloon": 98450,
+     "New Towns": 137643,
+     "Other NT and Marine": 36562
+    }
+   },
+   "Hong Kong | Sub-Total": {
+    "persons": 3631984,
+    "sharePctOfWorkingPop": 98.7,
+    "byResidenceArea": {
+     "Hong Kong Island": 616778,
+     "Kowloon": 1062653,
+     "New Towns": 1735737,
+     "Other NT and Marine": 216816
+    }
+   },
+   "Places outside Hong Kong | Places outside Hong Kong (The mainland of China/‌ Macao/ Taiwan)": {
+    "persons": 36686,
+    "sharePctOfWorkingPop": 1.0,
+    "byResidenceArea": {
+     "Hong Kong Island": 5892,
+     "Kowloon": 10016,
+     "New Towns": 18513,
+     "Other NT and Marine": 2265
+    }
+   },
+   "Places outside Hong Kong | Places outside Hong Kong (Others)": {
+    "persons": 12625,
+    "sharePctOfWorkingPop": 0.3,
+    "byResidenceArea": {
+     "Hong Kong Island": 3515,
+     "Kowloon": 3624,
+     "New Towns": 4128,
+     "Other NT and Marine": 1358
+    }
+   },
+   "Places outside Hong Kong | Sub-Total": {
+    "persons": 49311,
+    "sharePctOfWorkingPop": 1.3,
+    "byResidenceArea": {
+     "Hong Kong Island": 9407,
+     "Kowloon": 13640,
+     "New Towns": 22641,
+     "Other NT and Marine": 3623
+    }
+   },
+   "Total | Total": {
+    "persons": 3681295,
+    "sharePctOfWorkingPop": 100.0,
+    "byResidenceArea": {
+     "Hong Kong Island": 626185,
+     "Kowloon": 1076293,
+     "New Towns": 1758378,
+     "Other NT and Marine": 220439
+    }
+   }
+  },
+  "sameDistrictByResidenceDistrict": [
+   {
+    "residenceDistrict": "Central and Western",
+    "fixedPlaceWorkers": 94009,
+    "workSameDistrict": 44018,
+    "sameDistrictPct": 46.8
+   },
+   {
+    "residenceDistrict": "Wan Chai",
+    "fixedPlaceWorkers": 59761,
+    "workSameDistrict": 17426,
+    "sameDistrictPct": 29.2
+   },
+   {
+    "residenceDistrict": "Eastern",
+    "fixedPlaceWorkers": 195203,
+    "workSameDistrict": 57396,
+    "sameDistrictPct": 29.4
+   },
+   {
+    "residenceDistrict": "Southern",
+    "fixedPlaceWorkers": 95237,
+    "workSameDistrict": 27579,
+    "sameDistrictPct": 29.0
+   },
+   {
+    "residenceDistrict": "Yau Tsim Mong",
+    "fixedPlaceWorkers": 115738,
+    "workSameDistrict": 37703,
+    "sameDistrictPct": 32.6
+   },
+   {
+    "residenceDistrict": "Sham Shui Po",
+    "fixedPlaceWorkers": 147440,
+    "workSameDistrict": 28787,
+    "sameDistrictPct": 19.5
+   },
+   {
+    "residenceDistrict": "Kowloon City",
+    "fixedPlaceWorkers": 142256,
+    "workSameDistrict": 25835,
+    "sameDistrictPct": 18.2
+   },
+   {
+    "residenceDistrict": "Wong Tai Sin",
+    "fixedPlaceWorkers": 143290,
+    "workSameDistrict": 18584,
+    "sameDistrictPct": 13.0
+   },
+   {
+    "residenceDistrict": "Kwun Tong",
+    "fixedPlaceWorkers": 230349,
+    "workSameDistrict": 67168,
+    "sameDistrictPct": 29.2
+   },
+   {
+    "residenceDistrict": "Kwai Tsing",
+    "fixedPlaceWorkers": 172853,
+    "workSameDistrict": 31318,
+    "sameDistrictPct": 18.1
+   },
+   {
+    "residenceDistrict": "Tsuen Wan",
+    "fixedPlaceWorkers": 121482,
+    "workSameDistrict": 23910,
+    "sameDistrictPct": 19.7
+   },
+   {
+    "residenceDistrict": "Tuen Mun",
+    "fixedPlaceWorkers": 183717,
+    "workSameDistrict": 52687,
+    "sameDistrictPct": 28.7
+   },
+   {
+    "residenceDistrict": "Yuen Long",
+    "fixedPlaceWorkers": 234476,
+    "workSameDistrict": 26713,
+    "sameDistrictPct": 11.4
+   },
+   {
+    "residenceDistrict": "North",
+    "fixedPlaceWorkers": 103431,
+    "workSameDistrict": 21651,
+    "sameDistrictPct": 20.9
+   },
+   {
+    "residenceDistrict": "Tai Po",
+    "fixedPlaceWorkers": 111680,
+    "workSameDistrict": 25255,
+    "sameDistrictPct": 22.6
+   },
+   {
+    "residenceDistrict": "Sha Tin",
+    "fixedPlaceWorkers": 247778,
+    "workSameDistrict": 42066,
+    "sameDistrictPct": 17.0
+   },
+   {
+    "residenceDistrict": "Sai Kung",
+    "fixedPlaceWorkers": 192848,
+    "workSameDistrict": 26064,
+    "sameDistrictPct": 13.5
+   },
+   {
+    "residenceDistrict": "Islands",
+    "fixedPlaceWorkers": 67525,
+    "workSameDistrict": 12027,
+    "sameDistrictPct": 17.8
+   }
+  ],
+  "note": "Tables C108/C204. Same-district = same DC district (HK Island/Kowloon), same new town, or same-DC non-new-town NT area."
+ },
+ "populationGroups": {
+  "populationEnd2025": 7508700,
+  "children0to14End2025": 704100,
+  "labourForce2025": 3811300,
+  "labourForceParticipationRatePct2025": {
+   "total": 57,
+   "male": 62.3,
+   "female": 52.7
+  },
+  "employed2025": 3672000,
+  "unemployed2025": 139200,
+  "unemploymentRatePct2025": 3.7,
+  "underemployed2025": 55500,
+  "economicallyInactive15plus2025": {
+   "Total": 2876100,
+   "Engagement in household duties": 555600,
+   "Retirement/Old age": 1649400,
+   "Attending educational institutions": 428300,
+   "Permanent sick/Disablement": 106500,
+   "Other reasons": 136300
+  },
+  "economicallyInactive15plus2025BySex": {
+   "Male": {
+    "Total": 1124400,
+    "Engagement in household duties": 38600,
+    "Retirement/Old age": 742700,
+    "Attending educational institutions": 218100,
+    "Permanent sick/Disablement": 55000,
+    "Other reasons": 70000
+   },
+   "Female": {
+    "Total": 1751700,
+    "Engagement in household duties": 517000,
+    "Retirement/Old age": 906700,
+    "Attending educational institutions": 210300,
+    "Permanent sick/Disablement": 51500,
+    "Other reasons": 66300
+   }
+  },
+  "lfprByAgePct2025": {
+   "Total": 57,
+   "15 - 19": 6.7,
+   "15 - 24": 28.4,
+   "20 - 24": 48.6,
+   "25 - 29": 86.4,
+   "30 - 34": 88.3,
+   "35 - 39": 86.4,
+   "40 - 44": 84.7,
+   "45 - 49": 82.8,
+   "50 - 54": 78.9,
+   "55 - 59": 70.4,
+   "60 - 64": 49.9,
+   "≥60": 23.3,
+   "≥65": 13.5
+  },
+  "employedByAge2025": {
+   "Total": 3672000,
+   "15 - 19": 16400,
+   "15 - 24": 145400,
+   "20 - 24": 129000,
+   "25 - 29": 320000,
+   "30 - 34": 428100,
+   "35 - 39": 472000,
+   "40 - 44": 498400,
+   "45 - 49": 456600,
+   "50 - 54": 442900,
+   "55 - 59": 379700,
+   "60 - 64": 302700,
+   "≥60": 529100,
+   "≥65": 226400
+  },
+  "medianWeeklyHoursByIndustry2025": {
+   "Total": 43,
+   "Manufacturing": 44,
+   "Construction": 40,
+   "Import/export trade and wholesale": 40,
+   "Retail, accommodation and food services": 45,
+   "Retail": 45,
+   "Accommodation and food services": 48,
+   "Transportation, storage, postal and courier services, information and communications": 40,
+   "Financing, insurance, real estate, professional and business services": 40,
+   "Financing and insurance": 40,
+   "Real estate and professional and business services": 40,
+   "Public administration, social and personal services": 45,
+   "Other industries": 42
+  },
+  "foreignDomesticHelpers": {
+   "dec2024": 368000,
+   "dec2025": 379000,
+   "jun2026": 382000,
+   "note": "Approximate, LCQ16 21 Oct 2026. FDHs sit inside GHS Other service activities (474,200 in 2025) and Census Miscellaneous social/personal services."
+  },
+  "deliveryPlatformWorkers": {
+   "persons12MonthsBeforeEnumeration": 12900,
+   "workPosts": 18100,
+   "cyclistPct": 29.1,
+   "walkerPct": 26.5,
+   "note": "THS No.81, Dec 2023-Mar 2024. Excludes registered-but-never-ordered. LegCo crude 2023 estimate 64,000 couriers + 50,000 ride-hailing/taxi drivers is a different, registration-based concept."
+  },
+  "flexibleWorkArrangementPctNonGovEmployees": 10.6,
+  "census2021": {
+   "workingPopulation": 3681295,
+   "labourForce": 3943575,
+   "labourForceExclFDH": 3623586,
+   "lfprPct": 59.7,
+   "lfprExclFDHPct": 57.7,
+   "inactiveByStatusAllAges": {
+    "homeMakers": 396866,
+    "studentsAllAges": 1044672,
+    "retired": 1369178,
+    "unpaidCarers": 163565,
+    "othersInactive": 495214,
+    "nonLabourForce": 3469495
+   },
+   "workAtHome": 375286,
+   "noFixedPlaceOrMarine": 597140,
+   "workOutsideHK": 49311,
+   "note": "Tables C101/C106/C108/C112. Work-at-home includes most FDHs (FDH in LF 2021 = 3943575-3623586 = 319,989 derived), so non-FDH work-at-home is far smaller; do not use 10.2% as WFH rate."
+  }
+ },
+ "notes": [
+  "GHS persons are rounded to nearest 100 in source (000 with 1dp); shares computed from those rounded figures.",
+  "Persons engaged (215-16002) counts jobs at establishments excl. civil service, FDH households, most self-employed and construction non-manual staff; total 2,710,137 (Sep 2026) is therefore well below GHS employed 3,672,000 (2025). Use it for district/industry geography, not headcount.",
+  "Establishment-district reporting distorts some industries (HQ/contractor address): e.g. Q health/social work 44.8% in Kowloon City and N admin/support 29.5% in Kwun Tong in Sep 2026 - implausible as daily workplace geography; Census C140 place-of-work is the better commute destination benchmark.",
+  "No official industry x residence-district x work-district OD matrix was found in public tables; C204 gives residence district x broad place area x mode, C140 gives place area x industry, 215-16002 gives industry x establishment district. Combine, do not present as a true 18x18 OD.",
+  "Gig/delivery: only official survey count is THS81 12,900 delivery-platform workers (12-month reference). No official ride-hailing driver count found; LegCo 114,000 is explicitly a crude scattered-data estimate.",
+  "Shift patterns by industry: no public C&SD table found. Median weekly hours (210-06311) is the grounded proxy; start/end-time spreads in README are labelled simulation assumptions.",
+  "WFH: no current official WFH-rate-by-industry table found. Grounded anchors: Census 2021 work-at-home 375,286 incl. FDHs; THS81 flexible arrangement 10.6% of non-gov employees (broader than WFH)."
+ ]
+}
