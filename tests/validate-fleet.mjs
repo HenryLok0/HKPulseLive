@@ -1,0 +1,126 @@
+/* Realistic vehicle quantities: fleet per route-direction =
+ * (one-way run + layover) / headway for the period, first/last
+ * service respected, layered lightweight/promoted geometry.
+ * Named cases: Tsuen Wan Line peak, a frequent bus route, a sparse
+ * minibus route, overnight.
+ */
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { loadOpenData, registry } from "../js/opendata.js?v=20261223k";
+import { PulseEngine } from "../js/engine.js?v=20261223k";
+import { operatorLabel } from "../js/data.js?v=20261223k";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+global.window = { innerWidth: 1280 };
+Object.defineProperty(globalThis, "navigator", {
+  value: { hardwareConcurrency: 8, deviceMemory: 16 }, configurable: true,
+});
+global.fetch = async (url) => {
+  const rel = String(url).split("?")[0];
+  const text = fs.readFileSync(path.resolve(root, rel), "utf8");
+  return { ok: true, json: () => Promise.resolve(JSON.parse(text)) };
+};
+
+let failures = 0;
+const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${msg}`); } };
+
+await loadOpenData();
+check(registry.routes.length > 3000, `routes ${registry.routes.length}`);
+
+const engine = new PulseEngine({ seed: 42, deferSpawn: true, agentCount: 100 });
+const at = (hour) => {
+  const d = new Date(2026, 11, 23, Math.floor(hour), Math.round((hour % 1) * 60));
+  engine.simTime = d;
+  return d;
+};
+
+// Tsuen Wan Line peak: ~15-17 trains/direction, ~30+ total.
+at(8);
+const twl = registry.routes.filter((r) => r.mode === "mtr" && r.name === "TWL");
+check(twl.length === 2, `TWL directions ${twl.length}`);
+const twlCounts = twl.map((r) => engine.fleetPlan(r).count);
+console.log(`TWL peak per direction: ${twlCounts.join(", ")} total ${twlCounts.reduce((a, b) => a + b, 0)}`);
+check(twlCounts.every((n) => n >= 12 && n <= 20), `TWL peak count out of range ${twlCounts}`);
+check(twlCounts.reduce((a, b) => a + b, 0) >= 26, "TWL peak total below ~30");
+
+// Frequent bus route vs sparse minibus route.
+const buses = registry.routes.filter((r) => r.mode === "bus" && r.headwayPeakMin);
+buses.sort((a, b) => a.headwayPeakMin - b.headwayPeakMin);
+const frequent = buses[0];
+const frequentCount = engine.fleetPlan(frequent).count;
+console.log(`Frequent bus ${frequent.operator} ${frequent.name}: headway ${frequent.headwayPeakMin}min -> ${frequentCount}/direction`);
+check(frequentCount >= 4, "frequent bus route fleet too small");
+const minibuses = registry.routes.filter((r) => r.mode === "minibus" && (r.headwayOffpeakMin || 0) >= 25);
+if (minibuses.length) {
+  const sparse = minibuses[0];
+  const sparseCount = engine.fleetPlan(sparse).count;
+  console.log(`Sparse minibus ${sparse.name}: headway ${sparse.headwayOffpeakMin}min -> ${sparseCount}/direction`);
+  check(sparseCount <= 4, "sparse minibus fleet too large");
+}
+
+// Fleet totals by hour from the plan (all route-directions).
+for (const hour of [8, 13, 18, 23, 3]) {
+  at(hour);
+  const byMode = {};
+  for (const route of registry.routes) {
+    const plan = engine.fleetPlan(route);
+    if (plan.inService) byMode[route.mode] = (byMode[route.mode] || 0) + plan.count;
+  }
+  const total = Object.values(byMode).reduce((a, b) => a + b, 0);
+  console.log(`${String(hour).padStart(2, "0")}:00 planned fleet ${JSON.stringify(byMode)} total ${total}`);
+  if (hour === 8) {
+    check(byMode.bus > 3500, `peak bus fleet ${byMode.bus} far below ~5,000 in service`);
+    check(byMode.mtr > 200, `peak MTR trains ${byMode.mtr} far below ~300`);
+    check(total > 5500, `peak total fleet ${total} too low`);
+  }
+  if (hour === 3) check(total < 600, `overnight fleet ${total} should wind down to overnight routes only`);
+  if (hour === 23) check(total < 4500, `23:00 fleet ${total} should taper`);
+}
+
+// First/last service: a daytime-only route has no 03:00 fleet.
+at(3);
+const dayRoute = registry.routes.find((r) => r.mode === "bus" && r.first && r.last
+  && r.first >= "05:00" && r.last <= "24:00");
+if (dayRoute) check(engine.fleetPlan(dayRoute).count === 0, "daytime route running at 03:00");
+
+// Spawn at peak: counts match plan, lightweight bus/minibus, promotion works.
+at(8);
+const spawnStart = performance.now();
+engine.initVehicles();
+const spawnMs = performance.now() - spawnStart;
+const stats = engine.fleetStats();
+console.log(`spawn ${spawnMs.toFixed(0)}ms vehicles ${engine.vehicles.length} stats ${JSON.stringify(stats)}`);
+check(engine.vehicles.length > 5500, `spawned vehicles ${engine.vehicles.length}`);
+check(stats.bus.lightweight > 3000, "bus fleet should mostly be lightweight");
+const lightBus = engine.vehicles.find((v) => v.kind === "bus" && v.lightweight);
+check(!!lightBus, "no lightweight bus to promote");
+if (lightBus) {
+  check(engine.promoteService(lightBus.serviceKey), "promoteService failed");
+  check(!lightBus.lightweight, "vehicle still lightweight after promotion");
+  check(lightBus.path.length > lightBus.stops.length, "promoted path is not road geometry");
+  check(lightBus.routeLabel.startsWith(operatorLabel(lightBus.operator)),
+    `route label not localised: ${lightBus.routeLabel}`);
+}
+// Tram label is 電車 in Cantonese, 电车 simplified, Tram in English.
+check(operatorLabel("TRAM") === "電車", "TRAM Cantonese label");
+check(operatorLabel("TRAM", "zh-CN") === "电车", "TRAM simplified label");
+check(operatorLabel("TRAM", "en") === "Tram", "TRAM English label");
+const tram = engine.vehicles.find((v) => v.kind === "tram");
+if (tram) check(tram.routeLabel.startsWith("電車") || tram.routeLabel.startsWith("山頂纜車"),
+  `tram route label ${tram.routeLabel}`);
+
+// Tick performance with the full fleet (bucketed lightweight updates).
+engine.agents = [];
+const tickStart = performance.now();
+for (let i = 0; i < 60; i += 1) engine.updateVehicles(1);
+const tickMs = (performance.now() - tickStart) / 60;
+console.log(`updateVehicles avg ${tickMs.toFixed(2)}ms/call at ${engine.vehicles.length} vehicles`);
+check(tickMs < 16, `vehicle tick ${tickMs.toFixed(2)}ms too slow`);
+// No vehicle off its route geometry after advancing.
+for (const v of engine.vehicles) {
+  check(v.distKm >= -0.001 && v.distKm <= v.totalKm + 0.001, `vehicle ${v.id} off route`);
+  if (failures > 5) break;
+}
+console.log(failures ? `validate-fleet: ${failures} FAILURES` : "validate-fleet: PASS");
+process.exit(failures ? 1 : 0);

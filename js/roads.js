@@ -63,7 +63,7 @@ export function loadRoads(onProgress = () => {}) {
   if (!roadsPromise) {
     let done = 0;
     roadsPromise = Promise.all([1, 2, 3, 4, 5, 6].map(async (i) => {
-      const res = await fetch(`data/hk-roads-${i}.json?v=20261223j`, { priority: "high" });
+      const res = await fetch(`data/hk-roads-${i}.json?v=20261223k`, { priority: "high" });
       if (!res.ok) throw new Error(`data/hk-roads-${i}.json ${res.status}`);
       const part = await res.json();
       done += 1;

@@ -1,0 +1,86 @@
+/* Cantonese UI English sweep: user-visible strings in zh-HK mode must
+ * not contain stray English outside an allowlist of proper nouns,
+ * route/line codes and abbreviations Hongkongers genuinely keep
+ * (DSE, OT, 紅Van, 3D, HK$, IFC, DATA.GOV.HK, GTFS, OSM, API in the
+ * developer-docs link, brand HK Pulse Live).
+ */
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ALLOW = new Set([
+  "HK", "Pulse", "Live", "HKPulseLive", "DSE", "OT", "Van", "VAN", "IFC",
+  "DATA", "GOV", "GTFS", "OSM", "API", "OpenStreetMap", "contributors",
+  "ODbL", "JavaScript", "Hong", "Kong", "map", "simulation", "zh",
+  // HTML/code tokens inside template strings, not visible copy:
+  "class", "div", "span", "button", "type", "data", "esc", "agent", "name",
+  "place", "route", "vehicle", "Math", "round", "length", "join", "map",
+  "toFixed", "toLocaleString", "hkpulse", "simTime", "dest", "text",
+  "minutes", "label", "detail", "note", "kind", "color", "background",
+  "style", "aria", "hidden", "small", "time", "escapeHtml", "match",
+  "info", "title", "value", "selected", "option", "img", "src", "alt",
+  "loading", "lazy", "this", "onclick", "href", "target", "blank", "rel",
+  "noopener", "input", "checkbox", "select", "id", "role", "tab", "ghost",
+  "row", "btns", "item", "list", "live", "feat", "sheet", "card", "head",
+  "body", "tabs", "close", "update", "toast", "banner", "scenario", "tour",
+  "bar", "layer", "out", "frames", "ctx", "engine", "agents", "vehicles",
+  "activities", "pct", "sel", "district", "plat", "company", "next",
+  "routeCode", "wantedRoute", "headway", "lateNote", "points", "south",
+  "north", "west", "east", "aqhiRaw", "risk", "items", "free", "avg",
+  "STATIONS", "ttnt", "msgs", "diff", "project", "intent", "homeName",
+  "work", "spot", "mall", "arrival", "food", "hh", "mm", "near", "line",
+  "destName", "max", "totalKm", "origin", "op", "from", "to", "ride",
+  "lrtLine", "lines", "sign", "abs", "shape", "car", "bus", "minibus",
+  "train", "lrt", "ferry", "dc", "eb", "fafc", "true", "state",
+  "manualEvents", "EVENTS", "find", "opts", "tunnel", "world", "stayNights",
+  "dayInTrip", "departureDayOffset", "return", "goingTo", "String", "slice",
+  "stayLabel", "subActivity", "currentKmh", "busDest", "busRoute", "taxiFare",
+  "commuteText", "seg", "stop", "mode", "taxi", "destPlace", "vInfo",
+  "householdSize", "hasKids", "roleLabel", "age", "fromSta", "home",
+  "meal", "until", "dayplan", "ol", "html", "timeText", "people",
+  "estPeople", "meta", "n", "zeroLabels", "topDistrict", "character",
+  "liveEvent", "venue", "attendance", "weather", "temp", "humidity",
+  "rainMax", "moodText", "aqhi", "it", "mins", "borderLabel", "borders",
+  "code", "arrQueue", "depQueue", "show", "ok", "bad", "nowText",
+  "fmtPeople", "nextStopName", "activityLabel", "activity", "Number",
+  "capacity", "speedKmh", "estimatedPassengers", "realCapacity", "hint",
+  "total", "tourists", "tr", "td", "code", "file", "dev", "Array",
+  "isArray", "inv", "ageMin", "colspan", "feed", "represented", "top",
+  "hkpulselive", "henrylok", "me", "source", "updatedAt", "updatedNote",
+  "floor", "hint", "score", "nearest", "nearestKm", "kg", "CO",
+  "commuteShare", "sleepShare", "empty", "briefShare", "br", "desc",
+  "underMap", "dB", "month", "bird", "era", "pop", "modal", "network",
+  "passengers", "crowdingPct", "capacityDefinition", "occupantCount",
+  "delayMins", "etaMins", "base", "householdSize", "toPier", "modeNote",
+  "mealWord", "hour", "outWhen", "outingPlace", "nextWhen", "ev", "now",
+  "block", "buildingClass", "headwayMins", "first", "last", "follow",
+  "weekend", "padStart", "fleet", "lightweight", "scale", "green",
+  "ISL", "NTH", "SK", "STH", "TP", "TM", "legend", "note", "length",
+]);
+
+let failures = 0;
+const found = new Map();
+for (const file of ["index.html", ...fs.readdirSync(path.join(root, "js"))
+  .filter((f) => f.endsWith(".js")).map((f) => `js/${f}`)]) {
+  const lines = fs.readFileSync(path.join(root, file), "utf8").split("\n");
+  lines.forEach((line, i) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) return;
+    for (const m of line.matchAll(/"([^"\n]{3,160})"|`([^`\n]{3,200})`/g)) {
+      const txt = m[1] || m[2] || "";
+      if (!/[\u4e00-\u9fff]/.test(txt)) continue;
+      for (const w of txt.matchAll(/[A-Za-z]{2,}/g)) {
+        if (!ALLOW.has(w[0])) {
+          failures += 1;
+          if (!found.has(w[0])) found.set(w[0], `${file}:${i + 1} ${txt.slice(0, 90)}`);
+        }
+      }
+    }
+  });
+}
+for (const [word, where] of found) console.log(`LEFTOVER ${word} — ${where}`);
+console.log(failures
+  ? `validate-i18n: ${failures} leftover English words outside allowlist`
+  : "validate-i18n: PASS (0 leftover English words outside allowlist)");
+process.exit(failures ? 1 : 0);

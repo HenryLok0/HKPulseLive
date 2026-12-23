@@ -12,7 +12,9 @@
  * standing at home or on a hillside.
  */
 
-const VERSION = "20261223j";
+import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261223k";
+
+const VERSION = "20261223k";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -277,9 +279,16 @@ export function setTransit(payload) {
       to: r.to || "",
       stops: (r.stops || []).filter((s) => registry.stops[s]),
       headwayMins: r.headwayMins || r.headwayMin || r.headway
-        || (r.mode === "mtr" ? 4 : r.mode === "lrt" ? 7 : 12),
-      headwayPeakMin: r.headwayPeakMin || null,
-      headwayOffpeakMin: r.headwayOffpeakMin || null,
+        || (r.mode === "mtr" ? (RAIL_HEADWAYS[r.name]?.[1] || 4)
+          : r.mode === "lrt" ? LRT_HEADWAY[1] : 12),
+      // MTR CSVs have no timetable: use published per-line service
+      // frequencies (labelled estimates in data.js RAIL_HEADWAYS).
+      headwayPeakMin: r.headwayPeakMin
+        || (r.mode === "mtr" ? (RAIL_HEADWAYS[r.name]?.[0] || null)
+          : r.mode === "lrt" ? LRT_HEADWAY[0] : null),
+      headwayOffpeakMin: r.headwayOffpeakMin
+        || (r.mode === "mtr" ? (RAIL_HEADWAYS[r.name]?.[1] || null)
+          : r.mode === "lrt" ? LRT_HEADWAY[1] : null),
       first: r.first || (r.mode === "mtr" ? "05:30" : r.mode === "lrt" ? "05:30" : ""),
       last: r.last || (r.mode === "mtr" ? "25:00" : r.mode === "lrt" ? "25:30" : ""),
       runMin: r.runMin || null,
