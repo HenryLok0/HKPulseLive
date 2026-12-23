@@ -1,14 +1,25 @@
+# HTML always revalidates so a new deploy (with new ?v= asset URLs) is
+# picked up immediately. JS/CSS/data are only ever requested with a ?v=
+# version query (see README cache section), so they can be cached hard:
+# bumping the version changes the URL and bypasses the old cache entry.
+# events.json is fetched with cache:"no-store" and stays fresh regardless.
 /js/*
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=31536000, immutable
 
 /css/*
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=31536000, immutable
 
 /data/*
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*
+  Cache-Control: public, max-age=604800
 
 /
   Cache-Control: public, max-age=0, must-revalidate
 
 /index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/manifest.json
   Cache-Control: public, max-age=0, must-revalidate

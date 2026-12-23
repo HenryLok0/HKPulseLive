@@ -6,11 +6,11 @@ import {
   HK_POPULATION,
   GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
   MTR_LINES, mtrPaths,
-} from "./data.js?v=20261223a";
+} from "./data.js?v=20261223b";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261223a";
-import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261223a";
+} from "./land.js?v=20261223b";
+import { distanceToRoad, routeOnRoads, snapToRoad } from "./roads.js?v=20261223b";
 
 function mulberry32(seed) {
   return function rand() {
@@ -325,23 +325,30 @@ export class PulseEngine {
   async spawnChunked(onProgress = () => {}) {
     const count = this.spawnCount();
     this.agents = [];
-    const batch = 600;
-    for (let i = 0; i < count; i += batch) {
-      const stop = Math.min(count, i + batch);
-      for (let j = i; j < stop; j += 1) this.agents.push(this.createAgent(j));
-      onProgress((stop / count) * 0.7);
-      // Let the progress bar paint before the next batch.
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-    }
+    // Time-sliced batches: work for ~12 ms, then yield a frame so the
+    // progress bar paints. Fast devices finish in far fewer frames than a
+    // fixed batch size, slow devices still stay responsive.
+    const runSliced = async (total, work, report) => {
+      let i = 0;
+      while (i < total) {
+        const deadline = performance.now() + 12;
+        while (i < total) {
+          const stop = Math.min(total, i + 32);
+          for (; i < stop; i += 1) work(i);
+          if (performance.now() >= deadline) break;
+        }
+        report(i / total);
+        if (i < total) {
+          // Let the progress bar paint before the next slice.
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+      }
+    };
+    await runSliced(count, (j) => this.agents.push(this.createAgent(j)), (frac) => onProgress(frac * 0.7));
     this.finishSpawn(false);
-    // Initial planning is the other expensive half; chunk it too so the
+    // Initial planning is the other expensive half; slice it too so the
     // bar keeps moving instead of freezing near the end.
-    for (let i = 0; i < count; i += batch) {
-      const stop = Math.min(count, i + batch);
-      for (let j = i; j < stop; j += 1) this.plan(this.agents[j], true);
-      onProgress(0.7 + (stop / count) * 0.3);
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-    }
+    await runSliced(count, (j) => this.plan(this.agents[j], true), (frac) => onProgress(0.7 + frac * 0.3));
     onProgress(1);
     return count;
   }

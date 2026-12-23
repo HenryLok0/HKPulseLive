@@ -8,9 +8,14 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isSleepOk, isActivityOk, isLand } from "../js/land.js";
-import { loadRoads } from "../js/roads.js";
-import { PulseEngine, hkNow } from "../js/engine.js";
+// Import with the same ?v= version the modules use for each other, so Node
+// gives this test and the engine the SAME land/roads module instances.
+// Without the query they would be separate copies and loadLand()/loadRoads()
+// here would not populate the engine's mask/graph. Keep in sync with the
+// version bump described in README.
+import { loadLand, isSleepOk, isActivityOk, isLand } from "../js/land.js?v=20261223b";
+import { loadRoads } from "../js/roads.js?v=20261223b";
+import { PulseEngine, hkNow } from "../js/engine.js?v=20261223b";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -23,7 +28,8 @@ Object.defineProperty(globalThis, "navigator", {
   configurable: true,
 });
 global.fetch = async (url) => {
-  const file = path.resolve(root, url);
+  // Data URLs carry a ?v= cache-busting version; strip it for the local file.
+  const file = path.resolve(root, String(url).split("?")[0]);
   const text = fs.readFileSync(file, "utf8");
   return { json: () => Promise.resolve(JSON.parse(text)) };
 };
