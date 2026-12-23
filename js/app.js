@@ -2,15 +2,15 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261223a";
+} from "./data.js?v=20261223b";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261223a";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223a";
-import { PulseRenderer } from "./render.js?v=20261223a";
-import { loadLand } from "./land.js?v=20261223a";
-import { loadRoads } from "./roads.js?v=20261223a";
+} from "./apis.js?v=20261223b";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223b";
+import { PulseRenderer } from "./render.js?v=20261223b";
+import { loadLand } from "./land.js?v=20261223b";
+import { loadRoads } from "./roads.js?v=20261223b";
 
 let engine;
 let renderer;
@@ -1228,7 +1228,7 @@ async function boot() {
     setInterval(refreshFast, 25000);
     $("clockChip").textContent = formatClock(hkNow());
     setLoadingProgress(100, "載入完成");
-    await new Promise((resolve) => setTimeout(resolve, 320));
+    await new Promise((resolve) => setTimeout(resolve, 150));
     $("loadingOverlay").classList.add("hidden");
     requestAnimationFrame(loop);
   } catch (err) {

@@ -66,11 +66,6 @@ function inRing(lng, lat, ring) {
   return inside;
 }
 
-function inPolyLatLng(lat, lng, poly) {
-  const ring = poly.map(([plat, plng]) => [plng, plat]);
-  return inRing(lng, lat, ring);
-}
-
 function inGeom(lng, lat, geom) {
   const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
   for (const poly of polys) {
@@ -84,15 +79,109 @@ function inGeom(lng, lat, geom) {
   return false;
 }
 
+// Override polygons converted once to [lng, lat] rings with bboxes, instead
+// of re-mapping the arrays on every single isLand() call.
+function overrideRings(polys) {
+  return polys.map((poly) => {
+    const ring = poly.map(([plat, plng]) => [plng, plat]);
+    let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+    for (const [x, y] of ring) {
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+    return { ring, minX, minY, maxX, maxY };
+  });
+}
+const WATER_RINGS = overrideRings(WATER);
+const FORCE_LAND_RINGS = overrideRings(FORCE_LAND);
+
+function inOverride(lat, lng, rings) {
+  for (const r of rings) {
+    if (lng < r.minX || lng > r.maxX || lat < r.minY || lat > r.maxY) continue;
+    if (inRing(lng, lat, r.ring)) return true;
+  }
+  return false;
+}
+
+// Rasterised land mask. Spawning thousands of citizens asks isLand() hundreds
+// of thousands of times; ray-casting district polygons each time dominated
+// loading. After loadLand() we rasterise the same polygons (plus the WATER /
+// FORCE_LAND overrides, same precedence) into a ~27 m grid. A query whose
+// 3x3 cell neighbourhood is uniform answers from the grid in O(1); anything
+// near a coastline falls back to the exact polygon test, so shoreline
+// placement accuracy is unchanged.
+const GRID_CELL = 0.00025;
+let landGrid = null;
+
+function fillRing(grid, ring, value) {
+  const { minLat, minLng, width, height, data } = grid;
+  const rows = new Map();
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const [x1, y1] = ring[j];
+    const [x2, y2] = ring[i];
+    if (y1 === y2) continue;
+    const lo = Math.min(y1, y2);
+    const hi = Math.max(y1, y2);
+    // Rows whose centre latitude lies in [lo, hi), matching inRing().
+    const r0 = Math.max(0, Math.ceil((lo - minLat) / GRID_CELL - 0.5));
+    const r1 = Math.min(height - 1, Math.ceil((hi - minLat) / GRID_CELL - 0.5) - 1);
+    for (let r = r0; r <= r1; r += 1) {
+      const latC = minLat + (r + 0.5) * GRID_CELL;
+      const x = x1 + ((latC - y1) * (x2 - x1)) / (y2 - y1);
+      if (!rows.has(r)) rows.set(r, []);
+      rows.get(r).push(x);
+    }
+  }
+  for (const [r, xs] of rows) {
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      const c0 = Math.max(0, Math.ceil((xs[k] - minLng) / GRID_CELL - 0.5));
+      const c1 = Math.min(width - 1, Math.ceil((xs[k + 1] - minLng) / GRID_CELL - 0.5) - 1);
+      for (let c = c0; c <= c1; c += 1) data[r * width + c] = value;
+    }
+  }
+}
+
+function buildLandGrid() {
+  let minLat = Infinity; let minLng = Infinity; let maxLat = -Infinity; let maxLng = -Infinity;
+  const grow = (b) => {
+    if (b.minY < minLat) minLat = b.minY;
+    if (b.minX < minLng) minLng = b.minX;
+    if (b.maxY > maxLat) maxLat = b.maxY;
+    if (b.maxX > maxLng) maxLng = b.maxX;
+  };
+  for (const f of FEATURES) grow(f._bbox);
+  for (const r of WATER_RINGS) grow(r);
+  for (const r of FORCE_LAND_RINGS) grow(r);
+  minLat -= GRID_CELL; minLng -= GRID_CELL; maxLat += GRID_CELL; maxLng += GRID_CELL;
+  const width = Math.ceil((maxLng - minLng) / GRID_CELL);
+  const height = Math.ceil((maxLat - minLat) / GRID_CELL);
+  const grid = { minLat, minLng, width, height, data: new Uint8Array(width * height) };
+  for (const f of FEATURES) {
+    const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const poly of polys) {
+      fillRing(grid, poly[0], 1);
+      for (let h = 1; h < poly.length; h += 1) fillRing(grid, poly[h], 0);
+    }
+  }
+  // Same precedence as computeIsLand(): FORCE_LAND beats WATER beats districts.
+  for (const r of WATER_RINGS) fillRing(grid, r.ring, 0);
+  for (const r of FORCE_LAND_RINGS) fillRing(grid, r.ring, 1);
+  return grid;
+}
+
 export async function loadLand() {
-  const geo = await fetch("data/hk-districts.geojson").then((r) => r.json());
+  const geo = await fetch("data/hk-districts.geojson?v=20261223b").then((r) => r.json());
   FEATURES = (geo.features || []).map((f) => ({ ...f, _bbox: geomBBox(f.geometry) }));
   landCache.clear();
+  landGrid = FEATURES.length ? buildLandGrid() : null;
 }
 
 function computeIsLand(lat, lng) {
-  if (FORCE_LAND.some((poly) => inPolyLatLng(lat, lng, poly))) return true;
-  if (WATER.some((poly) => inPolyLatLng(lat, lng, poly))) return false;
+  if (inOverride(lat, lng, FORCE_LAND_RINGS)) return true;
+  if (inOverride(lat, lng, WATER_RINGS)) return false;
   for (const f of FEATURES) {
     const b = f._bbox;
     if (lng < b.minX || lng > b.maxX || lat < b.minY || lat > b.maxY) continue;
@@ -102,6 +191,24 @@ function computeIsLand(lat, lng) {
 }
 
 export function isLand(lat, lng) {
+  if (landGrid) {
+    const { minLat, minLng, width, height, data } = landGrid;
+    const cx = Math.floor((lng - minLng) / GRID_CELL);
+    const cy = Math.floor((lat - minLat) / GRID_CELL);
+    if (cx < 0 || cy < 0 || cx >= width || cy >= height) return false;
+    const value = data[cy * width + cx];
+    let uniform = true;
+    for (let dy = -1; dy <= 1 && uniform; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        const nv = nx < 0 || ny < 0 || nx >= width || ny >= height ? 0 : data[ny * width + nx];
+        if (nv !== value) { uniform = false; break; }
+      }
+    }
+    if (uniform) return value === 1;
+    // Near a coastline: exact polygon test below.
+  }
   // 5-decimal precision (~1.1 m) avoids mis-classifying points that sit on a
   // coastline or polygon edge while still keeping the cache effective.
   const key = `${lat.toFixed(5)},${lng.toFixed(5)}`;
@@ -282,12 +389,21 @@ const NO_HOME_ZONES = [
   },
 ];
 
+// Pre-swapped rings + bboxes so isResidential() does not rebuild arrays or
+// ray-cast every zone for every candidate home pin.
+for (const z of NO_HOME_ZONES) {
+  const [r] = overrideRings([z.poly]);
+  z.ring = r.ring;
+  z.minX = r.minX; z.minY = r.minY; z.maxX = r.maxX; z.maxY = r.maxY;
+}
+
 export function isResidential(lat, lng) {
   for (const z of NO_HOME) {
     if (Math.hypot(lat - z.lat, lng - z.lng) < z.r) return false;
   }
   for (const z of NO_HOME_ZONES) {
-    if (inPolyLatLng(lat, lng, z.poly)) return false;
+    if (lng < z.minX || lng > z.maxX || lat < z.minY || lat > z.maxY) continue;
+    if (inRing(lng, lat, z.ring)) return false;
   }
   return true;
 }

@@ -37,7 +37,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app.css?v=20261223a" />
+  <link rel="stylesheet" href="css/app.css?v=20261223b" />
+  <!-- Start the big data downloads and module graph immediately instead of
+       waiting for the Leaflet script + module discovery waterfall. URLs must
+       match the fetch()/import URLs exactly (including ?v=) or the browser
+       downloads twice. -->
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads.json?v=20261223b" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-districts.geojson?v=20261223b" />
+  <link rel="modulepreload" href="js/app.js?v=20261223b" />
+  <link rel="modulepreload" href="js/data.js?v=20261223b" />
+  <link rel="modulepreload" href="js/engine.js?v=20261223b" />
+  <link rel="modulepreload" href="js/render.js?v=20261223b" />
+  <link rel="modulepreload" href="js/apis.js?v=20261223b" />
+  <link rel="modulepreload" href="js/land.js?v=20261223b" />
+  <link rel="modulepreload" href="js/roads.js?v=20261223b" />
 
   <script type="application/ld+json">
   {
@@ -264,6 +277,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=20261223a"></script>
+  <script type="module" src="js/app.js?v=20261223b"></script>
 </body>
 </html>
