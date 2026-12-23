@@ -58,6 +58,180 @@ export const ROLES = [
   { id: "tourist", label: "旅客", weight: 3.4, schedule: "tourist", ageMin: 16, ageMax: 72, female: 0.52, work: "hotel" },
 ];
 
+// Specific job titles inside the 14 employed roles (98 titles).
+// Parent role weights above are unchanged: title weights are shares
+// WITHIN the parent role and sum to 100 per role, so the calibrated
+// population/role mix does not move. Each title maps to one of the
+// 9 official occupation groups and one of the 21 industries in
+// data/jobs-manifest.json (C&SD GHS 2025), a workplace place-type key
+// (WORKPLACE_TYPES below; real registry places only), an engine
+// schedule (office / retail=shift / driver=early-mobile / night) and
+// a descriptive pattern. Within-role title shares, sex ratios and
+// age ranges are labelled estimates from Hong Kong labour structure
+// (no official title-level table is published); group/industry
+// benchmarks in the calibration panel come from the manifest.
+export const OCCUPATION_GROUPS = [
+  { id: "managers", label: "經理", labelCn: "经理", labelEn: "Managers", sharePct: 11.61 },
+  { id: "professionals", label: "專業人員", labelCn: "专业人员", labelEn: "Professionals", sharePct: 12.6 },
+  { id: "associate", label: "輔助專業人員", labelCn: "辅助专业人员", labelEn: "Associate professionals", sharePct: 16.47 },
+  { id: "clerical", label: "文書支援人員", labelCn: "文书支援人员", labelEn: "Clerical support workers", sharePct: 12.08 },
+  { id: "services", label: "服務及銷售人員", labelCn: "服务及销售人员", labelEn: "Services and sales workers", sharePct: 18.99 },
+  { id: "craft", label: "工藝及有關人員", labelCn: "工艺及有关人员", labelEn: "Craft and related trades workers", sharePct: 5.96 },
+  { id: "operators", label: "機台及機器操作員", labelCn: "机台及机器操作员", labelEn: "Plant and machine operators and assemblers", sharePct: 4.0 },
+  { id: "elementary", label: "非技術工人", labelCn: "非技术工人", labelEn: "Elementary occupations", sharePct: 18.08 },
+  { id: "other", label: "其他職業", labelCn: "其他职业", labelEn: "Other occupations", sharePct: 0.21 },
+];
+export const INDUSTRIES = [
+  { id: "manufacturing", label: "製造業", labelCn: "制造业", labelEn: "Manufacturing" },
+  { id: "construction", label: "建造業", labelCn: "建造业", labelEn: "Construction" },
+  { id: "import_export", label: "進出口貿易及批發", labelCn: "进出口贸易及批发", labelEn: "Import/export trade and wholesale" },
+  { id: "retail", label: "零售業", labelCn: "零售业", labelEn: "Retail" },
+  { id: "accommodation", label: "住宿服務", labelCn: "住宿服务", labelEn: "Accommodation services" },
+  { id: "food_beverage", label: "餐飲服務", labelCn: "餐饮服务", labelEn: "Food and beverage service activities" },
+  { id: "transport_storage", label: "運輸及倉庫", labelCn: "运输及仓库", labelEn: "Transportation and storage" },
+  { id: "postal_courier", label: "郵政及速遞", labelCn: "邮政及速递", labelEn: "Postal and courier activities" },
+  { id: "info_comm", label: "資訊及通訊", labelCn: "资讯及通讯", labelEn: "Information and communications" },
+  { id: "financing", label: "金融業", labelCn: "金融业", labelEn: "Financing" },
+  { id: "insurance", label: "保險業", labelCn: "保险业", labelEn: "Insurance" },
+  { id: "real_estate", label: "地產業", labelCn: "地产业", labelEn: "Real estate" },
+  { id: "professional_business", label: "專業及商用服務", labelCn: "专业及商用服务", labelEn: "Professional and business services" },
+  { id: "cleaning", label: "清潔及同類服務", labelCn: "清洁及同类服务", labelEn: "Cleaning and similar activities" },
+  { id: "public_admin", label: "公共行政", labelCn: "公共行政", labelEn: "Public administration" },
+  { id: "education", label: "教育", labelCn: "教育", labelEn: "Education" },
+  { id: "health", label: "人類保健活動", labelCn: "人类保健活动", labelEn: "Human health activities" },
+  { id: "social_work", label: "社會工作活動", labelCn: "社会工作活动", labelEn: "Social work activities" },
+  { id: "arts_entertainment", label: "藝術、娛樂及康樂", labelCn: "艺术、娱乐及康乐", labelEn: "Arts, entertainment and recreation" },
+  { id: "other_services", label: "其他服務活動", labelCn: "其他服务活动", labelEn: "Other service activities" },
+  { id: "other_industries", label: "其他行業", labelCn: "其他行业", labelEn: "Other industries" },
+];
+export const JOB_TITLES = [
+  // office
+  { id: "clerk", role: "office", label: "文員", labelCn: "文员", labelEn: "Clerk", weight: 18, occ: "clerical", industry: "professional_business", work: "office", schedule: "office", pattern: "office", female: 0.62, ageMin: 20, ageMax: 60 },
+  { id: "admin_officer", role: "office", label: "行政主任", labelCn: "行政主任", labelEn: "Administrative officer", weight: 8, occ: "associate", industry: "professional_business", work: "office", schedule: "office", pattern: "office", female: 0.58, ageMin: 24, ageMax: 60 },
+  { id: "accounts_clerk", role: "office", label: "會計文員", labelCn: "会计文员", labelEn: "Accounts clerk", weight: 8, occ: "clerical", industry: "professional_business", work: "office", schedule: "office", pattern: "office", female: 0.68, ageMin: 20, ageMax: 58 },
+  { id: "accountant", role: "office", label: "會計師", labelCn: "会计师", labelEn: "Accountant", weight: 6, occ: "professionals", industry: "professional_business", work: "office", schedule: "office", pattern: "office", female: 0.52, ageMin: 25, ageMax: 62 },
+  { id: "lawyer", role: "office", label: "律師", labelCn: "律师", labelEn: "Lawyer", weight: 3, occ: "professionals", industry: "professional_business", work: "office", schedule: "office", pattern: "office", female: 0.48, ageMin: 25, ageMax: 65 },
+  { id: "hr_officer", role: "office", label: "人力資源主任", labelCn: "人力资源主任", labelEn: "Human resources officer", weight: 5, occ: "associate", industry: "professional_business", work: "office", schedule: "office", pattern: "office", female: 0.68, ageMin: 24, ageMax: 58 },
+  { id: "marketing_officer", role: "office", label: "市場推廣主任", labelCn: "市场推广主任", labelEn: "Marketing officer", weight: 7, occ: "associate", industry: "professional_business", work: "office", schedule: "office", pattern: "office", female: 0.58, ageMin: 22, ageMax: 55 },
+  { id: "designer", role: "office", label: "設計師", labelCn: "设计师", labelEn: "Designer", weight: 6, occ: "associate", industry: "arts_entertainment", work: "office", schedule: "office", pattern: "office", female: 0.52, ageMin: 21, ageMax: 55 },
+  { id: "journalist", role: "office", label: "記者", labelCn: "记者", labelEn: "Journalist", weight: 3, occ: "associate", industry: "info_comm", work: "office", schedule: "office", pattern: "shift", female: 0.5, ageMin: 22, ageMax: 58 },
+  { id: "secretary", role: "office", label: "秘書", labelCn: "秘书", labelEn: "Secretary", weight: 8, occ: "clerical", industry: "professional_business", work: "office", schedule: "office", pattern: "office", female: 0.85, ageMin: 21, ageMax: 58 },
+  { id: "customer_service", role: "office", label: "客戶服務主任", labelCn: "客户服务主任", labelEn: "Customer service officer", weight: 10, occ: "services", industry: "professional_business", work: "office", schedule: "office", pattern: "shift", female: 0.62, ageMin: 20, ageMax: 55 },
+  // finance
+  { id: "bank_clerk", role: "finance", label: "銀行職員", labelCn: "银行职员", labelEn: "Bank clerk", weight: 26, occ: "clerical", industry: "financing", work: "office", schedule: "office", pattern: "office", female: 0.62, ageMin: 20, ageMax: 58 },
+  { id: "financial_adviser", role: "finance", label: "理財顧問", labelCn: "理财顾问", labelEn: "Financial adviser", weight: 16, occ: "associate", industry: "financing", work: "office", schedule: "office", pattern: "office", female: 0.45, ageMin: 23, ageMax: 60 },
+  { id: "insurance_agent", role: "finance", label: "保險經紀", labelCn: "保险经纪", labelEn: "Insurance agent", weight: 20, occ: "services", industry: "insurance", work: "office", schedule: "office", pattern: "shift", female: 0.55, ageMin: 21, ageMax: 62 },
+  { id: "stockbroker", role: "finance", label: "證券經紀", labelCn: "证券经纪", labelEn: "Stockbroker", weight: 8, occ: "associate", industry: "financing", work: "office", schedule: "office", pattern: "office", female: 0.35, ageMin: 23, ageMax: 60 },
+  { id: "estate_agent", role: "finance", label: "地產代理", labelCn: "地产代理", labelEn: "Estate agent", weight: 17, occ: "services", industry: "real_estate", work: "retail", schedule: "retail", pattern: "weekend", female: 0.42, ageMin: 20, ageMax: 62 },
+  { id: "fund_manager", role: "finance", label: "基金經理", labelCn: "基金经理", labelEn: "Fund manager", weight: 3, occ: "managers", industry: "financing", work: "office", schedule: "office", pattern: "office", female: 0.35, ageMin: 28, ageMax: 60 },
+  // civil
+  { id: "gov_clerk", role: "civil", label: "政府文員", labelCn: "政府文员", labelEn: "Government clerk", weight: 34, occ: "clerical", industry: "public_admin", work: "civil", schedule: "office", pattern: "office", female: 0.58, ageMin: 20, ageMax: 60 },
+  { id: "police_officer", role: "civil", label: "警員", labelCn: "警员", labelEn: "Police officer", weight: 18, occ: "services", industry: "public_admin", work: "police", schedule: "retail", pattern: "shift", female: 0.25, ageMin: 19, ageMax: 55 },
+  { id: "firefighter", role: "civil", label: "消防員", labelCn: "消防员", labelEn: "Firefighter", weight: 8, occ: "services", industry: "public_admin", work: "fire", schedule: "retail", pattern: "shift", female: 0.08, ageMin: 19, ageMax: 55 },
+  { id: "immigration_officer", role: "civil", label: "入境事務主任", labelCn: "入境事务主任", labelEn: "Immigration officer", weight: 6, occ: "associate", industry: "public_admin", work: "civil", schedule: "retail", pattern: "shift", female: 0.45, ageMin: 21, ageMax: 58 },
+  { id: "customs_officer", role: "civil", label: "海關關員", labelCn: "海关关员", labelEn: "Customs officer", weight: 6, occ: "associate", industry: "public_admin", work: "civil", schedule: "retail", pattern: "shift", female: 0.35, ageMin: 20, ageMax: 58 },
+  { id: "postman", role: "civil", label: "郵差", labelCn: "邮差", labelEn: "Postman", weight: 6, occ: "elementary", industry: "postal_courier", work: "civil", schedule: "driver", pattern: "early", female: 0.25, ageMin: 20, ageMax: 60 },
+  { id: "librarian", role: "civil", label: "圖書館員", labelCn: "图书馆员", labelEn: "Librarian", weight: 4, occ: "associate", industry: "arts_entertainment", work: "library", schedule: "retail", pattern: "weekend", female: 0.7, ageMin: 22, ageMax: 60 },
+  { id: "housing_officer", role: "civil", label: "房屋署職員", labelCn: "房屋署职员", labelEn: "Housing officer", weight: 12, occ: "associate", industry: "public_admin", work: "civil", schedule: "office", pattern: "office", female: 0.52, ageMin: 22, ageMax: 60 },
+  // it
+  { id: "programmer", role: "it", label: "程式員", labelCn: "程序员", labelEn: "Programmer", weight: 34, occ: "associate", industry: "info_comm", work: "it", schedule: "office", pattern: "office", female: 0.28, ageMin: 21, ageMax: 52 },
+  { id: "systems_analyst", role: "it", label: "系統分析員", labelCn: "系统分析员", labelEn: "Systems analyst", weight: 14, occ: "associate", industry: "info_comm", work: "it", schedule: "office", pattern: "office", female: 0.32, ageMin: 24, ageMax: 55 },
+  { id: "network_engineer", role: "it", label: "網絡工程師", labelCn: "网络工程师", labelEn: "Network engineer", weight: 12, occ: "associate", industry: "info_comm", work: "it", schedule: "retail", pattern: "shift", female: 0.18, ageMin: 22, ageMax: 55 },
+  { id: "data_analyst", role: "it", label: "數據分析師", labelCn: "数据分析师", labelEn: "Data analyst", weight: 14, occ: "associate", industry: "info_comm", work: "it", schedule: "office", pattern: "office", female: 0.42, ageMin: 22, ageMax: 52 },
+  { id: "it_support", role: "it", label: "資訊科技支援員", labelCn: "资讯科技支援员", labelEn: "IT support technician", weight: 16, occ: "associate", industry: "info_comm", work: "it", schedule: "office", pattern: "office", female: 0.25, ageMin: 20, ageMax: 55 },
+  { id: "product_manager", role: "it", label: "產品經理", labelCn: "产品经理", labelEn: "Product manager", weight: 10, occ: "managers", industry: "info_comm", work: "it", schedule: "office", pattern: "office", female: 0.42, ageMin: 26, ageMax: 55 },
+  // teacher
+  { id: "kindergarten_teacher", role: "teacher", label: "幼稚園老師", labelCn: "幼儿园老师", labelEn: "Kindergarten teacher", weight: 18, occ: "professionals", industry: "education", work: "kindergarten", schedule: "office", pattern: "office", female: 0.95, ageMin: 21, ageMax: 58 },
+  { id: "primary_teacher", role: "teacher", label: "小學老師", labelCn: "小学老师", labelEn: "Primary school teacher", weight: 30, occ: "professionals", industry: "education", work: "primary", schedule: "office", pattern: "office", female: 0.8, ageMin: 22, ageMax: 60 },
+  { id: "secondary_teacher", role: "teacher", label: "中學老師", labelCn: "中学老师", labelEn: "Secondary school teacher", weight: 34, occ: "professionals", industry: "education", work: "secondary", schedule: "office", pattern: "office", female: 0.62, ageMin: 22, ageMax: 60 },
+  { id: "lecturer", role: "teacher", label: "大學講師", labelCn: "大学讲师", labelEn: "University lecturer", weight: 6, occ: "professionals", industry: "education", work: "university", schedule: "office", pattern: "office", female: 0.45, ageMin: 28, ageMax: 65 },
+  { id: "tutor", role: "teacher", label: "補習老師", labelCn: "补习老师", labelEn: "Tutor", weight: 8, occ: "associate", industry: "education", work: "school", schedule: "retail", pattern: "weekend", female: 0.55, ageMin: 20, ageMax: 60 },
+  { id: "special_teacher", role: "teacher", label: "特殊教育老師", labelCn: "特殊教育老师", labelEn: "Special education teacher", weight: 4, occ: "professionals", industry: "education", work: "special_school", schedule: "office", pattern: "office", female: 0.78, ageMin: 22, ageMax: 60 },
+  // medical
+  { id: "nurse", role: "medical", label: "護士", labelCn: "护士", labelEn: "Nurse", weight: 47, occ: "professionals", industry: "health", work: "hospital", schedule: "retail", pattern: "shift", female: 0.85, ageMin: 21, ageMax: 60 },
+  { id: "doctor", role: "medical", label: "醫生", labelCn: "医生", labelEn: "Doctor", weight: 12, occ: "professionals", industry: "health", work: "hospital", schedule: "retail", pattern: "shift", female: 0.45, ageMin: 26, ageMax: 65 },
+  { id: "pharmacist", role: "medical", label: "藥劑師", labelCn: "药剂师", labelEn: "Pharmacist", weight: 6, occ: "professionals", industry: "health", work: "pharmacy", schedule: "retail", pattern: "shift", female: 0.62, ageMin: 23, ageMax: 62 },
+  { id: "physiotherapist", role: "medical", label: "物理治療師", labelCn: "物理治疗师", labelEn: "Physiotherapist", weight: 10, occ: "professionals", industry: "health", work: "clinic", schedule: "office", pattern: "office", female: 0.55, ageMin: 23, ageMax: 60 },
+  { id: "ambulance_officer", role: "medical", label: "救護員", labelCn: "救护员", labelEn: "Ambulance officer", weight: 8, occ: "services", industry: "health", work: "fire", schedule: "retail", pattern: "shift", female: 0.22, ageMin: 20, ageMax: 55 },
+  { id: "dentist", role: "medical", label: "牙醫", labelCn: "牙医", labelEn: "Dentist", weight: 4, occ: "professionals", industry: "health", work: "clinic", schedule: "office", pattern: "office", female: 0.45, ageMin: 25, ageMax: 65 },
+  { id: "chinese_medicine_practitioner", role: "medical", label: "中醫師", labelCn: "中医师", labelEn: "Chinese medicine practitioner", weight: 5, occ: "professionals", industry: "health", work: "clinic", schedule: "retail", pattern: "weekend", female: 0.5, ageMin: 25, ageMax: 68 },
+  { id: "healthcare_assistant", role: "medical", label: "健康服務助理", labelCn: "健康服务助理", labelEn: "Healthcare assistant", weight: 8, occ: "elementary", industry: "health", work: "elderly", schedule: "retail", pattern: "shift", female: 0.78, ageMin: 20, ageMax: 62 },
+  // retail
+  { id: "shop_assistant", role: "retail", label: "店員", labelCn: "店员", labelEn: "Shop assistant", weight: 24, occ: "services", industry: "retail", work: "retail", schedule: "retail", pattern: "weekend", female: 0.62, ageMin: 18, ageMax: 60 },
+  { id: "cashier", role: "retail", label: "收銀員", labelCn: "收银员", labelEn: "Cashier", weight: 10, occ: "services", industry: "retail", work: "retail", schedule: "retail", pattern: "weekend", female: 0.72, ageMin: 18, ageMax: 62 },
+  { id: "convenience_store_clerk", role: "retail", label: "便利店店員", labelCn: "便利店店员", labelEn: "Convenience store clerk", weight: 12, occ: "services", industry: "retail", work: "retail", schedule: "retail", pattern: "shift", female: 0.5, ageMin: 18, ageMax: 58 },
+  { id: "pharmacy_assistant", role: "retail", label: "藥房職員", labelCn: "药房职员", labelEn: "Pharmacy assistant", weight: 6, occ: "services", industry: "retail", work: "pharmacy", schedule: "retail", pattern: "weekend", female: 0.6, ageMin: 19, ageMax: 60 },
+  { id: "market_vendor", role: "retail", label: "街市檔販", labelCn: "街市摊贩", labelEn: "Market vendor", weight: 10, occ: "services", industry: "retail", work: "market", schedule: "driver", pattern: "early", female: 0.48, ageMin: 25, ageMax: 68 },
+  { id: "supermarket_staff", role: "retail", label: "超市職員", labelCn: "超市职员", labelEn: "Supermarket staff", weight: 12, occ: "services", industry: "retail", work: "supermarket", schedule: "retail", pattern: "weekend", female: 0.62, ageMin: 18, ageMax: 62 },
+  // catering
+  { id: "waiter", role: "catering", label: "侍應", labelCn: "侍应", labelEn: "Waiter", weight: 24, occ: "services", industry: "food_beverage", work: "catering", schedule: "retail", pattern: "shift", female: 0.55, ageMin: 18, ageMax: 60 },
+  { id: "chef", role: "catering", label: "廚師", labelCn: "厨师", labelEn: "Chef", weight: 20, occ: "craft", industry: "food_beverage", work: "catering", schedule: "retail", pattern: "shift", female: 0.18, ageMin: 19, ageMax: 62 },
+  { id: "cha_chaan_teng_staff", role: "catering", label: "茶餐廳伙計", labelCn: "茶餐厅伙计", labelEn: "Cha chaan teng staff", weight: 16, occ: "services", industry: "food_beverage", work: "catering", schedule: "driver", pattern: "early", female: 0.45, ageMin: 18, ageMax: 65 },
+  { id: "barista", role: "catering", label: "咖啡師", labelCn: "咖啡师", labelEn: "Barista", weight: 8, occ: "services", industry: "food_beverage", work: "cafe", schedule: "retail", pattern: "weekend", female: 0.55, ageMin: 18, ageMax: 50 },
+  { id: "baker", role: "catering", label: "麵包師傅", labelCn: "面包师傅", labelEn: "Baker", weight: 8, occ: "craft", industry: "food_beverage", work: "catering", schedule: "driver", pattern: "early", female: 0.3, ageMin: 19, ageMax: 60 },
+  { id: "bartender", role: "catering", label: "酒吧侍應", labelCn: "酒吧侍应", labelEn: "Bartender", weight: 6, occ: "services", industry: "food_beverage", work: "bar", schedule: "night", pattern: "night", female: 0.35, ageMin: 20, ageMax: 55 },
+  { id: "housekeeper", role: "catering", label: "酒店房務員", labelCn: "酒店房务员", labelEn: "Hotel housekeeper", weight: 8, occ: "elementary", industry: "accommodation", work: "hotel", schedule: "retail", pattern: "shift", female: 0.72, ageMin: 20, ageMax: 62 },
+  // construction
+  { id: "construction_worker", role: "construction", label: "地盤工人", labelCn: "地盘工人", labelEn: "Construction worker", weight: 30, occ: "elementary", industry: "construction", work: "construction", schedule: "office", pattern: "early", female: 0.06, ageMin: 20, ageMax: 64 },
+  { id: "electrician", role: "construction", label: "電工", labelCn: "电工", labelEn: "Electrician", weight: 12, occ: "craft", industry: "construction", work: "construction", schedule: "office", pattern: "office", female: 0.04, ageMin: 20, ageMax: 62 },
+  { id: "plumber", role: "construction", label: "水喉匠", labelCn: "水喉匠", labelEn: "Plumber", weight: 8, occ: "craft", industry: "construction", work: "construction", schedule: "office", pattern: "office", female: 0.03, ageMin: 20, ageMax: 62 },
+  { id: "bar_bender", role: "construction", label: "紮鐵工人", labelCn: "扎铁工人", labelEn: "Bar bender", weight: 8, occ: "craft", industry: "construction", work: "construction", schedule: "office", pattern: "early", female: 0.02, ageMin: 20, ageMax: 62 },
+  { id: "scaffolder", role: "construction", label: "棚架工人", labelCn: "棚架工人", labelEn: "Scaffolder", weight: 6, occ: "craft", industry: "construction", work: "construction", schedule: "office", pattern: "early", female: 0.02, ageMin: 20, ageMax: 60 },
+  { id: "renovation_worker", role: "construction", label: "裝修師傅", labelCn: "装修师傅", labelEn: "Renovation worker", weight: 12, occ: "craft", industry: "construction", work: "construction", schedule: "office", pattern: "office", female: 0.05, ageMin: 21, ageMax: 64 },
+  { id: "engineer", role: "construction", label: "工程師", labelCn: "工程师", labelEn: "Engineer", weight: 8, occ: "professionals", industry: "construction", work: "office", schedule: "office", pattern: "office", female: 0.22, ageMin: 23, ageMax: 62 },
+  { id: "site_foreman", role: "construction", label: "地盤管工", labelCn: "地盘管工", labelEn: "Site foreman", weight: 8, occ: "associate", industry: "construction", work: "construction", schedule: "office", pattern: "early", female: 0.05, ageMin: 28, ageMax: 64 },
+  // driver
+  { id: "truck_driver", role: "driver", label: "貨車司機", labelCn: "货车司机", labelEn: "Truck driver", weight: 26, occ: "operators", industry: "transport_storage", work: "transport", schedule: "driver", pattern: "early", female: 0.04, ageMin: 23, ageMax: 64 },
+  { id: "bus_driver", role: "driver", label: "巴士司機", labelCn: "巴士司机", labelEn: "Bus driver", weight: 14, occ: "operators", industry: "transport_storage", work: "depot", schedule: "driver", pattern: "shift", female: 0.08, ageMin: 23, ageMax: 62 },
+  { id: "taxi_driver", role: "driver", label: "的士司機", labelCn: "的士司机", labelEn: "Taxi driver", weight: 18, occ: "operators", industry: "transport_storage", work: "transport", schedule: "driver", pattern: "shift", female: 0.06, ageMin: 24, ageMax: 68 },
+  { id: "minibus_driver", role: "driver", label: "小巴司機", labelCn: "小巴司机", labelEn: "Minibus driver", weight: 10, occ: "operators", industry: "transport_storage", work: "depot", schedule: "driver", pattern: "shift", female: 0.05, ageMin: 24, ageMax: 65 },
+  { id: "train_driver", role: "driver", label: "港鐵車長", labelCn: "港铁车长", labelEn: "Train driver", weight: 5, occ: "operators", industry: "transport_storage", work: "depot", schedule: "retail", pattern: "shift", female: 0.15, ageMin: 21, ageMax: 60 },
+  { id: "courier", role: "driver", label: "速遞員", labelCn: "速递员", labelEn: "Courier", weight: 10, occ: "elementary", industry: "postal_courier", work: "transport", schedule: "driver", pattern: "office", female: 0.15, ageMin: 20, ageMax: 60 },
+  { id: "warehouse_worker", role: "driver", label: "倉務員", labelCn: "仓务员", labelEn: "Warehouse worker", weight: 9, occ: "elementary", industry: "transport_storage", work: "warehouse", schedule: "retail", pattern: "shift", female: 0.25, ageMin: 19, ageMax: 62 },
+  { id: "seafarer", role: "driver", label: "船員", labelCn: "船员", labelEn: "Seafarer", weight: 3, occ: "operators", industry: "transport_storage", work: "pier", schedule: "retail", pattern: "shift", female: 0.08, ageMin: 20, ageMax: 60 },
+  { id: "cabin_crew", role: "driver", label: "機艙服務員", labelCn: "机舱服务员", labelEn: "Cabin crew", weight: 5, occ: "services", industry: "transport_storage", work: "airport", schedule: "retail", pattern: "shift", female: 0.7, ageMin: 20, ageMax: 50 },
+  // gig
+  { id: "food_delivery_rider", role: "gig", label: "外賣員", labelCn: "外卖员", labelEn: "Food delivery rider", weight: 62, occ: "elementary", industry: "postal_courier", work: "gig", schedule: "driver", pattern: "shift", female: 0.2, ageMin: 18, ageMax: 55 },
+  { id: "parcel_delivery_courier", role: "gig", label: "速遞派件員", labelCn: "速递派件员", labelEn: "Parcel delivery courier", weight: 28, occ: "elementary", industry: "postal_courier", work: "gig", schedule: "driver", pattern: "office", female: 0.2, ageMin: 18, ageMax: 58 },
+  { id: "ride_hailing_driver", role: "gig", label: "網約車司機", labelCn: "网约车司机", labelEn: "Ride-hailing driver", weight: 10, occ: "operators", industry: "transport_storage", work: "transport", schedule: "driver", pattern: "shift", female: 0.1, ageMin: 23, ageMax: 62 },
+  // cleaning
+  { id: "cleaner", role: "cleaning", label: "清潔工", labelCn: "清洁工", labelEn: "Cleaner", weight: 58, occ: "elementary", industry: "cleaning", work: "cleaning", schedule: "office", pattern: "office", female: 0.65, ageMin: 28, ageMax: 66 },
+  { id: "street_cleaner", role: "cleaning", label: "街道清潔工", labelCn: "街道清洁工", labelEn: "Street cleaner", weight: 18, occ: "elementary", industry: "cleaning", work: "cleaning", schedule: "driver", pattern: "early", female: 0.55, ageMin: 30, ageMax: 66 },
+  { id: "dishwasher", role: "cleaning", label: "洗碗工", labelCn: "洗碗工", labelEn: "Dishwasher", weight: 12, occ: "elementary", industry: "food_beverage", work: "catering", schedule: "retail", pattern: "shift", female: 0.68, ageMin: 25, ageMax: 66 },
+  { id: "refuse_collector", role: "cleaning", label: "垃圾車工人", labelCn: "垃圾车工人", labelEn: "Refuse collector", weight: 12, occ: "elementary", industry: "cleaning", work: "cleaning", schedule: "driver", pattern: "early", female: 0.12, ageMin: 25, ageMax: 62 },
+  // security
+  { id: "security_guard", role: "security", label: "保安員", labelCn: "保安员", labelEn: "Security guard", weight: 74, occ: "services", industry: "other_services", work: "security", schedule: "night", pattern: "shift", female: 0.22, ageMin: 24, ageMax: 65 },
+  { id: "building_caretaker", role: "security", label: "大廈管理員", labelCn: "大厦管理员", labelEn: "Building caretaker", weight: 26, occ: "services", industry: "real_estate", work: "security", schedule: "office", pattern: "shift", female: 0.3, ageMin: 35, ageMax: 68 },
+  // night
+  { id: "night_nurse", role: "night", label: "夜更護士", labelCn: "夜更护士", labelEn: "Night-shift nurse", weight: 18, occ: "professionals", industry: "health", work: "hospital", schedule: "night", pattern: "night", female: 0.85, ageMin: 21, ageMax: 58 },
+  { id: "night_warehouse_worker", role: "night", label: "夜更倉務員", labelCn: "夜更仓务员", labelEn: "Night warehouse worker", weight: 26, occ: "elementary", industry: "transport_storage", work: "warehouse", schedule: "night", pattern: "night", female: 0.2, ageMin: 20, ageMax: 60 },
+  { id: "night_convenience_clerk", role: "night", label: "通宵便利店店員", labelCn: "通宵便利店店员", labelEn: "Overnight convenience store clerk", weight: 14, occ: "services", industry: "retail", work: "retail", schedule: "night", pattern: "night", female: 0.4, ageMin: 18, ageMax: 55 },
+  { id: "night_driver", role: "night", label: "夜更司機", labelCn: "夜更司机", labelEn: "Night-shift driver", weight: 16, occ: "operators", industry: "transport_storage", work: "transport", schedule: "night", pattern: "night", female: 0.05, ageMin: 23, ageMax: 62 },
+  { id: "night_cleaner", role: "night", label: "夜更清潔工", labelCn: "夜更清洁工", labelEn: "Night cleaner", weight: 26, occ: "elementary", industry: "cleaning", work: "cleaning", schedule: "night", pattern: "night", female: 0.6, ageMin: 28, ageMax: 64 },
+  // retail
+  { id: "hairdresser", role: "retail", label: "理髮師", labelCn: "理发师", labelEn: "Hairdresser", weight: 6, occ: "services", industry: "other_services", work: "salon", schedule: "retail", pattern: "weekend", female: 0.45, ageMin: 19, ageMax: 60 },
+  { id: "beautician", role: "retail", label: "美容師", labelCn: "美容师", labelEn: "Beautician", weight: 4, occ: "services", industry: "other_services", work: "salon", schedule: "retail", pattern: "weekend", female: 0.92, ageMin: 19, ageMax: 55 },
+  { id: "fitness_coach", role: "retail", label: "健身教練", labelCn: "健身教练", labelEn: "Fitness coach", weight: 4, occ: "services", industry: "arts_entertainment", work: "gym", schedule: "retail", pattern: "weekend", female: 0.38, ageMin: 20, ageMax: 50 },
+  // civil
+  { id: "social_worker", role: "civil", label: "社工", labelCn: "社工", labelEn: "Social worker", weight: 6, occ: "professionals", industry: "social_work", work: "social", schedule: "office", pattern: "office", female: 0.72, ageMin: 22, ageMax: 60 },
+  // office
+  { id: "office_manager", role: "office", label: "經理", labelCn: "经理", labelEn: "Manager", weight: 18, occ: "managers", industry: "professional_business", work: "office", schedule: "office", pattern: "office", female: 0.42, ageMin: 28, ageMax: 62 },
+  // retail
+  { id: "retail_manager", role: "retail", label: "店舖經理", labelCn: "店铺经理", labelEn: "Shop manager", weight: 12, occ: "managers", industry: "retail", work: "mall", schedule: "retail", pattern: "weekend", female: 0.52, ageMin: 26, ageMax: 60 },
+  // catering
+  { id: "restaurant_manager", role: "catering", label: "餐廳經理", labelCn: "餐厅经理", labelEn: "Restaurant manager", weight: 10, occ: "managers", industry: "food_beverage", work: "catering", schedule: "retail", pattern: "shift", female: 0.4, ageMin: 26, ageMax: 60 },
+  // finance
+  { id: "bank_manager", role: "finance", label: "銀行經理", labelCn: "银行经理", labelEn: "Bank manager", weight: 10, occ: "managers", industry: "financing", work: "office", schedule: "office", pattern: "office", female: 0.45, ageMin: 30, ageMax: 60 },
+  // construction
+  { id: "project_manager", role: "construction", label: "項目經理", labelCn: "项目经理", labelEn: "Project manager", weight: 8, occ: "managers", industry: "construction", work: "office", schedule: "office", pattern: "office", female: 0.18, ageMin: 28, ageMax: 62 },
+];
+export const JOB_TITLES_BY_ROLE = {};
+for (const job of JOB_TITLES) (JOB_TITLES_BY_ROLE[job.role] ||= []).push(job);
+export function jobTitleById(id) { return JOB_TITLES.find((j) => j.id === id) || null; }
+export function jobTitleLabel(job, lang = "zh-HK") {
+  if (!job) return "";
+  return lang === "en" ? job.labelEn : lang === "zh-CN" ? job.labelCn : job.label;
+}
 
 // Activity-by-hour calibration targets (% of population, rows = hour
 // 0..23, columns in ACTIVITY_ORDER). Derived transparently from Hong
@@ -902,6 +1076,32 @@ export const WORKPLACE_TYPES = {
   security: ["commercial_building", "mall", "office", "hospital", "government", "transport_hub"],
   night: ["hospital", "hotel", "transport_hub", "warehouse", "commercial_building"],
   industrial: ["industrial_building", "warehouse", "commercial_building"],
+  // Job-title workplace keys (finer than role keys): a nurse works at
+  // a hospital/clinic, a kindergarten teacher at a kindergarten, a
+  // market vendor at a market, police/fire at their stations.
+  kindergarten: ["kindergarten", "childcare"],
+  special_school: ["special_school", "primary_school", "secondary_school"],
+  clinic: ["clinic", "hospital"],
+  pharmacy: ["pharmacy", "shop"],
+  market: ["market", "supermarket"],
+  supermarket: ["supermarket", "market", "mall"],
+  mall: ["mall", "shop"],
+  cafe: ["cafe", "restaurant"],
+  bar: ["bar", "restaurant", "hotel"],
+  police: ["police", "government"],
+  fire: ["fire_station"],
+  library: ["library", "community"],
+  sports: ["sports", "park", "community"],
+  government: ["government", "office"],
+  social: ["community", "elderly_care", "government", "clinic"],
+  salon: ["service", "shop", "mall"],
+  gym: ["sports", "mall", "commercial_building"],
+  depot: ["transport_hub", "warehouse", "parking"],
+  warehouse: ["warehouse", "industrial_building"],
+  pier: ["pier", "transport_hub"],
+  airport: ["transport_hub"],
+  elderly: ["elderly_care", "hospital", "clinic"],
+  parking: ["parking", "transport_hub", "commercial_building"],
 };
 
 // Tourist markets: HKTB/C&SD 2025 arrivals 49.89M (overnight 46.5%,

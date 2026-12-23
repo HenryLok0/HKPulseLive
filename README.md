@@ -39,8 +39,11 @@ Live site: <https://hkpulselive.henrylok.me/>
 
 ### Transport and citizen identity
 
-- 20 occupations; age, sex, marital status, education and household
-  composition are generated from Hong Kong census structure.
+- 21 citizen roles with 98 specific job titles inside the 14 employed
+  roles (nurse, bus driver, market vendor, kindergarten teacher, …);
+  age, sex, marital status, education and household composition are
+  generated from Hong Kong census structure. Search by job title, or
+  filter the map by occupation group.
 - Mode share is calibrated to the 2021 Population Census, Table 6.21:
   MTR 43%, franchised bus 25%, walking 10.5%, private car 7.1%,
   minibus 5.6%, ferry 0.8%.
@@ -330,14 +333,20 @@ licences and record counts are recorded in
   Kwun Tong Bypass regression case); vehicles never use
   pedestrian-only paths. Pedestrians walk on a pavement offset beside
   the carriageway, entering it only briefly when crossing.
-- **Occupations and workplaces**: occupation mix is calibrated to
-  census / General Household Survey industry structure, and workplaces
-  are matched by occupation to real place types (teachers → schools,
-  medical staff → hospitals/clinics, catering → restaurants, retail →
-  malls/shops, finance/clerical/IT → offices, construction →
-  industrial/site buildings, transport & logistics → warehouses and
-  transport hubs, delivery riders → restaurants/shops, domestic helpers
-  → the employer's home). Open data contains no employer–employee
+- **Occupations and workplaces**: 98 specific job titles sit inside
+  the 14 employed roles; title weights are shares within the parent
+  role (summing to 100 per role), so the calibrated parent mix does
+  not move. Each title maps to one of the 9 official occupation
+  groups and 21 industries (C&SD General Household Survey 2025, see
+  `data/jobs-manifest.json`), a workplace place type and a schedule
+  pattern (office / shift / early / night / weekend). Workplaces are
+  matched by title to real place types (kindergarten teachers →
+  kindergartens, nurses → hospitals/clinics, market vendors → markets,
+  police/firefighters → their stations, bus drivers → depots/transport
+  hubs, domestic helpers → the employer's home). Within-role title
+  shares are labelled estimates — no official title-level table is
+  published — and the calibration panel compares the simulated
+  occupation-group mix against the GHS benchmark. Open data contains no employer–employee
   matching, so a workplace is "a real place of the right type in the
   right district", never claimed to be the person's real employer.
 - **Passenger loads**: simulated citizens are a sample (about 1 person

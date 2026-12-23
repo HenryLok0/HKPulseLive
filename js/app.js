@@ -1,19 +1,19 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, operatorLabel,
-} from "./data.js?v=20261223k";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
+} from "./data.js?v=20261223l";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261223k";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223k";
-import { PulseRenderer } from "./render.js?v=20261223k";
-import { loadLand } from "./land.js?v=20261223k";
-import { loadRoads } from "./roads.js?v=20261223k";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261223k";
-import { initFeatures, parseShareParams, showScenarioBanner } from "./features.js?v=20261223k";
-import { initPlus } from "./plus.js?v=20261223k";
+} from "./apis.js?v=20261223l";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223l";
+import { PulseRenderer } from "./render.js?v=20261223l";
+import { loadLand } from "./land.js?v=20261223l";
+import { loadRoads } from "./roads.js?v=20261223l";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261223l";
+import { initFeatures, parseShareParams, showScenarioBanner } from "./features.js?v=20261223l";
+import { initPlus } from "./plus.js?v=20261223l";
 
 const shareParams = parseShareParams();
 
@@ -117,6 +117,13 @@ function renderLegend() {
 
 function renderFilters() {
   const box = $("activityFilters");
+  const jobSel = document.createElement("select");
+  jobSel.id = "jobFilter";
+  jobSel.setAttribute("aria-label", "按職業篩選地圖");
+  jobSel.innerHTML = `<option value="">全部職業</option>`
+    + OCCUPATION_GROUPS.map((g) => `<option value="${g.id}">${g.label}</option>`).join("");
+  jobSel.addEventListener("change", () => { engine.jobFilter = jobSel.value || null; });
+  box.appendChild(jobSel);
   const all = document.createElement("button");
   all.type = "button";
   all.textContent = "全部活動";
@@ -350,10 +357,10 @@ function touristFacts(agent) {
 
 function dutyFact(agent) {
   if (["primary", "secondary", "university", "student"].includes(agent.role)) return ["學校", agent.work.name];
-  if (agent.role === "teacher") return ["學校", agent.work.name];
   if (agent.role === "tourist") return ["住宿", agent.homeName];
   if (["retiree", "home", "helper"].includes(agent.role)) return ["日常", "多數留喺屋企附近"];
-  return ["返工", agent.work.name];
+  // Specific job title + real workplace, e.g. 護士 · 瑪麗醫院.
+  return ["職業", `${agent.jobLabel || agent.roleLabel} · ${agent.work.name}`];
 }
 
 function commuteText(place, goingTo) {
@@ -607,7 +614,7 @@ function showPerson(agent) {
   $("personCard").className = "person";
   $("personCard").innerHTML = `
     <h3>${escapeHtml(agent.name)}</h3>
-    <div class="who">${escapeHtml(agent.roleLabel)} · ${escapeHtml(agent.gender)} · ${agent.age} 歲 · ${escapeHtml(agent.district)}</div>
+    <div class="who">${escapeHtml(agent.jobLabel || agent.roleLabel)} · ${escapeHtml(agent.gender)} · ${agent.age} 歲 · ${escapeHtml(agent.district)}</div>
     <div class="chips"><span>${moodChip}</span><span>${energyChip}</span><span>${hungerChip}</span></div>
     <div class="now-block">
       <small>而家 <time class="hl-time">${clockLabel(engine.simTime)}</time> · ${escapeHtml(activityLabel(agent.activity))}${agent.subActivity ? ` · ${escapeHtml(agent.subActivity)}` : ""}</small>
@@ -637,7 +644,7 @@ function showPerson(agent) {
   };
   bindCard($("personCard"));
   $("sheetName").textContent = agent.name;
-  $("sheetMeta").textContent = `${agent.roleLabel} · ${agent.age} 歲`;
+  $("sheetMeta").textContent = `${agent.jobLabel || agent.roleLabel} · ${agent.age} 歲`;
   $("personSheetBody").innerHTML = $("personCard").innerHTML;
   bindCard($("personSheetBody"));
   if (window.innerWidth < 1024) {
@@ -1051,7 +1058,7 @@ function renderFavList() {
   box.innerHTML = agents.slice(0, 30).map((a, i) => `
     <button type="button" class="fav-item" data-fav="${i}">
       <b>${escapeHtml(a.name)}</b>
-      <small>${escapeHtml(a.roleLabel)} · ${a.age} 歲 · ${escapeHtml(a.homeName)}</small>
+      <small>${escapeHtml(a.jobLabel || a.roleLabel)} · ${a.age} 歲 · ${escapeHtml(a.homeName)}</small>
     </button>
   `).join("");
   for (const btn of box.querySelectorAll("[data-fav]")) {
@@ -1130,7 +1137,7 @@ function searchAgents(query) {
   if (!q) return [];
   const hits = [];
   for (const a of engine.agents) {
-    const hay = `${a.name}|${a.homeName}|${a.roleLabel}|${a.district}|${a.place}|${a.work.name}`.toLowerCase();
+    const hay = `${a.name}|${a.homeName}|${a.roleLabel}|${a.jobLabel || ""}|${a.jobLabelCn || ""}|${a.jobLabelEn || ""}|${a.district}|${a.place}|${a.work.name}`.toLowerCase();
     if (hay.includes(q)) hits.push(a);
     if (hits.length >= 40) break;
   }
@@ -1242,7 +1249,7 @@ function searchAll(query) {
   if (people.length) {
     groups.push({ label: "模擬市民", items: people.slice(0, 8).map((agent) => ({
       kind: "person", agent, title: agent.name,
-      sub: `${agent.roleLabel} · ${agent.age} 歲 · ${agent.homeName} · ${activityLabel(agent.activity)}`,
+      sub: `${agent.jobLabel || agent.roleLabel} · ${agent.age} 歲 · ${agent.work?.name || agent.homeName} · ${activityLabel(agent.activity)}`,
     })) });
   }
   // Events / venues today.

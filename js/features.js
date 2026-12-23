@@ -4,9 +4,9 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS } from "./data.js?v=20261223k";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261223l";
 
-export const APP_VERSION = "20261223k";
+export const APP_VERSION = "20261223l";
 
 const STR = {
   "zh-HK": {
@@ -49,7 +49,15 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261223k", date: "2026-12-23",
+    version: "20261223l", date: "2026-12-23",
+    items: [
+      "職業加細到 98 種職銜：護士、巴士司機、街市檔販、幼稚園老師等，市民卡顯示職銜加工作地點",
+      "每個職銜對應統計處九大職業類、21 種行業同真實工作地點類型，作息跟職銜（夜更、輪班、清晨）",
+      "搜尋可以打職銜搵人，地圖可以按職業大類篩選，校準面板有職業分佈對照",
+    ],
+  },
+  {
+    version: "20261223l", date: "2026-12-23",
     items: [
       "活動分佈逐小時校準：23:00 瞓覺由約 85% 修正到約三成，大部分人喺屋企休息／休閒",
       "車輛數量跟真實班次：繁忙時間約 7,300 架公共交通車輛行駛中，分層模擬同渲染",
@@ -58,7 +66,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223k", date: "2026-12-23",
+    version: "20261223l", date: "2026-12-23",
     items: [
       "「探索」新面板：導賞、真實預計到站、即時圖層、市民人生、15 分鐘生活圈",
       "規劃／年代對照、城市日報、聽日預測、異常偵測、我的通勤",
@@ -68,7 +76,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223k", date: "2026-12-23",
+    version: "20261223l", date: "2026-12-23",
     items: [
       "校準面板：模擬數字同真實基準並排，偏差一目了然",
       "數據新鮮度面板：每個來源、更新日期、即時數據來源健康狀態",
@@ -80,7 +88,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261223k", date: "2026-12-23",
+    version: "20261223l", date: "2026-12-23",
     items: ["隧道車輛唔再喺海面行", "港鐵跟真軌道、巴士跟真路線", "統一搜尋", "緊急車輛", "人口檔位 6,000–20,000"],
   },
 ];
@@ -208,6 +216,17 @@ function renderCalibration(body) {
       <td>${bench.peakInService.toLocaleString()}</td><td>${bench.fleet.toLocaleString()}</td>
       <td class="hint">${esc(bench.note)}${fleet[kind]?.lightweight ? `；輕量模擬 ${fleet[kind].lightweight.toLocaleString()} 架` : ""}</td></tr>`;
   }).join("");
+  const jobs = e.jobStats ? e.jobStats() : { employed: 0, byTitle: {}, byRole: {}, byGroup: {}, byIndustry: {} };
+  const groupRows = OCCUPATION_GROUPS.map((g) =>
+    calibRow(g.label, pct(jobs.byGroup[g.id] || 0, jobs.employed || 1), g.sharePct, "%", 6, "統計處 2025")).join("");
+  const roleRows = ROLES.filter((r) => jobs.byRole[r.id]).map((r) => {
+    const titles = JOB_TITLES.filter((j) => j.role === r.id);
+    const top = titles.map((j) => [j.label, jobs.byTitle[j.id] || 0])
+      .sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([label, n]) => `${label} ${n}`).join("、");
+    return `<tr><td>${esc(r.label)}</td><td>${(jobs.byRole[r.id] || 0).toLocaleString()}</td>
+      <td>${titles.length} 種</td><td class="hint">${esc(top)}</td></tr>`;
+  }).join("");
   const districtRows = ctx.districts.map((d) => {
     const simShare = pct(e.agents.filter((a) => a.districtId === d.id).length, total);
     const benchShare = pct(d.pop, ctx.districts.reduce((x, y) => x + y.pop, 0));
@@ -257,6 +276,14 @@ function renderCalibration(body) {
     <table class="calib"><tbody>
       ${calibRow("內地旅客佔旅客", mainland, 75.83, "%", 8, `旅客樣本 ${tourists.length} 人`)}
     </tbody></table>
+    <h3>職業分佈（98 種職銜，統計處九大類對照）</h3>
+    <p class="hint">在職市民每人有具體職銜（例如護士、巴士司機、街市檔販），職銜比例係母角色內嘅估計分佈，
+    母角色總比例不變；九大職業類基準係統計處 2025 年綜合住戶統計（就業人口比例）。
+    模擬市民入面在職約 ${jobs.employed.toLocaleString()} 人（家務助理計入非技術工人）。</p>
+    <table class="calib"><thead><tr><th>職業大類</th><th>模擬</th><th>基準</th><th>偏差</th><th></th></tr></thead>
+    <tbody>${groupRows}</tbody></table>
+    <table class="calib"><thead><tr><th>母角色</th><th>模擬人數</th><th>職銜種類</th><th>最多三種</th></tr></thead>
+    <tbody>${roleRows}</tbody></table>
     <h3>十八區人口分佈（普查／區議會分區人口）</h3>
     <table class="calib"><thead><tr><th>地區</th><th>模擬</th><th>基準</th><th>偏差</th><th></th></tr></thead>
     <tbody>${districtRows}</tbody></table>`;
