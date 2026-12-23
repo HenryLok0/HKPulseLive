@@ -12,7 +12,7 @@
  * standing at home or on a hillside.
  */
 
-const VERSION = "20261223e";
+const VERSION = "20261223f";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -91,6 +91,7 @@ export const registry = {
   routesByStop: new Map(),
   stopGrid: new Map(),
   manifest: null,
+  railGeometry: {},
   loaded: false,
 };
 
@@ -324,6 +325,7 @@ export async function loadOpenData(onProgress = () => {}) {
     ["data/places-buildings-2.json", "places"],
     ["data/official-places.json", "places"],
     ["data/transit.json", "transit"],
+    ["data/rail-geometry.json", "rail"],
     ["data/open-data-manifest.json", "manifest"],
   ];
   const placePayloads = [];
@@ -333,6 +335,7 @@ export async function loadOpenData(onProgress = () => {}) {
       const payload = await fetchJson(`${path}?v=${VERSION}`);
       if (kind === "places") placePayloads.push(payload);
       else if (kind === "transit") setTransit(payload);
+      else if (kind === "rail") registry.railGeometry = payload.lines || {};
       else registry.manifest = payload;
     } catch {
       // Optional generated data; engine falls back to curated anchors.

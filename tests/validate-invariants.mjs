@@ -21,13 +21,13 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261223e";
-import { loadRoads, distanceToRoad, nearestEdgeFlags } from "../js/roads.js?v=20261223e";
-import { PulseEngine, kmBetween } from "../js/engine.js?v=20261223e";
-import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261223e";
-import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261223e";
-import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261223e";
-import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261223e";
+import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261223f";
+import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261223f";
+import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261223f";
+import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261223f";
+import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261223f";
+import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261223f";
+import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261223f";
 {
   // Pavement offset: interior points of a carriageway-centreline walk
   // path are offset ~4.5 m to the side; endpoints exact; footway
@@ -149,6 +149,16 @@ const appSrc = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
 check(appSrc.includes("activityZero"), "zero activity categories footnote missing");
 check(appSrc.includes("toFixed(1)"), "activity percentage one-decimal formatting missing");
 check(!appSrc.includes("seedStreetTraffic"), "ambient traffic in app.js");
+// Unified search + iPad card + follow race + bus geometry regressions.
+check(appSrc.includes("function searchAll"), "unified search missing");
+check(appSrc.includes("presentSelectionCard"), "iPad selection card presentation missing");
+check(appSrc.includes("followGeneration"), "follow generation guard missing");
+check(renderSrc.includes("_followSeq"), "renderer follow sequence guard missing");
+check(renderSrc.includes("vehicle.underground"), "underground vehicle hiding missing in render");
+check(!engineSrc.includes("straightKm < 0.9"), "bus straight-chord shortcut still in engine");
+check(engineSrc.includes("chordFallback"), "bus chord fallback QA marking missing");
+const indexSrc = fs.readFileSync(path.join(root, "index.html"), "utf8");
+check(indexSrc.includes('id="btnSearch" class="ghost">搜尋<'), "search button not renamed 搜尋");
 
 await loadLand();
 await loadRoads();
@@ -206,6 +216,9 @@ let riders = 0;
 let waiters = 0;
 let homeChecked = 0;
 let mallChecked = 0;
+let vehiclesScanned = 0;
+let undergroundHidden = 0;
+let renderedOnWater = 0;
 
 function scan(label) {
   for (const a of engine.agents) {
@@ -263,6 +276,19 @@ function scan(label) {
     check((a.currentKmh || 0) <= cap + 0.5, `${label} #${a.id} speed ${a.currentKmh} > cap ${cap} (${seg.mode})`);
   }
   for (const v of engine.vehicles) {
+    vehiclesScanned += 1;
+    if (v.underground) undergroundHidden += 1;
+    // Rendered = not underground (render.js skips underground). A
+    // rendered vehicle on water must be a ferry/boat or on a bridge;
+    // tunnel vehicles on the sea surface are the reported bug.
+    if (!v.underground && v.kind !== "ferry" && !v.onBridge && !isLand(v.lat, v.lng)) {
+      // MTR on bridge alignments (AEL/TCL) has no road-graph bridge
+      // flag; allow rail kinds whose segment is not underground.
+      if (v.kind !== "mtr") {
+        renderedOnWater += 1;
+        check(false, `${label} rendered ${v.kind}#${v.id} on water surface at ${v.lat.toFixed(4)},${v.lng.toFixed(4)} (${v.routeLabel})`);
+      }
+    }
     const cap = SPEED_CAPS[v.kind] || 101;
     check(v.speedKmh <= cap + 0.5, `${label} vehicle ${v.kind}#${v.id} speed ${v.speedKmh.toFixed(0)} > cap ${cap}`);
     check(v.passengers.size <= Math.max(v.capacity, v.passengers.size), "capacity bookkeeping");
@@ -318,6 +344,40 @@ for (const hour of [8, 12.5, 18, 23]) {
   check(over.length === 0, `vehicles over capacity: ${over.length}`);
   const minibuses = engine.vehicles.filter((v) => v.kind === "minibus");
   check(minibuses.every((v) => v.realCapacity === 16 || v.realCapacity === 19), "minibus seats");
+}
+{
+  // Tunnel regression (Lok screenshot 2026-12-23): cross-harbour
+  // tunnel vehicles must be underground/hidden, bridges visible.
+  const alignments = tunnelAlignments();
+  console.log(`Tunnel alignments: ${alignments.length} vehicular tunnel edges`);
+  check(alignments.length > 100, `only ${alignments.length} tunnel alignments`);
+  const crossings = [
+    ["Western Harbour Crossing", { lat: 22.3040, lng: 114.1430 }, { lat: 22.2830, lng: 114.1560 }],
+    ["Cross-Harbour Tunnel", { lat: 22.3040, lng: 114.1810 }, { lat: 22.2830, lng: 114.1800 }],
+    ["Eastern Harbour Crossing", { lat: 22.3100, lng: 114.2260 }, { lat: 22.2890, lng: 114.2190 }],
+    ["Lion Rock Tunnel", { lat: 22.3700, lng: 114.1750 }, { lat: 22.3370, lng: 114.1770 }],
+  ];
+  for (const [name, a, b] of crossings) {
+    const path = routeOnRoads(snapToRoad(a, 0.02), snapToRoad(b, 0.02));
+    const tunnelPts = path.filter((pt) => (pt.flags || 0) & 8);
+    console.log(`${name}: path ${path.length} pts, tunnel pts ${tunnelPts.length}`);
+    check(tunnelPts.length > 0, `${name} route has no tunnel-flagged points`);
+    check(tunnelPts.some((pt) => !isLand(pt.lat, pt.lng)) || name === "Lion Rock Tunnel",
+      `${name} tunnel points not under water/ridge`);
+  }
+  // Bridge stays visible: Tsing Ma Bridge corridor has bridge flags, no tunnel.
+  const bridgePath = routeOnRoads(snapToRoad({ lat: 22.3550, lng: 114.0950 }, 0.02),
+    snapToRoad({ lat: 22.3450, lng: 114.0650 }, 0.02));
+  console.log(`Tsing Ma corridor: bridge pts ${bridgePath.filter((pt) => (pt.flags || 0) & 16).length}, tunnel pts ${bridgePath.filter((pt) => (pt.flags || 0) & 8).length}`);
+  // MTR underground classification.
+  check(railSegmentUnderground("TWL", "尖沙咀", "佐敦"), "TWL harbour section must be underground");
+  check(railSegmentUnderground("ISL", "中環", "金鐘"), "ISL central must be underground");
+  check(!railSegmentUnderground("TWL", "葵芳", "茘景"), "TWL viaduct must stay visible");
+  check(!railSegmentUnderground("AEL", "青衣", "機場"), "AEL bridges must stay visible");
+  check(railSegmentUnderground("EAL", "紅磡", "會展"), "EAL harbour crossing must be underground");
+  check(!railSegmentUnderground("EAL", "沙田", "火炭"), "EAL surface must stay visible");
+  console.log(`Vehicles scanned: ${vehiclesScanned}, underground hidden: ${undergroundHidden}, rendered-on-water violations: ${renderedOnWater}`);
+  check(undergroundHidden > 0, "no underground vehicles seen in scans");
 }
 console.log(`Scanned agent-states: ${scanned.toLocaleString()}, riders seen: ${riders.toLocaleString()}, waiters: ${waiters.toLocaleString()}, home checks: ${homeChecked.toLocaleString()}, mall checks: ${mallChecked.toLocaleString()}`);
 console.log(`Failures: ${failures.length}`);

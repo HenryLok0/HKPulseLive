@@ -37,35 +37,35 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="css/app.css?v=20261223e" />
+  <link rel="stylesheet" href="css/app.css?v=20261223f" />
   <!-- Start the big data downloads and module graph immediately instead of
        waiting for the Leaflet script + module discovery waterfall. URLs must
        match the fetch()/import URLs exactly (including ?v=) or the browser
        downloads twice. -->
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-1.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-2.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-3.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-4.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-5.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-6.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/hk-districts.geojson?v=20261223e" />
-  <link rel="modulepreload" href="js/app.js?v=20261223e" />
-  <link rel="modulepreload" href="js/data.js?v=20261223e" />
-  <link rel="modulepreload" href="js/engine.js?v=20261223e" />
-  <link rel="modulepreload" href="js/render.js?v=20261223e" />
-  <link rel="modulepreload" href="js/apis.js?v=20261223e" />
-  <link rel="modulepreload" href="js/land.js?v=20261223e" />
-  <link rel="modulepreload" href="js/roads.js?v=20261223e" />
-  <link rel="modulepreload" href="js/opendata.js?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-residential-1.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-residential-2.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-residential-3.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-poi-1.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-poi-2.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-buildings-1.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/places-buildings-2.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/official-places.json?v=20261223e" />
-  <link rel="preload" as="fetch" crossorigin href="data/transit.json?v=20261223e" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-1.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-2.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-3.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-4.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-5.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-roads-6.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/hk-districts.geojson?v=20261223f" />
+  <link rel="modulepreload" href="js/app.js?v=20261223f" />
+  <link rel="modulepreload" href="js/data.js?v=20261223f" />
+  <link rel="modulepreload" href="js/engine.js?v=20261223f" />
+  <link rel="modulepreload" href="js/render.js?v=20261223f" />
+  <link rel="modulepreload" href="js/apis.js?v=20261223f" />
+  <link rel="modulepreload" href="js/land.js?v=20261223f" />
+  <link rel="modulepreload" href="js/roads.js?v=20261223f" />
+  <link rel="modulepreload" href="js/opendata.js?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-residential-1.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-residential-2.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-residential-3.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-poi-1.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-poi-2.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-buildings-1.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/places-buildings-2.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/official-places.json?v=20261223f" />
+  <link rel="preload" as="fetch" crossorigin href="data/transit.json?v=20261223f" />
 
   <script type="application/ld+json">
   {
@@ -116,7 +116,7 @@
         <div class="chip" id="moodChip">城市脈搏</div>
       </div>
       <div class="top-actions">
-        <button type="button" id="btnSearch" class="ghost">搵人</button>
+        <button type="button" id="btnSearch" class="ghost">搜尋</button>
         <button type="button" id="btnLeft" class="ghost">城市數據</button>
         <button type="button" id="btnRight" class="ghost">實時資訊</button>
       </div>
@@ -126,7 +126,7 @@
       <button type="button" class="panel-close ghost" data-close="left">關閉</button>
       <section>
         <h2>而家全港</h2>
-        <p class="disclaimer">畫面入面每一位都係模擬市民（桌面版 10,000 人，每人約代表 753 人）。天氣／班次係公開實時數據，市民活動同車上人數係模擬推算。</p>
+        <p class="disclaimer">畫面入面每一位都係模擬市民（人數可喺「圖層」調整 6,000–20,000）。天氣／班次係公開實時數據，市民活動同車上人數係模擬推算。</p>
         <div class="stat-grid">
           <div><b id="statPeople">—</b><span>模擬代表人口</span></div>
           <div><b id="statOut">—</b><span>出緊街</span></div>
@@ -161,6 +161,16 @@
           <label><input type="checkbox" id="togFlow" checked /> 通勤流向</label>
           <label><input type="checkbox" id="togTraffic" checked /> 車輛（撳車睇總體資料）</label>
         </div>
+        <label class="quality-row">模擬市民數量
+          <select id="qualitySelect" aria-label="模擬市民數量">
+            <option value="auto">自動（按裝置同流暢度）</option>
+            <option value="6000">6,000 慳電（每人約代表 1,255 人）</option>
+            <option value="10000">10,000 標準（每人約代表 753 人）</option>
+            <option value="15000">15,000（每人約代表 502 人）</option>
+            <option value="20000">20,000 高性能（每人約代表 377 人）</option>
+          </select>
+        </label>
+        <p class="hint" id="qualityHint">人數愈多，地圖愈熱鬧，但載入同耗電都會增加；統計比例會按人數重新換算，唔會變。改設定會重新載入。</p>
       </section>
       <section>
         <h2>城市時間軸</h2>
@@ -243,9 +253,9 @@
       </section>
     </aside>
 
-    <div class="search-sheet" id="searchSheet" role="dialog" aria-label="搜尋模擬市民">
+    <div class="search-sheet" id="searchSheet" role="dialog" aria-label="搜尋市民、地點同交通">
       <div class="search-head">
-        <input type="search" id="searchInput" placeholder="輸入姓名、地區或職業，例如：陳 / 深水埗 / 醫護" autocomplete="off" />
+        <input type="search" id="searchInput" placeholder="搜尋市民／地點／路線／車站，例如：296C / 荃灣綫 / 三家村 / 淘大" autocomplete="off" />
         <button type="button" id="searchClose" class="ghost">關閉</button>
       </div>
       <div class="search-results" id="searchResults"></div>
@@ -301,6 +311,6 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script type="module" src="js/app.js?v=20261223e"></script>
+  <script type="module" src="js/app.js?v=20261223f"></script>
 </body>
 </html>

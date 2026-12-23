@@ -2,16 +2,16 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS,
-} from "./data.js?v=20261223e";
+} from "./data.js?v=20261223f";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261223e";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223e";
-import { PulseRenderer } from "./render.js?v=20261223e";
-import { loadLand } from "./land.js?v=20261223e";
-import { loadRoads } from "./roads.js?v=20261223e";
-import { loadOpenData, transitStats } from "./opendata.js?v=20261223e";
+} from "./apis.js?v=20261223f";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223f";
+import { PulseRenderer } from "./render.js?v=20261223f";
+import { loadLand } from "./land.js?v=20261223f";
+import { loadRoads } from "./roads.js?v=20261223f";
+import { loadOpenData, transitStats, registry } from "./opendata.js?v=20261223f";
 
 let engine;
 let renderer;
@@ -103,6 +103,9 @@ function renderLegend() {
     `<span><i class="shape lrt" aria-hidden="true"></i>輕鐵</span>`,
     `<span><i class="shape ferry" aria-hidden="true"></i>渡輪</span>`,
     `<span><i class="shape lrt" aria-hidden="true"></i>電車</span>`,
+    `<span><i class="shape bus" style="background:#dc2626" aria-hidden="true"></i>消防車</span>`,
+    `<span><i class="shape car" style="background:#2563eb" aria-hidden="true"></i>警車</span>`,
+    `<span><i class="shape bus" style="background:#f8fafc" aria-hidden="true"></i>救護車</span>`,
   ];
   $("legend").innerHTML = [...acts, ...transport].join("");
 }
@@ -153,6 +156,43 @@ function togglePanel(side) {
   panel.classList.toggle("open", willOpen);
   btn.classList.toggle("on", willOpen);
   $("scrim").classList.toggle("show", willOpen);
+}
+
+// Selection card presentation per form factor. Phone/iPad-portrait
+// (<1024): bottom/floating sheet. iPad landscape / small laptop
+// (1024-1279): the detail panel floats off-canvas, so selection must
+// open it immediately -- tapping a citizen/vehicle must never require
+// an extra tap on 實時資訊. Desktop (>=1280): panel is in the grid.
+let presentedCardKey = "";
+function presentSelectionCard(key = "") {
+  // Card content refreshes twice a second; only auto-present on a new
+  // selection, so closing the panel/sheet stays closed.
+  if (key && key === presentedCardKey) return;
+  if (key) presentedCardKey = key;
+  const w = window.innerWidth;
+  if (w < 1024) {
+    closePanels();
+    $("personSheet").classList.add("open");
+    $("app").classList.add("sheet-open");
+  } else if (w < 1280) {
+    $("personSheet").classList.remove("open");
+    $("app").classList.remove("sheet-open");
+    $("leftPanel").classList.remove("open");
+    $("rightPanel").classList.add("open");
+    $("btnRight").classList.add("on");
+  } else {
+    $("personSheet").classList.remove("open");
+    $("app").classList.remove("sheet-open");
+  }
+}
+function dismissSelectionCard() {
+  presentedCardKey = "";
+  $("personSheet").classList.remove("open", "expanded");
+  $("app").classList.remove("sheet-open");
+  if (window.innerWidth < 1280) {
+    $("rightPanel").classList.remove("open");
+    $("btnRight").classList.remove("on");
+  }
 }
 
 function renderEvents() {
@@ -337,7 +377,7 @@ function clockLabel(date) {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function nowText(agent) {
+function nowTextBase(agent) {
   const place = agent.place || agent.homeName || agent.district;
   const hour = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
   const seg = agent.segment || {};
@@ -421,6 +461,11 @@ function planText(agent, activity, place, when, fallback) {
   return `${time}${activityLabel(activity)} · ${place}`;
 }
 
+function nowText(agent) {
+  const base = nowTextBase(agent);
+  return agent.underground ? `${base}（隧道內／地底，地圖上暫時唔顯示）` : base;
+}
+
 function showVehicle(vehicle) {
   state.selectedVehicle = vehicle;
   renderer.selectedVehicle = vehicle;
@@ -441,6 +486,10 @@ function showVehicle(vehicle) {
       <b>${escapeHtml(info.direction)}</b>
     </div>
     <div class="facts">
+      ${info.underground ? `<div><span>狀態</span><span>隧道內／地底行駛中（地圖上唔顯示，出隧道先再出現）</span></div>` : ""}
+      ${info.emergency ? `<div><span>所屬</span><span>${escapeHtml(info.stationName || "")}</span></div>
+      <div><span>任務</span><span>${escapeHtml(info.incidentType || "")} · ${escapeHtml({standby:"候命",toScene:"前往現場",atScene:"現場處理",toHospital:"送院",atHospital:"醫院交接",return:"回署",patrol:"巡邏"}[info.state] || info.state)}</span></div>
+      <div><span>人員</span><span>${info.crew} 人（總體資料，唔顯示傷者資料）</span></div>` : ""}
       <div><span>下一站</span><span class="hl-place">${escapeHtml(info.nextStop)}</span></div>
       <div><span>速度</span><span class="mono">${info.speedKmh} km/h</span></div>
       <div><span>估計乘客（模擬）</span><span>${escapeHtml(crowding)}</span></div>
@@ -452,11 +501,7 @@ function showVehicle(vehicle) {
   $("sheetName").textContent = info.title;
   $("sheetMeta").textContent = info.direction;
   $("personSheetBody").innerHTML = $("personCard").innerHTML;
-  if (isMobile()) {
-    closePanels();
-    $("personSheet").classList.add("open");
-  }
-  $("app").classList.toggle("sheet-open", $("personSheet").classList.contains("open"));
+  presentSelectionCard(`v${vehicle.id}`);
 }
 
 function showPerson(agent) {
@@ -554,9 +599,7 @@ function showPerson(agent) {
   $("sheetMeta").textContent = `${agent.roleLabel} · ${agent.age} 歲`;
   $("personSheetBody").innerHTML = $("personCard").innerHTML;
   bindCard($("personSheetBody"));
-  if (isMobile()) {
-    closePanels();
-    $("personSheet").classList.add("open");
+  if (window.innerWidth < 1024) {
     $("personSheetBody").scrollTop = 0;
     const nowRow = $("personSheetBody").querySelector(".dayplan li.now");
     if (nowRow) {
@@ -564,7 +607,7 @@ function showPerson(agent) {
       nowRow.scrollIntoView({ block: "nearest" });
     }
   }
-  $("app").classList.toggle("sheet-open", $("personSheet").classList.contains("open"));
+  presentSelectionCard(`a${agent.id}`);
 }
 
 function personalityLabel(id) {
@@ -910,19 +953,26 @@ function markEventStatus(ok, detail) {
   }
 }
 
+let followGeneration = 0;
 async function followAgent(agent) {
   if (!agent) return;
+  const generation = ++followGeneration;
   if (isMobile()) closePanels();
+  // Single source of truth: follow + selected always move together.
   state.follow = agent;
+  state.selected = agent;
+  state.selectedVehicle = null;
+  renderer.selectedVehicle = null;
   showPerson(agent);
   $("followBanner").classList.remove("hidden");
   $("followBanner").textContent = `正在載入 3D 街區 · ${agent.name}`;
   try {
     await renderer.enterFollow(agent);
-    if (state.follow === agent) {
+    if (generation === followGeneration && state.follow === agent) {
       $("followBanner").textContent = `追蹤緊 ${agent.name} · 3D 街區 · ${nowText(agent)}`;
     }
   } catch {
+    if (generation !== followGeneration || state.follow !== agent) return;
     $("followBanner").textContent = `追蹤緊 ${agent.name} · 3D 地圖載入失敗，改用平面地圖`;
     renderer.map.setView([agent.lat, agent.lng], 14);
   }
@@ -1052,28 +1102,222 @@ function searchAgents(query) {
   return hits.slice(0, 20);
 }
 
+// ---- Unified search: citizens, places, districts, transit routes,
+// stations/stops/piers, live vehicles, events. Index is the already
+// loaded registry (no extra download); input is debounced and every
+// group is capped so typing stays smooth on phone.
+const MODE_LABEL = { mtr: "港鐵", lrt: "輕鐵", bus: "巴士", minibus: "小巴", ferry: "渡輪", tram: "電車" };
+const MTR_LINE_ZH = {
+  AEL: "機場快綫", DRL: "迪士尼綫", EAL: "東鐵綫", ISL: "港島綫", KTL: "觀塘綫",
+  SIL: "南港島綫", TCL: "東涌綫", TKL: "將軍澳綫", TML: "屯馬綫", TWL: "荃灣綫",
+};
+let searchTimer = null;
+const recentSearches = [];
+
+function routeTitle(route) {
+  if (route.mode === "mtr") return `${MTR_LINE_ZH[route.name] || route.longName || route.name}（${route.name}）`;
+  if (route.mode === "lrt") return `輕鐵 ${route.name} 線`;
+  if (route.mode === "ferry" || route.mode === "tram") return route.name;
+  return `${route.operator} ${route.name}`.trim();
+}
+
+function searchAll(query) {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return [];
+  const groups = [];
+  const score = (text) => {
+    const t = String(text || "").toLowerCase();
+    if (t === q) return 0;
+    if (t.startsWith(q)) return 1;
+    if (t.includes(q)) return 2;
+    return -1;
+  };
+  // Transit routes / lines (route numbers exact first).
+  const routes = [];
+  for (const route of registry.routes) {
+    const title = routeTitle(route);
+    const sc = Math.min(...[route.name, title, route.longName, route.from, route.to]
+      .map(score).filter((x) => x >= 0), 99);
+    if (sc < 99) routes.push({ route, sc, title });
+  }
+  routes.sort((a, b) => a.sc - b.sc || a.title.localeCompare(b.title));
+  if (routes.length) {
+    groups.push({ label: "交通路線", items: routes.slice(0, 8).map(({ route, title }) => ({
+      kind: "route", route, title,
+      sub: `${MODE_LABEL[route.mode] || route.mode} · ${route.from} → ${route.to}`,
+    })) });
+  }
+  // Stations / stops / piers (dedupe by name+mode).
+  const stops = [];
+  const seenStop = new Set();
+  for (const stop of registry.stops) {
+    if (score(stop.name) < 0) continue;
+    const key = `${stop.mode}|${stop.name}`;
+    if (seenStop.has(key)) continue;
+    seenStop.add(key);
+    stops.push({ stop, sc: score(stop.name) });
+    if (stops.length > 400) break;
+  }
+  stops.sort((a, b) => a.sc - b.sc || a.stop.name.localeCompare(b.stop.name));
+  if (stops.length) {
+    groups.push({ label: "車站／巴士站／碼頭", items: stops.slice(0, 8).map(({ stop }) => ({
+      kind: "stop", stop, title: stop.name,
+      sub: MODE_LABEL[stop.mode] || stop.mode || "站點",
+    })) });
+  }
+  // Places from the all-HK registry (named places first).
+  const places = [];
+  for (const place of registry.places) {
+    if (!place.named && score(place.name) !== 0) continue;
+    const sc = Math.min(...[place.name, place.nameEn].map(score).filter((x) => x >= 0), 99);
+    if (sc < 99) places.push({ place, sc });
+    if (places.length > 600) break;
+  }
+  places.sort((a, b) => a.sc - b.sc || (b.place.weight || 0) - (a.place.weight || 0));
+  if (places.length) {
+    groups.push({ label: "地點", items: places.slice(0, 8).map(({ place }) => ({
+      kind: "place", place, title: place.name,
+      sub: `${place.district || ""} · ${place.type || ""}`.trim(),
+    })) });
+  }
+  // Districts.
+  const districts = DISTRICTS.filter((d) => score(d.name) >= 0);
+  if (districts.length) {
+    groups.push({ label: "地區", items: districts.slice(0, 5).map((d) => ({
+      kind: "district", district: d, title: d.name, sub: "地區",
+    })) });
+  }
+  // Live vehicles by route label.
+  const vehicles = engine.vehicles.filter((v) => !v.underground
+    && score(v.routeLabel) >= 0).slice(0, 6);
+  if (vehicles.length) {
+    groups.push({ label: "行駛中車輛", items: vehicles.map((vehicle) => ({
+      kind: "vehicle", vehicle, title: vehicle.routeLabel || vehicle.operator,
+      sub: `往 ${vehicle.destName || ""} · 下一站 ${vehicle.nextStopName || ""}`,
+    })) });
+  }
+  // Citizens (existing capability retained).
+  const people = searchAgents(q);
+  if (people.length) {
+    groups.push({ label: "模擬市民", items: people.slice(0, 8).map((agent) => ({
+      kind: "person", agent, title: agent.name,
+      sub: `${agent.roleLabel} · ${agent.age} 歲 · ${agent.homeName} · ${activityLabel(agent.activity)}`,
+    })) });
+  }
+  // Events / venues today.
+  const events = (engine.eventsToday ? engine.eventsToday() : [])
+    .filter((ev) => score(ev.label) >= 0 || score(ev.venue?.name) >= 0);
+  if (events.length) {
+    groups.push({ label: "今日活動", items: events.slice(0, 5).map((ev) => ({
+      kind: "event", event: ev, title: ev.label,
+      sub: `${ev.venue?.name || ""} · 約 ${Number(ev.attendance || 0).toLocaleString()} 人`,
+    })) });
+  }
+  return groups;
+}
+
+function showInfoCard(title, meta, html) {
+  state.selected = null; renderer.selected = null;
+  state.selectedVehicle = null; renderer.selectedVehicle = null;
+  $("personCard").className = "person";
+  $("personCard").dataset.ready = "1";
+  $("personCard").innerHTML = `<h3>${escapeHtml(title)}</h3><div class="who">${escapeHtml(meta)}</div>${html}
+    <div class="row-btns"><button type="button" class="btnClearHighlight ghost">清除地圖標示</button></div>`;
+  $("sheetName").textContent = title;
+  $("sheetMeta").textContent = meta;
+  $("personSheetBody").innerHTML = $("personCard").innerHTML;
+  for (const root of [$("personCard"), $("personSheetBody")]) {
+    root.querySelector(".btnClearHighlight")?.addEventListener("click", () => renderer.clearHighlight());
+    for (const btn of root.querySelectorAll("[data-vehicle-id]")) {
+      btn.addEventListener("click", () => {
+        const vehicle = engine.vehicleById(Number(btn.dataset.vehicleId));
+        if (vehicle) { presentedCardKey = ""; showVehicle(vehicle); }
+      });
+    }
+  }
+  presentedCardKey = "";
+  presentSelectionCard(`info:${title}:${Date.now()}`);
+}
+
+function openSearchResult(item) {
+  closeSearch();
+  if (item.kind === "person") { presentedCardKey = ""; followAgent(item.agent); return; }
+  if (item.kind === "vehicle") { presentedCardKey = ""; showVehicle(item.vehicle); renderer.flyToPoint(item.vehicle.lat, item.vehicle.lng, 15); return; }
+  if (item.kind === "place" || item.kind === "district") {
+    const p = item.place || item.district;
+    renderer.setHighlight({ points: [{ lat: p.lat, lng: p.lng }] });
+    renderer.flyToPoint(p.lat, p.lng, item.kind === "district" ? 13 : 16);
+    showInfoCard(p.name, item.kind === "district" ? "地區" : `${p.district || ""} · ${p.type || ""}`,
+      `<div class="now-block"><small>位置</small><b>${escapeHtml(p.district || p.name)}${p.buildingClass ? ` · ${escapeHtml(p.buildingClass)}` : ""}</b></div>`);
+    return;
+  }
+  if (item.kind === "stop") {
+    const stop = item.stop;
+    const serving = registry.routes.filter((r) => r.stops.some((i) => registry.stops[i]?.name === stop.name)).slice(0, 12);
+    renderer.setHighlight({ points: [{ lat: stop.lat, lng: stop.lng }] });
+    renderer.flyToPoint(stop.lat, stop.lng, 16);
+    showInfoCard(stop.name, MODE_LABEL[stop.mode] || "站點",
+      `<div class="facts">${serving.map((r) => `<div><span>${escapeHtml(MODE_LABEL[r.mode] || r.mode)}</span><span>${escapeHtml(routeTitle(r))} · ${escapeHtml(r.from)} → ${escapeHtml(r.to)}${r.headwayMins ? ` · 約 ${Math.round(r.headwayMins)} 分鐘一班` : ""}</span></div>`).join("") || "<div><span>路線</span><span>暫無資料</span></div>"}</div>`);
+    return;
+  }
+  if (item.kind === "route") {
+    const route = item.route;
+    engine.ensureService?.(route, { maxVehicles: 4 });
+    const geom = engine.routeGeometry(route);
+    renderer.setHighlight({ path: geom.path, points: geom.stops.slice(0, 60) });
+    const mid = geom.path[Math.floor(geom.path.length / 2)] || geom.stops[0];
+    if (mid) renderer.flyToPoint(mid.lat, mid.lng, 12);
+    const live = engine.vehicles.filter((v) => v.routeIdx === route.idx);
+    showInfoCard(routeTitle(route), `${MODE_LABEL[route.mode] || route.mode} · ${route.from} → ${route.to}`,
+      `<div class="facts">
+        <div><span>班次</span><span>${route.headwayMins ? `約 ${Math.round(route.headwayMins)} 分鐘` : "—"}${route.first ? ` · 首班 ${escapeHtml(route.first)}` : ""}${route.last ? ` · 尾班 ${escapeHtml(route.last)}` : ""}</span></div>
+        <div><span>站數</span><span>${geom.stops.length} 站</span></div>
+      </div>
+      <div class="now-block"><small>行駛中車輛（${live.length}）</small>
+      ${live.length ? live.map((v) => `<button type="button" class="search-item" data-vehicle-id="${v.id}"><b>${escapeHtml(v.routeLabel || routeTitle(route))}${v.underground ? "（隧道內）" : ""}</b><small>下一站 ${escapeHtml(v.nextStopName || "")} · ${Math.round(v.speedKmh)} km/h · 約 ${engine.estimatedPassengers(v)}/${v.realCapacity} 人</small></button>`).join("") : "<b>暫時冇車行駛中</b>"}
+      </div>`);
+    return;
+  }
+  if (item.kind === "event") {
+    const ev = item.event;
+    const venue = ev.venue || {};
+    if (venue.lat) {
+      renderer.setHighlight({ points: [{ lat: venue.lat, lng: venue.lng }] });
+      renderer.flyToPoint(venue.lat, venue.lng, 15);
+    }
+    showInfoCard(ev.label, venue.name || "活動",
+      `<div class="facts"><div><span>場地</span><span>${escapeHtml(venue.name || "")}</span></div>
+       <div><span>預計人數</span><span>約 ${Number(ev.attendance || 0).toLocaleString()} 人${venue.capacity ? ` / 容量 ${Number(venue.capacity).toLocaleString()}` : ""}</span></div></div>`);
+  }
+}
+
 function renderSearchResults(query) {
   const box = $("searchResults");
   if (!query.trim()) {
-    box.innerHTML = `<p class="hint">輸入姓名、地區或職業。例如「陳」、「深水埗」、「醫護」。</p>`;
+    const suggestions = [...recentSearches.slice(0, 4), "296C", "荃灣綫", "三家村", "淘大商場", "深水埗"];
+    box.innerHTML = `<p class="hint">搜尋市民、地點、地區、港鐵／巴士／小巴／渡輪路線、車站碼頭、車輛同活動。</p>`
+      + suggestions.map((s) => `<button type="button" class="search-item" data-suggest="${escapeHtml(s)}"><b>${escapeHtml(s)}</b></button>`).join("");
+    for (const btn of box.querySelectorAll("[data-suggest]")) {
+      btn.onclick = () => { $("searchInput").value = btn.dataset.suggest; renderSearchResults(btn.dataset.suggest); };
+    }
     return;
   }
-  const hits = searchAgents(query);
-  if (!hits.length) {
-    box.innerHTML = `<p class="hint">搵唔到相符嘅模擬市民，試下其他字。</p>`;
+  const groups = searchAll(query);
+  if (!groups.length) {
+    box.innerHTML = `<p class="hint">搵唔到相符結果，試下路線編號、地點名或者市民名。</p>`;
     return;
   }
-  box.innerHTML = hits.map((a, i) => `
-    <button type="button" class="search-item" data-hit="${i}">
-      <b>${escapeHtml(a.name)}</b>
-      <small>${escapeHtml(a.roleLabel)} · ${a.age} 歲 · ${escapeHtml(a.homeName)} · ${escapeHtml(activityLabel(a.activity))}</small>
-    </button>
-  `).join("");
+  const flat = [];
+  box.innerHTML = groups.map((group) => `<div class="search-group">${escapeHtml(group.label)}</div>`
+    + group.items.map((item) => {
+      const i = flat.push(item) - 1;
+      return `<button type="button" class="search-item" data-hit="${i}"><b>${escapeHtml(item.title)}</b><small>${escapeHtml(item.sub || "")}</small></button>`;
+    }).join("")).join("");
   for (const btn of box.querySelectorAll("[data-hit]")) {
     btn.onclick = () => {
-      const agent = hits[Number(btn.dataset.hit)];
-      closeSearch();
-      followAgent(agent);
+      const q = query.trim();
+      if (q && !recentSearches.includes(q)) recentSearches.unshift(q);
+      openSearchResult(flat[Number(btn.dataset.hit)]);
     };
   }
 }
@@ -1088,6 +1332,7 @@ function openSearch() {
 function closeSearch() {
   $("searchSheet").classList.remove("open");
 }
+
 
 function openAbout() {
   $("aboutSheet").classList.add("open");
@@ -1220,6 +1465,15 @@ function bindUi() {
   renderFilters();
   renderEvents();
   $("togHeat").onchange = (e) => { renderer.showHeat = e.target.checked; renderer.updateHeat(); };
+  const qSel = $("qualitySelect");
+  if (qSel) {
+    qSel.value = qualitySetting();
+    qSel.addEventListener("change", () => {
+      localStorage.setItem("hkpulse-quality", qSel.value);
+      sessionStorage.removeItem("hkpulse-auto-tier");
+      window.location.reload();
+    });
+  }
   $("togRain").onchange = (e) => { renderer.showRain = e.target.checked; };
   $("togFlow").onchange = (e) => { renderer.showFlowLines = e.target.checked; };
   $("togTraffic").onchange = (e) => { renderer.showTraffic = e.target.checked; };
@@ -1247,6 +1501,11 @@ function bindUi() {
     for (const b of document.querySelectorAll(".speed [data-speed]")) b.classList.toggle("on", b.dataset.speed === "1");
   };
   $("btnFollow").onclick = () => {
+    if (state.cinema) {
+      clearInterval(state.cinema);
+      state.cinema = null;
+      $("btnCinema").classList.remove("on");
+    }
     const current = state.follow || state.selected;
     let next = engine.randomAgent();
     for (let i = 0; i < 8 && current && next === current; i += 1) next = engine.randomAgent();
@@ -1285,6 +1544,7 @@ function bindUi() {
   const now = engine.simTime;
   $("timeSlider").value = String(now.getHours() * 60 + now.getMinutes());
   $("btnUnfollow").onclick = () => {
+    followGeneration += 1;
     state.follow = null;
     $("followBanner").classList.add("hidden");
     renderer.exitFollow();
@@ -1344,12 +1604,23 @@ function bindUi() {
   $("sheetHandle").onclick = () => $("personSheet").classList.toggle("expanded");
   $("btnSearch").onclick = openSearch;
   $("searchClose").onclick = closeSearch;
-  $("searchInput").oninput = (e) => renderSearchResults(e.target.value);
+  $("searchInput").oninput = (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => renderSearchResults(e.target.value), 120);
+  };
   $("searchInput").onkeydown = (e) => {
     if (e.key === "Escape") closeSearch();
     if (e.key === "Enter") {
       const first = $("searchResults").querySelector("[data-hit]");
       if (first) first.click();
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const items = [...$("searchResults").querySelectorAll("[data-hit], [data-suggest]")];
+      if (!items.length) return;
+      const idx = items.indexOf(document.activeElement);
+      const next = e.key === "ArrowDown" ? Math.min(items.length - 1, idx + 1) : Math.max(0, idx - 1);
+      items[next].focus();
     }
   };
   $("btnAbout").onclick = openAbout;
@@ -1365,6 +1636,8 @@ function bindUi() {
     // adapts by width and the person card lives in the right panel on
     // wide screens, the bottom sheet on narrow ones.
     if (window.innerWidth >= 1280) closePanels();
+    // Rotating/resizing must not lose the selected card.
+    if (state.selected || state.selectedVehicle) { presentedCardKey = ""; presentSelectionCard("resize"); }
     renderer?.map?.invalidateSize?.();
   });
   bindSheetDrag();
@@ -1408,6 +1681,7 @@ function loop(now) {
     }
     state.uiTick = 0;
   }
+  monitorAutoQuality(now);
   requestAnimationFrame(loop);
 }
 
@@ -1421,6 +1695,43 @@ function setLoadingProgress(pct, text) {
 
 function nextPaint() {
   return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
+
+const QUALITY_TIERS = [6000, 10000, 15000, 20000];
+function qualitySetting() {
+  return localStorage.getItem("hkpulse-quality") || "auto";
+}
+function autoTier() {
+  const stored = Number(sessionStorage.getItem("hkpulse-auto-tier"));
+  if (QUALITY_TIERS.includes(stored)) return stored;
+  const cores = navigator.hardwareConcurrency || 4;
+  if (window.innerWidth < 800 || cores <= 4) return 6000;
+  return 10000;
+}
+function agentCountForQuality() {
+  const q = qualitySetting();
+  return q === "auto" ? autoTier() : Number(q);
+}
+// Auto quality: sustained low FPS steps down, sustained high FPS on
+// desktop steps up once; cooldown + session persistence = hysteresis,
+// no oscillation. Manual choice disables auto adjustment.
+let qFrames = 0; let fpsSince = performance.now(); let fpsCooldownUntil = 0;
+function monitorAutoQuality(now) {
+  if (qualitySetting() !== "auto") return;
+  qFrames += 1;
+  if (now - fpsSince < 5000 || now < fpsCooldownUntil) return;
+  const fps = qFrames / ((now - fpsSince) / 1000);
+  qFrames = 0; fpsSince = now;
+  const tier = autoTier();
+  const idx = QUALITY_TIERS.indexOf(tier);
+  if (fps < 24 && idx > 0) {
+    sessionStorage.setItem("hkpulse-auto-tier", String(QUALITY_TIERS[idx - 1]));
+    window.location.reload();
+  } else if (fps > 55 && window.innerWidth >= 1280 && tier < 15000) {
+    sessionStorage.setItem("hkpulse-auto-tier", String(QUALITY_TIERS[idx + 1]));
+    window.location.reload();
+  }
+  fpsCooldownUntil = now + 30000;
 }
 
 async function boot() {
@@ -1446,7 +1757,7 @@ async function boot() {
       console.info(`[HKPulseLive] open data: ${od.places} places, ${od.routes} routes, ${od.stops} stops`);
     }
     window.__hkpulseAudit = () => engine?.audit();
-    engine = new PulseEngine({ deferSpawn: true });
+    engine = new PulseEngine({ deferSpawn: true, agentCount: agentCountForQuality() });
     const total = engine.spawnCount();
     setLoadingProgress(35, `正在生成 ${total.toLocaleString()} 位模擬市民…`);
     await nextPaint();
