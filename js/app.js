@@ -64,6 +64,7 @@ import {
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
 } from "./reliability.js?v=20261224b";
 
+import { initApp9, loadingWords } from "./app9.js?v=20261224e";
 const shareParams = parseShareParams();
 
 let engine;
@@ -2013,6 +2014,9 @@ function bindUi() {
 
 let last = performance.now();
 function loop(now) {
+  const cap = window.__hkpulseFpsCap || 0; // battery saver (app9)
+  if (cap && now - (window.__hkpulseLastFrame || 0) < 1000 / cap) { requestAnimationFrame(loop); return; }
+  window.__hkpulseLastFrame = now;
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   // Adaptive quality with hysteresis: marker budget, resolution and
@@ -2061,7 +2065,7 @@ function setLoadingProgress(pct, text) {
   $("loadingBar").style.width = `${clamped}%`;
   $("loadingPct").textContent = `${clamped}%`;
   $("loadingProgress").setAttribute("aria-valuenow", String(clamped));
-  if (text) $("loadingText").textContent = text;
+  if (text) $("loadingText").textContent = loadingWords(clamped, {}, uiLang?.() || "zh-HK");
 }
 
 function nextPaint() {
@@ -2154,6 +2158,7 @@ async function boot() {
     await nextPaint();
     renderer = new PulseRenderer(engine);
     bindUi();
+    try { initApp9({ engine: () => engine, renderer: () => renderer, lang: () => uiLang?.() || "zh-HK" }); } catch (e) { console.warn("app9", e); }
     // Panel buttons work before the chunk arrives: first tap loads it.
     for (const id of ["btnMore", "btnExplore", "btnShare"]) {
       $(id)?.addEventListener("click", () => { loadPanels().catch(() => {}); }, { once: true });
