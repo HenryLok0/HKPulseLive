@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225z";
-import { APP_VERSION } from "./reliability.js?v=20261225z";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226a";
+import { APP_VERSION } from "./reliability.js?v=20261226a";
 
 export { APP_VERSION };
 
@@ -56,9 +56,20 @@ const STR = {
 
 const CHANGELOG = [
   {
+    version: "20261226a", date: "2026-12-24",
+    items: [
+      "市民住址跟返全港人口比例：十八區按統計處 2025 年分區人口抽樣，區內按住宅容量分散成個區，唔再全部擠喺區中心——柴灣、小西灣同各區邊緣地帶而家有返應有嘅居民，筲箕灣唔再異常多人",
+    ],
+  },
+  {
     version: "20261225z", date: "2026-12-24",
     items: [
       "夜晚地圖唔再顯示黃色窗燈細點，畫面乾淨啲",
+    ],
+  },
+  {
+    version: "20261225y", date: "2026-12-24",
+    items: [
       "搜尋路線、地點或者車站之後，地圖上面會出現「取消追蹤路線」掣，撳咗標示線即刻消失；頂欄「取消追蹤」喺有標示嗰陣都會啟用，一併清除",
     ],
   },
@@ -79,7 +90,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261225v", date: "2026-12-24",
+    version: "20261225x", date: "2026-12-24",
     items: [
       "活動篩選唔再顯示暫時 0% 嘅類別：夜生活、醫療、天氣影響等邊類而家冇人做就收起嗰粒掣，比例回升即刻再出現；已選中嘅類別即使跌到 0% 都會保留顯示，方便取消篩選",
     ],

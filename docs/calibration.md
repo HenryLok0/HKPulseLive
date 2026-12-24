@@ -118,3 +118,29 @@ tourists no local income. The calibration panel compares simulated
 medians by occupation group against the survey benchmarks;
 `tests/validate-jobs.mjs` guards title coverage, the helper floor and
 the overall median.
+
+
+## District and neighbourhood population
+
+Home district sampling is proportional to the Census and Statistics
+Department 2025 land-based non-institutional population by District
+Council district (thousands): Central and Western 229, Wan Chai 161,
+Eastern 503, Southern 252, Yau Tsim Mong 297, Sham Shui Po 430,
+Kowloon City 422, Wong Tai Sin 402, Kwun Tong 663, Kwai Tsing 485,
+Tsuen Wan 299, Tuen Mun 539, Yuen Long 675, North 336, Tai Po 327,
+Sha Tin 687, Sai Kung 501, Islands 196 (total 7,404k).
+
+Within a district, each citizen's home samples every residential place
+in that district (public/HOS/private estates, residential buildings,
+village houses) weighted by the place's housing-capacity weight from
+the open-data registry -- a sampled quantity, not a per-building census
+count. Before 2026-12-25 homes sampled only the nearest 220 places to
+the district centre, which clustered every district at its centre and
+emptied peripheries (seed 42, 10,000 citizens: Shau Kei Wan 426 homes
+within 1 km, Chai Wan 0; 2021 census area populations are Shau Kei Wan
+57,412 and Chai Wan 95,973 on Centamap area boundaries). After the fix
+the same sample gives Shau Kei Wan 142 and Chai Wan 130 within 1 km.
+`tests/validate-invariants.mjs` asserts district home counts within
+3.5 binomial standard deviations (+10) of population expectation, mean
+home distance from district centre above 0.85 km, and the Chai
+Wan/Shau Kei Wan neighbourhood guard above.
