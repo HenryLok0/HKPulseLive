@@ -1,0 +1,203 @@
+# Weekly open-data refresh.
+#
+# Re-runs the build-time data pipeline (Transport Department GTFS, MTR
+# CSVs, Housing Authority / Education Bureau registers, OpenStreetMap)
+# and, if data/ changed, opens a pull request for human review.
+#
+# Deliberate safety properties:
+#   - Never pushes to main and never auto-merges. The PR is the product.
+#   - Core pipeline steps run under `set -euo pipefail`: a failed
+#     download or parse fails the whole run loudly instead of silently
+#     shipping stale or partial data. There are no optional/
+#     continue-on-error pipeline steps.
+#   - If a previous weekly-update PR is still open, no duplicate is
+#     opened; the run reports that and stops.
+#   - The ?v= cache-busting version bump is NOT done here (it touches
+#     index.html and every module import). The PR body flags it as a
+#     required manual step before merging, per README "Cache versioning".
+#
+# Note: several scripts download large sources (notably the Geofabrik
+# Hong Kong OSM extract) because raw-download caches live outside the
+# repo. A full run is network- and time-heavy; timeout is set
+# accordingly. Schedule: Mondays 03:17 UTC (11:17 HKT).
+
+name: Weekly open-data update
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update-data:
+    name: Regenerate data/ and open PR if changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      # --- Core pipeline: every step must succeed -------------------
+      # Order matters: rail geometry needs the new data/transit.json;
+      # the manifest merge runs after all producers; split-data.py runs
+      # last because it replaces the single large files with shipped
+      # parts.
+      #
+      # Output locations (verified against the scripts): most producers
+      # write to an out/ directory OUTSIDE the shipped site and each
+      # writes its manifest as out/manifest.json, so every step copies
+      # its outputs into data/ under the shipped names immediately,
+      # before the next producer overwrites out/manifest.json.
+      #   build-transit.mjs        -> ./out/   (repo root)
+      #   build-places.py          -> ../out/  (parent of repo root)
+      #   build-official-places.py -> ../out/
+      #   build-roads.py           -> ../out/  (--out-dir also stops it
+      #                                         rewriting ../README.md)
+      #   build-rail-geometry.py   -> data/ directly
+      - name: "Pipeline 1/8: transit (TD GTFS + MTR/Light Rail CSVs)"
+        run: |
+          set -euo pipefail
+          node scripts/build-transit.mjs --force
+          cp out/transit.json data/transit.json
+          cp out/manifest.json data/transit-manifest.json
+
+      - name: "Pipeline 2/8: places (Housing Authority, HKHS, OSM)"
+        run: |
+          set -euo pipefail
+          python3 scripts/build-places.py --refresh
+          cp ../out/places-residential.json ../out/places-poi.json \
+             ../out/places-buildings.json data/
+          cp ../out/manifest.json data/places-manifest.json
+
+      - name: "Pipeline 3/8: official registers (EDB schools, hospitals, LCSD)"
+        run: |
+          set -euo pipefail
+          python3 scripts/build-official-places.py
+          cp ../out/official-places.json data/official-places.json
+          cp ../out/manifest.json data/official-manifest.json
+
+      - name: "Pipeline 4/8: road graph (OSM classification/access)"
+        run: |
+          set -euo pipefail
+          python3 scripts/build-roads.py --out-dir ../out
+          cp ../out/hk-roads.json data/hk-roads.json
+          cp ../out/manifest.json data/roads-manifest.json
+
+      - name: "Pipeline 5/8: rail geometry (OSM route relations)"
+        run: |
+          set -euo pipefail
+          python3 scripts/build-rail-geometry.py
+
+      - name: "Pipeline 6/8: merge open-data manifest"
+        run: |
+          set -euo pipefail
+          node scripts/build-open-data.mjs
+
+      - name: "Pipeline 7/8: split large data files into shipped parts"
+        run: |
+          set -euo pipefail
+          python3 scripts/split-data.py
+
+      - name: "Pipeline 8/8: compact encoding (quantised integer deltas)"
+        run: |
+          set -euo pipefail
+          python3 scripts/compact-data.py
+
+      # --- Validate before proposing anything -----------------------
+      - name: Validate regenerated data (geometry + layout)
+        run: |
+          set -euo pipefail
+          node tests/validate-geometry.mjs
+          node tests/validate-layout.mjs
+
+      # --- Open a PR only if data/ actually changed -----------------
+      - name: Check for changes
+        id: diff
+        run: |
+          set -euo pipefail
+          git add -A data/
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No data changes this week; nothing to propose." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "## Data changes"
+              echo '```'
+              git diff --cached --stat
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Open pull request
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+
+          # Do not pile up duplicates while a previous update awaits review.
+          open_prs="$(gh pr list --state open \
+            --search 'Weekly open-data update in:title' \
+            --json number --jq 'length')"
+          if [ "$open_prs" != "0" ]; then
+            echo "::notice::A weekly open-data update PR is already open; not opening a duplicate."
+            echo "Skipped: previous weekly update PR still open." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          branch="data-update-$(date -u +%Y%m%d-%H%M)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -m "Weekly open-data update ($(date -u +%Y-%m-%d))"
+          git push origin "$branch"
+
+          {
+            echo "Automated weekly regeneration of \`data/\` from the open-data pipeline"
+            echo "(Transport Department GTFS, MTR/Light Rail CSVs, Housing Authority and"
+            echo "Education Bureau registers, OpenStreetMap). Geometry and layout"
+            echo "validation passed in the workflow run."
+            echo
+            echo "## Diff stat"
+            echo '```'
+            git diff --stat HEAD~1 HEAD
+            echo '```'
+            echo
+            echo "## Changed files"
+            echo '```'
+            git diff --name-status HEAD~1 HEAD
+            echo '```'
+            echo
+            echo "## Before merging (manual, required)"
+            echo
+            echo "- [ ] Bump every \`?v=\` cache version string (index.html, module imports,"
+            echo "      data fetch URLs, test imports) — see README \"Cache versioning\"."
+            echo "      Without this, returning visitors keep the old cached data."
+            echo "- [ ] Spot-check manifest counts in \`data/*-manifest.json\` against the"
+            echo "      previous version; investigate any large drops before merging."
+            echo "- [ ] Confirm CI (including the invariants job) is green."
+            echo
+            echo "This PR was opened automatically and must not be auto-merged."
+          } > /tmp/pr-body.md
+
+          gh pr create \
+            --title "Weekly open-data update ($(date -u +%Y-%m-%d))" \
+            --body-file /tmp/pr-body.md \
+            --base main \
+            --head "$branch"
