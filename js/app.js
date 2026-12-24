@@ -2,16 +2,16 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261224l";
+} from "./data.js?v=20261224m";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224l";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224l";
-import { PulseRenderer } from "./render.js?v=20261224l";
-import { loadLand } from "./land.js?v=20261224l";
-import { loadRoads } from "./roads.js?v=20261224l";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224l";
+} from "./apis.js?v=20261224m";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224m";
+import { PulseRenderer } from "./render.js?v=20261224m";
+import { loadLand } from "./land.js?v=20261224m";
+import { loadRoads } from "./roads.js?v=20261224m";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224m";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -20,8 +20,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224l"),
-      import("./plus.js?v=20261224l"),
+      import("./features.js?v=20261224m"),
+      import("./plus.js?v=20261224m"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -55,18 +55,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224l";
-import { relationBetween } from "./household.js?v=20261224l";
+} from "./details.js?v=20261224m";
+import { relationBetween } from "./household.js?v=20261224m";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224l";
+} from "./reliability.js?v=20261224m";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261224l";
-import { isPhoneLike } from "./perf.js?v=20261224l";
+import { initApp9, loadingWords } from "./app9.js?v=20261224m";
+import { isPhoneLike } from "./perf.js?v=20261224m";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -1011,7 +1011,6 @@ function updateStats() {
   // Rows are built once and updated in place (width/value/order),
   // instead of innerHTML rebuild + handler rebinding every refresh.
   const entries = Object.entries(s.counts).sort((a, b) => b[1] - a[1]);
-  const max = Math.max(...entries.map(([, n]) => n), 1);
   const timeText = engine.simTime.toLocaleTimeString("zh-HK", { hour: "2-digit", minute: "2-digit", hour12: false });
   $("activityContext").textContent = `模擬時間 ${timeText} · 代表約${Math.round(s.people / 10000)}萬人 · 撳一類篩選地圖`;
   const barsEl = $("activityBars");
@@ -1051,7 +1050,9 @@ function updateStats() {
     row.btn.setAttribute("aria-pressed", String(engine.filter === id));
     row.btn.setAttribute("aria-label", label);
     row.btn.title = label;
-    row.fill.style.width = `${Math.max(1.5, (n / max) * 100).toFixed(1)}%`;
+    // Bar width is the share itself: full track = 100% (owner
+    // 2026-12-24). Never normalise to the largest category.
+    row.fill.style.width = `${pct.toFixed(1)}%`;
     row.pct.textContent = `${pct.toFixed(1)}%`;
     row.est.textContent = estPeople >= 10000
       ? `約${Math.round(estPeople / 10000)}萬` : `約${estPeople.toLocaleString()}人`;
@@ -1086,7 +1087,7 @@ function updateStats() {
     if (!refs) continue;
     const v = s.district[d.id] || 0;
     refs.bar.style.width = `${Math.max(8, (v / dmax) * 72)}px`;
-    refs.score.textContent = `${Math.round((v / dmax) * 100)}%`;
+    refs.score.textContent = `指數 ${Math.round((v / dmax) * 100)}`;
   }
   renderPulseAndMoments(s);
 }
@@ -1349,7 +1350,7 @@ function showDailyReport() {
     .slice(0, 5)
     .map(([id, n]) => {
       const meta = ACTIVITIES[id];
-      const w = Math.max(4, (n / s.agentCount) * 100);
+      const w = (n / s.agentCount) * 100; // full track = 100%
       return `<div class="report-bar"><span>${meta.label}</span><div><i style="width:${w}%;background:${meta.color}"></i></div><em>${pct(n)}</em></div>`;
     }).join("");
 
