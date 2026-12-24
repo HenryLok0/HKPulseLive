@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226e";
+} from "./data.js?v=20261226f";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226e";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226e";
+} from "./land.js?v=20261226f";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226f";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261226e";
+} from "./opendata.js?v=20261226f";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226e";
+} from "./details.js?v=20261226f";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226e";
+} from "./household.js?v=20261226f";
 
 function mulberry32(seed) {
   return function rand() {
@@ -4479,6 +4479,15 @@ export class PulseEngine {
   // at full scheduled count with aggregate passenger loads. These
   // ratios let the UI show people and vehicles fairly side by side
   // instead of comparing marker counts.
+  // Represented people per loaded citizen. Progressive spawn means
+  // agents.length can be far below the target tier while the UI is
+  // already interactive; percentages use loaded citizens as the
+  // denominator, so counts must extrapolate the loaded sample to
+  // HK_POPULATION (81% home must read ~610萬, not 263萬).
+  representedScale() {
+    return HK_POPULATION / Math.max(1, this.agents?.length || 0);
+  }
+
   representedStats() {
     const fleet = this.fleetStats();
     let passengers = 0;
@@ -4489,10 +4498,10 @@ export class PulseEngine {
     }
     const counts = {};
     for (const a of this.agents) counts[a.activity] = (counts[a.activity] || 0) + 1;
-    const travellingCitizens = ((counts.commute || 0) + (counts.wait || 0)) * this.scale;
+    const travellingCitizens = ((counts.commute || 0) + (counts.wait || 0)) * this.representedScale();
     return {
       citizens: this.agents.length,
-      scale: Math.round(this.scale),
+      scale: Math.round(this.representedScale()),
       representedPopulation: HK_POPULATION,
       vehicles: this.vehicles.length,
       publicVehicles,
@@ -6317,17 +6326,21 @@ export class PulseEngine {
       if (a.activity === "commute" || a.activity === "wait") commute += 1;
       if (["sleep", "home", "chores"].includes(a.activity)) sleep += 1;
     }
+    const scale = this.representedScale();
+    const representedCounts = {};
+    for (const [k, n] of Object.entries(counts)) representedCounts[k] = Math.round(n * scale);
     return {
       counts,
+      representedCounts,
       district,
       people: HK_POPULATION,
-      out: Math.round(out * this.scale),
-      atHome: Math.round(homeBound * this.scale),
-      commute: Math.round(commute * this.scale),
-      sleep: Math.round(sleep * this.scale),
+      out: Math.round(out * scale),
+      atHome: Math.round(homeBound * scale),
+      commute: Math.round(commute * scale),
+      sleep: Math.round(sleep * scale),
       agentCount: this.agents.length,
       vehicleCount: this.vehicles.length,
-      scale: this.scale,
+      scale,
     };
   }
 

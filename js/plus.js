@@ -8,11 +8,11 @@
  * anomaly detection, personalised commute, TV mode, widget equivalent,
  * community corrections, research export, low-end mode, governance.
  * Cantonese UI; modelled/estimated values are labelled as such. */
-import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261226e";
-import { nearestPlaces } from "./opendata.js?v=20261226e";
-import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261226e";
-import { pickSurname, relationBetween } from "./household.js?v=20261226e";
-import { drawShareCard } from "./reliability.js?v=20261226e";
+import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261226f";
+import { nearestPlaces } from "./opendata.js?v=20261226f";
+import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261226f";
+import { pickSurname, relationBetween } from "./household.js?v=20261226f";
+import { drawShareCard } from "./reliability.js?v=20261226f";
 
 let ctx = null;
 const $ = (id) => document.getElementById(id);
@@ -549,7 +549,7 @@ function renderPlan(body) {
     const kind = b.dataset.plan; const p = centre();
     if (kind === "exit") { e.setWorld({ planning: null, jam: false }); $("planOut").innerHTML = "已回復正常。"; return; }
     const nearAgents = e.agents.filter((a) => km(a, p) < 1.5).length;
-    const represented = Math.round(nearAgents * e.scale);
+    const represented = Math.round(nearAgents * e.representedScale());
     let text = "";
     if (kind === "station") text = `新站步行 800 米服務圈約覆蓋 ${Math.round(represented * 0.45).toLocaleString()} 人；預計區內通勤時間平均減 6–10 分鐘，鄰近站擠迫下降（模型估計）。`;
     if (kind === "estate") text = `新屋邨 5,000 戶約 13,000 人；區內學校、街市、巴士需求上升約 ${Math.max(2, Math.round(13000 / Math.max(represented, 1) * 100))}%（模型估計）。`;
@@ -807,7 +807,7 @@ function renderCity(body) {
       out.innerHTML = `<h3>地下城市</h3><p class="hint">車站內部、轉車通道同地下商場連接；冇公開平面圖嘅車站以示意呈現並標明。樽頸按而家等車／通勤市民密度估算。</p>` +
         table(["車站", "通道／連接", "而家附近等車通勤（模擬）"], UNDERGROUND.map(([name, desc, lat, lng]) => {
           const n = e.agents.filter((a) => (a.activity === "wait" || a.activity === "commute") && km(a, { lat, lng }) < 0.6).length;
-          return `<tr><td>${esc(name)}</td><td>${esc(desc)}</td><td>${n} 位（約代表 ${Math.round(n * e.scale).toLocaleString()} 人）</td></tr>`;
+          return `<tr><td>${esc(name)}</td><td>${esc(desc)}</td><td>${n} 位（約代表 ${Math.round(n * e.representedScale()).toLocaleString()} 人）</td></tr>`;
         })) +
         `<div class="row-btns"><button type="button" id="underMap">喺地圖顯示轉車站</button></div>`;
       $("underMap").onclick = () => { showPoints(UNDERGROUND.map(([label, detail, lat, lng]) => ({ label, detail, lat, lng })), "#a78bfa"); closePlus(); };

@@ -5,8 +5,8 @@
  * travel-segment conversion, so commute/wait bands are wider; the
  * headline regression (23:00 sleep 85%) must never return.
  */
-import { PulseEngine } from "../js/engine.js?v=20261226e";
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261226e";
+import { PulseEngine } from "../js/engine.js?v=20261226f";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261226f";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -220,6 +220,29 @@ for (const [label, date, maxTravel] of [
   const pct = (travel / engine.agents.length) * 100;
   console.log(`jump catch-up 22:30: commute+wait=${pct.toFixed(1)}% (max 12%)`);
   check(pct <= 12, `jump catch-up 22:30 commute+wait ${pct.toFixed(1)}% > 12%`);
+}
+
+// Percent x total = count, even mid progressive spawn: target tier
+// 10,000 but only 2,000 loaded, 81% home must extrapolate to
+// ~610萬 of 753萬 (owner screenshot showed 263萬 / atHome 300萬).
+{
+  const partial = new PulseEngine({ seed: 7, deferSpawn: true, agentCount: 10000 });
+  partial.agents = engine.agents.slice(0, 2000).map((a, i) => ({
+    ...a, activity: i < 1620 ? "home" : i < 1828 ? "sleep" : "commute", place: "屋企",
+  }));
+  const s = partial.stats();
+  const homePct = (s.counts.home / s.agentCount) * 100;
+  console.log(`partial spawn: loaded=${s.agentCount} scale=${s.scale} home=${homePct.toFixed(1)}% represented=${s.representedCounts.home} atHome=${s.atHome} out=${s.out}`);
+  check(Math.abs(s.representedCounts.home - (homePct / 100) * s.people) <= 1,
+    `home percent x total != count (${homePct}% of ${s.people} vs ${s.representedCounts.home})`);
+  check(s.representedCounts.home > 6000000, `81% home represented ${s.representedCounts.home} should be ~610萬`);
+  check(Math.abs(s.out + s.atHome - s.people) <= 2,
+    `out + atHome ${s.out + s.atHome} != people ${s.people}`);
+  const representedSum = Object.values(s.representedCounts).reduce((a, b) => a + b, 0);
+  check(Math.abs(representedSum - s.people) <= Object.keys(s.representedCounts).length,
+    `represented activity counts sum ${representedSum} != people ${s.people}`);
+  check(Math.abs(s.scale - s.people / s.agentCount) < 0.001,
+    `scale ${s.scale} != people/agentCount ${s.people / s.agentCount}`);
 }
 console.log(failures ? `validate-activity: ${failures} FAILURES` : "validate-activity: PASS");
 process.exit(failures ? 1 : 0);

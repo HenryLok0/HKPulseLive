@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226e";
-import { APP_VERSION } from "./reliability.js?v=20261226e";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226f";
+import { APP_VERSION } from "./reliability.js?v=20261226f";
 
 export { APP_VERSION };
 
@@ -55,6 +55,12 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261226f", date: "2026-12-24",
+    items: [
+      "修復活動百分比同人數唔一致：市民漸進載入期間，百分比同推算人數用同一分母，81% 屋企休息會顯示約 610 萬人，唔再係 263 萬",
+    ],
+  },
   {
     version: "20261226e", date: "2026-12-24",
     items: [
@@ -439,11 +445,11 @@ function renderCalibration(body) {
       ${fleetRows}
     </tbody></table>
     <h3>市民同車輛點樣平衡（代表人口）</h3>
-    <p class="hint">公平唔係標記數量一樣，而係代表嘅人數一樣：每位模擬市民代表約 ${balance.scale.toLocaleString()} 人，
+    <p class="hint">公平唔係標記數量一樣，而係代表嘅人數一樣：每位模擬市民代表約 ${balance.representedScale().toLocaleString()} 人，
     車輛就係真實班次全數，載客係按容量同乘客量推算嘅總數。活動百分比按代表人口計，唔係按標記數。
     「平衡顯示」開住嗰陣，市民點按代表人口加權、車輛按載客量加權，唔會變成巴士模擬器。</p>
     <table class="calib"><tbody>
-      <tr><td>模擬市民／代表人口</td><td>${balance.citizens.toLocaleString()} 位</td><td>${balance.representedPopulation.toLocaleString()} 人</td><td class="hint">每位約代表 ${balance.scale.toLocaleString()} 人</td></tr>
+      <tr><td>模擬市民／代表人口</td><td>${balance.citizens.toLocaleString()} 位</td><td>${balance.representedPopulation.toLocaleString()} 人</td><td class="hint">每位約代表 ${balance.representedScale().toLocaleString()} 人</td></tr>
       <tr><td>行駛中車輛（公共交通）</td><td>${balance.publicVehicles.toLocaleString()} 架</td><td>全部車輛 ${balance.vehicles.toLocaleString()} 架</td><td class="hint">真實班次數量</td></tr>
       <tr><td>車上乘客（推算總數）</td><td>${balance.passengersAboard.toLocaleString()} 人</td><td>佔人口 ${balance.aboardSharePct}%</td><td class="hint">平均每架 ${balance.passengersPerVehicle} 人</td></tr>
       <tr><td>出行中市民（通勤＋等車，代表人口）</td><td>${balance.travellingRepresented.toLocaleString()} 人</td><td>佔人口 ${balance.travellingSharePct}%</td><td class="hint">同車上乘客對照，唔重複計算</td></tr>
@@ -544,7 +550,7 @@ function districtSummary(id) {
     .map((v) => (v.passengers?.size || 0) / v.realCapacity);
   const h = e.simTime.getHours();
   const phase = h < 6 ? "深夜休息" : h < 10 ? "朝早通勤" : h < 14 ? "午飯時間" : h < 18 ? "下午活動" : h < 22 ? "黃昏／夜生活" : "夜深";
-  return { d, agents: agents.length, represented: Math.round(agents.length * e.scale),
+  return { d, agents: agents.length, represented: Math.round(agents.length * e.representedScale()),
     topAct, busiest, vehicles: nearVehicles.length,
     avgLoad: loads.length ? pct(loads.reduce((x, y) => x + y, 0), loads.length) : 0, phase };
 }
