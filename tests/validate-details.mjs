@@ -4,7 +4,7 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261225z";
+import { PulseEngine } from "../js/engine.js?v=20261226a";
 import {
   announcements, carriedItem, chaChaanNote, citizenDetailNote, companionTogether,
   cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
@@ -13,7 +13,7 @@ import {
   habitsFor, innerVoice, liveliness, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261225z";
+} from "../js/details.js?v=20261226a";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -27,7 +27,7 @@ const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${m
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand } from "../js/land.js?v=20261225z";
+import { loadLand } from "../js/land.js?v=20261226a";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.fetch = async (url) => {
   const text = fs.readFileSync(path.resolve(root, String(url).split("?")[0]), "utf8");
