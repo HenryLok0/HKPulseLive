@@ -3,8 +3,8 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { setRoadsGraph, routeOnRoads, snapToRoad, tunnelAlignments, decodeRoadsPart, buildAdjacency } from "../js/roads.js?v=20261224s";
-import { railSegmentUnderground } from "../js/engine.js?v=20261224s";
+import { setRoadsGraph, routeOnRoads, snapToRoad, tunnelAlignments, decodeRoadsPart, buildAdjacency } from "../js/roads.js?v=20261224t";
+import { railSegmentUnderground, pointAtKm } from "../js/engine.js?v=20261224t";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let failures = 0;
@@ -86,6 +86,40 @@ if (fs.existsSync(railPath)) {
   check(missing === 0, "rail geometry missing lines");
 } else {
   console.log("Rail geometry file not present yet");
+}
+
+// Train position interpolation stays ON the track polyline: sample
+// every rail line at many arc lengths, max distance to the polyline
+// must be ~0 (rendering adds no lane offset for rail kinds).
+{
+  const rail = JSON.parse(fs.readFileSync(railPath, "utf8"));
+  const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 102);
+  let maxOff = 0;
+  for (const line of Object.values(rail.lines || {})) {
+    const path = line.points.map(([lat, lng]) => ({ lat, lng }));
+    const cum = [0];
+    for (let i = 1; i < path.length; i += 1) cum.push(cum[i - 1] + km(path[i - 1], path[i]));
+    const total = cum[cum.length - 1];
+    for (let sIdx = 0; sIdx <= 40; sIdx += 1) {
+      const pt = pointAtKm(path, cum, (total * sIdx) / 40);
+      let best = Infinity;
+      for (let i = 1; i < path.length; i += 1) {
+        const a = path[i - 1]; const b = path[i];
+        const vx = (b.lng - a.lng) * 102; const vy = (b.lat - a.lat) * 111;
+        const wx = (pt.lng - a.lng) * 102; const wy = (pt.lat - a.lat) * 111;
+        const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / (vx * vx + vy * vy || 1e-9)));
+        best = Math.min(best, Math.hypot(wx - t * vx, wy - t * vy));
+      }
+      maxOff = Math.max(maxOff, best);
+    }
+  }
+  console.log(`Rail interpolation max off-track: ${(maxOff * 1000).toFixed(2)} m`);
+  check(maxOff < 0.001, `train interpolation off track by ${maxOff} km`);
+  const renderSrc = fs.readFileSync(path.join(root, "js/render.js"), "utf8");
+  check(renderSrc.includes("railTrackLines"), "MTR lines must draw on track geometry");
+  check(renderSrc.includes("drawRailVehicle"), "train body must follow track polyline");
+  check(!/lane = 0\.000035;\n      const lat = vehicle\.lat/.test(renderSrc),
+    "lane offset must not apply to rail/ferry/tram");
 }
 
 console.log(failures ? `FAILURES: ${failures}` : "PASS geometry regressions");

@@ -7,9 +7,9 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadOpenData, registry } from "../js/opendata.js?v=20261224s";
-import { PulseEngine } from "../js/engine.js?v=20261224s";
-import { operatorLabel } from "../js/data.js?v=20261224s";
+import { loadOpenData, registry } from "../js/opendata.js?v=20261224t";
+import { PulseEngine } from "../js/engine.js?v=20261224t";
+import { operatorLabel } from "../js/data.js?v=20261224t";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.window = { innerWidth: 1280 };
@@ -122,5 +122,33 @@ for (const v of engine.vehicles) {
   check(v.distKm >= -0.001 && v.distKm <= v.totalKm + 0.001, `vehicle ${v.id} off route`);
   if (failures > 5) break;
 }
+// Ferry fleets are per direction-PAIR (round-trip cycle / headway),
+// not a minimum of one vessel per direction: single-vessel shuttle
+// routes must show exactly one boat.
+{
+  at(13);
+  const samKa = registry.routes.filter((r) => r.mode === "ferry" && /三家村/.test(r.name) && /西灣河/.test(r.name));
+  check(samKa.length === 2, `Sam Ka Tsuen directions ${samKa.length}`);
+  const samPlan = engine.fleetPlan(samKa[0]);
+  console.log(`Sai Wan Ho-Sam Ka Tsuen pairCount ${samPlan.pairCount} (cycle/headway)`);
+  check(samPlan.pairCount === 1, `Sam Ka Tsuen should be single-vessel, got ${samPlan.pairCount}`);
+  let pairRoutes = 0; let singleVessel = 0; let ferryTotal = 0;
+  const seenPairs = new Set();
+  for (const r of registry.routes.filter((x) => x.mode === "ferry")) {
+    const plan = engine.fleetPlan(r);
+    if (plan.inService) ferryTotal += plan.count;
+    const pairKey = [r.idx, r.reverseIdx].sort((a, b) => a - b).join(":");
+    if (seenPairs.has(pairKey)) continue;
+    seenPairs.add(pairKey);
+    if (plan.inService) { pairRoutes += 1; if (plan.pairCount === 1) singleVessel += 1; }
+  }
+  console.log(`13:00 ferry pairs in service ${pairRoutes}, single-vessel ${singleVessel}, planned vessels ${ferryTotal.toFixed(1)}`);
+  check(singleVessel > 0, "expected some single-vessel ferry routes");
+  // Spawned state: Sam Ka Tsuen pair has exactly one vessel total.
+  const samVessels = engine.ferryPairVehicles(samKa[0]).filter((v) => !v.retiring);
+  console.log(`Sam Ka Tsuen spawned vessels ${samVessels.length}`);
+  check(samVessels.length === 1, `Sam Ka Tsuen spawned ${samVessels.length} vessels, expected 1`);
+}
+
 console.log(failures ? `validate-fleet: ${failures} FAILURES` : "validate-fleet: PASS");
 process.exit(failures ? 1 : 0);

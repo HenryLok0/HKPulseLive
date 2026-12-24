@@ -209,6 +209,42 @@ check(/setBasemapMode/.test(renderJs) && /featBasemap/.test(featuresJs),
 check(/basemapDark/.test(featuresJs) && /Dark \(black & white\)/.test(featuresJs),
   "basemap toggle trilingual");
 
+/* ---- SEO guards: discoverability without trackers ---------------- */
+check(/<title>[^<]*香港即時地圖[^<]*<\/title>/.test(html), "title carries search intent (香港即時地圖)");
+check(/香港即時地圖同人口模擬/.test(html) && /Hong Kong live map and city simulation/.test(html),
+  "description bilingual with search intent");
+check(/rel="canonical" href="https:\/\/hkpulselive\.henrylok\.me\/"/.test(html), "canonical URL present");
+check(/property="og:title"/.test(html) && /property="og:image:alt"/.test(html)
+  && /name="twitter:card" content="summary_large_image"/.test(html), "OG/Twitter cards with image alt");
+check(/"@type": "WebApplication"/.test(html) && /"@type": "FAQPage"/.test(html),
+  "JSON-LD WebApplication + FAQPage");
+check(/<noscript>[\s\S]*香港即時地圖同人口模擬[\s\S]*不會追蹤任何真人/.test(html),
+  "noscript indexable intro, honest simulated-not-tracked");
+check(!/google-analytics|gtag\(|googletagmanager|facebook\.net\/.*fbevents/.test(html),
+  "no analytics/trackers added for SEO");
+const robots = fs.readFileSync(path.join(root, "robots.txt"), "utf8");
+const sitemap = fs.readFileSync(path.join(root, "sitemap.xml"), "utf8");
+check(/Sitemap: https:\/\/hkpulselive\.henrylok\.me\/sitemap\.xml/.test(robots), "robots.txt points to sitemap");
+check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitemap lists canonical URL");
+
+/* ---- vehicle label declutter -------------------------------------- */
+{
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261224t").catch(() => ({}));
+  if (vehicleLabelBudget) {
+    const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
+    const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
+    console.log(`label budget desktop z13-17: ${desktop.join(",")} phone: ${phone.join(",")}`);
+    check(desktop[0] === 0 && phone[0] === 0, "no vehicle labels below street zoom");
+    check(desktop.every((n, i) => i === 0 || n >= desktop[i - 1]), "label budget grows gradually with zoom");
+    check(desktop[desktop.length - 1] <= 42, "desktop label cap");
+    check(phone[phone.length - 1] <= 18 && phone[phone.length - 1] > 0, "phone label cap, not zero");
+    check(desktop[1] < desktop[desktop.length - 1] / 2, "no label cliff at first street zoom");
+  }
+  const renderSrc = fs.readFileSync(path.join(root, "js/render.js"), "utf8");
+  check(renderSrc.includes("drawVehicleLabels"), "labels drawn with collision pass");
+  check(!renderSrc.includes("_labelGrid"), "old label cell grid removed");
+}
+
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
 if (failures > 0) process.exit(1);

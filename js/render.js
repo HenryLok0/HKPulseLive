@@ -1,17 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224s";
-import { isLand } from "./land.js?v=20261224s";
-import { tunnelAlignments } from "./roads.js?v=20261224s";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224t";
+import { isLand } from "./land.js?v=20261224t";
+import { registry as openRegistry } from "./opendata.js?v=20261224t";
+import { tunnelAlignments } from "./roads.js?v=20261224t";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261224s";
+} from "./details.js?v=20261224t";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261224s";
+} from "./perf.js?v=20261224t";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -45,6 +46,18 @@ export function vehicleFootprintCorners(lat, lng, heading, kind) {
 // given camera pitch: zero looking straight down, growing with pitch.
 export function verticalOffsetPx(heightM, pxPerMetre, pitchDeg) {
   return heightM * pxPerMetre * Math.sin(pitchDeg * Math.PI / 180);
+}
+
+// Vehicle destination-label budget: grows gradually with zoom (no
+// cliff where hundreds of labels appear at one zoom step) and with
+// screen area, capped so labels never carpet the map. Phones get a
+// smaller share of the same budget instead of none.
+export function vehicleLabelBudget(zoom, width, height, isPhone = false) {
+  if (zoom < 14) return 0;
+  const zoomFactor = Math.min(1, (zoom - 13.5) / 2.5); // 14->0.2, 16->1
+  const areaCap = Math.round((width * height) / 65000);
+  const cap = Math.max(8, Math.min(isPhone ? 18 : 42, areaCap));
+  return Math.max(4, Math.round(cap * zoomFactor));
 }
 
 function loadMapLibre() {
@@ -652,13 +665,46 @@ export class PulseRenderer {
     return ids.map((id) => STATIONS[id]).filter(Boolean);
   }
 
+  // Track polylines from the real OSM rail geometry (one per
+  // route-direction; reverse directions share the alignment, so
+  // dedupe by line + termini). Station-to-station chords cut across
+  // blocks and harbour curves and made trains look off the line.
+  railTrackLines() {
+    const seen = new Set();
+    const out = [];
+    for (const [key, line] of Object.entries(openRegistry.railGeometry || {})) {
+      const [mode, code, termini] = key.split(":");
+      const [from, to] = (termini || "").split(">");
+      const pairKey = `${mode}:${code}:${[from, to].sort().join(">")}`;
+      if (seen.has(pairKey) || !line.points?.length) continue;
+      seen.add(pairKey);
+      out.push({
+        mode, code,
+        color: MTR_LINES[code]?.color || (mode === "lrt" ? "#00a651" : "#9bd1ff"),
+        points: line.points,
+      });
+    }
+    return out;
+  }
+
   drawMtr() {
     this.mtrLayer.clearLayers();
-    for (const line of Object.values(MTR_LINES)) {
-      for (const ids of mtrPaths(line)) {
-        const latlngs = this.mtrLatLngs(ids).map((s) => [s.lat, s.lng]);
-        if (latlngs.length < 2) continue;
-        L.polyline(latlngs, { color: line.color, weight: 3, opacity: 0.75 }).addTo(this.mtrLayer);
+    const tracks = this.railTrackLines();
+    if (tracks.length) {
+      for (const track of tracks) {
+        L.polyline(track.points, {
+          color: track.color, weight: track.mode === "lrt" ? 2 : 3, opacity: 0.75,
+        }).addTo(this.mtrLayer);
+      }
+    } else {
+      // Before open data arrives: curated station chords as a
+      // placeholder, replaced by track geometry in draw().
+      for (const line of Object.values(MTR_LINES)) {
+        for (const ids of mtrPaths(line)) {
+          const latlngs = this.mtrLatLngs(ids).map((s) => [s.lat, s.lng]);
+          if (latlngs.length < 2) continue;
+          L.polyline(latlngs, { color: line.color, weight: 3, opacity: 0.75 }).addTo(this.mtrLayer);
+        }
       }
     }
     // Real franchised ferry routes, drawn as dashed lines over the harbour.
@@ -674,6 +720,20 @@ export class PulseRenderer {
   }
 
   mtrGeojson() {
+    const tracks = this.railTrackLines();
+    if (tracks.length) {
+      return {
+        type: "FeatureCollection",
+        features: tracks.map((track) => ({
+          type: "Feature",
+          properties: { color: track.color },
+          geometry: {
+            type: "LineString",
+            coordinates: track.points.map(([lat, lng]) => [lng, lat]),
+          },
+        })),
+      };
+    }
     const features = [];
     for (const line of Object.values(MTR_LINES)) {
       for (const ids of mtrPaths(line)) {
@@ -867,6 +927,13 @@ export class PulseRenderer {
 
   draw(dt = 0.016) {
     this._lastDrawAt = performance.now();
+    // Rail geometry loads with the open data, after the map (and its
+    // first station-chord MTR lines) already exists: redraw the lines
+    // on the real track alignment once it arrives.
+    if (!this._mtrTrackDrawn && Object.keys(openRegistry.railGeometry || {}).length) {
+      this._mtrTrackDrawn = true;
+      this.drawMtr();
+    }
     const ctx = this.ctx;
     const light = this.gesturing && this.isTouch;
     ctx.clearRect(0, 0, this.w, this.h);
@@ -1521,6 +1588,55 @@ export class PulseRenderer {
     return sprite;
   }
 
+  // Train body drawn ALONG its track polyline (points within half a
+  // train length of the vehicle's arc-length position), so on curves
+  // the body bends with the rails instead of a straight capsule
+  // cutting the corner off the line.
+  drawRailVehicle(vehicle, fill, scale) {
+    const ctx = this.ctx;
+    const halfKm = vehicle.kind === "mtr" ? 0.055 : 0.035;
+    const from = Math.max(0, vehicle.distKm - halfKm);
+    const to = Math.min(vehicle.totalKm || vehicle.distKm, vehicle.distKm + halfKm);
+    const pts = [];
+    const at = (d) => {
+      const cum = vehicle.cum;
+      let lo = 1;
+      let hi = cum.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (cum[mid] < d) lo = mid + 1; else hi = mid;
+      }
+      const i = Math.max(1, lo);
+      const seg = cum[i] - cum[i - 1] || 1e-9;
+      const k = Math.max(0, Math.min(1, (d - cum[i - 1]) / seg));
+      return {
+        lat: vehicle.path[i - 1].lat + (vehicle.path[i].lat - vehicle.path[i - 1].lat) * k,
+        lng: vehicle.path[i - 1].lng + (vehicle.path[i].lng - vehicle.path[i - 1].lng) * k,
+      };
+    };
+    pts.push(at(from));
+    for (let i = 0; i < vehicle.path.length; i += 1) {
+      if (vehicle.cum[i] > from && vehicle.cum[i] < to) pts.push(vehicle.path[i]);
+    }
+    pts.push(at(to));
+    ctx.save();
+    if (this.balanceMode && vehicle.realCapacity) {
+      const load = Math.min(1, (vehicle.baselineLoad || 0) / vehicle.realCapacity);
+      ctx.globalAlpha = 0.55 + load * 0.45;
+    }
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = Math.max(3, 4.6 * scale);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    pts.forEach((pt, i) => {
+      const p = this.project(pt.lat, pt.lng);
+      if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+
   drawVehicles() {
     if (this.follow3d && this.map3d) { this.drawVehicles3d(); return; }
     const ctx = this.ctx;
@@ -1534,7 +1650,6 @@ export class PulseRenderer {
     const bounds = this.viewBounds();
     const budget = this.budget().vehicles;
     const scale = zoom >= 15 ? 1.5 : zoom >= 13 ? 1.15 : 0.85;
-    this._labelGrid = new Set();
     // Strict culling + budget before any per-vehicle canvas work.
     const candidates = [];
     let promotions = 0;
@@ -1559,11 +1674,15 @@ export class PulseRenderer {
     const drawn = this.cachedSelection("vehicles", candidates, budget, priority,
       (v) => 1 + Math.min(1, (v.baselineLoad || 0) / (v.realCapacity || 50)) * 4);
     this.frameStats.vehicles = drawn.length;
+    const labelCandidates = [];
     ctx.globalAlpha = 0.96;
     for (const vehicle of drawn) {
       // Small lane offset to the left of travel direction (HK drives
-      // on the left), so opposing traffic does not overlap.
-      const lane = 0.000035;
+      // on the left), so opposing road traffic does not overlap.
+      // Fixed-guideway and water vehicles (MTR/LRT/tram/ferry) get NO
+      // offset: ~4 m sideways put trains visibly off their track.
+      const lane = ["bus", "minibus", "taxi", "car", "goods", "fire", "police", "ambulance"]
+        .includes(vehicle.kind) ? 0.000035 : 0;
       const lat = vehicle.lat + Math.sin(vehicle.heading || 0) * lane;
       const lng = vehicle.lng - Math.cos(vehicle.heading || 0) * lane;
       const p = this.project(lat, lng);
@@ -1583,6 +1702,9 @@ export class PulseRenderer {
       const sprite = this.vehicleSprite(vehicle.kind, fill);
       const w = sprite.logicalWidth * scale;
       const h = sprite.logicalHeight * scale;
+      if ((vehicle.kind === "mtr" || vehicle.kind === "lrt") && vehicle.path?.length > 1) {
+        this.drawRailVehicle(vehicle, fill, scale);
+      } else {
       ctx.save();
       if (this.balanceMode && vehicle.realCapacity) {
         const load = Math.min(1, (vehicle.baselineLoad || 0) / vehicle.realCapacity);
@@ -1600,31 +1722,23 @@ export class PulseRenderer {
         ctx.fill();
       }
       ctx.restore();
-      if (zoom >= 15 && this.qualityLevel < 3 && !this.isPhone
+      }
+      if (zoom >= 14 && this.qualityLevel < 3
         && ["bus", "minibus", "tram", "ferry", "mtr", "lrt"].includes(vehicle.kind)) {
-        // Destination display at street zoom, collision-capped so
-        // labels stay legible. Minibus gets a route-sign style plate.
-        const cell = `${Math.round(p.x / 92)}:${Math.round(p.y / 30)}`;
-        if (!this._labelGrid.has(cell)) {
-          this._labelGrid.add(cell);
-          const route = String(vehicle.routeLabel || "").trim();
-          const dest = String(vehicle.destName || "").trim();
-          const text = route && dest ? `${route} 往${dest}` : route || dest;
-          if (text) {
-            ctx.font = "600 10px system-ui, sans-serif";
-            ctx.textAlign = "center";
-            const tw = ctx.measureText(text).width + 10;
-            ctx.fillStyle = vehicle.kind === "minibus" ? "rgba(248,250,252,0.94)" : "rgba(10,18,32,0.82)";
-            ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(p.x - tw / 2, p.y - h / 2 - 17, tw, 14, 4);
-            else ctx.rect(p.x - tw / 2, p.y - h / 2 - 17, tw, 14);
-            ctx.fill();
-            if (vehicle.kind === "minibus") {
-              ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.2; ctx.stroke();
-            }
-            ctx.fillStyle = vehicle.kind === "minibus" ? "#b91c1c" : "#e8f2ff";
-            ctx.fillText(text, p.x, p.y - h / 2 - 6.5);
-          }
+        // Collect destination labels; drawn after the vehicle loop
+        // with a zoom/area budget + real rectangle collision, so
+        // zooming in never carpets the screen with text.
+        const route = String(vehicle.routeLabel || "").trim();
+        const dest = String(vehicle.destName || "").trim();
+        const text = route && dest ? `${route} 往${dest}` : route || dest;
+        if (text) {
+          labelCandidates.push({
+            vehicle, x: p.x, y: p.y - h / 2 - 10, text,
+            priority: vehicle === this.selectedVehicle ? 0
+              : vehicle.kind === "ferry" || vehicle.kind === "mtr" ? 1
+                : vehicle.kind === "tram" || vehicle.kind === "lrt" ? 2 : 3,
+            centreDist: Math.hypot(p.x - this.w / 2, p.y - this.h / 2),
+          });
         }
       }
       if (vehicle.emergency && vehicle.phase !== "standby") {
@@ -1635,8 +1749,52 @@ export class PulseRenderer {
         ctx.fill();
       }
     }
+    this.drawVehicleLabels(labelCandidates, zoom);
     ctx.globalAlpha = 1;
   }
+
+  drawVehicleLabels(candidates, zoom) {
+    const budget = vehicleLabelBudget(zoom, this.w, this.h, this.isPhone);
+    this.frameStats.vehicleLabels = 0;
+    if (!budget || !candidates.length) return;
+    const ctx = this.ctx;
+    const alpha = Math.min(1, Math.max(0.35, (zoom - 13.5) / 1.5));
+    candidates.sort((a, b) => a.priority - b.priority || a.centreDist - b.centreDist);
+    const placed = [];
+    ctx.font = "600 10px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    for (const c of candidates) {
+      if (placed.length >= budget) break;
+      let text = c.text;
+      let tw = ctx.measureText(text).width + 10;
+      const maxW = this.isPhone ? 150 : 190;
+      while (tw > maxW && text.length > 6) {
+        text = `${text.slice(0, -2)}…`;
+        tw = ctx.measureText(text).width + 10;
+      }
+      const rect = { x: c.x - tw / 2, y: c.y - 7, w: tw, h: 14 };
+      if (rect.x < 2 || rect.y < 2 || rect.x + rect.w > this.w - 2) continue;
+      const collides = placed.some((r) => rect.x < r.x + r.w + 4 && rect.x + rect.w + 4 > r.x
+        && rect.y < r.y + r.h + 3 && rect.y + rect.h + 3 > r.y);
+      if (collides && c.priority > 0) continue;
+      placed.push(rect);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = c.vehicle.kind === "minibus" ? "rgba(248,250,252,0.94)" : "rgba(10,18,32,0.82)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 4);
+      else ctx.rect(rect.x, rect.y, rect.w, rect.h);
+      ctx.fill();
+      if (c.vehicle.kind === "minibus") {
+        ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+      ctx.fillStyle = c.vehicle.kind === "minibus" ? "#b91c1c" : "#e8f2ff";
+      ctx.fillText(text, c.x, c.y + 3.5);
+      ctx.restore();
+    }
+    this.frameStats.vehicleLabels = placed.length;
+  }
+
   // Pitched 3D: vehicles are ground-anchored boxes. Footprint corners are
   // projected through MapLibre (pitch/bearing/perspective), extruded by
   // real height, depth-sorted far-to-near, with a ground shadow. Canvas
@@ -1665,7 +1823,8 @@ export class PulseRenderer {
     this.frameStats.vehicles = budgeted.length;
     const items = [];
     for (const vehicle of budgeted) {
-      const lane = 0.000035;
+      const lane = ["bus", "minibus", "taxi", "car", "goods", "fire", "police", "ambulance"]
+        .includes(vehicle.kind) ? 0.000035 : 0;
       const lat = vehicle.lat + Math.sin(vehicle.heading || 0) * lane;
       const lng = vehicle.lng - Math.cos(vehicle.heading || 0) * lane;
       const centrePt = this.project(lat, lng);
@@ -1734,8 +1893,11 @@ export class PulseRenderer {
     const morning = hour >= 7 && hour < 10;
     const evening = hour >= 17 && hour < 20.5;
     if (!morning && !evening) return;
-    // Straight lines across the harbour look like people walking on water at city zoom.
-    if (this.getZoom() < 12) return;
+    // Aggregate flow arcs belong at territory zoom only: at street
+    // zoom straight district-to-district lines read as routes
+    // cutting across blocks and water.
+    const zoom = this.getZoom();
+    if (zoom < 10 || zoom >= 12.5) return;
     const ctx = this.ctx;
     const hubs = DISTRICTS.filter((d) => ["CW", "WC", "YTM", "KT", "ST"].includes(d.id));
     ctx.strokeStyle = morning ? "rgba(0,229,195,0.28)" : "rgba(255,176,32,0.28)";
@@ -1749,7 +1911,7 @@ export class PulseRenderer {
       const b = this.project(to.lat, to.lng);
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
+      ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 24, b.x, b.y);
       ctx.stroke();
     }
   }
