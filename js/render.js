@@ -1,15 +1,21 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261223m";
-import { isLand } from "./land.js?v=20261223m";
-import { tunnelAlignments } from "./roads.js?v=20261223m";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224a";
+import { isLand } from "./land.js?v=20261224a";
+import { tunnelAlignments } from "./roads.js?v=20261224a";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261223m";
+} from "./details.js?v=20261224a";
+import {
+  AdaptiveQuality, densityCells, dprCap, markerBudget, selectMarkers,
+} from "./perf.js?v=20261224a";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
+// SRI hashes for the pinned MapLibre build (from unpkg package meta).
+const MAPLIBRE_JS_SRI = "sha256-vpYzxNhw4m+zfxz+XFp3GBZnEUAD6hYgeseFDY2ordE=";
+const MAPLIBRE_CSS_SRI = "sha256-V2sIX92Uh6ZaGSFTKMHghsB85b9toJtmazgG09AI2uk=";
 
 // Real vehicle dimensions (metres) for ground-plane 3D rendering.
 export const VEHICLE_DIMS_M = {
@@ -46,10 +52,14 @@ function loadMapLibre() {
       const css = document.createElement("link");
       css.rel = "stylesheet";
       css.href = MAPLIBRE_CSS;
+      css.integrity = MAPLIBRE_CSS_SRI;
+      css.crossOrigin = "anonymous";
       document.head.appendChild(css);
     }
     const script = document.createElement("script");
     script.src = MAPLIBRE_JS;
+    script.integrity = MAPLIBRE_JS_SRI;
+    script.crossOrigin = "anonymous";
     script.onload = () => resolve();
     script.onerror = () => reject(new Error("MapLibre failed to load"));
     document.head.appendChild(script);
@@ -149,6 +159,19 @@ export class PulseRenderer {
     this.balanceMode = true; // weighted people/vehicles (fairness)
     this.selectedVehicle = null;
     this.qualityStride = 1;
+    // Adaptive quality: low-end mode starts degraded; the FPS monitor
+    // steps marker budget / resolution / effects down and back up
+    // with hysteresis. Manual citizen-count tier is untouched here.
+    this.lowEnd = (() => {
+      try { return localStorage.getItem("hkpulse-lowend") === "1"; } catch { return false; }
+    })();
+    this.adaptive = new AdaptiveQuality({ startLevel: this.lowEnd ? 2 : 0 });
+    this.qualityLevel = this.adaptive.level;
+    this.followed = null;
+    this.frameStats = { agents: 0, vehicles: 0, cells: 0, culled: 0 };
+    this._glowSprites = new Map();
+    this._vehicleSprites = new Map();
+    this._drawQueued = false;
     this.showRain = true;
     this.showMtr = true;
     this.showFlowLines = true;
@@ -166,13 +189,112 @@ export class PulseRenderer {
     this.resize();
     window.addEventListener("resize", () => this.resize());
     window.addEventListener("orientationchange", () => setTimeout(() => this.resize(), 250));
-    this.map.on("move zoom resize", () => this.draw());
+    // Coalesce map move/zoom redraws into one animation frame so a
+    // pan gesture never queues a full draw per move event.
+    this.map.on("move zoom resize", () => this.scheduleDraw());
     this.updateHeat();
+  }
+
+  scheduleDraw() {
+    if (this._drawQueued) return;
+    this._drawQueued = true;
+    requestAnimationFrame(() => {
+      this._drawQueued = false;
+      this.draw();
+    });
+  }
+
+  // Feed frame time to the adaptive-quality monitor. A level change
+  // rescales the canvas backing store (dynamic resolution); DOM
+  // text and panels are never scaled, so they stay crisp.
+  sampleFrame(dtSec) {
+    const level = this.adaptive.sample(dtSec);
+    if (level !== this.qualityLevel) {
+      this.qualityLevel = level;
+      this.qualityStride = level >= 2 ? 2 : 1;
+      this.resize();
+    }
+    return this.qualityLevel;
+  }
+
+  // Padded geographic viewport for strict culling before projection:
+  // off-screen citizens/vehicles cost one bounds comparison, not a
+  // Leaflet projection plus canvas work.
+  viewBounds(padFraction = 0.08) {
+    let bounds = null;
+    if (this.follow3d && this.map3d) bounds = this.map3d.getBounds();
+    else bounds = this.map.getBounds();
+    const south = bounds.getSouth();
+    const north = bounds.getNorth();
+    const west = bounds.getWest();
+    const east = bounds.getEast();
+    const padLat = (north - south) * padFraction;
+    const padLng = (east - west) * padFraction;
+    return {
+      south: south - padLat, north: north + padLat,
+      west: west - padLng, east: east + padLng,
+    };
+  }
+
+  inBounds(point, bounds) {
+    return point.lat >= bounds.south && point.lat <= bounds.north
+      && point.lng >= bounds.west && point.lng <= bounds.east;
+  }
+
+  // Citizens who must never be thinned out: selected, followed,
+  // their companion and their household.
+  priorityAgentIds() {
+    const ids = new Set();
+    for (const agent of [this.selected, this.followed]) {
+      if (!agent) continue;
+      ids.add(agent.id);
+      if (agent.companionId) ids.add(agent.companionId);
+      if (this.engine.householdMembers) {
+        for (const member of this.engine.householdMembers(agent)) ids.add(member.id);
+      }
+    }
+    return ids;
+  }
+
+  budget() {
+    return markerBudget({
+      zoom: this.getZoom(), width: this.w || window.innerWidth,
+      qualityLevel: this.qualityLevel,
+    });
+  }
+
+  // Pre-rendered radial glow sprite per colour, reused every frame
+  // instead of creating a gradient per glow per frame.
+  glowSprite(colour) {
+    let sprite = this._glowSprites.get(colour);
+    if (sprite) return sprite;
+    sprite = document.createElement("canvas");
+    sprite.width = 128;
+    sprite.height = 128;
+    const g = sprite.getContext("2d");
+    const gradient = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, colour);
+    gradient.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 128, 128);
+    this._glowSprites.set(colour, sprite);
+    return sprite;
+  }
+
+  drawGlow(x, y, radius, colour, alpha) {
+    const ctx = this.ctx;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(this.glowSprite(colour), x - radius, y - radius, radius * 2, radius * 2);
+    ctx.globalAlpha = 1;
   }
 
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const dpr = dprCap({
+      devicePixelRatio: window.devicePixelRatio || 1,
+      qualityLevel: this.qualityLevel, lowEnd: this.lowEnd,
+    });
+    this.dpr = dpr;
     this.canvas.width = Math.floor(rect.width * dpr);
     this.canvas.height = Math.floor(rect.height * dpr);
     this.canvas.style.width = `${rect.width}px`;
@@ -364,11 +486,18 @@ export class PulseRenderer {
   }
 
   rasterHeat() {
-    const scale = 0.4;
+    // Lower raster scale under load; buffers are reused across
+    // updates instead of allocating fresh typed arrays each time.
+    const scale = this.qualityLevel >= 2 ? 0.25 : 0.4;
     const w = Math.max(1, Math.ceil(this.w * scale));
     const h = Math.max(1, Math.ceil(this.h * scale));
-    const dens = new Float32Array(w * h);
+    if (!this._heatDens || this._heatDens.length !== w * h) {
+      this._heatDens = new Float32Array(w * h);
+    } else this._heatDens.fill(0);
+    const dens = this._heatDens;
+    const bounds = this.viewBounds(0.02);
     for (const a of this.engine.visibleAgents()) {
+      if (!this.inBounds(a, bounds)) continue;
       const p = this.project(a.lat, a.lng);
       const x = Math.round(p.x * scale);
       const y = Math.round(p.y * scale);
@@ -393,7 +522,10 @@ export class PulseRenderer {
       this.heatCanvas.width = w;
       this.heatCanvas.height = h;
     }
-    const img = this.heatCtx.createImageData(w, h);
+    if (!this._heatImg || this._heatImg.width !== w || this._heatImg.height !== h) {
+      this._heatImg = this.heatCtx.createImageData(w, h);
+    } else this._heatImg.data.fill(0);
+    const img = this._heatImg;
     for (let i = 0; i < this.heatPrev.length; i += 1) {
       const t = this.heatPrev[i] / this.heatCap;
       if (t < 0.045) continue;
@@ -466,16 +598,12 @@ export class PulseRenderer {
     const night = h < sunrise - 0.3 || h > sunset + 0.3;
     const dusk = Math.abs(h - sunset) < 0.7 || Math.abs(h - sunrise) < 0.7;
     const zoom = this.getZoom();
+    // Pre-rendered glow sprites: no gradient creation in the frame.
     const glow = (lat, lng, r, color, alpha) => {
+      if (this.qualityLevel >= 3) return;
       const p = this.project(lat, lng);
       if (p.x < -60 || p.y < -60 || p.x > this.w + 60 || p.y > this.h + 60) return;
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-      g.addColorStop(0, color);
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1;
+      this.drawGlow(p.x, p.y, r, color, alpha);
     };
     if (night || dusk) {
       // Neon/signage glow in nightlife & commercial districts; window
@@ -503,7 +631,7 @@ export class PulseRenderer {
         const lit = windowLitShare(h, this._occ.sleep, this._occ.home);
         const officeLit = officeLitShare(h, engine.simTime.getDay() === 0 || engine.simTime.getDay() === 6);
         ctx.fillStyle = "rgba(253,224,71,0.75)";
-        for (let i = 0; i < 260; i += 1) {
+        for (let i = 0; i < (this.qualityLevel >= 2 ? 110 : 260); i += 1) {
           if ((i % 100) / 100 > lit) continue;
           const lat = 22.24 + ((i * 7919) % 1000) / 1000 * 0.16;
           const lng = 114.08 + ((i * 104729) % 1000) / 1000 * 0.17;
@@ -513,7 +641,7 @@ export class PulseRenderer {
         }
         // Office towers (Central/Admiralty/Wan Chai): lit floors fade.
         ctx.fillStyle = "rgba(186,230,253,0.8)";
-        for (let i = 0; i < 90; i += 1) {
+        for (let i = 0; i < (this.qualityLevel >= 2 ? 40 : 90); i += 1) {
           if ((i % 100) / 100 > officeLit) continue;
           const lat = 22.278 + ((i * 104729) % 1000) / 1000 * 0.012;
           const lng = 114.148 + ((i * 7919) % 1000) / 1000 * 0.04;
@@ -597,13 +725,10 @@ export class PulseRenderer {
     const ctx = this.ctx;
     const rest = engine.simTime.getDay() === 0 || engine.simTime.getDay() === 6;
     const glowAt = (lat, lng, r, color, alpha) => {
+      if (this.qualityLevel >= 3) return;
       const p = this.project(lat, lng);
       if (p.x < -80 || p.y < -80 || p.x > this.w + 80 || p.y > this.h + 80) return;
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-      g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.globalAlpha = alpha; ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1;
+      this.drawGlow(p.x, p.y, r, color, alpha);
     };
     // Festival glow on the real date only.
     const fest = festivalOn(engine.simTime, "zh-HK");
@@ -716,37 +841,84 @@ export class PulseRenderer {
   drawAgents() {
     const ctx = this.ctx;
     const zoom = this.getZoom();
+    const bounds = this.viewBounds();
+    const budget = this.budget().agents;
+    const priorityIds = this.priorityAgentIds();
     // Citizen dot carries represented-population weight: at lower
     // tiers each dot is more people, so it draws larger.
     const weight = Math.sqrt(10000 / Math.max(1000, this.engine.agents.length));
     const r = (zoom >= 14 ? 3.2 : zoom >= 12 ? 2.4 : 1.8) * Math.min(1.5, Math.max(0.75, weight));
-    const awake = new Map();
-    const asleep = [];
-    let strideI = 0;
+    // Strict viewport culling first (cheap lat/lng test), projection
+    // only for citizens actually in or near the viewport.
+    const candidates = [];
+    let culled = 0;
     for (const a of this.engine.visibleAgents()) {
-      strideI += 1;
-      // FPS quality degradation: draw a subset of dots, never drop vehicles.
-      if (this.qualityStride > 1 && strideI % this.qualityStride !== 0
-        && a !== this.selected) continue;
-      // Riders are inside their vehicle entity; drawing them again would
-      // put a person dot beside/inside the vehicle.
       if (a.segment && (a.segment.kind === "ride" || a.segment.kind === "drive")) continue;
       if (a.underground) continue; // pedestrian subway / underground segment
-      // In pitched 3D, people indoors (at home/work/school/mall) are
-      // inside buildings: hide the dot rather than floating it at
-      // building height; the follow card carries the info. Outdoor
-      // people stand on the ground plane (dot + short stem to ground).
       if (this.follow3d && a.segment && a.segment.kind === "atPlace" && a !== this.selected) continue;
+      if (!priorityIds.has(a.id) && !this.inBounds(a, bounds)) { culled += 1; continue; }
       const p = this.project(a.lat, a.lng);
       if (p.x < -8 || p.y < -8 || p.x > this.w + 8 || p.y > this.h + 8) continue;
-      if (a.activity === "sleep") { asleep.push(p); continue; }
-      const color = ACTIVITIES[a.activity]?.color || "#fff";
-      if (!awake.has(color)) awake.set(color, []);
-      awake.get(color).push(p);
+      candidates.push({ agent: a, id: a.id, x: p.x, y: p.y });
+    }
+    this.frameStats.culled = culled;
+
+    // Territory zoom: density cells sized by represented population
+    // instead of thousands of individual markers. Priority citizens
+    // still draw individually on top.
+    if (zoom < 12 && !this.follow3d) {
+      const priority = candidates.filter((c) => priorityIds.has(c.id));
+      const rest = candidates.filter((c) => !priorityIds.has(c.id));
+      const cells = densityCells(rest.map((c) => ({
+        x: c.x, y: c.y,
+        weight: Math.max(0.4, (c.agent.represents || 750) / 500),
+        colour: ACTIVITIES[c.agent.activity]?.color || "#ffffff",
+      })), this.qualityLevel >= 2 ? 20 : 16);
+      const drawnCells = cells.length > budget
+        ? cells.sort((a, b) => b.weight - a.weight).slice(0, budget) : cells;
+      ctx.globalAlpha = 0.75;
+      const byColour = new Map();
+      for (const cell of drawnCells) {
+        if (!byColour.has(cell.colour)) byColour.set(cell.colour, []);
+        byColour.get(cell.colour).push(cell);
+      }
+      for (const [colour, list] of byColour) {
+        ctx.beginPath();
+        ctx.fillStyle = colour;
+        for (const cell of list) {
+          ctx.moveTo(cell.x + cell.radius, cell.y);
+          ctx.arc(cell.x, cell.y, cell.radius, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      for (const c of priority) {
+        ctx.beginPath();
+        ctx.fillStyle = ACTIVITIES[c.agent.activity]?.color || "#ffffff";
+        ctx.arc(c.x, c.y, r + 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      this.frameStats.agents = priority.length;
+      this.frameStats.cells = drawnCells.length;
+      return;
+    }
+
+    // District/street zoom: hard marker budget, weighted selection.
+    const drawn = selectMarkers(candidates, budget, priorityIds,
+      (c) => c.agent.represents || 750);
+    this.frameStats.agents = drawn.length;
+    this.frameStats.cells = 0;
+    const awake = new Map();
+    const asleep = [];
+    for (const c of drawn) {
+      if (c.agent.activity === "sleep") { asleep.push(c); continue; }
+      const colour = ACTIVITIES[c.agent.activity]?.color || "#ffffff";
+      if (!awake.has(colour)) awake.set(colour, []);
+      awake.get(colour).push(c);
     }
     if (this.follow3d) {
-      // Ground contact shadow + stem so outdoor people read as standing
-      // on the street, not floating stickers.
+      // Ground contact stem so outdoor people read as standing on
+      // the street, not floating stickers.
       ctx.strokeStyle = "rgba(0,0,0,0.35)";
       ctx.lineWidth = 1.4;
       ctx.beginPath();
@@ -756,47 +928,46 @@ export class PulseRenderer {
       ctx.stroke();
       for (const points of awake.values()) for (const p of points) p.y -= 5;
     }
+    // Batched by colour: one path + one fill per activity colour.
     ctx.globalAlpha = 0.72;
-    for (const [color, points] of awake) {
+    for (const [colour, points] of awake) {
       ctx.beginPath();
-      ctx.fillStyle = color;
+      ctx.fillStyle = colour;
       for (const p of points) {
         ctx.moveTo(p.x + r, p.y);
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
       }
       ctx.fill();
     }
-    if (zoom >= 15 && !this.follow3d) {
-      // Clothing/carried cues at street zoom only: umbrella arc,
-      // helmet/uniform dot, carried-item tick. Capped for clarity.
+    if (zoom >= 15 && !this.follow3d && this.qualityLevel < 3) {
+      // Clothing/carried cues at street zoom only, over the drawn
+      // (already culled and budgeted) citizens. Capped for clarity.
       const hour = this.engine.simTime.getHours() + this.engine.simTime.getMinutes() / 60;
       const month = this.engine.simTime.getMonth() + 1;
       let badges = 0;
-      for (const a of this.engine.visibleAgents()) {
+      for (const c of drawn) {
         if (badges >= 260) break;
-        if (a.activity === "sleep" || a.underground) continue;
-        if (a.segment && (a.segment.kind === "ride" || a.segment.kind === "drive")) continue;
+        const a = c.agent;
+        if (a.activity === "sleep") continue;
         const cloth = clothingCue(a, this.engine.world, month, "zh-HK");
         const carried = carriedItem(a, hour, "zh-HK");
         if (!cloth && !carried) continue;
-        const p = this.project(a.lat, a.lng);
-        if (p.x < -10 || p.y < -10 || p.x > this.w + 10 || p.y > this.h + 10) continue;
         badges += 1;
         if (cloth?.id === "umbrella") {
           ctx.beginPath();
           ctx.strokeStyle = cloth.color;
           ctx.lineWidth = 1.6;
-          ctx.arc(p.x, p.y - 3, 5, Math.PI, 0);
+          ctx.arc(c.x, c.y - 3, 5, Math.PI, 0);
           ctx.stroke();
         } else if (cloth) {
           ctx.beginPath();
           ctx.fillStyle = cloth.color;
-          ctx.arc(p.x, p.y - 5, 2.1, 0, Math.PI * 2);
+          ctx.arc(c.x, c.y - 5, 2.1, 0, Math.PI * 2);
           ctx.fill();
         }
         if (carried) {
           ctx.fillStyle = "rgba(255,209,102,0.95)";
-          ctx.fillRect(p.x + 3, p.y + 1, 3, 3);
+          ctx.fillRect(c.x + 3, c.y + 1, 3, 3);
         }
       }
       // Companion link for the selected citizen.
@@ -825,7 +996,6 @@ export class PulseRenderer {
     ctx.fill();
     ctx.globalAlpha = 1;
   }
-
   // Tunnels as faint dashed alignments (clearly underground, not a
   // surface road), with aggregate in-tunnel vehicle counts at the
   // three cross-harbour tunnels. No individual markers underground.
@@ -913,45 +1083,116 @@ export class PulseRenderer {
     ctx.restore();
   }
 
-  // Territory-zoom vehicle density: one batched dot per vehicle,
-  // coloured by mode. Underground vehicles stay hidden.
+  // Territory-zoom vehicle density: batched shapes coloured by mode.
+  // Shape is a second channel beside colour (rail diamond, ferry
+  // triangle, road square, bus/minibus circle) so the layer stays
+  // readable with colour-vision deficiency. Underground vehicles
+  // stay hidden; a hard budget caps markers per frame.
   drawVehicleDensity() {
     const ctx = this.ctx;
-    const colors = {
+    const bounds = this.viewBounds();
+    const budget = this.budget().vehicles;
+    const colours = {
       bus: "#ffd166", minibus: "#8ac926", mtr: "#9bd1ff", lrt: "#00a651",
       ferry: "#22d3ee", tram: "#4ade80", taxi: "#f2f4f7", car: "#ff7a59",
       goods: "#94a3b8", fire: "#dc2626", police: "#2563eb", ambulance: "#f8fafc",
     };
-    const byColor = new Map();
-    let i = 0;
+    const shapes = {
+      mtr: "diamond", lrt: "diamond", tram: "diamond", ferry: "triangle",
+      taxi: "square", car: "square", goods: "square", fire: "square",
+      police: "square", ambulance: "square", bus: "circle", minibus: "circle",
+    };
+    const candidates = [];
     for (const vehicle of this.engine.visibleVehicles()) {
-      i += 1;
       if (vehicle.underground) continue;
-      if (this.qualityStride > 1 && i % this.qualityStride !== 0
-        && vehicle !== this.selectedVehicle) continue;
+      if (vehicle !== this.selectedVehicle && !this.inBounds(vehicle, bounds)) continue;
       const p = this.project(vehicle.lat, vehicle.lng);
       if (p.x < -6 || p.y < -6 || p.x > this.w + 6 || p.y > this.h + 6) continue;
-      const color = colors[vehicle.kind] || "#ffb020";
-      // Balance mode: dot prominence follows passengers aboard, so
-      // a full train outweighs an empty bus and people density
-      // stays the dominant layer. Full-display mode: uniform dots.
+      // Balance mode: prominence follows passengers aboard, so a full
+      // train outweighs an empty bus and people density stays the
+      // dominant layer. Full-display mode: uniform markers.
       const load = vehicle.realCapacity
         ? Math.min(1, (vehicle.baselineLoad || 0) / vehicle.realCapacity) : 0.4;
-      const radius = this.balanceMode ? 1.1 + load * 1.5 : 1.9;
-      if (!byColor.has(color)) byColor.set(color, []);
-      byColor.get(color).push({ ...p, radius });
+      candidates.push({
+        vehicle, id: vehicle.id, x: p.x, y: p.y,
+        colour: colours[vehicle.kind] || "#ffb020",
+        shape: shapes[vehicle.kind] || "circle",
+        radius: this.balanceMode ? 1.1 + load * 1.5 : 1.9,
+        load,
+      });
+    }
+    const priority = new Set(this.selectedVehicle ? [this.selectedVehicle.id] : []);
+    const drawn = selectMarkers(candidates, budget, priority,
+      (c) => 1 + c.load * 4);
+    this.frameStats.vehicles = drawn.length;
+    const byStyle = new Map();
+    for (const c of drawn) {
+      const key = `${c.colour}|${c.shape}`;
+      if (!byStyle.has(key)) byStyle.set(key, []);
+      byStyle.get(key).push(c);
     }
     ctx.globalAlpha = this.balanceMode ? 0.62 : 0.9;
-    for (const [color, points] of byColor) {
+    for (const [key, points] of byStyle) {
+      const [colour, shape] = key.split("|");
       ctx.beginPath();
-      ctx.fillStyle = color;
+      ctx.fillStyle = colour;
       for (const p of points) {
-        ctx.moveTo(p.x + p.radius, p.y);
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        const r = p.radius;
+        if (shape === "square") {
+          ctx.rect(p.x - r, p.y - r, r * 2, r * 2);
+        } else if (shape === "diamond") {
+          ctx.moveTo(p.x, p.y - r * 1.3);
+          ctx.lineTo(p.x + r * 1.3, p.y);
+          ctx.lineTo(p.x, p.y + r * 1.3);
+          ctx.lineTo(p.x - r * 1.3, p.y);
+          ctx.closePath();
+        } else if (shape === "triangle") {
+          ctx.moveTo(p.x, p.y - r * 1.4);
+          ctx.lineTo(p.x + r * 1.3, p.y + r);
+          ctx.lineTo(p.x - r * 1.3, p.y + r);
+          ctx.closePath();
+        } else {
+          ctx.moveTo(p.x + r, p.y);
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        }
       }
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+  }
+
+  // Pre-rendered vehicle sprite per kind/colour at 4x, reused every
+  // frame: no per-vehicle path, roundRect or fill-state churn.
+  vehicleSprite(kind, fill) {
+    const key = `${kind}|${fill}`;
+    let sprite = this._vehicleSprites.get(key);
+    if (sprite) return sprite;
+    const sizes = {
+      mtr: [16, 4.6], lrt: [12, 4.2], bus: [11, 4.6], minibus: [9, 4.2],
+      ferry: [13, 5], tram: [12, 4.2], taxi: [8, 3.8], car: [8, 3.8], goods: [10, 4.4],
+      fire: [12, 5], police: [8.5, 4], ambulance: [10, 4.6],
+    };
+    const [w, h] = sizes[kind] || [8, 4];
+    sprite = document.createElement("canvas");
+    sprite.width = Math.ceil(w * 4);
+    sprite.height = Math.ceil(h * 4);
+    const g = sprite.getContext("2d");
+    g.scale(4, 4);
+    g.fillStyle = fill;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(0, 0, w, h, 1.6);
+    else g.rect(0, 0, w, h);
+    g.fill();
+    g.fillStyle = "rgba(7,11,20,0.55)";
+    if (kind === "mtr" || kind === "lrt") {
+      for (let i = -1; i <= 1; i += 1) g.fillRect(w / 2 + i * w * 0.28 - w * 0.09, 1, w * 0.18, h - 2);
+    } else {
+      g.fillRect(w - w * 0.24, 0.8, w * 0.16, h - 1.6);
+    }
+    sprite.logicalWidth = w;
+    sprite.logicalHeight = h;
+    this._vehicleSprites.set(key, sprite);
+    return sprite;
   }
 
   drawVehicles() {
@@ -959,50 +1200,59 @@ export class PulseRenderer {
     const ctx = this.ctx;
     const zoom = this.getZoom();
     // Layered rendering for the realistic fleet (~6-7k vehicles at
-    // peak): territory zoom draws batched density dots; street zoom
-    // draws individual vehicles, promoting lightweight services in
-    // view to real road geometry (a few per frame, so no hitch and
-    // no vehicle is ever seen on a stop-to-stop chord).
+    // peak): territory zoom draws batched density shapes; street
+    // zoom draws individual vehicles, promoting lightweight services
+    // in view to real road geometry (a few per frame, so no hitch
+    // and no vehicle is ever seen on a stop-to-stop chord).
     if (zoom < 12) { this.drawVehicleDensity(); return; }
+    const bounds = this.viewBounds();
+    const budget = this.budget().vehicles;
     const scale = zoom >= 15 ? 1.5 : zoom >= 13 ? 1.15 : 0.85;
     this._labelGrid = new Set();
-    ctx.globalAlpha = 0.96;
+    // Strict culling + budget before any per-vehicle canvas work.
+    const candidates = [];
     let promotions = 0;
+    const promotionCap = this.qualityLevel >= 2 ? 2 : 4;
     for (const vehicle of this.engine.visibleVehicles()) {
-      if (vehicle.lightweight && !vehicle.underground) {
+      if (vehicle.underground) continue; // in a tunnel: never on the surface
+      if (vehicle !== this.selectedVehicle && !this.inBounds(vehicle, bounds)) continue;
+      if (vehicle.lightweight) {
         const p0 = this.project(vehicle.lat, vehicle.lng);
         if (p0.x < -40 || p0.y < -40 || p0.x > this.w + 40 || p0.y > this.h + 40) continue;
-        if (promotions < 4 && this.engine.promoteService?.(vehicle.serviceKey)) promotions += 1;
-        else if (vehicle.lightweight) continue; // promote next frames
+        if (promotions < promotionCap && this.engine.promoteService?.(vehicle.serviceKey)) {
+          promotions += 1;
+        } else if (vehicle.lightweight) continue; // promote next frames
       }
-      if (vehicle.underground) continue; // in a tunnel: never drawn on sea/land surface
-      // Small lane offset to the left of travel direction (HK drives on
-      // the left), so opposing traffic does not overlap on one line.
+      candidates.push(vehicle);
+    }
+    const priority = new Set(this.selectedVehicle ? [this.selectedVehicle.id] : []);
+    const drawn = selectMarkers(candidates, budget, priority,
+      (v) => 1 + Math.min(1, (v.baselineLoad || 0) / (v.realCapacity || 50)) * 4);
+    this.frameStats.vehicles = drawn.length;
+    ctx.globalAlpha = 0.96;
+    for (const vehicle of drawn) {
+      // Small lane offset to the left of travel direction (HK drives
+      // on the left), so opposing traffic does not overlap.
       const lane = 0.000035;
       const lat = vehicle.lat + Math.sin(vehicle.heading || 0) * lane;
       const lng = vehicle.lng - Math.cos(vehicle.heading || 0) * lane;
       const p = this.project(lat, lng);
       if (p.x < -24 || p.y < -24 || p.x > this.w + 24 || p.y > this.h + 24) continue;
-      const sizes = {
-        mtr: [16, 4.6], lrt: [12, 4.2], bus: [11, 4.6], minibus: [9, 4.2],
-        ferry: [13, 5], tram: [12, 4.2], taxi: [8, 3.8], car: [8, 3.8], goods: [10, 4.4],
-        fire: [12, 5], police: [8.5, 4], ambulance: [10, 4.6],
-      };
-      const [w0, h0] = sizes[vehicle.kind] || [8, 4];
-      const w = w0 * scale;
-      const h = h0 * scale;
       const fill = vehicle.kind === "taxi" ? "#f2f4f7"
         : vehicle.kind === "minibus" ? "#8ac926"
           : vehicle.kind === "bus" ? "#ffd166"
             : vehicle.kind === "mtr" ? (vehicle.color || "#9bd1ff")
               : vehicle.kind === "lrt" ? "#00a651"
                 : vehicle.kind === "ferry" ? "#22d3ee"
-                : vehicle.kind === "tram" ? "#4ade80"
-                : vehicle.kind === "fire" ? "#dc2626"
-                : vehicle.kind === "police" ? "#2563eb"
-                : vehicle.kind === "ambulance" ? "#f8fafc"
-                  : vehicle.kind === "goods" ? "#94a3b8"
-                    : "#ff7a59";
+                  : vehicle.kind === "tram" ? "#4ade80"
+                    : vehicle.kind === "fire" ? "#dc2626"
+                      : vehicle.kind === "police" ? "#2563eb"
+                        : vehicle.kind === "ambulance" ? "#f8fafc"
+                          : vehicle.kind === "goods" ? "#94a3b8"
+                            : "#ff7a59";
+      const sprite = this.vehicleSprite(vehicle.kind, fill);
+      const w = sprite.logicalWidth * scale;
+      const h = sprite.logicalHeight * scale;
       ctx.save();
       if (this.balanceMode && vehicle.realCapacity) {
         const load = Math.min(1, (vehicle.baselineLoad || 0) / vehicle.realCapacity);
@@ -1011,18 +1261,7 @@ export class PulseRenderer {
       ctx.translate(p.x, p.y);
       // Heading is bearing-like (atan2 dlng, dlat); screen y points south.
       ctx.rotate(Math.atan2(-Math.cos(vehicle.heading || 0), Math.sin(vehicle.heading || 0)));
-      ctx.fillStyle = fill;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, 1.6);
-      else ctx.rect(-w / 2, -h / 2, w, h);
-      ctx.fill();
-      // Windscreen / carriage windows so vehicles read at a glance.
-      ctx.fillStyle = "rgba(7,11,20,0.55)";
-      if (vehicle.kind === "mtr" || vehicle.kind === "lrt") {
-        for (let i = -1; i <= 1; i += 1) ctx.fillRect(i * w * 0.28 - w * 0.09, -h / 2 + 1, w * 0.18, h - 2);
-      } else {
-        ctx.fillRect(w / 2 - w * 0.24, -h / 2 + 0.8, w * 0.16, h - 1.6);
-      }
+      ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
       // Crowding dot for scheduled services.
       if (vehicle.realCapacity && (vehicle.baselineLoad || 0) / vehicle.realCapacity > 0.75) {
         ctx.fillStyle = "#ff3b4e";
@@ -1031,10 +1270,10 @@ export class PulseRenderer {
         ctx.fill();
       }
       ctx.restore();
-      if (zoom >= 15 && ["bus", "minibus", "tram", "ferry", "mtr", "lrt"].includes(vehicle.kind)) {
+      if (zoom >= 15 && this.qualityLevel < 3
+        && ["bus", "minibus", "tram", "ferry", "mtr", "lrt"].includes(vehicle.kind)) {
         // Destination display at street zoom, collision-capped so
         // labels stay legible. Minibus gets a route-sign style plate.
-        if (!this._labelGrid) this._labelGrid = new Set();
         const cell = `${Math.round(p.x / 92)}:${Math.round(p.y / 30)}`;
         if (!this._labelGrid.has(cell)) {
           this._labelGrid.add(cell);
@@ -1068,7 +1307,6 @@ export class PulseRenderer {
     }
     ctx.globalAlpha = 1;
   }
-
   // Pitched 3D: vehicles are ground-anchored boxes. Footprint corners are
   // projected through MapLibre (pitch/bearing/perspective), extruded by
   // real height, depth-sorted far-to-near, with a ground shadow. Canvas
@@ -1261,7 +1499,7 @@ export class PulseRenderer {
       this.map3d.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
       this.map3d.dragRotate.enable();
       this.map3d.touchZoomRotate.enableRotation();
-      this.map3d.on("move", () => this.draw());
+      this.map3d.on("move", () => this.scheduleDraw());
       this.map3d.on("click", (e) => {
         if (this.clickHandler) this.clickHandler(e.lngLat.lat, e.lngLat.lng);
       });

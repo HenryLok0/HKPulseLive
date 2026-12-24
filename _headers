@@ -1,13 +1,48 @@
-# HTML always revalidates so a new deploy (with new ?v= asset URLs) is
-# picked up immediately. JS/CSS/data are only ever requested with a ?v=
-# version query (see README cache section), so they can be cached hard:
-# bumping the version changes the URL and bypasses the old cache entry.
-# events.json is fetched with cache:"no-store" and stays fresh regardless;
-# the explicit rule below also keeps it out of shared caches.
-# sw.js must never be cached hard or browsers would not see worker
-# updates; the service worker itself then manages runtime caching
-# (cache-first versioned assets, stale-while-revalidate data,
-# network-first index.html -- see sw.js).
+# Security headers + cache rules for Cloudflare Pages.
+#
+# Content-Security-Policy allows exactly the external origins the
+# code uses (enumerated in tests/validate-security.mjs, which fails
+# if code gains an origin the CSP does not allow):
+#   script/style : unpkg (pinned Leaflet + MapLibre, SRI-checked),
+#                  Google Fonts stylesheet
+#   font         : fonts.gstatic.com
+#   img          : OSM tiles, Esri fallback tiles, OpenFreeMap,
+#                  HKO radar images, TD traffic camera images
+#   connect      : DATA.GOV.HK / transport / weather live APIs and
+#                  OpenFreeMap vector tiles
+#   worker       : MapLibre creates its worker from a blob URL
+# Inline style attributes are used across the UI, so style-src keeps
+# 'unsafe-inline'; script-src does not (no inline executable script).
+#
+# embed.html is intentionally embeddable, so it gets its own rule
+# with frame-ancestors * and a minimal CSP. The main app pages are
+# frame-ancestors 'self' only. Rules are kept non-overlapping for
+# CSP/X-Frame-Options because browsers enforce every CSP header
+# present (intersection), which would break the embed.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), fullscreen=(self)
+
+/index.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://tiles.openfreemap.org https://www.hko.gov.hk https://tdcctv.data.one.gov.hk; connect-src 'self' https://rt.data.gov.hk https://resource.data.one.gov.hk https://data.weather.gov.hk https://www.hko.gov.hk https://static.data.gov.hk https://secure1.info.gov.hk https://dashboard.data.gov.hk https://api.data.gov.hk https://data.etabus.gov.hk https://data.etagmb.gov.hk https://tdcctv.data.one.gov.hk https://tiles.openfreemap.org https://www.ha.org.hk; worker-src 'self' blob:; child-src blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests
+  X-Frame-Options: SAMEORIGIN
+  Cache-Control: public, max-age=0, must-revalidate
+
+/
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://tiles.openfreemap.org https://www.hko.gov.hk https://tdcctv.data.one.gov.hk; connect-src 'self' https://rt.data.gov.hk https://resource.data.one.gov.hk https://data.weather.gov.hk https://www.hko.gov.hk https://static.data.gov.hk https://secure1.info.gov.hk https://dashboard.data.gov.hk https://api.data.gov.hk https://data.etabus.gov.hk https://data.etagmb.gov.hk https://tdcctv.data.one.gov.hk https://tiles.openfreemap.org https://www.ha.org.hk; worker-src 'self' blob:; child-src blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests
+  X-Frame-Options: SAMEORIGIN
+  Cache-Control: public, max-age=0, must-revalidate
+
+/embed.html
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors *
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Cache rules: HTML revalidates so a new deploy (new ?v= asset URLs)
+# is picked up immediately. JS/CSS/data are only requested with a ?v=
+# version query, so they can be cached hard. events.json stays fresh.
+# sw.js must never be cached hard or browsers would not see updates.
 
 /sw.js
   Cache-Control: public, max-age=0, must-revalidate
@@ -27,12 +62,6 @@
 
 /assets/*
   Cache-Control: public, max-age=604800
-
-/
-  Cache-Control: public, max-age=0, must-revalidate
-
-/index.html
-  Cache-Control: public, max-age=0, must-revalidate
 
 /manifest.json
   Cache-Control: public, max-age=0, must-revalidate

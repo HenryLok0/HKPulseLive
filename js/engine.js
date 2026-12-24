@@ -5,20 +5,24 @@ import {
   FERRY_TERMINALS, BUS_ROUTES, MINIBUS_ROUTES, LRT_LINES, LRT_STOPS,
   CAPACITY_BY_TYPE, CAPACITY_DEFINITION, HEADWAY_MINS, OPERATOR_COLORS, REAL_VEHICLE_CAPACITY, SPEED_KMH, TAXI_STANDS, TERMINI, VEHICLE_CAPACITY,
   HK_POPULATION,
-  GIVEN_F, GIVEN_M, HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, SURNAMES, UNIVERSITIES, WORKPLACES,
+  HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261223m";
+} from "./data.js?v=20261224a";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261223m";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261223m";
+} from "./land.js?v=20261224a";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224a";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261223m";
+} from "./opendata.js?v=20261224a";
 import {
   announcements, festivalOn, habitsFor, walkSpeedFactor,
-} from "./details.js?v=20261223m";
+} from "./details.js?v=20261224a";
+import {
+  HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
+  pickSurname, relationBetween,
+} from "./household.js?v=20261224a";
 
 function mulberry32(seed) {
   return function rand() {
@@ -368,7 +372,6 @@ export class PulseEngine {
       ? pickWeighted(this.rand, JOB_TITLES_BY_ROLE[role.id]) : null;
     const district = pickWeighted(this.rand, DISTRICTS, "pop");
     const female = this.rand() < (job?.female ?? role.female ?? 0.51);
-    const givenPool = female ? GIVEN_F : GIVEN_M;
     const hood = district.homes[Math.floor(this.rand() * district.homes.length)];
     // Home from the generated all-Hong-Kong places registry (public estates,
     // HOS courts, private estates, residential buildings, village houses),
@@ -398,9 +401,26 @@ export class PulseEngine {
     const mallPos = mallPlace ? { lat: mallPlace.lat, lng: mallPlace.lng } : this.anchorNear(hood, 0.005);
     const marketPos = marketPlace ? { lat: marketPlace.lat, lng: marketPlace.lng } : this.anchorNear(hood, 0.004);
     const parkPos = parkPlace ? { lat: parkPlace.lat, lng: parkPlace.lng } : this.anchorNear(hood, 0.006);
+    // Provisional name only: formHouseholds() renames everyone from
+    // their family structure (father's surname for children, mother
+    // keeps her maiden surname, helper origin-country name, flatmates
+    // unrelated). Helpers already carry an origin name here so they
+    // are never shown with a Chinese family surname.
+    const provisional = role.id === "helper"
+      ? helperName(this.rand, female)
+      : (() => {
+        const surname = pickSurname(this.rand);
+        const givenName = pickGivenName(this.rand, female, age);
+        return { name: `${surname}${givenName}`, surname, givenName, origin: null };
+      })();
     const agent = {
       id: i + 1,
-      name: `${SURNAMES[Math.floor(this.rand() * SURNAMES.length)]}${givenPool[Math.floor(this.rand() * givenPool.length)]}`,
+      name: provisional.name,
+      surname: provisional.surname,
+      givenName: provisional.givenName,
+      helperOrigin: provisional.origin,
+      surnameSource: null,
+      halfSibling: false,
       gender: female ? "女" : "男",
       age,
       role: role.id,
@@ -431,6 +451,14 @@ export class PulseEngine {
       parkPos,
       householdId: null,
       householdSize: 1,
+      householdRole: "",
+      householdType: "",
+      fatherId: null,
+      motherId: null,
+      partnerId: null,
+      grandfatherId: null,
+      grandmotherId: null,
+      grandparentSide: null,
       relation: "",
       companionId: null,
       companionLeaderId: null,
@@ -528,45 +556,439 @@ export class PulseEngine {
   }
 
   formHouseholds(subset = null) {
-    // Group citizens from the same estate into households that share one
-    // fixed home anchor, so family members really live at the same address.
-    const groups = new Map();
-    for (const agent of subset || this.agents) {
-      if (agent.role === "tourist") continue;
-      const key = agent.homePlaceId || `${agent.districtId}|${agent.homeName}`;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(agent);
+    // Compose plausible Hong Kong households from the sampled citizens
+    // of each district, then name everyone from the family structure
+    // (see household.js). Citizens keep their sampled age/sex/role;
+    // grouping is what changes, so no impossible families appear:
+    // parents are 18-45 years older than their children, partners are
+    // similar in age, grandparents are 40+ years older than
+    // grandchildren. Structure shares are labelled model estimates
+    // (HOUSEHOLD_MODEL), roughly following Census household
+    // composition: mostly two-parent families with children, plus
+    // single-parent, three-generation, grandparent-headed, elderly
+    // couple, adult-sibling, flatmate and one-person households.
+    // Helpers live with an employer family, never alone or as kin.
+    const residents = (subset || this.agents).filter((a) => a.role !== "tourist");
+    for (const a of residents) {
+      a.householdId = null;
+      a.householdSize = 1;
+      a.householdRole = "";
+      a.householdType = "";
+      a.fatherId = null;
+      a.motherId = null;
+      a.partnerId = null;
+      a.grandfatherId = null;
+      a.grandmotherId = null;
+      a.grandparentSide = null;
+      a.relation = "";
+    }
+    const byDistrict = new Map();
+    for (const a of residents) {
+      if (!byDistrict.has(a.districtId)) byDistrict.set(a.districtId, []);
+      byDistrict.get(a.districtId).push(a);
     }
     let hid = subset ? 100000 + this.agents.length : 1;
-    for (const members of groups.values()) {
-      let i = 0;
-      while (i < members.length) {
-        const size = Math.min(members.length - i, 1 + Math.floor(this.hash(hid * 37 + i) * 4));
-        const home = members[i].home;
-        const group = members.slice(i, i + size);
-        const adults = group.filter((m) => m.age >= 18 && m.role !== "helper");
-        for (let j = i; j < i + size; j += 1) {
-          const m = members[j];
-          m.home = { lat: home.lat, lng: home.lng };
-          m.homePlaceId = members[i].homePlaceId;
-          m.homeName = members[i].homeName;
-          m.householdId = hid;
-          m.householdSize = size;
-          // Relation within the household, derived from age/role so the
-          // card can list real co-resident agents reciprocally.
-          if (m.role === "helper") m.relation = "家務助理";
-          else if (m.age < 18) m.relation = "子女";
-          else if (adults[0] === m) m.relation = size > 1 ? "戶主" : "獨居";
-          else if (m.age >= 65 && adults.some((a) => a.age < 55)) m.relation = "父母";
-          else if (adults[1] === m && Math.abs(m.age - adults[0].age) < 16) m.relation = "伴侶";
-          else m.relation = "家人";
+    const households = [];
+    const shuffle = (list) => {
+      for (let i = list.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(this.rand() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
+    };
+
+    for (const members of byDistrict.values()) {
+      const remaining = new Set(members);
+      const helpers = shuffle(members.filter((a) => a.role === "helper"));
+      for (const helper of helpers) remaining.delete(helper);
+      const districtHouseholds = [];
+      const addHousehold = (list, type) => {
+        for (const [agent, role] of list) {
+          agent.householdRole = role;
+          remaining.delete(agent);
         }
-        hid += 1;
-        i += size;
+        const household = { members: list.map(([agent]) => agent), type };
+        districtHouseholds.push(household);
+        households.push(household);
+        return household;
+      };
+      const candidates = (pred) => [...remaining].filter(pred);
+      const pickBest = (list, score) => {
+        let best = null;
+        let bestScore = Infinity;
+        for (const agent of list) {
+          const value = score(agent) + this.rand() * 6;
+          if (value < bestScore) { bestScore = value; best = agent; }
+        }
+        return best;
+      };
+      const isParentAge = (a) => a.age >= 24 && a.age <= 64
+        && !["primary", "secondary", "university", "retiree", "helper"].includes(a.role);
+      // Parent for a sibling group: 18-45 years older than every child.
+      const findParent = (female, eldest, youngest, partnerAge = null) => pickBest(
+        candidates((a) => (a.gender === "女") === female && isParentAge(a)
+          && a.age - eldest >= 18 && a.age - youngest <= 45
+          && (partnerAge === null || Math.abs(a.age - partnerAge) <= 15)),
+        (a) => Math.abs((a.age - (eldest + youngest) / 2) - 31),
+      );
+      const findElderly = (female, minAge, maxAge, partnerAge = null) => pickBest(
+        candidates((a) => (a.gender === "女") === female && a.age >= 65
+          && a.age >= minAge && a.age <= maxAge
+          && (partnerAge === null || Math.abs(a.age - partnerAge) <= 12)),
+        (a) => Math.abs(a.age - (minAge + maxAge) / 2),
+      );
+
+      // 1. Families with children under 18.
+      const children = members.filter((a) => a.age < 18 && remaining.has(a))
+        .sort((a, b) => (b.age + this.hash(b.id * 13) * 5) - (a.age + this.hash(a.id * 13) * 5));
+      let childIndex = 0;
+      while (childIndex < children.length) {
+        const roll = this.rand();
+        const siblingCount = roll < 0.55 ? 1 : roll < 0.93 ? 2 : 3;
+        const group = children.slice(childIndex, childIndex + siblingCount)
+          .filter((a) => remaining.has(a));
+        childIndex += siblingCount;
+        if (!group.length) continue;
+        const ages = group.map((a) => a.age);
+        const eldest = Math.max(...ages);
+        const youngest = Math.min(...ages);
+        const model = HOUSEHOLD_MODEL.familyWithChildren;
+        const structure = this.rand();
+        let placed = false;
+        const tryTwoParent = () => {
+          const father = findParent(false, eldest, youngest);
+          if (!father) return false;
+          remaining.delete(father);
+          const mother = findParent(true, eldest, youngest, father.age);
+          if (!mother) { remaining.add(father); return false; }
+          const list = [[father, "father"], [mother, "mother"],
+            ...group.map((a) => [a, "child"])];
+          let type = "nuclear";
+          // Three-generation: grandparents on one side move in.
+          const threeGen = this.rand();
+          const side = threeGen < HOUSEHOLD_MODEL.threeGeneration.paternal
+            ? "paternal"
+            : threeGen < HOUSEHOLD_MODEL.threeGeneration.paternal
+              + HOUSEHOLD_MODEL.threeGeneration.maternal ? "maternal" : null;
+          if (side) {
+            const parent = side === "paternal" ? father : mother;
+            const gfRole = side === "paternal" ? "paternalGrandfather" : "maternalGrandfather";
+            const gmRole = side === "paternal" ? "paternalGrandmother" : "maternalGrandmother";
+            const couple = this.rand() < 0.6;
+            const grandfather = couple || this.rand() < 0.5
+              ? findElderly(false, Math.max(65, parent.age + 18, eldest + 40), parent.age + 50)
+              : null;
+            if (grandfather) remaining.delete(grandfather);
+            const grandmother = couple || !grandfather
+              ? findElderly(true, Math.max(65, parent.age + 18, eldest + 40),
+                parent.age + 50, grandfather?.age ?? null)
+              : null;
+            if (grandfather) list.push([grandfather, gfRole]);
+            if (grandmother) list.push([grandmother, gmRole]);
+            if (grandfather || grandmother) type = side === "paternal"
+              ? "threeGenPaternal" : "threeGenMaternal";
+          }
+          // An adult sibling still living at home (common in Hong Kong).
+          if (this.rand() < 0.16) {
+            const adultSibling = pickBest(
+              candidates((a) => a.age >= 18 && a.age <= 28
+                && father.age - a.age >= 18 && father.age - a.age <= 45
+                && mother.age - a.age >= 18 && mother.age - a.age <= 45),
+              (a) => Math.abs(a.age - eldest - 6),
+            );
+            if (adultSibling) list.push([adultSibling, "child"]);
+          }
+          addHousehold(list, type);
+          return true;
+        };
+        const trySingleParent = (female) => {
+          const parent = findParent(female, eldest, youngest);
+          if (!parent) return false;
+          addHousehold([[parent, female ? "mother" : "father"],
+            ...group.map((a) => [a, "child"])], "singleParent");
+          return true;
+        };
+        const tryGrandparent = () => {
+          const side = this.rand() < 0.6 ? "paternal" : "maternal";
+          const gfRole = side === "paternal" ? "paternalGrandfather" : "maternalGrandfather";
+          const gmRole = side === "paternal" ? "paternalGrandmother" : "maternalGrandmother";
+          const grandfather = findElderly(false, eldest + 40, youngest + 75);
+          if (grandfather) remaining.delete(grandfather);
+          const grandmother = findElderly(true, eldest + 40, youngest + 75,
+            grandfather?.age ?? null);
+          if (!grandfather && !grandmother) return false;
+          const list = [];
+          if (grandfather) list.push([grandfather, gfRole]);
+          if (grandmother) list.push([grandmother, gmRole]);
+          for (const child of group) {
+            child.grandparentSide = side;
+            list.push([child, "child"]);
+          }
+          addHousehold(list, "grandparentHeaded");
+          return true;
+        };
+        if (structure < model.twoParent) placed = tryTwoParent();
+        else if (structure < model.twoParent + model.singleMother) placed = trySingleParent(true);
+        else if (structure < model.twoParent + model.singleMother + model.singleFather) {
+          placed = trySingleParent(false);
+        } else placed = tryGrandparent();
+        if (!placed) placed = tryTwoParent() || trySingleParent(true)
+          || trySingleParent(false) || tryGrandparent();
+        if (!placed) {
+          // Last resort in a tiny district pool: any adult carer keeps
+          // children from living alone; age gap stays plausible.
+          const carer = pickBest(
+            candidates((a) => a.age >= eldest + 18 && a.age <= youngest + 50
+              && a.role !== "helper"),
+            (a) => Math.abs(a.age - eldest - 30),
+          );
+          if (carer) {
+            addHousehold([[carer, carer.gender === "女" ? "mother" : "father"],
+              ...group.map((a) => [a, "child"])], "singleParent");
+          } else {
+            addHousehold(group.map((a) => [a, "sibling"]), "siblings");
+          }
+        }
+      }
+
+      // 2. Everyone else: couples, parent + adult child, adult
+      // siblings, flatmates, elderly households and people alone.
+      const seeds = shuffle([...remaining]);
+      for (const seed of seeds) {
+        if (!remaining.has(seed)) continue;
+        const roll = this.rand();
+        const female = seed.gender === "女";
+        const findPartner = (sameSex) => pickBest(
+          candidates((a) => a !== seed && a.age >= 18
+            && (a.gender === "女") === (sameSex ? female : !female)
+            && Math.abs(a.age - seed.age) <= (seed.age >= 65 ? 12 : 15)
+            && (seed.age < 65 || a.age >= 60)),
+          (a) => Math.abs(a.age - seed.age),
+        );
+        const tryCouple = () => {
+          // Mostly different-sex couples; a small share same-sex.
+          const partner = findPartner(this.rand() < 0.03) || findPartner(false);
+          if (!partner) return false;
+          addHousehold([[seed, "partner"], [partner, "partner"]],
+            seed.age >= 65 && partner.age >= 65 ? "elderlyCouple" : "couple");
+          return true;
+        };
+        const tryParentAdultChild = () => {
+          // Seed is the parent; the child is an adult still at home.
+          const child = pickBest(
+            candidates((a) => a !== seed && a.age >= 18 && a.age <= 42
+              && seed.age - a.age >= 18 && seed.age - a.age <= 45),
+            (a) => Math.abs((seed.age - a.age) - 30),
+          );
+          if (!child) return false;
+          const list = [[seed, female ? "mother" : "father"], [child, "child"]];
+          // Sometimes both parents live with the adult child.
+          if (this.rand() < 0.45) {
+            remaining.delete(seed); remaining.delete(child);
+            const spouse = pickBest(
+              candidates((a) => (a.gender === "女") !== female
+                && Math.abs(a.age - seed.age) <= 15
+                && a.age - child.age >= 18 && a.age - child.age <= 45),
+              (a) => Math.abs(a.age - seed.age),
+            );
+            remaining.add(seed); remaining.add(child);
+            if (spouse) list.splice(1, 0, [spouse, female ? "father" : "mother"]);
+          }
+          addHousehold(list, "parentAdultChild");
+          return true;
+        };
+        const tryLiveWithParent = () => {
+          // Seed is a young adult living with parent(s).
+          const parent = pickBest(
+            candidates((a) => a !== seed && isParentAge(a)
+              && a.age - seed.age >= 18 && a.age - seed.age <= 45),
+            (a) => Math.abs((a.age - seed.age) - 30),
+          );
+          if (!parent) return false;
+          const list = [[parent, parent.gender === "女" ? "mother" : "father"],
+            [seed, "child"]];
+          if (this.rand() < 0.6) {
+            remaining.delete(seed); remaining.delete(parent);
+            const spouse = pickBest(
+              candidates((a) => (a.gender === "女") !== (parent.gender === "女")
+                && Math.abs(a.age - parent.age) <= 15
+                && a.age - seed.age >= 18 && a.age - seed.age <= 45),
+              (a) => Math.abs(a.age - parent.age),
+            );
+            remaining.add(seed); remaining.add(parent);
+            if (spouse) list.splice(1, 0,
+              [spouse, parent.gender === "女" ? "father" : "mother"]);
+          }
+          addHousehold(list, "parentAdultChild");
+          return true;
+        };
+        const trySiblings = () => {
+          const count = this.rand() < 0.25 ? 2 : 1;
+          const list = [[seed, "sibling"]];
+          const taken = new Set([seed]);
+          for (let i = 0; i < count; i += 1) {
+            const sibling = pickBest(
+              candidates((a) => !taken.has(a) && a.age >= 18 && a.age <= 55
+                && Math.abs(a.age - seed.age) <= 16),
+              (a) => Math.abs(a.age - seed.age),
+            );
+            if (!sibling) break;
+            taken.add(sibling);
+            list.push([sibling, "sibling"]);
+          }
+          if (list.length < 2) return false;
+          addHousehold(list, "siblings");
+          return true;
+        };
+        const tryFlatmates = () => {
+          const count = this.rand() < 0.3 ? 2 : 1;
+          const list = [[seed, "flatmate"]];
+          const taken = new Set([seed]);
+          for (let i = 0; i < count; i += 1) {
+            const flatmate = pickBest(
+              candidates((a) => !taken.has(a) && a.age >= 18 && a.age <= 45
+                && Math.abs(a.age - seed.age) <= 12),
+              (a) => Math.abs(a.age - seed.age),
+            );
+            if (!flatmate) break;
+            taken.add(flatmate);
+            list.push([flatmate, "flatmate"]);
+          }
+          if (list.length < 2) return false;
+          addHousehold(list, "flatmates");
+          return true;
+        };
+        let placed = false;
+        if (seed.age >= 65) {
+          if (roll < 0.4) placed = tryCouple();
+          else if (roll < 0.64) placed = tryParentAdultChild();
+          else if (roll < 0.7) placed = trySiblings();
+        } else if (seed.age <= 24) {
+          if (roll < 0.42) placed = tryLiveWithParent();
+          else if (roll < 0.54) placed = trySiblings();
+          else if (roll < 0.78) placed = tryFlatmates();
+          else if (roll < 0.86) placed = tryCouple();
+        } else {
+          if (roll < 0.54) placed = tryCouple();
+          else if (roll < 0.68) placed = tryParentAdultChild();
+          else if (roll < 0.76) placed = trySiblings();
+          else if (roll < 0.84 && seed.age <= 45) placed = tryFlatmates();
+        }
+        if (!placed) addHousehold([[seed, "single"]], "single");
+      }
+
+      // 3. Helpers join an employer family: households with young
+      // children or elderly members first, never flatmates if any
+      // family household is still available.
+      const helperPriority = (household) => {
+        const hasYoungChild = household.members.some(
+          (a) => a.householdRole === "child" && a.age < 13);
+        const hasChild = household.members.some((a) => a.householdRole === "child");
+        const hasElderly = household.members.some((a) => a.age >= 65);
+        if (hasYoungChild) return 0;
+        if (hasChild || hasElderly) return 1;
+        if (household.type === "couple" || household.type === "parentAdultChild") return 2;
+        if (household.type === "single" && household.members[0].age >= 55) return 3;
+        if (household.type === "flatmates" || household.type === "siblings") return 5;
+        return 4;
+      };
+      const employerQueue = shuffle([...districtHouseholds])
+        .sort((a, b) => helperPriority(a) - helperPriority(b));
+      let queueIndex = 0;
+      for (const helper of helpers) {
+        let household = null;
+        while (queueIndex < employerQueue.length) {
+          const candidate = employerQueue[queueIndex];
+          queueIndex += 1;
+          if (candidate.members.length < 7
+            && !candidate.members.some((a) => a.householdRole === "helper")) {
+            household = candidate;
+            break;
+          }
+        }
+        if (!household) {
+          household = { members: [], type: "single" };
+          districtHouseholds.push(household);
+          households.push(household);
+        }
+        helper.householdRole = "helper";
+        household.members.push(helper);
+        if (household.members.length === 1) household.type = "single";
       }
     }
-  }
 
+    // Finalise: shared home anchor, kinship links, names, relations.
+    for (const household of households) {
+      const members = household.members;
+      if (!members.length) continue;
+      const anchor = members.find((a) => a.householdRole === "father")
+        || members.find((a) => a.householdRole === "mother")
+        || members.find((a) => a.householdRole !== "helper")
+        || members[0];
+      const byRole = (role) => members.find((a) => a.householdRole === role) || null;
+      const father = byRole("father");
+      const mother = byRole("mother");
+      const partners = members.filter((a) => a.householdRole === "partner");
+      if (father && mother) { father.partnerId = mother.id; mother.partnerId = father.id; }
+      if (partners.length === 2) {
+        partners[0].partnerId = partners[1].id;
+        partners[1].partnerId = partners[0].id;
+      }
+      const paternalGF = byRole("paternalGrandfather");
+      const paternalGM = byRole("paternalGrandmother");
+      const maternalGF = byRole("maternalGrandfather");
+      const maternalGM = byRole("maternalGrandmother");
+      if (father && paternalGF) father.fatherId = paternalGF.id;
+      if (father && paternalGM) father.motherId = paternalGM.id;
+      if (mother && maternalGF) mother.fatherId = maternalGF.id;
+      if (mother && maternalGM) mother.motherId = maternalGM.id;
+      if (paternalGF && paternalGM) {
+        paternalGF.partnerId = paternalGM.id;
+        paternalGM.partnerId = paternalGF.id;
+      }
+      if (maternalGF && maternalGM) {
+        maternalGF.partnerId = maternalGM.id;
+        maternalGM.partnerId = maternalGF.id;
+      }
+      for (const member of members) {
+        member.householdId = hid;
+        member.householdSize = members.length;
+        member.householdType = household.type;
+        member.home = { lat: anchor.home.lat, lng: anchor.home.lng };
+        member.homePlaceId = anchor.homePlaceId;
+        member.homeName = anchor.homeName;
+        member.homePlaceType = anchor.homePlaceType;
+        if (member.householdRole === "child") {
+          if (father) member.fatherId = father.id;
+          if (mother) member.motherId = mother.id;
+          if (!father && !mother) {
+            const grandfather = paternalGF || maternalGF;
+            const grandmother = paternalGM || maternalGM;
+            if (grandfather) member.grandfatherId = grandfather.id;
+            if (grandmother) member.grandmotherId = grandmother.id;
+          }
+        }
+      }
+      assignHouseholdNames(members, this.rand);
+      const byId = new Map(members.map((a) => [a.id, a]));
+      const hasYoungChild = members.some(
+        (a) => a.householdRole === "child" && a.age < 18);
+      for (const member of members) {
+        member.relation = member === anchor
+          ? (members.length > 1 ? "戶主" : "獨居")
+          : relationBetween(anchor, member, byId, "zh-HK");
+        member.hasKids = hasYoungChild
+          && ["father", "mother", "paternalGrandfather", "paternalGrandmother",
+            "maternalGrandfather", "maternalGrandmother"].includes(member.householdRole);
+        if (member.partnerId) member.marital = "married";
+        else if (member.age >= 65 && member.marital === "married") member.marital = "widowed";
+        else if (member.marital === "married") {
+          member.marital = household.type === "singleParent" ? "divorced" : "single";
+        }
+      }
+      hid += 1;
+    }
+  }
   formCompanions(subset = null) {
     // Couples/friends/families who go out together: reciprocal pairs,
     // mostly household partners, some same-district friends. The
@@ -588,7 +1010,15 @@ export class PulseEngine {
     }
     for (const members of households.values()) {
       const adults = members.filter((m) => m.age >= 16 && m.role !== "helper");
-      if (adults.length >= 2 && this.hash(members[0].householdId * 77) < 0.62) {
+      if (adults.length < 2) continue;
+      // Partners go out together first; other household pairs
+      // (siblings, flatmates, parent + adult child) less often.
+      const partner = adults.find((m) => m.partnerId
+        && adults.some((other) => other.id === m.partnerId));
+      const roll = this.hash(members[0].householdId * 77);
+      if (partner && roll < 0.68) {
+        pair(partner, adults.find((other) => other.id === partner.partnerId));
+      } else if (!partner && roll < 0.3) {
         pair(adults[0], adults[1]);
       }
     }
@@ -937,6 +1367,14 @@ export class PulseEngine {
     }
     this.updateVehicles(step);
     const budget = Math.min(n, this.speed > 20 ? 260 : 90); // frame-budgeted replanning
+    // Time-sliced movement: citizens advance in rotating slices with
+    // accumulated dt (same total simulated movement, a fraction of
+    // the per-frame cost), so pan/zoom/tap never waits on a full
+    // population tick. Priority citizens (selected/followed/
+    // household, set by the UI) and fast-forward move every frame.
+    const slices = this.speed > 20 ? 1 : n > 12000 ? 3 : 2;
+    const slice = this._frame % slices;
+    const priority = this.priorityAgentIds;
     let planned = 0;
     for (let i = 0; i < n; i += 1) {
       const agent = this.agents[(this.planCursor + i) % n];
@@ -944,9 +1382,13 @@ export class PulseEngine {
         this.plan(agent, false);
         planned += 1;
       }
-      this.move(agent, step);
-      // Trail history does not need every frame for every citizen.
-      if ((agent.id + this._frame) % 24 === 0) this.recordHistory(agent);
+      agent._pendingMoveDt = (agent._pendingMoveDt || 0) + step;
+      if (slices === 1 || agent.id % slices === slice || priority?.has(agent.id)) {
+        this.move(agent, agent._pendingMoveDt);
+        agent._pendingMoveDt = 0;
+        // Trail history does not need every frame for every citizen.
+        if ((agent.id + this._frame) % 24 === 0) this.recordHistory(agent);
+      }
     }
     this.planCursor = (this.planCursor + Math.max(planned, 32)) % n;
   }

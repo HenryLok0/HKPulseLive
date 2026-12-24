@@ -142,6 +142,39 @@ check(/@media[^{]*prefers-reduced-motion:\s*reduce/.test(css),
   "prefers-reduced-motion media query present");
 warn(/:focus-visible/.test(css), ":focus-visible styling for keyboard users");
 
+/* ---- device classes (real-device proxy, no physical devices) ----- */
+// The layout must have rules covering phone portrait/landscape,
+// iPad portrait/landscape, split-screen widths and desktop. This is
+// a structural proxy only: real-device FPS/thermal stays unverified
+// until the manual checklist in README is run on physical hardware.
+const deviceWidths = {
+  "iPhone portrait 390": 390, "Android portrait 412": 412,
+  "phone landscape 844": 844, "split-screen 640": 640,
+  "iPad portrait 820": 820, "iPad landscape 1180": 1180,
+  "desktop 1440": 1440,
+};
+for (const [name, width] of Object.entries(deviceWidths)) {
+  const covered = mediaWidths.some((w) => Math.abs(w - width) <= 220);
+  check(covered, `breakpoint coverage near ${name}px`);
+}
+check(/orientation:\s*landscape/.test(css), "landscape orientation rules present");
+check(/100dvh|100svh/.test(css), "dynamic viewport height used (mobile browser chrome)");
+
+/* ---- GitHub link, onboarding, FAQ, demo links --------------------- */
+const githubLinks = [...html.matchAll(/<a[^>]+class="[^"]*github-link[^"]*"[^>]*>/g)].map((m) => m[0]);
+check(githubLinks.length >= 2, `GitHub icon links in top bar + about (${githubLinks.length})`);
+check(githubLinks.every((tag) => tag.includes('rel="noopener noreferrer"')
+  && /aria-label="GitHub/.test(tag)), "GitHub links labelled with safe rel");
+check(/\.github-link\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/.test(css),
+  "GitHub link touch target >= 44px");
+for (const id of ["faqBox", "demoBox", "errorLogBox", "btnReplayIntro", "btnInstall"]) {
+  check(html.includes(`id="${id}"`), `#${id} present in about panel`);
+}
+check(/#faqBox summary\s*\{[^}]*min-height:\s*44px/.test(css), "FAQ summaries >= 44px touch target");
+check(/#demoBox a\s*\{[^}]*min-height:\s*44px/.test(css), "demo links >= 44px touch target");
+warn(/\.member-btn[^}]*min-height:\s*44px/.test(css) || /button[^}]*min-height:\s*44px/.test(css),
+  "household member buttons >= 44px on coarse pointers");
+
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
 if (failures > 0) process.exit(1);

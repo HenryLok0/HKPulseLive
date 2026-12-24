@@ -364,13 +364,32 @@ export const FLEET_BENCHMARKS = {
   taxi: { label: "的士", fleet: 18163, peakInService: 13000, note: "的士牌照 18,163 個，繁忙時間約 13,000 架行駛中" },
 };
 
+// Hong Kong surnames with population-frequency weights (per ~1,000
+// residents). The Census and Statistics Department does not publish an
+// official surname-frequency table, so the order and weights are a
+// labelled estimate following the commonly cited Hong Kong surname
+// ranking （陳李張黃何林梁吳劉鄭王…), calibrated so the top surname is
+// roughly 7-8% of the population and the long tail stays rare. Drawing
+// uniformly from a short list would make rare surnames as common as
+// 陳 and break coincidental same-surname rates for couples.
 export const SURNAMES = [
-  "陳", "李", "張", "黃", "何", "林", "梁", "吳", "劉", "鄭",
-  "王", "蔡", "楊", "周", "徐", "葉", "蘇", "潘", "鄧", "馮",
-  "曾", "彭", "鍾", "譚", "朱", "盧", "蕭", "羅", "高", "謝",
-  "簡", "唐", "郭", "伍", "石", "沈", "余", "盧", "范", "區",
-  "麥", "岑", "冼", "程", "龔", "洪", "阮", "胡", "杜", "尹",
-];
+  ["陳", 78], ["李", 69], ["張", 62], ["黃", 57], ["何", 51],
+  ["林", 46], ["梁", 43], ["吳", 40], ["劉", 38], ["鄭", 36],
+  ["王", 34], ["蔡", 32], ["楊", 30], ["周", 28], ["徐", 26],
+  ["葉", 24], ["蘇", 23], ["潘", 21], ["鄧", 20], ["馮", 19],
+  ["曾", 18], ["彭", 17], ["鍾", 16], ["譚", 15], ["朱", 14],
+  ["盧", 13], ["蕭", 13], ["羅", 12], ["高", 12], ["謝", 11],
+  ["郭", 11], ["伍", 10], ["石", 9], ["沈", 9], ["余", 9],
+  ["范", 8], ["區", 8], ["麥", 7], ["岑", 7], ["冼", 6],
+  ["程", 6], ["龔", 6], ["洪", 6], ["阮", 5], ["胡", 5],
+  ["杜", 5], ["尹", 5], ["簡", 5], ["唐", 5], ["廖", 5],
+  ["賀", 4], ["傅", 4], ["錢", 4], ["湯", 4], ["莫", 4],
+  ["戴", 4], ["汪", 3], ["田", 3], ["任", 3], ["姜", 3],
+  ["方", 3], ["江", 3], ["鮑", 3], ["史", 3], ["熊", 3],
+  ["金", 3], ["陸", 3], ["孔", 2], ["白", 2], ["崔", 2],
+  ["康", 2], ["毛", 2], ["邱", 2], ["秦", 2], ["袁", 2],
+  ["常", 2], ["萬", 2], ["戚", 1], ["韋", 1], ["鄒", 1],
+].map(([name, weight]) => ({ name, weight }));
 export const GIVEN_M = [
   "家豪", "志明", "俊傑", "浩然", "子軒", "文傑", "天佑", "柏宇", "晉賢", "國強",
   "偉倫", "俊熙", "梓軒", "嘉俊", "志豪", "永康", "卓然", "浩軒", "敬軒", "逸朗",
@@ -382,6 +401,20 @@ export const GIVEN_F = [
   "卓怡", "希彤", "善盈", "雅雯", "樂兒", "芯悅", "朗晴", "嘉瑩", "倩怡", "穎珊",
 ];
 export const GIVEN = [...GIVEN_M, ...GIVEN_F];
+// Older-generation given names for parents/grandparents aged 55+,
+// so a 78-year-old does not carry a newborn-popular name.
+export const GIVEN_M_OLDER = [
+  "國強", "建國", "志強", "永年", "兆輝", "炳坤", "榮昌", "德明",
+  "廣源", "漢文", "耀宗", "錦添", "福全", "樹根", "金水", "有財",
+  "炳南", "維新", "啟明", "達明", "偉明", "家明", "子明", "文輝",
+  "志輝", "國輝", "永昌", "昌明", "天成", "守仁",
+];
+export const GIVEN_F_OLDER = [
+  "美玲", "玉蘭", "秀英", "桂芳", "鳳儀", "惠珍", "少芬", "銀好",
+  "蓮娣", "彩雲", "玉珍", "麗娟", "淑芬", "惠芬", "秀珍", "美珍",
+  "玉英", "桂英", "鳳珍", "惠玲", "少玲", "銀鳳", "彩鳳", "玉蓮",
+  "秀蓮", "美蓮", "桂蓮", "鳳蓮", "惠蓮", "少蓮",
+];
 
 export const DISTRICTS = [
   { id: "CW", name: "中西區", lat: 22.284, lng: 114.146, pop: 236, work: 1.4, homes: [

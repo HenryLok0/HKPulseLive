@@ -39,9 +39,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
 
@@ -59,6 +61,20 @@ jobs:
       - name: Responsive layout assertions
         run: node tests/validate-layout.mjs
 
+      - name: Cantonese UI English sweep
+        run: node tests/validate-i18n.mjs
+
+      - name: Household naming and relations
+        run: node tests/validate-households.mjs
+
+      - name: Mobile performance budgets
+        run: node tests/validate-perf.mjs
+
+      - name: Reliability, accessibility and security checks
+        run: |
+          node tests/validate-reliability.mjs
+          node tests/validate-security.mjs
+
   invariants:
     name: invariants (full simulation suite)
     runs-on: ubuntu-latest
@@ -67,9 +83,11 @@ jobs:
     # investigate, not a pass.
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
 
@@ -79,15 +97,25 @@ jobs:
       - name: Simulation invariants
         run: node tests/validate-invariants.mjs
 
+      - name: Activity, details, jobs and fleet calibration
+        run: |
+          node tests/validate-activity.mjs
+          node tests/validate-details.mjs
+          node tests/validate-jobs.mjs
+          node tests/validate-fleet.mjs
+          node tests/validate-loading.mjs
+
   screenshots:
     name: screenshots (responsive QA, best effort)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
 
@@ -105,7 +133,7 @@ jobs:
 
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: qa-screenshots
           path: qa-screenshots/

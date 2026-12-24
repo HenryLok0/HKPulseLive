@@ -4,9 +4,10 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261223m";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224a";
+import { APP_VERSION } from "./reliability.js?v=20261224a";
 
-export const APP_VERSION = "20261223m";
+export { APP_VERSION };
 
 const STR = {
   "zh-HK": {
@@ -19,7 +20,7 @@ const STR = {
     reducedMotion: "減少動態效果", normal: "正常", large: "大", xlarge: "特大",
     earlier: "今日朝早繁忙時間", tomorrow: "聽日同一時間", weekend: "嚟緊週末", holiday: "下一個公眾假期",
     districtA: "地區 A", districtB: "地區 B", whatsNew: "有咩新",
-    updateReady: "有新版本，撳呢度更新", scenarioBanner: "模擬情境進行中",
+    updateReady: "有新版本，撳呢度更新", scenarioBanner: "模擬情境進行中", github: "GitHub 項目",
   },
   "zh-CN": {
     more: "更多", share: "分享", search: "搜索", cityData: "城市数据",
@@ -31,7 +32,7 @@ const STR = {
     reducedMotion: "减少动态效果", normal: "正常", large: "大", xlarge: "特大",
     earlier: "今天早上繁忙时间", tomorrow: "明天同一时间", weekend: "即将到来的周末", holiday: "下一个公众假期",
     districtA: "地区 A", districtB: "地区 B", whatsNew: "有什么新",
-    updateReady: "有新版本，点这里更新", scenarioBanner: "模拟情景进行中",
+    updateReady: "有新版本，点这里更新", scenarioBanner: "模拟情景进行中", github: "GitHub 项目",
   },
   en: {
     more: "More", share: "Share", search: "Search", cityData: "City data",
@@ -43,11 +44,20 @@ const STR = {
     reducedMotion: "Reduce motion", normal: "Normal", large: "Large", xlarge: "Extra large",
     earlier: "This morning's rush hour", tomorrow: "Tomorrow, same time", weekend: "Coming weekend", holiday: "Next public holiday",
     districtA: "District A", districtB: "District B", whatsNew: "What's new",
-    updateReady: "Update available — tap to refresh", scenarioBanner: "Simulated scenario active",
+    updateReady: "Update available — tap to refresh", scenarioBanner: "Simulated scenario active", github: "GitHub repository",
   },
 };
 
 const CHANGELOG = [
+  {
+    version: "20261224a", date: "2026-12-24",
+    items: [
+      "家庭命名跟香港習慣：子女多數跟父姓、媽媽保留娘家姓、爺爺嫲嫲公公婆婆分得清、家務助理用原居地名、室友唔再扮家人；市民卡關係跟住揀中嘅人顯示",
+      "手機流暢度：視野裁剪、每幀標記上限、全港縮放密度圖、動態解像度、預繪光暈同車輛圖、自適應畫質",
+      "可靠性：首次使用介紹、加入主畫面、錯誤紀錄（只存本機）、市民故事同城市時刻分享卡、回報唔夾草稿、無障礙改善",
+      "公開準備：頂欄同關於頁加 GitHub 項目連結、示範情境連結、常見問題、安全標頭同授權文件",
+    ],
+  },
   {
     version: "20261223m", date: "2026-12-23",
     items: [
@@ -103,7 +113,7 @@ const CHANGELOG = [
 ];
 
 const CB_PALETTE = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000",
-  "#332288", "#88CCEE", "#44AA99", "#117733", "#999933", "#DDCC77", "#882255"];
+  "#332288", "#88CCEE", "#AA4499", "#117733", "#999933", "#DDCC77", "#882255"];
 
 let ctx = null;
 let lang = localStorage.getItem("hkpulse-lang") || "zh-HK";
@@ -125,6 +135,7 @@ export function parseShareParams() {
 function applyLanguage() {
   document.documentElement.lang = lang === "en" ? "en" : lang;
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => { const label = t(el.dataset.i18nAria); el.setAttribute("aria-label", label); el.title = label; });
   localStorage.setItem("hkpulse-lang", lang);
   const sel = $("featLang"); if (sel) sel.value = lang;
 }
