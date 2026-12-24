@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261225u").catch(() => ({}));
+    await import("../js/render.js?v=20261225v").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225u").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225v").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -357,6 +357,13 @@ check(/\.stage \{[^}]*overflow: hidden/.test(css), "stage clips map canvas to ma
 check(/\.stage \{[^}]*min-height: 0/.test(css), "stage can shrink below canvas size");
 check(/#fx \{[^}]*clip-path: inset\(0\)/.test(css), "citizen/vehicle canvas clipped to stage");
 check(renderJs.includes("ResizeObserver") && renderJs.includes("_stageObserver"), "canvas resizes when panels/dock resize stage");
+
+/* ---- zero-share activity filter chips hidden ----------------------- */
+check(appJs.includes("syncActivityFilterChips") && appJs.includes("btn.dataset.activity = id"), "activity chips carry category id for zero-share hiding");
+check(/btn\.hidden = !\(counts\[id\] > 0\) && engine\.filter !== id/.test(appJs), "zero-share chips hidden, selected category stays visible");
+check(appJs.includes("syncActivityFilterChips(s.counts)") && appJs.includes("syncActivityFilterChips(); // dock chips"), "chips re-sync on stats refresh incl. phone panels closed");
+check(/\.filters button\[hidden\] \{ display: none; \}/.test(css), "hidden filter chips not rendered");
+check(!appJs.includes("暫時 0%"), "zero-share footnote no longer shown");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
