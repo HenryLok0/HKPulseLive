@@ -41,6 +41,20 @@ await loadRoads();
 
 const engine = new PulseEngine();
 
+// Memoised land-mask lookups: 960,000 intent slots revisit the same
+// home/work/place coordinates again and again. Exact same results,
+// keyed on the full coordinate pair.
+const landCache = new Map();
+function cached(fn, lat, lng) {
+  const key = `${fn.name}:${lat},${lng}`;
+  let v = landCache.get(key);
+  if (v === undefined) { v = fn(lat, lng); landCache.set(key, v); }
+  return v;
+}
+const land = (lat, lng) => cached(isLand, lat, lng);
+const sleepOk = (lat, lng) => cached(isSleepOk, lat, lng);
+const activityOk = (lat, lng) => cached(isActivityOk, lat, lng);
+
 const issues = [];
 const maxIssues = 50;
 let totalIssues = 0;
@@ -74,25 +88,25 @@ for (const a of engine.agents) {
         report(a.id, "sameday_work_not_home_anchor", a.work.lat, a.work.lng, "work", a.work.name);
       }
     } else {
-      if (!isLand(a.home.lat, a.home.lng)) {
+      if (!land(a.home.lat, a.home.lng)) {
         report(a.id, "tourist_home_not_land", a.home.lat, a.home.lng, "home", a.homeName);
       }
-      if (!isActivityOk(a.home.lat, a.home.lng)) {
+      if (!activityOk(a.home.lat, a.home.lng)) {
         report(a.id, "tourist_home_not_activity_ok", a.home.lat, a.home.lng, "home", a.homeName);
       }
     }
     continue;
   }
-  if (!isLand(a.home.lat, a.home.lng)) {
+  if (!land(a.home.lat, a.home.lng)) {
     report(a.id, "home_not_land", a.home.lat, a.home.lng, "home", a.homeName);
   }
-  if (!isSleepOk(a.home.lat, a.home.lng)) {
+  if (!sleepOk(a.home.lat, a.home.lng)) {
     report(a.id, "home_not_residential", a.home.lat, a.home.lng, "home", a.homeName);
   }
-  if (!isLand(a.work.lat, a.work.lng)) {
+  if (!land(a.work.lat, a.work.lng)) {
     report(a.id, "work_not_land", a.work.lat, a.work.lng, "work", a.work.name);
   }
-  if (!isActivityOk(a.work.lat, a.work.lng)) {
+  if (!activityOk(a.work.lat, a.work.lng)) {
     report(a.id, "work_not_activity_ok", a.work.lat, a.work.lng, "work", a.work.name);
   }
 }
@@ -126,16 +140,16 @@ for (let i = 0; i < engine.agents.length; i += 1) {
       report(a.id, "tourist_citizen_routine_intent", intent.lat, intent.lng, intent.activity, intent.place);
     }
 
-    if (!isLand(intent.lat, intent.lng)) {
+    if (!land(intent.lat, intent.lng)) {
       report(a.id, "intent_not_land", intent.lat, intent.lng, intent.activity, intent.place);
     }
 
     if (intent.activity === "sleep" || intent.activity === "home") {
-      const ok = a.role === "tourist" ? isActivityOk(intent.lat, intent.lng) : isSleepOk(intent.lat, intent.lng);
+      const ok = a.role === "tourist" ? activityOk(intent.lat, intent.lng) : sleepOk(intent.lat, intent.lng);
       if (!ok) {
         report(a.id, "sleep_not_residential", intent.lat, intent.lng, intent.activity, intent.place);
       }
-    } else if (!isActivityOk(intent.lat, intent.lng)) {
+    } else if (!activityOk(intent.lat, intent.lng)) {
       report(a.id, "intent_not_activity_ok", intent.lat, intent.lng, intent.activity, intent.place);
     }
   }
