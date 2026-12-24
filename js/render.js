@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261225h";
-import { isLand } from "./land.js?v=20261225h";
-import { registry as openRegistry } from "./opendata.js?v=20261225h";
-import { tunnelAlignments } from "./roads.js?v=20261225h";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261225p";
+import { isLand } from "./land.js?v=20261225p";
+import { registry as openRegistry } from "./opendata.js?v=20261225p";
+import { tunnelAlignments } from "./roads.js?v=20261225p";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261225h";
+} from "./details.js?v=20261225p";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261225h";
+} from "./perf.js?v=20261225p";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -58,6 +58,41 @@ export function vehicleLabelBudget(zoom, width, height, isPhone = false) {
   const areaCap = Math.round((width * height) / 65000);
   const cap = Math.max(8, Math.min(isPhone ? 18 : 42, areaCap));
   return Math.max(4, Math.round(cap * zoomFactor));
+}
+
+// --- 3D occlusion ghosting -------------------------------------------
+// The citizen/vehicle canvas sits ABOVE the MapLibre buildings, so a
+// bus behind a tower used to draw solid through the translucent
+// extrusion. Depth-aware fix without a depth buffer: ask MapLibre
+// which rendered buildings cover a marker's screen point, then check
+// whether that building's footprint front edge is nearer the camera
+// (lower on screen) than the marker. Occluded markers draw as a
+// semi-transparent ghost with a dashed outline; visible ones stay
+// solid. Queries are the expensive part, so they are throttled and
+// capped per refresh (phones get the smallest budget) and results are
+// reused between refreshes.
+export function occlusionBudget(isPhone = false, isTablet = false, qualityLevel = 0) {
+  const base = isPhone
+    ? { maxChecks: 70, intervalMs: 450 }
+    : isTablet
+      ? { maxChecks: 120, intervalMs: 350 }
+      : { maxChecks: 220, intervalMs: 250 };
+  if (qualityLevel >= 3) return { maxChecks: Math.ceil(base.maxChecks / 2), intervalMs: base.intervalMs * 2 };
+  if (qualityLevel >= 2) return { maxChecks: Math.ceil(base.maxChecks * 0.75), intervalMs: Math.round(base.intervalMs * 1.5) };
+  return base;
+}
+// A building occludes a marker only if some part of its footprint is
+// in front of the marker: nearer ground points project lower on a
+// pitched map, so the footprint's frontmost (max-y) vertex must sit
+// below the marker. A tall building BEHIND the marker also covers the
+// screen point with its facade, but its whole footprint is above the
+// marker, so it must not ghost it.
+export function buildingOccludes(markerY, footprintFrontY, marginPx = 4) {
+  return Number.isFinite(footprintFrontY) && footprintFrontY > markerY + marginPx;
+}
+export function ghostAlpha(occluded, priority = false) {
+  if (!occluded) return 1;
+  return priority ? 0.5 : 0.28;
 }
 
 function loadMapLibre() {
@@ -292,7 +327,9 @@ export class PulseRenderer {
     this.qualityLevel = this.adaptive.level;
     this.qualityStride = this.qualityLevel >= 2 ? 2 : 1;
     this.followed = null;
-    this.frameStats = { agents: 0, vehicles: 0, cells: 0, culled: 0 };
+    this.frameStats = { agents: 0, vehicles: 0, cells: 0, culled: 0, occluded: 0 };
+    this._occlusion = new Map(); // marker key -> behind a building?
+    this._occlusionAt = 0;
     this._glowSprites = new Map();
     this._vehicleSprites = new Map();
     this._drawQueued = false;
@@ -942,6 +979,55 @@ export class PulseRenderer {
     this.ctx.drawImage(this.heatCanvas, 0, 0, this.w, this.h);
   }
 
+  // Refresh which 3D markers sit behind buildings. points: [{key,x,y,
+  // priority}]. Throttled + capped (occlusionBudget); between
+  // refreshes the cached verdict is reused, so ghosting can lag a
+  // moving vehicle by one interval instead of costing a
+  // queryRenderedFeatures per marker per frame.
+  refreshOcclusion(points) {
+    if (!this.follow3d || !this.map3d || !points.length) return;
+    if (this.map3d.getPitch() < 8) { this._occlusion.clear(); return; }
+    const now = performance.now();
+    const { maxChecks, intervalMs } = occlusionBudget(this.isPhone, this.isTablet, this.qualityLevel);
+    if (now - this._occlusionAt < intervalMs) return;
+    if (!this.map3d.getLayer?.("buildings-3d")) return;
+    this._occlusionAt = now;
+    const ordered = [...points].sort((a, b) =>
+      (b.priority ? 1 : 0) - (a.priority ? 1 : 0)
+      || Math.hypot(a.x - this.w / 2, a.y - this.h / 2)
+        - Math.hypot(b.x - this.w / 2, b.y - this.h / 2));
+    let checked = 0;
+    for (const pt of ordered) {
+      if (checked >= maxChecks && !pt.priority) break;
+      checked += 1;
+      let occluded = false;
+      try {
+        const feats = this.map3d.queryRenderedFeatures([pt.x, pt.y],
+          { layers: ["buildings-3d"] });
+        for (const f of feats || []) {
+          const height = Number(f.properties?.render_height);
+          if (Number.isFinite(height) && height < 8) continue; // too low to hide a vehicle
+          const ring = f.geometry?.type === "Polygon" ? f.geometry.coordinates?.[0]
+            : f.geometry?.type === "MultiPolygon" ? f.geometry.coordinates?.[0]?.[0] : null;
+          if (!ring?.length) continue;
+          let frontY = -Infinity;
+          const step = Math.max(1, Math.floor(ring.length / 24));
+          for (let i = 0; i < ring.length; i += step) {
+            const q = this.map3d.project(ring[i]);
+            if (q.y > frontY) frontY = q.y;
+          }
+          if (buildingOccludes(pt.y, frontY)) { occluded = true; break; }
+        }
+      } catch { occluded = false; }
+      this._occlusion.set(pt.key, occluded);
+    }
+    if (this._occlusion.size > 4000) this._occlusion.clear();
+  }
+
+  isOccluded(key) {
+    return this.follow3d && this._occlusion.get(key) === true;
+  }
+
   project(lat, lng) {
     if (this.follow3d && this.map3d) {
       const p = this.map3d.project([lng, lat]);
@@ -1327,12 +1413,21 @@ export class PulseRenderer {
     this.frameStats.agents = drawn.length;
     this.frameStats.cells = 0;
     const awake = new Map();
+    const awakeGhost = new Map();
     const asleep = [];
+    if (this.follow3d) {
+      this.refreshOcclusion(drawn.map((c) => ({
+        key: `a:${c.id}`, x: c.x, y: c.y,
+        priority: priorityIds.has(c.id),
+      })));
+    }
     for (const c of drawn) {
       if (c.agent.activity === "sleep") { asleep.push(c); continue; }
       const colour = ACTIVITIES[c.agent.activity]?.color || "#ffffff";
-      if (!awake.has(colour)) awake.set(colour, []);
-      awake.get(colour).push(c);
+      const ghost = this.isOccluded(`a:${c.id}`) && !priorityIds.has(c.id);
+      const bucket = ghost ? awakeGhost : awake;
+      if (!bucket.has(colour)) bucket.set(colour, []);
+      bucket.get(colour).push(c);
     }
     if (this.follow3d) {
       // Ground contact stem so outdoor people read as standing on
@@ -1340,11 +1435,13 @@ export class PulseRenderer {
       ctx.strokeStyle = "rgba(0,0,0,0.35)";
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      for (const points of awake.values()) {
+      for (const points of [...awake.values(), ...awakeGhost.values()]) {
         for (const p of points) { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - 5); }
       }
       ctx.stroke();
-      for (const points of awake.values()) for (const p of points) p.y -= 5;
+      for (const points of [...awake.values(), ...awakeGhost.values()]) {
+        for (const p of points) p.y -= 5;
+      }
     }
     // Batched by colour: one path + one fill per activity colour.
     ctx.globalAlpha = 0.72;
@@ -1356,6 +1453,31 @@ export class PulseRenderer {
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
       }
       ctx.fill();
+    }
+    // Citizens behind buildings: same colour, ghost alpha + dashed
+    // ring, so they read as "there, but occluded" instead of solid
+    // dots shining through towers.
+    if (awakeGhost.size) {
+      ctx.globalAlpha = ghostAlpha(true);
+      for (const [colour, points] of awakeGhost) {
+        ctx.beginPath();
+        ctx.fillStyle = colour;
+        for (const p of points) {
+          ctx.moveTo(p.x + r, p.y);
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.setLineDash([2, 2]);
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = 1;
+        for (const p of points) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r + 1.6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+      ctx.globalAlpha = 1;
     }
     if (zoom >= 15 && !this.follow3d && this.qualityLevel < 3 && !(this.gesturing && this.isPhone)) {
       // Clothing/carried cues at street zoom only, over the drawn
@@ -1811,9 +1933,11 @@ export class PulseRenderer {
 
   // Pitched 3D: vehicles are ground-anchored boxes. Footprint corners are
   // projected through MapLibre (pitch/bearing/perspective), extruded by
-  // real height, depth-sorted far-to-near, with a ground shadow. Canvas
-  // overlay limit: buildings cannot occlude vehicles (no depth buffer);
-  // building opacity/height caps keep this readable, documented in README.
+  // real height, depth-sorted far-to-near, with a ground shadow. The
+  // canvas has no depth buffer against MapLibre buildings, so
+  // occlusion is resolved explicitly (refreshOcclusion): vehicles
+  // behind a building draw as semi-transparent ghosts with a dashed
+  // outline, visible vehicles stay solid.
   drawVehicles3d() {
     const ctx = this.ctx;
     const pitch = this.map3d.getPitch();
@@ -1843,10 +1967,18 @@ export class PulseRenderer {
       const lng = vehicle.lng - Math.cos(vehicle.heading || 0) * lane;
       const centrePt = this.project(lat, lng);
       if (centrePt.x < -60 || centrePt.y < -60 || centrePt.x > this.w + 60 || centrePt.y > this.h + 60) continue;
-      items.push({ vehicle, lat, lng, y: centrePt.y });
+      items.push({ vehicle, lat, lng, x: centrePt.x, y: centrePt.y });
     }
     items.sort((a, b) => a.y - b.y); // far (top of screen) first
+    this.refreshOcclusion(items.map((it) => ({
+      key: `v:${it.vehicle.id}`, x: it.x, y: it.y,
+      priority: it.vehicle === this.selectedVehicle,
+    })));
+    let occludedCount = 0;
     for (const { vehicle, lat, lng } of items) {
+      const occluded = this.isOccluded(`v:${vehicle.id}`);
+      if (occluded) occludedCount += 1;
+      const ghost = ghostAlpha(occluded, vehicle === this.selectedVehicle);
       const dims = VEHICLE_DIMS_M[vehicle.kind] || VEHICLE_DIMS_M.car;
       const corners = vehicleFootprintCorners(lat, lng, vehicle.heading || 0, vehicle.kind)
         .map((c) => this.project(c.lat, c.lng));
@@ -1856,12 +1988,12 @@ export class PulseRenderer {
         : vehicle.color || (vehicle.kind === "bus" ? "#ffd166" : "#ff7a59");
       // Ground shadow/contact cue on the road surface.
       ctx.beginPath();
-      ctx.fillStyle = "rgba(0,0,0,0.30)";
+      ctx.fillStyle = occluded ? "rgba(0,0,0,0.08)" : "rgba(0,0,0,0.30)";
       corners.forEach((c, i) => (i ? ctx.lineTo(c.x + 2, c.y + 2) : ctx.moveTo(c.x + 2, c.y + 2)));
       ctx.closePath(); ctx.fill();
       // Sides (darker) then roof (lighter).
       ctx.fillStyle = fill;
-      ctx.globalAlpha = 0.82;
+      ctx.globalAlpha = occluded ? ghost * 0.8 : 0.82;
       for (let i = 0; i < 4; i += 1) {
         const j = (i + 1) % 4;
         ctx.beginPath();
@@ -1871,19 +2003,26 @@ export class PulseRenderer {
         ctx.lineTo(top[i].x, top[i].y);
         ctx.closePath(); ctx.fill();
       }
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = ghost;
       ctx.beginPath();
       top.forEach((c, i) => (i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y)));
       ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "rgba(10,20,30,0.45)";
-      ctx.lineWidth = 0.7; ctx.stroke();
+      ctx.strokeStyle = occluded ? fill : "rgba(10,20,30,0.45)";
+      ctx.lineWidth = occluded ? 1.1 : 0.7;
+      if (occluded) ctx.setLineDash([3, 2]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
       if (vehicle.realCapacity && (vehicle.baselineLoad || 0) / vehicle.realCapacity > 0.75) {
         ctx.beginPath();
         ctx.fillStyle = "#ff3b4e";
+        ctx.globalAlpha = ghost;
         ctx.arc(top[0].x, top[0].y, 2.4, 0, Math.PI * 2);
         ctx.fill();
+        ctx.globalAlpha = 1;
       }
     }
+    this.frameStats.occluded = occludedCount;
   }
 
   drawSelectedVehicle() {
@@ -1891,6 +2030,11 @@ export class PulseRenderer {
     if (!vehicle || vehicle.underground) return; // card notes 隧道內 instead
     const p = this.project(vehicle.lat, vehicle.lng);
     const ctx = this.ctx;
+    if (this.isOccluded(`v:${vehicle.id}`)) {
+      ctx.save();
+      ctx.globalAlpha = ghostAlpha(true, true);
+      ctx.setLineDash([4, 3]);
+    }
     ctx.beginPath();
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
@@ -1900,6 +2044,7 @@ export class PulseRenderer {
     ctx.strokeStyle = "#ffb020";
     ctx.arc(p.x, p.y, 18, 0, Math.PI * 2);
     ctx.stroke();
+    if (this.isOccluded(`v:${vehicle.id}`)) ctx.restore();
   }
 
   drawCommuteFlows() {
@@ -1983,6 +2128,12 @@ export class PulseRenderer {
     const shown = this.displayPoint(this.selected);
     const p = this.project(shown.lat, shown.lng);
     const ctx = this.ctx;
+    const occluded = this.isOccluded(`a:${this.selected.id}`);
+    if (occluded) {
+      ctx.save();
+      ctx.globalAlpha = ghostAlpha(true, true) + 0.15;
+      ctx.setLineDash([4, 3]);
+    }
     ctx.beginPath();
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2;
@@ -1992,6 +2143,7 @@ export class PulseRenderer {
     ctx.strokeStyle = "#00e5c3";
     ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
     ctx.stroke();
+    if (occluded) ctx.restore();
   }
 
   flyToDistrict(district) {

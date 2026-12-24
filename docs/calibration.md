@@ -43,10 +43,16 @@ current period (peak/off-peak/evening/late), from Transport
 Department GTFS and operator headways; MTR per-line frequencies are
 labelled estimates from published service levels (e.g. Tsuen Wan
 Line ~14 trains per direction at peak). First/last service and
-service days are respected, and the fleet rebalances every 15
+service days are respected. Ferry fleets are counted per
+direction pair (round-trip cycle / headway) with a short modelled
+3-minute turnaround, because published journey times already
+absorb berthing slack; single-vessel shuttles such as
+Sai Wan Ho-Kwun Tong (15-minute crossing, 30-minute headway,
+departures offset by 15 minutes at each end) therefore show
+exactly one vessel. The fleet rebalances every 15
 simulated minutes as headways change. At 08:00 roughly 7,300 public
 transport vehicles are in service (bus ~4,700, minibus ~2,100,
-MTR ~278, LRT ~110, tram ~83, ferry ~75); by 03:00 only overnight
+MTR ~278, LRT ~110, tram ~83, ferry ~51); by 03:00 only overnight
 routes remain (~46).
 
 Bus/minibus vehicles spawn lightweight (schedule mathematics along
