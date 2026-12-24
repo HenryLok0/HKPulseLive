@@ -240,7 +240,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225g").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225h").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -276,6 +276,16 @@ check(/\.top-actions \.settings-btn\{[^}]*min-width:44px;min-height:44px/.test(c
 check(featuresJs.includes('openSheet("settings")'), "settings button opens settings sheet");
 for (const id of ["featBasemap","featLang","featTier","featBalance","featBattery","featLowEnd","featSound","featFont","featRm","featReset"])
   check(featuresJs.includes(`id="${id}"`), `settings consolidates ${id}`);
+
+
+/* ---- follow group left of search ---------------------------------- */
+check(html.indexOf('class="follow-group"') > -1 && html.indexOf('class="follow-group"') < html.indexOf('id="btnSearch"'), "follow group sits left of search in top bar");
+check((html.match(/id="btnFollow"/g) || []).length === 1 && (html.match(/id="btnUnfollow"/g) || []).length === 1, "exactly one random-follow and one stop-following button");
+check(/id="btnUnfollow"[^>]*disabled/.test(html), "stop-following starts disabled when not tracking");
+check(/\.follow-group\{display:flex/.test(css) && /\.top-actions \.follow-btn\{[^}]*min-height:44px/.test(css), "follow group boxed, 44px targets");
+check(/@media \(max-width:699px\)[\s\S]*?\.follow-group\{flex:/.test(css), "follow group responsive on phone");
+check(featuresJs.includes('randomFollow: "隨機追蹤一位"') && featuresJs.includes('randomFollow: "随机追踪一位"') && featuresJs.includes('randomFollow: "Follow a random citizen"'), "follow labels trilingual");
+check(featuresJs.includes('unfollow: "取消追蹤"') && featuresJs.includes('unfollow: "取消追踪"') && featuresJs.includes('unfollow: "Stop following"'), "unfollow labels trilingual");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
