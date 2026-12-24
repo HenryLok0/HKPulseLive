@@ -5,8 +5,8 @@
  * travel-segment conversion, so commute/wait bands are wider; the
  * headline regression (23:00 sleep 85%) must never return.
  */
-import { PulseEngine } from "../js/engine.js?v=20261224k";
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261224k";
+import { PulseEngine } from "../js/engine.js?v=20261224l";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261224l";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -63,11 +63,34 @@ const sharesAt = (date, filter = () => true) => {
 const at = (day, h) => new Date(2026, 11, day, Math.floor(h), (h % 1) * 60);
 {
   // Tourists deep at night: asleep, not sightseeing/shopping.
+  // A small overnight-tourist nightlife cohort stays out until
+  // 02:00-04:00 (modelled estimate: ~10% weekend/festival
+  // nights, ~5% weekday nights); same-day visitors are gone.
   const tourist = sharesAt(at(23, 3.5), (a) => a.role === "tourist");
   console.log(`tourist 03:30 sleep=${tourist("sleep").toFixed(1)} shop+leisure+outing=${(tourist("shop") + tourist("leisure") + tourist("outing")).toFixed(1)}`);
-  check(tourist("sleep") > 93, `tourist 03:30 sleep ${tourist("sleep").toFixed(1)}% should exceed 93%`);
+  check(tourist("sleep") > 90, `tourist 03:30 sleep ${tourist("sleep").toFixed(1)}% should exceed 90%`);
   check(tourist("shop") + tourist("leisure") + tourist("outing") < 1,
     "tourist 03:30 shop+leisure+outing should be under 1%");
+  const overnight = (a) => a.role === "tourist" && !a.tourist.sameDay;
+  const sameDay = (a) => a.role === "tourist" && a.tourist.sameDay;
+  // Weekday night (Wed 23:30 / Thu 01:00): ~5% of overnight out.
+  // Christmas Eve is a festival night: ~10%. Saturday: ~10%.
+  for (const [label, date, lo, hi] of [
+    ["weekday 23:30", at(23, 23.5), 1, 12],
+    ["weekday 01:00", at(24, 1), 1, 14],
+    ["Christmas Eve 23:30", at(24, 23.5), 3, 18],
+    ["Saturday 23:30", at(26, 23.5), 3, 18],
+    ["Sunday 01:00", at(27, 1), 2, 16],
+  ]) {
+    const s = sharesAt(date, overnight);
+    console.log(`overnight tourist ${label} nightlife=${s("nightlife").toFixed(1)} sleep=${s("sleep").toFixed(1)}`);
+    check(s("nightlife") >= lo && s("nightlife") <= hi,
+      `overnight tourist ${label} nightlife ${s("nightlife").toFixed(1)}% outside ${lo}-${hi}%`);
+  }
+  // Same-day visitors never stay out overnight.
+  const sd = sharesAt(at(26, 23.5), sameDay);
+  check(sd("nightlife") === 0,
+    `same-day tourist Saturday 23:30 nightlife ${sd("nightlife").toFixed(1)}% should be zero`);
   // Tourist meals staggered, not synchronised.
   const touristLunch = sharesAt(at(23, 13.5), (a) => a.role === "tourist");
   check(touristLunch("meals") < 55, `tourist 13:30 meals ${touristLunch("meals").toFixed(1)}% synchronised`);

@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224k";
+} from "./data.js?v=20261224l";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224k";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224k";
+} from "./land.js?v=20261224l";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224l";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224k";
+} from "./opendata.js?v=20261224l";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224k";
+} from "./details.js?v=20261224l";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224k";
+} from "./household.js?v=20261224l";
 
 function mulberry32(seed) {
   return function rand() {
@@ -2816,7 +2816,7 @@ export class PulseEngine {
     agent.householdSize = 1 + Math.floor(this.rand() * 3);
   }
 
-  touristIntent(agent, h) {
+  touristIntent(agent, h, rest) {
     const t = agent.tourist || { purpose: "leisure", sameDay: false, dayInTrip: 1, stayNights: 3 };
     const hotel = { lat: agent.home.lat, lng: agent.home.lng };
     const arrival = t.arrivalPoint || POIS.airport;
@@ -2843,6 +2843,33 @@ export class PulseEngine {
           "outing", `${arrival.name}離境`);
       }
     } else {
+      // Overnight-tourist nightlife (modelled estimate, owner
+      // decision 2026-12-24): ~10% of overnight tourists are out
+      // on weekend/festival nights, ~5% on weekday nights, from
+      // ~21:30 until 02:00-04:00, then back to the hotel to
+      // sleep. Same-day visitors never stay overnight (above).
+      // The cohort is a stable per-person trait so the same
+      // tourists are out before and after midnight; the weekday
+      // 5% are a subset of the weekend 10%.
+      const dow = this.intentDate().getUTCDay();
+      const eveningDow = h < 12 ? (dow + 6) % 7 : dow;
+      const festival = !!festivalOn(this.intentDate(), "zh-HK");
+      const bigNight = rest || festival || eveningDow === 5 || eveningDow === 6;
+      const nightlifeShare = bigNight ? 0.10 : 0.05;
+      const nightOwl = this.hash(agent.id + 967 * 131.7) < nightlifeShare;
+      const outFrom = 21.2 + this.hash(agent.id + 968 * 131.7) * 1.3;
+      const homeBy = 2 + this.hash(agent.id + 969 * 131.7) * 2;
+      if (nightOwl && (h >= outFrom || h < homeBy)) {
+        // Real bar from the registry near a nightlife hub
+        // (Lan Kwai Fong / TST / Wan Chai / Causeway Bay);
+        // hub label only as fallback when no registry is loaded.
+        const hubs = [POIS.lkf, POIS.tst, POIS.wanChai || POIS.central, POIS.cwb];
+        const hub = hubs[Math.floor(this.hash(agent.id + 970 * 131.7) * hubs.length)];
+        const venue = this.placeIntent(agent, "nightlife", ["bar"], hub, 971, 1.2);
+        if (venue) return venue;
+        return this.spot(this.nudge(agent, hub.lat, hub.lng, 0.008, 61),
+          "nightlife", `${hub.name}酒吧區`);
+      }
       // Overnight tourists sleep first: arrival/departure windows
       // must not override the sleep window (they put ~60% of
       // tourists out shopping/sightseeing at 03:30).
@@ -2852,12 +2879,8 @@ export class PulseEngine {
         return this.spot(hotel, "sleep", agent.homeName);
       }
       if (h < 5) {
-        // Still up deep at night: mostly back at the hotel, a
-        // small nightlife share.
-        if (this.dayHash(agent, 962) < 0.05) {
-          return this.spot(this.nudge(agent, POIS.lkf.lat, POIS.lkf.lng, 0.01, 61),
-            "nightlife", "蘭桂坊 / 酒吧區");
-        }
+        // Still up deep at night and not in the nightlife
+        // cohort: back at the hotel.
         return this.spot(hotel, "home", agent.homeName);
       }
       if (isArrivalDay) {
@@ -2930,17 +2953,20 @@ export class PulseEngine {
       // anchor instead of inventing an open attraction.
       return this.spot(hotel, "home", agent.homeName);
     }
-    // Evening out: a minority stay out late, staggered; the rest
-    // are back at the hotel (same-day visitors already left above).
+    // Evening out: a minority stay out late sightseeing,
+    // staggered; the rest are back at the hotel (same-day
+    // visitors already left above). This is evening leisure,
+    // not nightlife -- the nightlife cohort above is the only
+    // late-night bar share, so the two do not stack.
     const outUntil = 21.3 + this.dayHash(agent, 965) * 2.4;
     if (h < outUntil && this.dayHash(agent, 966) < 0.42) {
       const night = pickSight(34);
       if (night) {
         return this.spot(this.nudge(agent, night.lat, night.lng, 0.008, 76),
-          "nightlife", night.name);
+          "leisure", night.name);
       }
       return this.spot(this.nudge(agent, POIS.tst.lat, POIS.tst.lng, 0.008, 76),
-        "nightlife", POIS.tst.name);
+        "leisure", POIS.tst.name);
     }
     return this.spot(hotel, "home", agent.homeName);
   }
