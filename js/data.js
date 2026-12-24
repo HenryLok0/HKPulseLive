@@ -397,7 +397,7 @@ export const ACTIVITY_TARGETS = {
     [4.6, 22.5, 7.1, 5.0, 10.1, 0.3, 6.4, 1.2, 10.7, 5.7, 14.9, 0.1, 0.9, 5.0, 0.0, 3.3, 2.0],
     [1.9, 30.4, 10.4, 3.4, 5.7, 0.2, 2.5, 0.6, 8.1, 6.2, 18.1, 0.3, 0.7, 6.6, 0.0, 3.0, 2.0],
     [3.4, 22.5, 19.1, 3.9, 6.2, 0.2, 5.6, 1.0, 9.0, 4.5, 13.5, 0.7, 0.7, 5.2, 0.0, 2.6, 2.0],
-    [3.1, 26.2, 14.3, 4.1, 5.4, 0.2, 5.0, 0.9, 10.2, 4.0, 14.9, 1.4, 0.6, 5.8, 0.0, 2.0, 2.0],
+    [3.1, 29.2, 14.3, 4.1, 5.4, 0.2, 5.0, 0.9, 10.2, 4.0, 12.9, 1.4, 0.6, 4.8, 0.0, 2.0, 2.0],
     [5.0, 32.4, 8.7, 4.3, 4.9, 0.1, 4.3, 0.8, 9.4, 3.2, 14.9, 2.5, 0.5, 5.7, 0.0, 1.4, 2.0],
     [13.0, 38.1, 5.3, 3.6, 4.1, 0.1, 3.6, 0.6, 6.5, 1.7, 11.9, 3.6, 0.4, 4.8, 0.0, 0.8, 2.0],
     [22.4, 44.9, 3.7, 3.3, 2.3, 0.0, 1.6, 0.3, 1.2, 0.4, 10.2, 3.5, 0.3, 3.4, 0.0, 0.4, 2.0],
@@ -509,8 +509,12 @@ export const GIVEN_F_OLDER = [
   "秀蓮", "美蓮", "桂蓮", "鳳蓮", "惠蓮", "少蓮",
 ];
 
+// District populations: C&SD 2025 land-based non-institutional population
+// by District Council district, in thousands (sum 7,404k). Home district
+// sampling is proportional to these; within a district, homes sample
+// residential places by housing-capacity weight (see opendata.js).
 export const DISTRICTS = [
-  { id: "CW", name: "中西區", lat: 22.284, lng: 114.146, pop: 236, work: 1.4, homes: [
+  { id: "CW", name: "中西區", lat: 22.284, lng: 114.146, pop: 229, work: 1.4, homes: [
     { name: "帝后華庭", lat: 22.286, lng: 114.150, park: "上環假日行人坊", market: "上環街市", mall: "信德中心" },
     { name: "縉城峰", lat: 22.285, lng: 114.142, park: "中山紀念公園", market: "正街街市", mall: "正街" },
     { name: "泓都", lat: 22.281, lng: 114.129, park: "堅尼地城臨時遊樂場", market: "堅尼地城街市", mall: "西寶城" },
@@ -523,7 +527,7 @@ export const DISTRICTS = [
     { name: "英皇書院", lat: 22.285, lng: 114.136 },
     { name: "聖保羅書院", lat: 22.278, lng: 114.145 },
   ] },
-  { id: "WC", name: "灣仔", lat: 22.277, lng: 114.178, pop: 167, work: 1.3, homes: [
+  { id: "WC", name: "灣仔", lat: 22.277, lng: 114.178, pop: 161, work: 1.3, homes: [
     { name: "尚翹峰", lat: 22.2772, lng: 114.1730, park: "修頓遊樂場", market: "灣仔街市", mall: "利東街" },
     { name: "銅鑼灣廣場", lat: 22.2802, lng: 114.1840, park: "維多利亞公園", market: "銅鑼灣街市", mall: "時代廣場" },
     { name: "樂活道", lat: 22.2703, lng: 114.1860, park: "跑馬地遊樂場", market: "灣仔街市", mall: "時代廣場" },
@@ -534,7 +538,7 @@ export const DISTRICTS = [
     { name: "皇仁書院", lat: 22.278, lng: 114.191 },
     { name: "鄧肇堅維多利亞官立中學", lat: 22.275, lng: 114.176 },
   ] },
-  { id: "EST", name: "東區", lat: 22.284, lng: 114.220, pop: 529, work: 0.8, homes: [
+  { id: "EST", name: "東區", lat: 22.284, lng: 114.220, pop: 503, work: 0.8, homes: [
     { name: "和富中心", lat: 22.291, lng: 114.200, park: "北角碼頭主題區", market: "北角街市", mall: "北角匯" },
     { name: "太古城", lat: 22.288, lng: 114.210, park: "鰂魚涌公園", market: "鰂魚涌街市", mall: "太古城中心" },
     { name: "康怡花園", lat: 22.285, lng: 114.217, park: "太古公園", market: "太古街市", mall: "太古城中心" },
@@ -550,7 +554,7 @@ export const DISTRICTS = [
     { name: "筲箕灣官立中學", lat: 22.278, lng: 114.226 },
     { name: "中華基金中學", lat: 22.266, lng: 114.236 },
   ] },
-  { id: "STH", name: "南區", lat: 22.246, lng: 114.158, pop: 264, work: 0.6, homes: [
+  { id: "STH", name: "南區", lat: 22.246, lng: 114.158, pop: 252, work: 0.6, homes: [
     { name: "香港仔中心", lat: 22.248, lng: 114.155, park: "香港仔海濱公園", market: "香港仔街市", mall: "香港仔中心" },
     { name: "海怡半島", lat: 22.243, lng: 114.149, park: "鴨脷洲公園", market: "鴨脷洲街市", mall: "海怡半島商場" },
     { name: "南濤閣", lat: 22.248, lng: 114.168, park: "黃竹坑遊樂場", market: "香港仔街市", mall: "THE SOUTHSIDE" },
@@ -563,7 +567,7 @@ export const DISTRICTS = [
     { name: "聖伯多祿中學", lat: 22.247, lng: 114.154 },
     { name: "香港仔工業學校", lat: 22.249, lng: 114.153 },
   ] },
-  { id: "YTM", name: "油尖旺", lat: 22.311, lng: 114.170, pop: 310, work: 1.5, homes: [
+  { id: "YTM", name: "油尖旺", lat: 22.311, lng: 114.170, pop: 297, work: 1.5, homes: [
     { name: "港景峰", lat: 22.305, lng: 114.171, park: "九龍公園", market: "尖沙咀街市", mall: "海港城" },
     { name: "The Austin", lat: 22.312, lng: 114.170, park: "佐敦道休憩處", market: "油麻地街市", mall: "恆豐中心" },
     { name: "旺角帝柏海灣", lat: 22.319, lng: 114.169, park: "晏架街遊樂場", market: "旺角街市", mall: "朗豪坊" },
@@ -574,7 +578,7 @@ export const DISTRICTS = [
     { name: "伊利沙伯中學", lat: 22.309, lng: 114.176 },
     { name: "拔萃女書院", lat: 22.321, lng: 114.174 },
   ] },
-  { id: "SSP", name: "深水埗", lat: 22.331, lng: 114.162, pop: 431, work: 0.9, homes: [
+  { id: "SSP", name: "深水埗", lat: 22.331, lng: 114.162, pop: 430, work: 0.9, homes: [
     { name: "富昌邨", lat: 22.331, lng: 114.162, park: "深水埗公園", market: "北河街街市", mall: "西九龍中心" },
     { name: "蘇屋邨", lat: 22.337, lng: 114.156, park: "長沙灣遊樂場", market: "長沙灣街市", mall: "長沙灣廣場" },
     { name: "美孚新邨", lat: 22.338, lng: 114.148, park: "荔枝角公園", market: "長沙灣街市", mall: "昇悅商場" },
@@ -584,7 +588,7 @@ export const DISTRICTS = [
   ], secondary: [
     { name: "長沙灣天主教英文中學", lat: 22.336, lng: 114.155 },
   ] },
-  { id: "KC", name: "九龍城", lat: 22.328, lng: 114.191, pop: 418, work: 0.9, homes: [
+  { id: "KC", name: "九龍城", lat: 22.328, lng: 114.191, pop: 422, work: 0.9, homes: [
     { name: "九龍城寨公園附近", lat: 22.328, lng: 114.187, park: "九龍寨城公園", market: "九龍城街市", mall: "九龍城廣場" },
     { name: "翔龍灣", lat: 22.322, lng: 114.191, park: "土瓜灣遊樂場", market: "土瓜灣街市", mall: "翔龍灣廣場" },
     { name: "又一居", lat: 22.3370, lng: 114.1763, park: "九龍仔公園", market: "九龍城街市", mall: "又一城" },
@@ -595,7 +599,7 @@ export const DISTRICTS = [
     { name: "喇沙書院", lat: 22.323, lng: 114.180 },
     { name: "瑪利諾修院學校", lat: 22.327, lng: 114.176 },
   ] },
-  { id: "WTS", name: "黃大仙", lat: 22.342, lng: 114.195, pop: 407, work: 0.6, homes: [
+  { id: "WTS", name: "黃大仙", lat: 22.342, lng: 114.195, pop: 402, work: 0.6, homes: [
     { name: "黃大仙下邨", lat: 22.342, lng: 114.194, park: "黃大仙公園", market: "黃大仙街市", mall: "黃大仙中心" },
     { name: "樂富邨", lat: 22.338, lng: 114.187, park: "樂富公園", market: "樂富街市", mall: "樂富廣場" },
     { name: "龍蟠苑", lat: 22.335, lng: 114.209, park: "鑽石山活水公園", market: "鑽石山街市", mall: "荷里活廣場" },
@@ -605,7 +609,7 @@ export const DISTRICTS = [
   ], secondary: [
     { name: "彩虹邨天主教英文中學", lat: 22.334, lng: 114.209 },
   ] },
-  { id: "KT", name: "觀塘", lat: 22.313, lng: 114.226, pop: 673, work: 1.2, homes: [
+  { id: "KT", name: "觀塘", lat: 22.313, lng: 114.226, pop: 663, work: 1.2, homes: [
     { name: "觀塘花園大廈", lat: 22.312, lng: 114.226, park: "觀塘海濱花園", market: "觀塘街市", mall: "apm" },
     { name: "淘大花園", lat: 22.316, lng: 114.219, park: "牛頭角公園", market: "牛頭角街市", mall: "淘大商場" },
     { name: "德福花園", lat: 22.323, lng: 114.214, park: "九龍灣公園", market: "九龍灣街市", mall: "德福廣場" },
@@ -617,7 +621,7 @@ export const DISTRICTS = [
     { name: "觀塘官立中學", lat: 22.314, lng: 114.222 },
     { name: "藍田聖保祿中學", lat: 22.308, lng: 114.234 },
   ] },
-  { id: "KWT", name: "葵青", lat: 22.360, lng: 114.130, pop: 496, work: 1.0, homes: [
+  { id: "KWT", name: "葵青", lat: 22.360, lng: 114.130, pop: 485, work: 1.0, homes: [
     { name: "葵芳邨", lat: 22.357, lng: 114.128, park: "葵芳邨遊樂場", market: "葵芳街市", mall: "新都會廣場" },
     { name: "葵興邨", lat: 22.363, lng: 114.131, park: "葵興邨遊樂場", market: "葵興街市", mall: "葵興商場" },
     { name: "荔景邨", lat: 22.368, lng: 114.136, park: "葵涌運動場", market: "葵涌街市", mall: "葵涌廣場" },
@@ -628,7 +632,7 @@ export const DISTRICTS = [
   ], secondary: [
     { name: "佛教善德英文中學", lat: 22.358, lng: 114.128 },
   ] },
-  { id: "TW", name: "荃灣", lat: 22.373, lng: 114.117, pop: 320, work: 0.9, homes: [
+  { id: "TW", name: "荃灣", lat: 22.373, lng: 114.117, pop: 299, work: 0.9, homes: [
     { name: "荃灣市中心", lat: 22.373, lng: 114.117, park: "荃灣公園", market: "荃灣街市", mall: "荃灣廣場" },
     { name: "如心廣場", lat: 22.371, lng: 114.114, park: "荃灣海濱公園", market: "荃灣街市", mall: "如心廣場" },
     { name: "海濱花園", lat: 22.368, lng: 114.110, park: "荃灣海濱公園", market: "荃灣街市", mall: "灣景廣場" },
@@ -638,7 +642,7 @@ export const DISTRICTS = [
   ], secondary: [
     { name: "荃灣官立中學", lat: 22.375, lng: 114.118 },
   ] },
-  { id: "TM", name: "屯門", lat: 22.391, lng: 113.977, pop: 507, work: 0.6, homes: [
+  { id: "TM", name: "屯門", lat: 22.391, lng: 113.977, pop: 539, work: 0.6, homes: [
     { name: "安定邨", lat: 22.395, lng: 113.973, park: "安定邨遊樂場", market: "安定街市", mall: "安定商場" },
     { name: "屯門市中心", lat: 22.391, lng: 113.977, park: "屯門公園", market: "屯門街市", mall: "屯門市廣場" },
     { name: "湖景邨", lat: 22.387, lng: 113.966, park: "蝴蝶灣公園", market: "蝴蝶街市", mall: "湖景商場" },
@@ -648,7 +652,7 @@ export const DISTRICTS = [
   ], secondary: [
     { name: "屯門官立中學", lat: 22.394, lng: 113.975 },
   ] },
-  { id: "YL", name: "元朗", lat: 22.445, lng: 114.030, pop: 668, work: 0.6, homes: [
+  { id: "YL", name: "元朗", lat: 22.445, lng: 114.030, pop: 675, work: 0.6, homes: [
     { name: "元朗廣場", lat: 22.446, lng: 114.035, park: "元朗公園", market: "元朗街市", mall: "形點" },
     { name: "水邊圍邨", lat: 22.444, lng: 114.022, park: "水邊圍邨遊樂場", market: "元朗街市", mall: "水邊圍商場" },
     { name: "嘉湖山莊", lat: 22.448, lng: 114.005, park: "天水圍公園", market: "天水圍街市", mall: "天耀廣場" },
@@ -659,7 +663,7 @@ export const DISTRICTS = [
     { name: "元朗公立中學", lat: 22.444, lng: 114.028 },
     { name: "天水圍官立中學", lat: 22.456, lng: 114.003 },
   ] },
-  { id: "NTH", name: "北區", lat: 22.496, lng: 114.132, pop: 310, work: 0.5, homes: [
+  { id: "NTH", name: "北區", lat: 22.496, lng: 114.132, pop: 336, work: 0.5, homes: [
     { name: "上水中心", lat: 22.501, lng: 114.128, park: "上水公園", market: "上水街市", mall: "上水廣場" },
     { name: "粉嶺名都", lat: 22.492, lng: 114.139, park: "粉嶺遊樂場", market: "粉嶺街市", mall: "粉嶺名都商場" },
     { name: "聯和墟", lat: 22.496, lng: 114.142, park: "聯和墟遊樂場", market: "聯和墟街市", mall: "粉嶺名都商場" },
@@ -670,7 +674,7 @@ export const DISTRICTS = [
     { name: "上水官立中學", lat: 22.503, lng: 114.127 },
     { name: "粉嶺官立中學", lat: 22.493, lng: 114.140 },
   ] },
-  { id: "TP", name: "大埔", lat: 22.451, lng: 114.169, pop: 317, work: 0.6, homes: [
+  { id: "TP", name: "大埔", lat: 22.451, lng: 114.169, pop: 327, work: 0.6, homes: [
     { name: "大埔舊墟", lat: 22.445, lng: 114.171, park: "大埔海濱公園", market: "大埔墟街市", mall: "大埔超級城" },
     { name: "大埔中心", lat: 22.451, lng: 114.169, park: "大埔中央公園", market: "大埔街市", mall: "大埔超級城" },
     { name: "太和邨", lat: 22.453, lng: 114.164, park: "太和邨遊樂場", market: "太和街市", mall: "太和廣場" },
@@ -681,7 +685,7 @@ export const DISTRICTS = [
     { name: "大埔官立中學", lat: 22.452, lng: 114.167 },
     { name: "王肇枝中學", lat: 22.448, lng: 114.170 },
   ] },
-  { id: "ST", name: "沙田", lat: 22.382, lng: 114.189, pop: 692, work: 0.8, homes: [
+  { id: "ST", name: "沙田", lat: 22.382, lng: 114.189, pop: 687, work: 0.8, homes: [
     { name: "沙田市中心", lat: 22.383, lng: 114.188, park: "沙田公園", market: "沙田街市", mall: "新城市廣場" },
     { name: "沙田第一城", lat: 22.377, lng: 114.195, park: "城門河畔", market: "沙田街市", mall: "置富第一城" },
     { name: "大圍顯徑", lat: 22.373, lng: 114.179, park: "大圍遊樂場", market: "大圍街市", mall: "圍方" },
@@ -694,7 +698,7 @@ export const DISTRICTS = [
     { name: "沙田官立中學", lat: 22.380, lng: 114.191 },
     { name: "馬鞍山崇真中學", lat: 22.424, lng: 114.231 },
   ] },
-  { id: "SK", name: "西貢", lat: 22.315, lng: 114.260, pop: 498, work: 0.5, homes: [
+  { id: "SK", name: "西貢", lat: 22.315, lng: 114.260, pop: 501, work: 0.5, homes: [
     { name: "將軍澳中心", lat: 22.307, lng: 114.260, park: "寶康公園", market: "將軍澳街市", mall: "PopCorn" },
     { name: "新都城", lat: 22.316, lng: 114.265, park: "寶翠公園", market: "寶琳街市", mall: "新都城" },
     { name: "東港城", lat: 22.323, lng: 114.258, park: "坑口文曲里公園", market: "坑口街市", mall: "東港城" },
@@ -706,7 +710,7 @@ export const DISTRICTS = [
   ], secondary: [
     { name: "將軍澳官立中學", lat: 22.309, lng: 114.258 },
   ] },
-  { id: "ILD", name: "離島", lat: 22.289, lng: 113.941, pop: 185, work: 0.7, homes: [
+  { id: "ILD", name: "離島", lat: 22.289, lng: 113.941, pop: 196, work: 0.7, homes: [
     { name: "東涌映灣園", lat: 22.289, lng: 113.941, park: "東涌北公園", market: "東涌街市", mall: "東薈城" },
     { name: "東涌市中心", lat: 22.281, lng: 113.943, park: "東涌北公園", market: "東涌街市", mall: "東薈城" },
     { name: "梅窩銀灣邨", lat: 22.210, lng: 114.029, park: "長沙泳灘", market: "梅窩街市", mall: "梅窩" },

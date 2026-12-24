@@ -12,9 +12,9 @@
  * standing at home or on a hillside.
  */
 
-import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261226a";
+import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261226b";
 
-const VERSION = "20261226a";
+const VERSION = "20261226b";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -93,6 +93,10 @@ export const registry = {
   byType: new Map(),
   grid: new Map(),
   gridByType: new Map(),
+  // Residential places per district (cumulative capacity weights) for
+  // district-wide home sampling: homes must spread across the whole
+  // district by housing capacity, not cluster at the district centre.
+  homeByDistrict: new Map(),
   stops: [],
   routes: [],
   routesByStop: new Map(),
@@ -201,7 +205,9 @@ function indexPlaces(payloads, reset) {
     registry.byType = new Map();
     registry.grid = new Map();
     registry.gridByType = new Map();
+    registry.homeByDistrict = new Map();
   }
+  const touchedDistricts = new Set();
   const touchedCells = []; // [typeGrid, key] pairs needing the cap re-applied
   const touchedTypes = new Set();
   let added = 0;
@@ -228,6 +234,12 @@ function indexPlaces(payloads, reset) {
       if (!typeGrid.has(key)) typeGrid.set(key, []);
       typeGrid.get(key).push(place);
       touchedCells.push([typeGrid, key]);
+      if (place.district && HOME_TYPES.includes(place.type) && place.type !== "hotel") {
+        const dk = String(place.district).replace(/區$/, "");
+        if (!registry.homeByDistrict.has(dk)) registry.homeByDistrict.set(dk, []);
+        registry.homeByDistrict.get(dk).push(place);
+        touchedDistricts.add(dk);
+      }
     }
   }
   // Picking grid: keep the highest-capacity places per type per ~1 km
@@ -255,6 +267,15 @@ function indexPlaces(payloads, reset) {
     for (const p of list) {
       acc += Math.max(0.01, p.weight || 1);
       p._cumWeight = acc;
+    }
+    list._totalWeight = acc;
+  }
+  for (const dk of touchedDistricts) {
+    const list = registry.homeByDistrict.get(dk);
+    let acc = 0;
+    for (const place of list) {
+      acc += Math.max(0.01, place.weight || 1);
+      place._cumHomeWeight = acc;
     }
     list._totalWeight = acc;
   }
@@ -582,8 +603,27 @@ export function nearestPlaces(types, point, radiusKm = 2, limit = 40) {
 // Weighted pick. With `near`, candidates come from the spatial grid and
 // weight decays with distance; without it, pick across Hong Kong by
 // capacity weight. `roll` is a 0..1 deterministic value from the caller.
-export function pickPlace(types, { near = null, radiusKm = 2.5, roll = Math.random(), decayKm = 1.2, district = null } = {}) {
+export function pickPlace(types, { near = null, radiusKm = 2.5, roll = Math.random(), decayKm = 1.2, district = null, districtWide = false } = {}) {
   if (!registry.places.length) return null;
+  // District-wide capacity-weighted pick (home sampling). The near-centre
+  // path below only ever sees the nearest 220 places to the district
+  // centre, which emptied district peripheries (Chai Wan had zero homes
+  // while Shau Kei Wan, at the Eastern centre, took 426/688). Sampling
+  // every residential place in the district by housing-capacity weight
+  // spreads homes the way housing actually spreads.
+  if (districtWide && district) {
+    const list = registry.homeByDistrict.get(String(district).replace(/區$/, ""));
+    if (list && list.length) {
+      const n = roll * (list._totalWeight || list.length);
+      let lo = 0; let hi = list.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if ((list[mid]._cumHomeWeight || mid + 1) < n) lo = mid + 1;
+        else hi = mid;
+      }
+      return list[lo];
+    }
+  }
   if (near) {
     for (const radius of [radiusKm, radiusKm * 2, radiusKm * 4, 12]) {
       let candidates = nearestPlaces(types, near, radius, 220);

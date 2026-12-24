@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226a";
-import { isLand } from "./land.js?v=20261226a";
-import { registry as openRegistry } from "./opendata.js?v=20261226a";
-import { tunnelAlignments } from "./roads.js?v=20261226a";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226b";
+import { isLand } from "./land.js?v=20261226b";
+import { registry as openRegistry } from "./opendata.js?v=20261226b";
+import { tunnelAlignments } from "./roads.js?v=20261226b";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding,
-} from "./details.js?v=20261226a";
+} from "./details.js?v=20261226b";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261226a";
+} from "./perf.js?v=20261226b";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -860,9 +860,9 @@ export class PulseRenderer {
     this.showPeople = this.layers.people;
     this.showLabels = this.layers.labels;
     this.showTraffic = this.layers.vehicles;
-    if (name === "rail") this.toggleMtr(this.layers.rail);
     if (!this.layers.vehicles) this.selectedVehicle = null;
     if (!this.layers.people) this.selected = null;
+    if (name === "rail") this.toggleMtr(this.layers.rail);
     try { localStorage.setItem("hkpulse-layers", JSON.stringify(this.layers)); } catch { /* ignore */ }
     document.dispatchEvent(new CustomEvent("hkpulse-layers", { detail: { ...this.layers } }));
   }
@@ -1144,7 +1144,6 @@ export class PulseRenderer {
         [22.2819,114.1582,"rgba(125,211,252,0.45)"]];
       for (const [lat, lng, c] of neon) glow(lat, lng, zoom >= 13 ? 90 : 46, c, night ? 0.5 : 0.3);
       if (zoom >= 12) {
-        const officeLit = officeLitShare(h, engine.simTime.getDay() === 0 || engine.simTime.getDay() === 6);
         // Office towers (Central/Admiralty/Wan Chai): lit floors fade.
         ctx.fillStyle = "rgba(186,230,253,0.8)";
         for (let i = 0; i < (this.qualityLevel >= 2 ? 40 : 90); i += 1) {

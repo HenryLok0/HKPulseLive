@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226a";
+} from "./data.js?v=20261226b";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226a";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226a";
+} from "./land.js?v=20261226b";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226b";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261226a";
+} from "./opendata.js?v=20261226b";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226a";
+} from "./details.js?v=20261226b";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226a";
+} from "./household.js?v=20261226b";
 
 function mulberry32(seed) {
   return function rand() {
@@ -405,8 +405,11 @@ export class PulseEngine {
     // HOS courts, private estates, residential buildings, village houses),
     // capacity-weighted near the sampled district. Curated fallback only
     // when open data failed to load.
+    // District-wide capacity-weighted home sampling: near-centre picks
+    // clustered every district's homes around its centre point and
+    // emptied peripheries (Chai Wan zero homes at 22:28).
     const homePlace = openRegistry.places.length
-      ? pickPlace(HOME_TYPES.filter((t) => t !== "hotel"), { near: district, radiusKm: 3, roll: this.rand(), decayKm: 2, district: district.name })
+      ? pickPlace(HOME_TYPES.filter((t) => t !== "hotel"), { roll: this.rand(), district: district.name, districtWide: true })
       : null;
     const home = homePlace ? { lat: homePlace.lat, lng: homePlace.lng } : this.pickHome(hood);
     const homeName = homePlace?.name || hood.name;

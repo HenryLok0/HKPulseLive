@@ -21,13 +21,13 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261226a";
-import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261226a";
-import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261226a";
-import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261226a";
-import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261226a";
-import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261226a";
-import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261226a";
+import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261226b";
+import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261226b";
+import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261226b";
+import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261226b";
+import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261226b";
+import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261226b";
+import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261226b";
 {
   // Pavement offset: interior points of a carriageway-centreline walk
   // path are offset ~4.5 m to the side; endpoints exact; footway
@@ -207,6 +207,38 @@ const spawnMs = performance.now() - spawnStart;
 console.log(`Agents: ${engine.agents.length}, vehicles: ${engine.vehicles.length}, spawn+plan: ${spawnMs.toFixed(0)} ms`);
 check(engine.agents.length === agentCount, `desktop agents ${engine.agents.length} !== ${agentCount}`);
 check(engine.vehicles.length > 200, `only ${engine.vehicles.length} vehicles`);
+// Population calibration: home district shares must follow the 2025
+// C&SD district populations (DISTRICTS pop), and homes must spread
+// across each district by housing capacity -- never cluster at the
+// district centre (Chai Wan had zero homes while Shau Kei Wan, at the
+// Eastern centre, held 426 of 688 Eastern homes, 2026-12-24).
+{
+  const { DISTRICTS } = await import("../js/data.js?v=20261226b");
+  const citizens = engine.agents.filter((a) => a.role !== "tourist");
+  const totalPop = DISTRICTS.reduce((sum, d) => sum + d.pop, 0);
+  const km = (a, b) => Math.hypot((a.lat - b.lat) * 111,
+    (a.lng - b.lng) * 111 * Math.cos(a.lat * Math.PI / 180));
+  for (const d of DISTRICTS) {
+    const list = citizens.filter((a) => a.districtId === d.id);
+    const expected = citizens.length * d.pop / totalPop;
+    const tol = 3.5 * Math.sqrt(expected) + 10;
+    check(Math.abs(list.length - expected) <= tol,
+      `district ${d.name} homes ${list.length} vs population-expected ${expected.toFixed(0)} (tol ${tol.toFixed(0)})`);
+    if (list.length >= 100) {
+      const meanKm = list.reduce((sum, a) => sum + km(a.home, d), 0) / list.length;
+      check(meanKm > 0.85,
+        `district ${d.name} homes cluster at centre: mean ${meanKm.toFixed(2)}km`);
+    }
+  }
+  const near = (c, r) => citizens.filter((a) => km(a.home, c) <= r).length;
+  const skw = near({ lat: 22.279, lng: 114.229 }, 1);
+  const chaiWan = near({ lat: 22.2646, lng: 114.2371 }, 1);
+  console.log(`Neighbourhood homes (1km): Shau Kei Wan ${skw}, Chai Wan ${chaiWan}`);
+  check(chaiWan >= 50 * agentCount / 10000, `Chai Wan homes ${chaiWan} -- periphery emptied`);
+  check(skw <= 240 * agentCount / 10000 + 20, `Shau Kei Wan homes ${skw} -- centre clustering`);
+  check(chaiWan / Math.max(1, skw) > 0.45 && chaiWan / Math.max(1, skw) < 2.2,
+    `Chai Wan/Shau Kei Wan home ratio ${(chaiWan / Math.max(1, skw)).toFixed(2)} vs census 95973/57412=1.67 (area boundaries differ)`);
+}
 
 const railSegments = [];
 for (const line of Object.values(MTR_LINES)) {
