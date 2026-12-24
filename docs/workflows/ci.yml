@@ -1,22 +1,38 @@
 # CI for HK Pulse Live (static site, no build step, no dependencies).
 #
-# Jobs:
-#   checks      - BLOCKING: syntax check every JS/MJS file, geometry
-#                 regressions, responsive layout assertions.
-#   placement / invariants / calibration - full-population suites,
-#                 split into parallel jobs (invariants sharded by
-#                 checkpoint hour) so wall time stays under ~10 min
-#                 without shrinking coverage. Not continue-on-error.
-#   screenshots - best-effort responsive screenshot QA. Installing a
-#                 browser toolchain is heavy, so this job is
-#                 continue-on-error and uploads whatever it captured
-#                 (scripts/qa-screenshots.mjs prints SKIP and exits 0
-#                 when no driver/browser is available).
+# Tiered so small contributions are not blocked by the full integrity
+# suite (owner decision 2026-12-24):
 #
-# Making any of these *required* before merge is a repository setting,
-# not something a workflow file can enforce: repo owner, see
-# Settings -> Branches -> Branch protection rules -> Require status
-# checks to pass, and select "checks" (and "invariants" if desired).
+#   Tier 1, every PR/push (~2 min):
+#     fast-checks - syntax check every JS/MJS file, geometry
+#                   regressions, layout, i18n, households, perf,
+#                   reliability, security.
+#   Tier 2, full-population suites (~9 min wall, parallel shards):
+#     placement / invariants (by checkpoint hour) / calibration.
+#     On pull requests these run only when the PR touches simulation
+#     code or data (js/**, data/**, tests/**, scripts/**, the CI
+#     workflow itself). Docs/README-only PRs skip them. They always
+#     run on push to main, on the nightly schedule, and on manual
+#     workflow_dispatch, so nothing escapes the full suite for long:
+#     a simulation problem merged via a docs-looking PR would surface
+#     on the post-merge main run and again nightly.
+#   Screenshots (best effort, continue-on-error): only when UI files
+#     change on a PR (index.html, embed.html, css/**, js/**,
+#     assets/**, manifest.json, sw.js, the screenshot script), plus
+#     main pushes, nightly and manual runs.
+#
+# Required status check: require ONLY the "checks" gate job in the
+# branch ruleset. The gate always runs (if: always()) and passes when
+# fast-checks passed and each heavy job either passed or was
+# legitimately skipped by the path filter. Requiring a heavy job
+# directly would hang docs-only PRs forever, because a skipped
+# required check never reports. The gate keeps the historical check
+# name "checks (syntax, geometry, layout)" so the existing ruleset
+# keeps working with no settings change.
+#
+# Activation: this canonical copy lives in docs/workflows/ because
+# the GitHub App cannot write .github/workflows/. After merging a
+# change here, the owner copies it over .github/workflows/ci.yml.
 
 name: CI
 
@@ -24,17 +40,74 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Nightly full suite, 03:17 HKT (19:17 UTC). Odd minute avoids
+    # the top-of-hour Actions rush.
+    - cron: "17 19 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: checks (syntax, geometry, layout)
+  # Decide which tiers this run needs. Pull requests are path
+  # filtered; push to main, nightly and manual runs always run
+  # everything.
+  changes:
+    name: changes (path filter)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sim: ${{ steps.filter.outputs.sim }}
+      ui: ${{ steps.filter.outputs.ui }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Classify changed paths
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "sim=true" >> "$GITHUB_OUTPUT"
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+            echo "$EVENT run: full suite."
+            exit 0
+          fi
+          files="$(git diff --name-only "$BASE_SHA"..."$HEAD_SHA")"
+          echo "Changed files:"
+          echo "$files"
+          sim=false
+          ui=false
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            case "$f" in
+              js/*|data/*|tests/*|scripts/*|docs/workflows/ci.yml|.github/workflows/ci.yml)
+                sim=true ;;
+            esac
+            case "$f" in
+              index.html|embed.html|css/*|js/*|assets/*|manifest.json|sw.js|scripts/qa-screenshots.mjs)
+                ui=true ;;
+            esac
+          done <<EOF
+          $files
+          EOF
+          echo "sim=$sim" >> "$GITHUB_OUTPUT"
+          echo "ui=$ui" >> "$GITHUB_OUTPUT"
+          echo "sim=$sim ui=$ui"
+
+  fast-checks:
+    name: fast checks (syntax, geometry, layout, i18n)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -83,6 +156,8 @@ jobs:
   # duplicate occupancy jumps and coarser tick steps.
   placement:
     name: placement (full population)
+    needs: changes
+    if: needs.changes.outputs.sim == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -97,6 +172,8 @@ jobs:
 
   invariants:
     name: invariants ${{ matrix.hour }}:00 (full simulation suite)
+    needs: changes
+    if: needs.changes.outputs.sim == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -117,6 +194,8 @@ jobs:
 
   calibration:
     name: calibration (activity, details, jobs, fleet, loading)
+    needs: changes
+    if: needs.changes.outputs.sim == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -136,6 +215,8 @@ jobs:
 
   screenshots:
     name: screenshots (responsive QA, best effort)
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true
@@ -168,3 +249,41 @@ jobs:
           path: qa-screenshots/
           if-no-files-found: ignore
           retention-days: 14
+
+  # The single required status check. Always runs so the ruleset is
+  # never left waiting on a path-skipped job; fails if fast-checks
+  # failed, or if a heavy job that ran failed/cancelled. Screenshots
+  # are best-effort and deliberately not gated.
+  checks:
+    name: checks (syntax, geometry, layout)
+    needs: [changes, fast-checks, placement, invariants, calibration]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify tier results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          FAST: ${{ needs.fast-checks.result }}
+          PLACEMENT: ${{ needs.placement.result }}
+          INVARIANTS: ${{ needs.invariants.result }}
+          CALIBRATION: ${{ needs.calibration.result }}
+          SIM: ${{ needs.changes.outputs.sim }}
+        run: |
+          set -euo pipefail
+          echo "changes=$CHANGES fast=$FAST sim=$SIM placement=$PLACEMENT invariants=$INVARIANTS calibration=$CALIBRATION"
+          fail=0
+          [ "$CHANGES" = "success" ] || fail=1
+          [ "$FAST" = "success" ] || fail=1
+          for r in "$PLACEMENT" "$INVARIANTS" "$CALIBRATION"; do
+            case "$r" in
+              success) ;;
+              skipped) [ "$SIM" = "false" ] || fail=1 ;;
+              *) fail=1 ;;
+            esac
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo "CI gate failed."
+            exit 1
+          fi
+          echo "CI gate passed."

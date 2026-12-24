@@ -108,6 +108,18 @@ Also run `node --check` on every JS file you touched. The invariants
 suite is slow on a small machine; if it times out locally without an
 assertion failure, say so in the PR rather than claiming a pass.
 
+CI is tiered so small changes stay quick. Every pull request runs the
+fast checks (syntax, geometry, layout, i18n, households, perf,
+reliability, security; about two minutes). The full-population
+suites (placement, invariants, calibration; about nine minutes) run
+on a pull request only when it touches simulation code or data
+(`js/`, `data/`, `tests/`, `scripts/`) — a docs- or README-only PR
+skips them — and screenshot QA runs only when UI files change. The
+full suite always runs on push to `main`, nightly, and on manual
+dispatch, so nothing escapes it for long. The single required status
+check is the `checks` gate job, which passes when the fast checks
+pass and each heavy job either passed or was legitimately skipped.
+
 Simulation invariants your change must not break (the suites encode
 most of these):
 
