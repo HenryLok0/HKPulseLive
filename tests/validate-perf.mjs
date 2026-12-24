@@ -15,7 +15,7 @@ import {
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS, PHONE_DRAW_MS,
   PHONE_TICK_MS, TICK_MS,
-} from "../js/perf.js?v=20261225g";
+} from "../js/perf.js?v=20261225h";
 
 let failures = 0;
 const check = (cond, msg) => {
@@ -223,6 +223,23 @@ check(DRAW_MS.phone === 34 && DRAW_MS.tablet === 34 && DRAW_MS.desktop === 0, "p
     "vehicle substeps capped at fast-forward");
   check(app.includes("engine.speed >= 600 ? 4"),
     "panel/stats refresh throttled at fast-forward");
+}
+
+// 3D occlusion ghosting budget: building queries throttled + capped.
+{
+  const { occlusionBudget } = await import("../js/render.js?v=20261225h").catch(() => ({}));
+  check(typeof occlusionBudget === "function", "occlusion budget exported");
+  if (occlusionBudget) {
+    const phone = occlusionBudget(true, false, 0);
+    check(phone.maxChecks <= 70 && phone.intervalMs >= 400,
+      `phone occlusion checks capped (${phone.maxChecks}/${phone.intervalMs}ms)`);
+    check(occlusionBudget(false, false, 0).maxChecks <= 220,
+      "desktop occlusion checks capped");
+  }
+  const root4 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const render = fs.readFileSync(path.join(root4, "js/render.js"), "utf8");
+  check(render.includes("now - this._occlusionAt < intervalMs"),
+    "occlusion refresh throttled by interval, cached between refreshes");
 }
 
 console.log(`\nPerf validation: ${failures} failure(s)`);
