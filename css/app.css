@@ -214,6 +214,9 @@ body {
 .stage.follow-3d #map { visibility: hidden; }
 .stage.follow-3d #map3d { visibility: visible; pointer-events: auto; }
 #fx { pointer-events: none; z-index: 450; }
+/* Promote the filtered tile pane to its own compositor layer so
+   pinch-zoom scaling does not re-filter tiles on the CPU in Safari. */
+.leaflet-tile-pane { will-change: transform; }
 /* Keep overlay UI above the particle canvas so cards are never painted over. */
 .legend, .follow-banner { z-index: 500; }
 .maplibregl-ctrl-attrib { background: rgba(7,11,20,0.7) !important; color: #8b97ab !important; }

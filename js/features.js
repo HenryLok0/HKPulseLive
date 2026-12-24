@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224i";
-import { APP_VERSION } from "./reliability.js?v=20261224i";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224k";
+import { APP_VERSION } from "./reliability.js?v=20261224k";
 
 export { APP_VERSION };
 
@@ -50,7 +50,7 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261224i", date: "2026-12-24",
+    version: "20261224k", date: "2026-12-24",
     items: [
       "手機效能大修：底圖唔再每幀全屏濾鏡、手機以較低解像度同標記預算起步再自動調整、故事自動播放唔再全城重排、市民卡同統計唔再重複渲染隱藏面板",
       "活動節奏校準：旅客深夜唔再周圍去、夜生活過午夜慢慢收、瞓醒同午睡時間分散、週末做運動唔再全日高企、晚飯同返屋企時間錯開、平安夜提早收工（估算）",

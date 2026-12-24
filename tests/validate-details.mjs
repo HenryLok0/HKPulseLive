@@ -4,7 +4,7 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261224i";
+import { PulseEngine } from "../js/engine.js?v=20261224k";
 import {
   announcements, carriedItem, chaChaanNote, citizenDetailNote, companionTogether,
   cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
@@ -13,7 +13,7 @@ import {
   habitsFor, innerVoice, liveliness, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261224i";
+} from "../js/details.js?v=20261224k";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {

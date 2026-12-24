@@ -2,16 +2,16 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261224i";
+} from "./data.js?v=20261224k";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224i";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224i";
-import { PulseRenderer } from "./render.js?v=20261224i";
-import { loadLand } from "./land.js?v=20261224i";
-import { loadRoads } from "./roads.js?v=20261224i";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224i";
+} from "./apis.js?v=20261224k";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224k";
+import { PulseRenderer } from "./render.js?v=20261224k";
+import { loadLand } from "./land.js?v=20261224k";
+import { loadRoads } from "./roads.js?v=20261224k";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224k";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -20,8 +20,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224i"),
-      import("./plus.js?v=20261224i"),
+      import("./features.js?v=20261224k"),
+      import("./plus.js?v=20261224k"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -55,18 +55,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224i";
-import { relationBetween } from "./household.js?v=20261224i";
+} from "./details.js?v=20261224k";
+import { relationBetween } from "./household.js?v=20261224k";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224i";
+} from "./reliability.js?v=20261224k";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261224i";
-import { isPhoneLike } from "./perf.js?v=20261224i";
+import { initApp9, loadingWords } from "./app9.js?v=20261224k";
+import { isPhoneLike } from "./perf.js?v=20261224k";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -2192,7 +2192,10 @@ function loop(now) {
     state._basemapMinute = simMinute;
     renderer.setBasemapForHour(engine.simTime.getHours() + engine.simTime.getMinutes() / 60);
   }
-  renderer.draw(dt);
+  // During a phone pinch/pan the overlay redraws at ~30fps with a
+  // lightweight scene (renderer.redrawDue); the sim tick above and
+  // Leaflet's own gesture transform keep full frame rate.
+  if (renderer.redrawDue(now)) renderer.draw(dt);
   if (state.follow) renderer.follow(state.follow);
   state.heatTick += dt;
   state.uiTick += dt;
