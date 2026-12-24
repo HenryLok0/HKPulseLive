@@ -70,6 +70,8 @@ const ALLOW = new Set([
   "clockLabel", "Ordered", "order", "kin", "mate", "race", "exam", "market",
   // app9 template identifiers:
   "replace", "sleep", "wx", "places", "routes", "stops",
+  // Citizen-card collapsible-group HTML tokens in templates:
+  "details", "summary", "group", "open",
 ]);
 
 /* Template interpolations are code, not copy: identifiers inside
