@@ -26,7 +26,18 @@
  * update_visual_baselines=true, download the qa-screenshots
  * artifact, review the PNGs, and commit the JSON from the artifact.
  * Until a baseline is committed, compare mode reports that clearly
- * and only the DOM assertions gate.
+ * and only the DOM assertions gate: a missing baseline (or a scene
+ * missing from it) is never itself a failure, so the first run on a
+ * fresh repo passes as long as the app actually renders.
+ *
+ * Capture notes (learned from the first gated CI run, PR #63):
+ * headless Chrome has no GPU, so MapLibre's WebGL canvas needs
+ * SwiftShader software rendering or the 3D scene never appears;
+ * `networkidle2` never settles on a page with live ETA/weather
+ * polling and map tiles, so readiness is polled from the DOM
+ * assertions themselves instead of the network; and a fresh browser
+ * profile triggers onboarding / changelog overlays, so those
+ * "already seen" flags are preset before the page loads.
  *
  * Exit codes: 0 = pass / cleanly skipped (no driver); 1 = regression
  * or capture failure.
@@ -231,23 +242,71 @@ async function domChecks(page, scene) {
       return r.width > 0 && r.height > 0 && cs.display !== "none" && cs.visibility !== "hidden"
         && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
     };
+    /* Visible in layout is not enough: an overlay (loading screen,
+     * onboarding, changelog sheet) can cover the top bar while its
+     * rect still looks fine. The centre point must hit the element
+     * itself (or a child such as its SVG icon). */
+    const uncovered = (el) => {
+      if (!visible(el)) return false;
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && (hit === el || el.contains(hit) || hit.contains(el));
+    };
     const fails = [];
-    for (const id of ["btnSearch", "btnSettings"]) {
-      if (!visible(document.getElementById(id))) fails.push(`${id} not visible`);
+    const loading = document.getElementById("loadingOverlay");
+    if (loading && !loading.classList.contains("hidden")) {
+      fails.push("loading overlay still visible (app did not finish loading)");
     }
-    if (![...document.querySelectorAll('a[href*="github.com/HenryLok0/HKPulseLive"]')].some(visible)) {
-      fails.push("GitHub link not visible");
+    for (const id of ["btnSearch", "btnSettings"]) {
+      if (!uncovered(document.getElementById(id))) fails.push(`${id} not visible/uncovered`);
+    }
+    if (![...document.querySelectorAll('a[href*="github.com/HenryLok0/HKPulseLive"]')].some(uncovered)) {
+      fails.push("GitHub link not visible/uncovered");
     }
     if (s.scene3d) {
       const c = document.querySelector("#map3d canvas");
-      if (!visible(c) || c.width < 100 || c.height < 100) fails.push("3D canvas missing/blank-sized");
+      if (!document.querySelector(".stage.follow-3d") || !visible(c) || c.width < 100 || c.height < 100) {
+        fails.push("3D canvas missing/blank-sized (WebGL/MapLibre did not start)");
+      }
     }
     if (s.card) {
-      const card = document.querySelector("#citizenCard, .citizen-card, #rightPanel");
-      if (!visible(card) || (card.textContent || "").trim().length < 40) fails.push("citizen card empty/not visible");
+      const card = document.querySelector("#personCard");
+      if (!visible(card) || (card.textContent || "").trim().length < 40
+        || card.classList.contains("empty")) {
+        fails.push("citizen card empty/not visible");
+      }
     }
     return fails;
   }, scene);
+}
+
+/* Poll the DOM assertions until they pass or the deadline hits.
+ * This replaces fixed sleeps + networkidle: slow CI runners and
+ * external MapLibre/tile loads get the time they actually need,
+ * and a scene that never becomes ready fails with the specific
+ * assertion that stayed broken. */
+async function waitForScene(page, scene, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  let fails = await domChecks(page, scene);
+  while (fails.length && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 1000));
+    fails = await domChecks(page, scene);
+  }
+  return fails;
+}
+
+/* Fresh-profile overlays (onboarding, opening tour, changelog
+ * sheet) would cover the very UI being asserted and pollute the
+ * baseline. Preset their "already seen" flags before page load.
+ * The changelog flag must equal the current APP_VERSION, read
+ * from source so it never goes stale. */
+function presetSeenFlags() {
+  let version = "";
+  try {
+    const src = fs.readFileSync(path.join(root, "js", "reliability.js"), "utf8");
+    version = src.match(/APP_VERSION\s*=\s*"([^"]+)"/)?.[1] || "";
+  } catch { /* flag simply not preset */ }
+  return version;
 }
 
 let puppeteer = null;
@@ -260,50 +319,90 @@ if (!puppeteer || !chrome) {
 
 fs.mkdirSync(outDir, { recursive: true });
 const { server, url } = await serve();
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true,
-  args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+let browser;
+try {
+  browser = await puppeteer.launch({ executablePath: chrome, headless: true,
+    args: ["--no-sandbox", "--disable-dev-shm-usage", "--mute-audio",
+      /* Headless CI has no GPU: without SwiftShader, WebGL context
+       * creation fails and the MapLibre 3D canvas never appears. */
+      "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+} catch (err) {
+  console.log(`FAIL visual-regression: Chrome failed to launch (${chrome}): ${err?.message || err}`);
+  server.close();
+  process.exit(1);
+}
+const appVersion = presetSeenFlags();
 const captured = {};
 let failures = 0;
 try {
   for (const scene of SCENES) {
     const page = await browser.newPage();
-    await page.setViewport({ width: scene.width, height: scene.height,
-      isMobile: !!scene.isMobile, hasTouch: !!scene.hasTouch, deviceScaleFactor: 1 });
-    await page.goto(url + scene.url, { waitUntil: "networkidle2", timeout: 60000 }).catch(() => {});
-    await page.waitForFunction(
-      () => document.getElementById("loadingOverlay")?.classList.contains("hidden"),
-      { timeout: 45000 }).catch(() => {});
-    await new Promise((r) => setTimeout(r, scene.scene3d ? 9000 : 5000));
-    await page.evaluate(() => document.getElementById("btnPause")?.click()).catch(() => {});
-    await new Promise((r) => setTimeout(r, 600));
-    const fails = await domChecks(page, scene);
-    for (const f of fails) { console.log(`FAIL ${scene.name}: ${f}`); failures++; }
-    const file = path.join(outDir, `visual-${scene.name}.png`);
-    const buf = await page.screenshot({ path: file });
-    captured[scene.name] = signature(decodePng(Buffer.from(buf)));
-    console.log(`captured ${scene.name} (${scene.width}x${scene.height}) dom=${fails.length ? "FAIL" : "ok"}`);
-    await page.close();
+    try {
+      await page.setViewport({ width: scene.width, height: scene.height,
+        isMobile: !!scene.isMobile, hasTouch: !!scene.hasTouch, deviceScaleFactor: 1 });
+      await page.evaluateOnNewDocument((version) => {
+        try {
+          localStorage.setItem("hkpulse-onboarded", "1");
+          localStorage.setItem("hkpulse-tour-done", "1");
+          if (version) localStorage.setItem("hkpulse-changelog-seen", version);
+        } catch { /* storage unavailable: overlays may appear */ }
+      }, appVersion);
+      page.on("pageerror", (err) => console.log(`  [${scene.name} pageerror] ${err?.message || err}`));
+      /* Not networkidle2: live ETA/weather polling and map tiles
+       * keep the network busy indefinitely, which burned the full
+       * 60s timeout per scene. DOM readiness is polled below. */
+      await page.goto(url + scene.url, { waitUntil: "domcontentloaded", timeout: 60000 })
+        .catch((err) => console.log(`  [${scene.name}] goto: ${err?.message || err} (continuing to DOM checks)`));
+      const fails = await waitForScene(page, scene, scene.scene3d ? 60000 : 45000);
+      for (const f of fails) { console.log(`FAIL ${scene.name}: ${f}`); failures++; }
+      /* Let tiles/sprites settle, then freeze the simulation so the
+       * signature is not taken mid-frame. */
+      await new Promise((r) => setTimeout(r, scene.scene3d ? 3000 : 1500));
+      await page.evaluate(() => document.getElementById("btnPause")?.click()).catch(() => {});
+      await new Promise((r) => setTimeout(r, 600));
+      const file = path.join(outDir, `visual-${scene.name}.png`);
+      const buf = await page.screenshot({ path: file });
+      captured[scene.name] = signature(decodePng(Buffer.from(buf)));
+      console.log(`captured ${scene.name} (${scene.width}x${scene.height}) dom=${fails.length ? "FAIL" : "ok"}`);
+    } catch (err) {
+      /* One broken scene must not hide the other three results. */
+      console.log(`FAIL ${scene.name}: capture error: ${err?.message || err}`);
+      failures++;
+    } finally {
+      await page.close().catch(() => {});
+    }
   }
 } finally {
-  await browser.close();
+  await browser.close().catch(() => {});
   server.close();
 }
 
 if (update) {
-  const baseline = { version: 1, generated: new Date().toISOString(),
-    note: "Review qa-screenshots/visual-*.png before committing this file. Never auto-overwritten by CI.",
-    scenes: captured };
-  fs.writeFileSync(baselinePath, JSON.stringify(baseline, null, 1) + "\n");
-  fs.writeFileSync(path.join(outDir, "visual-baselines.json"), JSON.stringify(baseline, null, 1) + "\n");
-  console.log(`baseline written: ${path.relative(root, baselinePath)} (review screenshots, then commit manually)`);
+  const complete = SCENES.every((s) => captured[s.name]);
+  if (!complete || failures) {
+    /* Never record a broken render as the baseline. The PNGs are
+     * still in qa-screenshots/ (CI artifact) for diagnosis. */
+    console.log("visual-regression: baseline NOT written -- capture/DOM failures above must be fixed first, then re-run --update.");
+  } else {
+    const baseline = { version: 1, generated: new Date().toISOString(),
+      note: "Review qa-screenshots/visual-*.png before committing this file. Never auto-overwritten by CI.",
+      scenes: captured };
+    fs.writeFileSync(baselinePath, JSON.stringify(baseline, null, 1) + "\n");
+    fs.writeFileSync(path.join(outDir, "visual-baselines.json"), JSON.stringify(baseline, null, 1) + "\n");
+    console.log(`baseline written: ${path.relative(root, baselinePath)} (review screenshots, then commit manually)`);
+  }
 } else if (!fs.existsSync(baselinePath)) {
-  console.log("visual-regression: no committed baseline yet -- signature comparison inactive, DOM assertions only.");
+  console.log("visual-regression: no committed baseline yet -- signature comparison inactive, DOM assertions only (this is not a failure).");
   console.log("Generate one: run workflow manually with update_visual_baselines=true, review the artifact PNGs, commit tests/visual-baselines.json.");
 } else {
   const baseline = JSON.parse(fs.readFileSync(baselinePath, "utf8"));
   for (const scene of SCENES) {
     const base = baseline.scenes?.[scene.name];
-    if (!base) { console.log(`FAIL ${scene.name}: missing from baseline`); failures++; continue; }
+    if (!base) {
+      console.log(`WARN ${scene.name}: missing from baseline -- signature comparison inactive for this scene, DOM assertions only (not a failure). Regenerate the baseline to include it.`);
+      continue;
+    }
+    if (!captured[scene.name]) continue; /* capture failure already counted */
     const d = diffSignature(base, captured[scene.name]);
     const bad = d.full > LIMITS.full || d.top > LIMITS.top;
     console.log(`${bad ? "FAIL" : "ok  "} ${scene.name}: changed full=${(d.full * 100).toFixed(1)}% (limit ${LIMITS.full * 100}%) top=${(d.top * 100).toFixed(1)}% (limit ${LIMITS.top * 100}%)`);

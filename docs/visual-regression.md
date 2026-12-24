@@ -62,9 +62,20 @@ node scripts/visual-regression.mjs --self-test
 ```
 
 Until the first baseline is committed, compare mode says so in the
-log and only the DOM assertions gate. Generate the first baseline
-from `main` after the 3D-ground fix (PR #61) is merged, so the
-baseline records the correct ground, not the bug.
+log and only the DOM assertions gate — a missing baseline (or a
+scene missing from it) is never itself a failure, so the first
+gated run passes as long as the app renders. `--update` refuses to
+write a baseline when any capture or DOM assertion failed, so a
+broken render cannot be recorded as the reference. Generate the
+first baseline from `main` after the 3D-ground fix (PR #61) is
+merged, so the baseline records the correct ground, not the bug.
+
+Capture robustness notes: headless Chrome runs WebGL through
+SwiftShader software rendering (no GPU in CI), readiness is polled
+from the DOM assertions rather than `networkidle` (live
+ETA/weather polling never goes idle), and first-visit overlays
+(onboarding, tour, changelog) are preset as already seen so they
+cannot cover the UI under test.
 
 ## Activation
 

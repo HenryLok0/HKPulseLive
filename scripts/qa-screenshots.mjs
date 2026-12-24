@@ -116,7 +116,9 @@ async function captureWithPuppeteer(puppeteer, url) {
   const browser = await puppeteer.launch({
     executablePath,
     headless: true,
-    args: ["--no-sandbox", "--disable-dev-shm-usage"],
+    /* SwiftShader: headless CI has no GPU, WebGL needs software GL. */
+    args: ["--no-sandbox", "--disable-dev-shm-usage",
+      "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   });
   try {
     for (const vp of VIEWPORTS) {
@@ -128,7 +130,12 @@ async function captureWithPuppeteer(puppeteer, url) {
         hasTouch: !!vp.hasTouch,
         deviceScaleFactor: 1,
       });
-      await page.goto(url, { waitUntil: "networkidle2", timeout: 60000 }).catch(() => {});
+      /* Not networkidle2: live polling/tiles never go idle, which
+       * burned the full 60s timeout per viewport in CI. */
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
+      await page.waitForFunction(
+        () => document.getElementById("loadingOverlay")?.classList.contains("hidden"),
+        { timeout: 45000 }).catch(() => {});
       await new Promise((r) => setTimeout(r, waitMs));
       const file = path.join(outDir, `${vp.name}.png`);
       await page.screenshot({ path: file });
