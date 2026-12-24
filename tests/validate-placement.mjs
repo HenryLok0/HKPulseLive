@@ -13,9 +13,9 @@ import { fileURLToPath } from "url";
 // Without the query they would be separate copies and loadLand()/loadRoads()
 // here would not populate the engine's mask/graph. Keep in sync with the
 // version bump described in README.
-import { loadLand, isSleepOk, isActivityOk, isLand } from "../js/land.js?v=20261224n";
-import { loadRoads } from "../js/roads.js?v=20261224n";
-import { PulseEngine, hkNow } from "../js/engine.js?v=20261224n";
+import { loadLand, isSleepOk, isActivityOk, isLand } from "../js/land.js?v=20261224o";
+import { loadRoads } from "../js/roads.js?v=20261224o";
+import { PulseEngine, hkNow } from "../js/engine.js?v=20261224o";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -139,6 +139,25 @@ for (let i = 0; i < engine.agents.length; i += 1) {
     if (a.role === "tourist" && (intent.activity === "work" || intent.activity === "school")) {
       report(a.id, "tourist_citizen_routine_intent", intent.lat, intent.lng, intent.activity, intent.place);
     }
+
+    // Same-day visitors outside their entry/exit window are not in
+    // Hong Kong at all: touristIntent() anchors them exactly at
+    // their arrival point labelled 未入境 / 已離境. Some anchors
+    // (Shenzhen Bay) sit on water in the land mask, so applying
+    // land / activity-ok checks to a person who is absent flags
+    // the model working as designed -- the same exemption the
+    // home/work anchor checks above already make, regardless of
+    // the activity label ("outing" since the sleep label was
+    // removed). The exemption is narrow: same-day tourist, intent
+    // exactly at the arrival anchor, absent label present. The
+    // sleep/home and citizen-routine prohibitions above still
+    // apply, and every intent actually in Hong Kong -- citizens
+    // and tourists alike -- keeps the full checks below.
+    const arrival = a.tourist?.arrivalPoint;
+    const absentAnchor = a.role === "tourist" && a.tourist?.sameDay && arrival
+      && intent.lat === arrival.lat && intent.lng === arrival.lng
+      && /未入境|已離境/.test(intent.place || "");
+    if (absentAnchor) continue;
 
     if (!land(intent.lat, intent.lng)) {
       report(a.id, "intent_not_land", intent.lat, intent.lng, intent.activity, intent.place);
