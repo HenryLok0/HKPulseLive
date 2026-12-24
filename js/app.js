@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName } from "./data.js?v=20261225g";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName } from "./data.js?v=20261225h";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261225g";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225g";
-import { PulseRenderer } from "./render.js?v=20261225g";
-import { loadLand } from "./land.js?v=20261225g";
-import { loadRoads } from "./roads.js?v=20261225g";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225g";
+} from "./apis.js?v=20261225h";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225h";
+import { PulseRenderer } from "./render.js?v=20261225h";
+import { loadLand } from "./land.js?v=20261225h";
+import { loadRoads } from "./roads.js?v=20261225h";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225h";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261225g"),
-      import("./plus.js?v=20261225g"),
+      import("./features.js?v=20261225h"),
+      import("./plus.js?v=20261225h"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261225g";
-import { relationBetween } from "./household.js?v=20261225g";
+} from "./details.js?v=20261225h";
+import { relationBetween } from "./household.js?v=20261225h";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261225g";
+} from "./reliability.js?v=20261225h";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261225g";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261225g";
+import { initApp9, loadingWords } from "./app9.js?v=20261225h";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261225h";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -301,6 +301,7 @@ function presentSelectionCard(key = "") {
 }
 function dismissSelectionCard() {
   presentedCardKey = "";
+  $("personSheet").querySelector(".sheet-actions")?.replaceChildren();
   $("personSheet").classList.remove("open", "expanded");
   $("app").classList.remove("sheet-open");
   if (window.innerWidth < 1280) {
@@ -450,8 +451,8 @@ function touristFacts(agent) {
   if (!t) return "";
   const stay = t.sameDay ? "即日來回" : `住 ${t.stayNights} 晚（第 ${t.dayInTrip + 1} 日）`;
   const dep = t.sameDay ? "今日離境" : t.departureDayOffset <= 0 ? "今日離境" : `${t.departureDayOffset} 日後離境`;
-  return `<div><span>旅客</span><span>${escapeHtml(t.origin)} · ${escapeHtml(t.purposeLabel)}${t.groupTour ? " · 旅行團" : ""}</span></div>
-      <div><span>行程</span><span>${stay} · ${dep} · 經${escapeHtml(t.arrivalPoint?.name || "機場")}</span></div>`;
+  return `<div class="fact-row"><span class="fact-label">旅客</span><span class="fact-value">${escapeHtml(t.origin)} · ${escapeHtml(t.purposeLabel)}${t.groupTour ? " · 旅行團" : ""}</span></div>
+      <div class="fact-row"><span class="fact-label">行程</span><span class="fact-value">${stay} · ${dep} · 經${escapeHtml(t.arrivalPoint?.name || "機場")}</span></div>`;
 }
 
 function dutyFact(agent) {
@@ -696,6 +697,7 @@ function showVehicle(vehicle) {
     $("sheetName").textContent = info.title;
     $("sheetMeta").textContent = info.direction;
     $("personSheetBody").innerHTML = vehicleHtml;
+    $("personSheet").querySelector(".sheet-actions")?.replaceChildren();
   } else {
     $("personCard").className = "person";
     $("personCard").innerHTML = vehicleHtml;
@@ -704,6 +706,7 @@ function showVehicle(vehicle) {
 }
 
 let lastCardAgentId = null;
+const cardGroupState = {}; // citizen-card section open/closed, kept across rebuilds
 let lastCardRoot = null;
 let nearbyCache = { key: "", list: [] };
 function showPerson(agent) {
@@ -813,7 +816,7 @@ function showPerson(agent) {
   if (companion) kinById.set(companion.id, companion);
   const sortedMembers = [...members].sort((a, b) => (
     (a.householdRole === "helper") - (b.householdRole === "helper") || b.age - a.age));
-  const memberBtn = (m, note) => `<button type="button" class="member-btn" data-agent-id="${m.id}">${escapeHtml(m.name)}（${escapeHtml(note)}）· ${m.age} 歲 · ${escapeHtml(activityLabel(m.activity))} · ${escapeHtml(m.place || "")}</button>`;
+  const memberBtn = (m, note) => `<button type="button" class="member-btn" data-agent-id="${m.id}"><span class="member-main"><b>${escapeHtml(m.name)}</b><span class="relation-chip">${escapeHtml(note)}</span></span><span class="member-meta">${m.age} 歲 · ${escapeHtml(activityLabel(m.activity))}${m.place ? ` · ${escapeHtml(m.place)}` : ""}</span><span class="member-go" aria-hidden="true">›</span></button>`;
   // Dedupe: a companion who is also a household member appears ONCE,
   // in the household list. The 同行 section only shows a non-household
   // companion, and only while they are actually together now (same
@@ -824,52 +827,86 @@ function showPerson(agent) {
   const togetherNow = companionTogether(agent, companion);
   const togetherLabel = { "zh-HK": "同行中", "zh-CN": "同行中", en: "together now" }[uiLang()] || "同行中";
   const householdHtml = sortedMembers.length
-    ? `<div class="member-list"><span>${isFlatmates ? "同住室友" : "屋企人"}</span>${sortedMembers.map((m) => memberBtn(m, relationBetween(agent, m, kinById)
-      + (companion && m.id === companion.id && togetherNow ? `・${togetherLabel}` : ""))).join("")}</div>` : "";
+    ? `<details class="card-group" data-group="household" open><summary>${isFlatmates ? "同住室友" : "屋企人"}<span class="group-count">${sortedMembers.length} 人</span></summary><div class="member-list">${sortedMembers.map((m) => memberBtn(m, relationBetween(agent, m, kinById)
+      + (companion && m.id === companion.id && togetherNow ? `・${togetherLabel}` : ""))).join("")}</div></details>` : "";
   const companionIsHousehold = companion
     && sortedMembers.some((m) => m.id === companion.id);
   const companionHtml = companion && togetherNow && !companionIsHousehold
-    ? `<div class="member-list"><span>同行</span>${memberBtn(companion, "朋友同行")}</div>` : "";
+    ? `<details class="card-group" data-group="companion" open><summary>同行</summary><div class="member-list">${memberBtn(companion, "朋友同行")}</div></details>` : "";
   const correctionUrl = correctionDraft({
     kind: "citizen", name: `${agent.name}（${agent.homeName || agent.district}）`,
     id: `citizen:${agent.id} home:${agent.homePlaceId || agent.homeName || ""}`,
     simTime: engine.simTime.toISOString(), appVersion: APP_VERSION,
   });
+  // Status tags: at most three, most informative first. Clothing /
+  // carried items move into the habits group instead of crowding
+  // the identity header.
+  const statusChips = [moodChip, energyChip,
+    agent.hunger >= 40 ? hungerChip : (cloth?.label || carried?.label || hungerChip)]
+    .filter(Boolean).slice(0, 3);
+  const factRow = (label, value, cls = "") =>
+    `<div class="fact-row"><span class="fact-label">${escapeHtml(label)}</span><span class="fact-value ${cls}">${value}</span></div>`;
   const cardHtml = `
-    <h3>${escapeHtml(agent.name)}</h3>
-    <div class="who">${escapeHtml(agent.jobLabel || agent.roleLabel)} · ${escapeHtml(agent.gender)} · ${agent.age} 歲 · ${escapeHtml(agent.district)}</div>
-    <div class="chips"><span>${moodChip}</span><span>${energyChip}</span><span>${hungerChip}</span>${cloth ? `<span>${escapeHtml(cloth.label)}</span>` : ""}${carried ? `<span>${escapeHtml(carried.label)}</span>` : ""}</div>
+    <div class="card-identity">
+      <h3>${escapeHtml(agent.name)}</h3>
+      <div class="who">${escapeHtml(agent.jobLabel || agent.roleLabel)} · ${escapeHtml(agent.gender)} · ${agent.age} 歲 · ${escapeHtml(agent.district)}</div>
+      <div class="chips">${statusChips.map((c) => `<span>${escapeHtml(c)}</span>`).join("")}</div>
+    </div>
     <div class="voice">「${escapeHtml(voice)}」</div>
     <div class="now-block">
-      <small>而家 <time class="hl-time">${clockLabel(engine.simTime)}</time> · ${escapeHtml(activityLabel(agent.activity))}${agent.subActivity ? ` · ${escapeHtml(agent.subActivity)}` : ""}</small>
+      <small>而家 <time class="hl-time">${clockLabel(engine.simTime)}</time></small>
+      <div class="now-activity">${escapeHtml(activityLabel(agent.activity))}${agent.subActivity ? ` · ${escapeHtml(agent.subActivity)}` : ""}</div>
       <b>${highlightCardText(nowText(agent), places)}</b>
       ${travelLine ? `<div class="travel-line">${escapeHtml(travelLine)}</div>` : ""}
       ${detailNote ? `<div class="travel-line">${escapeHtml(detailNote)}</div>` : ""}
       ${weatherAffects ? `<div class="travel-line">${escapeHtml(weatherAffects)}</div>` : ""}
     </div>
-    <div class="step"><span>跟住</span><b>${highlightCardText(nextLine, places)}</b></div>
-    <div class="step"><span>之後</span><b>${highlightCardText(laterLine, places)}</b></div>
-    <div class="facts">
-      <div><span>${homeName}</span><span class="hl-place">${escapeHtml(stayLabel(agent))}</span></div>
-      ${agent.role === "tourist" ? touristFacts(agent) : `<div><span>${dutyName}</span><span class="hl-place">${escapeHtml(dutyValue)}</span></div>`}
-      <div><span>${escapeHtml(incomeName)}</span><span>${escapeHtml(incomeValue)}</span></div>
-      <div><span>家庭</span><span>${escapeHtml(householdLine)}</span></div>
-      <div><span>生活習慣</span><span>${escapeHtml(traitLine(agent))} · ${escapeHtml(engine.ritualFor(agent))}</span></div>
-      ${habitsLine ? `<div><span>個人習慣</span><span>${escapeHtml(habitsLine)}</span></div>` : ""}
-      <div><span>交通</span><span class="hl-place">${escapeHtml(transport)}</span></div>
+    <ol class="next-steps">
+      <li><span class="step-label">跟住</span><b>${highlightCardText(nextLine, places)}</b></li>
+      <li><span class="step-label">之後</span><b>${highlightCardText(laterLine, places)}</b></li>
+    </ol>
+    <div class="row-btns card-actions">
+      <button type="button" class="btnFollowThis btn-primary">追蹤呢位市民</button>
+      <button type="button" class="btnStoryPlay ghost">${storyPlayTimer ? "停止一日故事" : "一日故事"}</button>
+      <button type="button" class="btnFavThis ghost btn-icon" aria-label="${isFav(agent) ? "已收藏，撳取消收藏" : "收藏呢位市民"}" title="${isFav(agent) ? "已收藏" : "收藏"}">${isFav(agent) ? "★" : "☆"}</button>
+      <a class="btn ghost correction-link btn-icon" href="${correctionUrl}" target="_blank" rel="noopener" aria-label="回報唔夾" title="回報唔夾"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg></a>
     </div>
-    <div class="row-btns">
-      <button type="button" class="btnFollowThis">追蹤呢位市民</button>
-      <button type="button" class="btnStoryPlay ghost">${storyPlayTimer ? "停止一日故事" : "一日故事自動播放"}</button>
-      <button type="button" class="btnFavThis ghost">${isFav(agent) ? "已收藏" : "收藏"}</button>
-      <a class="btn ghost correction-link" href="${correctionUrl}" target="_blank" rel="noopener">回報唔夾</a>
-    </div>
+    <details class="card-group" data-group="home-work" open>
+      <summary>住屋同工作</summary>
+      <div class="facts">
+        ${factRow(homeName, escapeHtml(stayLabel(agent)), "hl-place")}
+        ${agent.role === "tourist" ? touristFacts(agent) : factRow(dutyName, escapeHtml(dutyValue), "hl-place")}
+        ${factRow("交通", escapeHtml(transport), "hl-place")}
+      </div>
+    </details>
+    <details class="card-group" data-group="income-family" open>
+      <summary>收入同家庭</summary>
+      <div class="facts">
+        ${factRow(incomeName, escapeHtml(incomeValue))}
+        ${factRow("家庭", escapeHtml(householdLine))}
+      </div>
+    </details>
+    <details class="card-group" data-group="habits" open>
+      <summary>生活習慣</summary>
+      <div class="facts">
+        ${factRow("日常", `${escapeHtml(traitLine(agent))} · ${escapeHtml(engine.ritualFor(agent))}`)}
+        ${habitsLine ? factRow("個人習慣", escapeHtml(habitsLine)) : ""}
+        ${cloth ? factRow("衣着", escapeHtml(cloth.label)) : ""}
+        ${carried ? factRow("攜帶", escapeHtml(carried.label)) : ""}
+      </div>
+    </details>
     ${householdHtml}
     ${companionHtml}
     ${dayPlanHtml(agent)}
     <p class="hint">模擬市民，約代表 ${agent.represents.toLocaleString("zh-HK")} 位行程相近嘅人；唔係真人追蹤。</p>
   `;
   const bindCard = (root) => {
+    for (const group of root.querySelectorAll("details.card-group")) {
+      const key = group.dataset.group;
+      if (key in cardGroupState) group.open = cardGroupState[key];
+      else if (root.id === "personSheetBody") group.open = false;
+      group.addEventListener("toggle", () => { cardGroupState[key] = group.open; });
+    }
     root.querySelector(".btnFollowThis")?.addEventListener("click", () => followAgent(agent));
     root.querySelector(".btnStoryPlay")?.addEventListener("click", () => toggleStoryPlay(agent));
     root.querySelector(".btnFavThis")?.addEventListener("click", () => toggleFav(agent));
@@ -887,7 +924,18 @@ function showPerson(agent) {
     $("sheetName").textContent = agent.name;
     $("sheetMeta").textContent = `${agent.jobLabel || agent.roleLabel} · ${agent.age} 歲`;
     $("personSheetBody").innerHTML = cardHtml;
+    // Actions live in a sticky footer outside the scrolling body,
+    // so 追蹤 stays reachable however far the reader scrolls.
+    let sheetActions = $("personSheet").querySelector(".sheet-actions");
+    if (!sheetActions) {
+      sheetActions = document.createElement("div");
+      sheetActions.className = "sheet-actions";
+      $("personSheet").appendChild(sheetActions);
+    }
+    const actions = $("personSheetBody").querySelector(".card-actions");
+    if (actions) sheetActions.replaceChildren(actions);
     bindCard($("personSheetBody"));
+    bindCard(sheetActions);
     if (isNewSelection) {
       $("personSheetBody").scrollTop = 0;
       const nowRow = $("personSheetBody").querySelector(".dayplan li.now");
@@ -1039,7 +1087,7 @@ function dayPlanHtml(agent) {
     const until = item.until ? `至 ${item.until}` : "";
     return `<li class="${cls}"><time>${item.row.stamp}</time><span>${highlightCardText(item.text, cardPlaces(agent))}${until ? ` <em>${until}</em>` : ""} <em class="story-tag">${tag}</em></span></li>`;
   }).join("");
-  return `<div class="dayplan"><b>今日故事</b><ol>${html}</ol></div>`;
+  return `<details class="card-group dayplan" data-group="dayplan" open><summary>今日故事</summary><ol>${html}</ol></details>`;
 }
 
 const activityBarRows = new Map();
@@ -1585,6 +1633,7 @@ function showInfoCard(title, meta, html) {
   $("sheetName").textContent = title;
   $("sheetMeta").textContent = meta;
   $("personSheetBody").innerHTML = $("personCard").innerHTML;
+  $("personSheet").querySelector(".sheet-actions")?.replaceChildren();
   lastCardAgentId = null;
   for (const root of [$("personCard"), $("personSheetBody")]) {
     root.querySelector(".btnClearHighlight")?.addEventListener("click", () => renderer.clearHighlight());

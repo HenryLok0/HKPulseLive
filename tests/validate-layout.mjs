@@ -192,6 +192,30 @@ check(/row\.fill\.style\.width = `\$\{pct\.toFixed\(1\)\}%`/.test(appJs),
 check(!/\(n \/ max\) \* 100/.test(appJs), "activity bars not normalised to largest category");
 check(/barPercent: c\.sharePercent/.test(embedJs), "embed activity bar width equals share %");
 check(!/sharePercent \/ maxShare/.test(embedJs), "embed bars not normalised to largest category");
+/* ---- citizen card UI/UX guards ---------------------------------- */
+check(/\.sheet-body \.card-identity\{display:none\}/.test(css),
+  "phone sheet hides duplicate citizen identity header");
+check(/\.fact-row\{display:grid;grid-template-columns:92px/.test(css),
+  "citizen facts label/value columns with spacing");
+check(/details class="card-group" data-group="home-work"/.test(appJs)
+  && /data-group="income-family"/.test(appJs) && /data-group="habits"/.test(appJs),
+  "citizen card grouped collapsible sections");
+check(/statusChips[\s\S]{0,200}\.slice\(0, 3\)/.test(appJs),
+  "citizen status tags capped at three");
+check(/class="next-steps"/.test(appJs) && /\.next-steps li::before/.test(css),
+  "next steps timeline with dots");
+check(/relation-chip/.test(appJs) && /\.member-btn\{width:100%;display:grid/.test(css),
+  "household one row each with relation chip");
+check(/btnFollowThis btn-primary/.test(appJs) && /btnFavThis ghost btn-icon/.test(appJs)
+  && /correction-link btn-icon/.test(appJs),
+  "card actions primary/secondary/icon hierarchy");
+check(/\.sheet-actions\{flex:0 0 auto/.test(css) && /sheetActions\.replaceChildren\(actions\)/.test(appJs),
+  "phone card sticky actions footer outside scroll body");
+check(/group\.open = false/.test(appJs),
+  "phone card sections start collapsed, summary first");
+check(/\.dayplan li\.planned\{border-left:2px dashed/.test(css)
+  && /\.dayplan li\.past\{opacity:\.45\}/.test(css),
+  "today story past muted, planned dashed");
 check(/refs\.score\.textContent = `指數/.test(appJs),
   "district heat labelled as index, not %");
 
@@ -240,7 +264,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225g").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225h").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
