@@ -67,6 +67,7 @@ const ALLOW = new Set([
   "GitHub", "Safari", "GPS", "householdType", "sortedMembers",
   "relationBetween", "kinById", "represents", "fmtWan", "commute",
   "context", "appVersion", "isFlatmates", "siteHost",
+  "clockLabel", "Ordered", "order", "kin", "mate", "race", "exam", "market",
 ]);
 
 let failures = 0;

@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224b";
-import { APP_VERSION } from "./reliability.js?v=20261224b";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224d";
+import { APP_VERSION } from "./reliability.js?v=20261224d";
 
 export { APP_VERSION };
 
@@ -49,6 +49,13 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261224d", date: "2026-12-24",
+    items: [
+      "修正口岸／機場設施道路同主網絡斷開時，的士同私家車直線穿越全港嘅問題：路線改經連通道路網",
+      "乘客位置跟車輛即時同步，車輛轉向／調度後唔再留低乘客喺舊位置",
+    ],
+  },
   {
     version: "20261224b", date: "2026-12-24",
     items: [

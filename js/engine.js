@@ -7,22 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224b";
+} from "./data.js?v=20261224d";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224b";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224b";
+} from "./land.js?v=20261224d";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224d";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224b";
+} from "./opendata.js?v=20261224d";
 import {
-  announcements, festivalOn, habitsFor, walkSpeedFactor,
-} from "./details.js?v=20261224b";
+  announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
+  hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
+  typhoonPrep, walkSpeedFactor,
+} from "./details.js?v=20261224d";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224b";
+} from "./household.js?v=20261224d";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1051,7 +1053,19 @@ export class PulseEngine {
 
   announcementsNow() {
     const h = hourFloat(this.simTime);
-    return announcements(this.world, this.eventsToday ? this.eventsToday() : [], h);
+    const out = announcements(this.world, this.eventsToday ? this.eventsToday() : [], h);
+    const rain = rainstormResponse(this.world.rainstorm, (this.world.liveWarnings || []).length > 0);
+    if (rain) out.unshift({ kind: "weather", simulated: !rain.live, text: rain.text });
+    const race = racingDay(this.simTime);
+    if (race && h >= race.hours[0] - 1 && h <= race.hours[1]) {
+      out.push({ kind: "event", simulated: true, text: `${race.label}（代表性賽期）· ${race.place}周邊及投注站人流增加` });
+    }
+    const prep = typhoonPrep(this.world, h);
+    if (prep && this.world.typhoon < 8) out.push({ kind: "weather", simulated: !(this.world.liveWarnings || []).length, text: prep });
+    for (const t of dawnLogistics(h)) out.push({ kind: "city", simulated: true, text: t });
+    const exam = examSeason(this.simTime);
+    if (exam && h >= 8 && h < 22) out.push({ kind: "city", simulated: true, text: `${exam.label}，圖書館自修室爆滿（模型估計）` });
+    return out;
   }
 
   finishSpawn(replan = true) {
@@ -1901,12 +1915,17 @@ export class PulseEngine {
       return { ...home, activity: this.isSleepTime(agent, h, rest, 7.2) ? "sleep" : "shelter", place: `${agent.homeName}室內` };
     }
 
+    if (w.rainstorm === 2 && ["primary", "secondary", "kindergarten"].includes(agent.role) && !rest) {
+      // Red rainstorm: EDB suspends classes; students stay home.
+      return { ...home, activity: this.isSleepTime(agent, h, rest, 8) ? "sleep" : "home", place: `${agent.homeName}室內（停課）` };
+    }
     const base = this.roleIntent(agent, h, rest, w);
     const intent = this.maybeFamily(agent, h, rest)
       || this.maybeEvent(agent, h, rest, base)
       || this.maybeFestival(agent, date, h, base)
       || this.maybeHabit(agent, date, h, rest, base)
       || this.maybeNightLife(agent, h, base)
+      || this.maybeCityLife(agent, date, h, rest, base)
       || this.maybeErrand(agent, h, rest, base)
       || base;
     return this.maybeCompanion(agent, date, h, rest, intent);
@@ -2001,6 +2020,53 @@ export class PulseEngine {
       activity: leaderIntent.activity, place: leaderIntent.place,
       placeId: leaderIntent.placeId || null, placeType: leaderIntent.placeType || null,
     };
+  }
+
+  maybeCityLife(agent, date, h, rest, base) {
+    // Batch-3 city-life flows. Only replaces idle/leisure time, never
+    // work/school/sleep; shares are labelled model estimates.
+    if (!base || ["sleep", "work", "school", "shelter"].includes(base.activity)) return null;
+    const w = this.world;
+    // Pre-typhoon supermarket rush (signal 1/3, afternoon/evening).
+    if ((w.typhoon === 1 || w.typhoon === 3) && h >= 14 && h < 21 && agent.age >= 18
+      && this.dayHash(agent, 910) < 0.05) {
+      return this.spot(agent.mallPos, "shop", "超市（打風前入貨）");
+    }
+    // Horse racing flows + betting branches.
+    const race = racingDay(date, "zh-HK");
+    if (race && h >= race.hours[0] && h < race.hours[1] && agent.age >= 18) {
+      if (this.dayHash(agent, 911) < 0.006) {
+        return this.spot(this.nudge(agent, race.lat, race.lng, 0.008, 91), "outing", race.place);
+      }
+      if (this.dayHash(agent, 912) < 0.004) {
+        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 92), "leisure", `${agent.homeName}投注站`);
+      }
+    }
+    // Exam season: students to library study rooms, incl. late night.
+    if (examSeason(date, "zh-HK") && ["secondary", "university"].includes(agent.role)
+      && h >= 16 && h < 23 && this.dayHash(agent, 913) < 0.10) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 93), "school", `${agent.homeName}圖書館自修室`);
+    }
+    // After-work wet-market discount rush.
+    if (!rest && marketDiscountHour(h) && agent.age >= 25
+      && (agent.habits || []).includes("market") && this.dayHash(agent, 914) < 0.16) {
+      return this.spot(agent.marketPos, "shop", agent.market);
+    }
+    // Weekend hiking/camping, weather-gated; wet weather disperses.
+    if (rest && h >= 8.5 && h < 17 && (agent.hobby === "hike" || (agent.habits || []).includes("hike"))) {
+      const flow = hikingFlow(date, w, "zh-HK");
+      if (!flow.wet && this.dayHash(agent, 915) < 0.30 * flow.level) {
+        return this.spot(this.nudge(agent, 22.428, 114.231, 0.02, 94), "exercise", "麥理浩徑");
+      }
+      if (flow.wet && this.dayHash(agent, 916) < 0.10) {
+        return this.spot(agent.mallPos, "shop", agent.mall);
+      }
+    }
+    // Dawn logistics: awake night/cleaning/market workers only.
+    if (h >= 2.5 && h < 6.5 && /清潔|街市|批發|貨車|司機/.test(agent.jobLabel || "")) {
+      return this.spot(agent.marketPos, "work", `${agent.market}落貨`);
+    }
+    return null;
   }
 
   maybeErrand(agent, h, rest, base) {
@@ -3131,6 +3197,20 @@ export class PulseEngine {
     vehicle.etaMins = vehicle.speedKmh > 1 && next
       ? Math.max(1, Math.round(((next.distKm - vehicle.distKm) / vehicle.speedKmh) * 60))
       : null;
+    // Riders are exactly where their vehicle is, whenever it moves
+    // (advance, terminus flip, emergency leg, dispatch): syncing
+    // only in updateVehicles left a rider behind when a vehicle
+    // repositioned after the passenger sync in the same tick
+    // (audit passengerPositionMismatch at full scale).
+    if (vehicle.passengers?.size && this._agentById) {
+      for (const id of vehicle.passengers) {
+        const agent = this._agentById.get(id);
+        if (!agent) continue;
+        agent.lat = vehicle.lat;
+        agent.lng = vehicle.lng;
+        agent.underground = !!vehicle.underground;
+      }
+    }
   }
 
   serviceStops(path, names) {
