@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225v";
-import { APP_VERSION } from "./reliability.js?v=20261225v";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225w";
+import { APP_VERSION } from "./reliability.js?v=20261225w";
 
 export { APP_VERSION };
 
@@ -53,7 +53,16 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261225v", date: "2026-12-24",
+    version: "20261225w", date: "2026-12-24",
+    items: [
+      "市民唔再喺同一點圍圈聚集：喺屋企、商場、公園等地方會分散喺成個地點範圍入面，唔會一堆人企喺海上面或者同一像素",
+      "北上同外遊市民已離港就唔再畫喺地圖上面（篩選嗰陣先顯示口岸位置），口岸海面唔再有一堆人",
+      "尖沙咀聖誕燈飾人流錨點移返海旁星光大道，分散喺海濱長廊，唔再集中喺彌敦道一點",
+      "居民住址抽樣限返自己嗰區，灣仔同太古北角人流分佈跟返地區人口",
+    ],
+  },
+  {
+    version: "20261225w", date: "2026-12-24",
     items: [
       "活動篩選唔再顯示暫時 0% 嘅類別：夜生活、醫療、天氣影響等邊類而家冇人做就收起嗰粒掣，比例回升即刻再出現；已選中嘅類別即使跌到 0% 都會保留顯示，方便取消篩選",
     ],

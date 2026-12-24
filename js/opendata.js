@@ -12,9 +12,9 @@
  * standing at home or on a hillside.
  */
 
-import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261225v";
+import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261225w";
 
-const VERSION = "20261225v";
+const VERSION = "20261225w";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -582,11 +582,18 @@ export function nearestPlaces(types, point, radiusKm = 2, limit = 40) {
 // Weighted pick. With `near`, candidates come from the spatial grid and
 // weight decays with distance; without it, pick across Hong Kong by
 // capacity weight. `roll` is a 0..1 deterministic value from the caller.
-export function pickPlace(types, { near = null, radiusKm = 2.5, roll = Math.random(), decayKm = 1.2 } = {}) {
+export function pickPlace(types, { near = null, radiusKm = 2.5, roll = Math.random(), decayKm = 1.2, district = null } = {}) {
   if (!registry.places.length) return null;
   if (near) {
     for (const radius of [radiusKm, radiusKm * 2, radiusKm * 4, 12]) {
-      const candidates = nearestPlaces(types, near, radius, 220);
+      let candidates = nearestPlaces(types, near, radius, 220);
+      // Home picks stay in the sampled district (place district names
+      // carry a 區 suffix): centre-decay alone spilled Wan Chai
+      // residents into Eastern/Central and emptied the district.
+      if (district) {
+        const inDistrict = candidates.filter((c) => String(c.place.district || "").replace(/區$/, "") === district);
+        if (inDistrict.length >= 12) candidates = inDistrict;
+      }
       if (!candidates.length) continue;
       let total = 0;
       for (const c of candidates) {

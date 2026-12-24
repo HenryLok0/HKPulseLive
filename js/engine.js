@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261225v";
+} from "./data.js?v=20261225w";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261225v";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225v";
+} from "./land.js?v=20261225w";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225w";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261225v";
+} from "./opendata.js?v=20261225w";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261225v";
+} from "./details.js?v=20261225w";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261225v";
+} from "./household.js?v=20261225w";
 
 function mulberry32(seed) {
   return function rand() {
@@ -406,7 +406,7 @@ export class PulseEngine {
     // capacity-weighted near the sampled district. Curated fallback only
     // when open data failed to load.
     const homePlace = openRegistry.places.length
-      ? pickPlace(HOME_TYPES.filter((t) => t !== "hotel"), { near: district, radiusKm: 3, roll: this.rand(), decayKm: 2 })
+      ? pickPlace(HOME_TYPES.filter((t) => t !== "hotel"), { near: district, radiusKm: 3, roll: this.rand(), decayKm: 2, district: district.name })
       : null;
     const home = homePlace ? { lat: homePlace.lat, lng: homePlace.lng } : this.pickHome(hood);
     const homeName = homePlace?.name || hood.name;
@@ -1861,8 +1861,8 @@ export class PulseEngine {
       // (mall occupants within 60 m of the mall point — the Amoy Plaza
       // sea-cloud regression) and on land; shrink toward the anchor
       // until both hold. The anchor itself is a validated place point.
-      const radiusM = place?.radiusM || (settled.placeType === "mall" ? 60 : 45);
-      const maxOff = Math.min(0.00054, Math.max(0.00004, (radiusM / 2) / 111000));
+      const radiusM = place?.radiusM || (["mall","park","sports","attraction"].includes(settled.placeType) ? 140 : 90);
+      const maxOff = Math.min(0.0011, Math.max(0.00004, (radiusM / 2) / 111000));
       let scale = Math.min(1, maxOff / Math.max(1e-9, Math.hypot(off.lat, off.lng)));
       agent.lat = anchor.lat + off.lat * scale;
       agent.lng = anchor.lng + off.lng * scale;
@@ -1930,7 +1930,9 @@ export class PulseEngine {
     // Deterministic small offset (<= ~40 m) so citizens at the same anchor
     // do not stack on one pixel, while staying inside the place footprint.
     const a = this.hash(agent.id + 733) * Math.PI * 2;
-    const r = 0.00012 + this.hash(agent.id + 734) * 0.00022;
+    // Uniform disc (sqrt) not a ring: occupants spread through the
+    // footprint instead of forming a donut cluster on the anchor.
+    const r = Math.sqrt(this.hash(agent.id + 734)) * 0.0011;
     return { lat: Math.sin(a) * r, lng: Math.cos(a) * r };
   }
 
@@ -6164,6 +6166,7 @@ export class PulseEngine {
     // count in the activity distribution and citizen card); only
     // show their crossing-point anchor when explicitly filtered.
     if (this.filter !== "outbound") pool = pool.filter((a) => a.activity !== "outbound");
+    if (this.filter !== "northbound") pool = pool.filter((a) => a.activity !== "northbound");
     if (this.filter) pool = pool.filter((a) => a.activity === this.filter);
         if (this.incomeFilter) pool = pool.filter((a) => a.incomeBand === this.incomeFilter);
     if (this.jobFilter) {
