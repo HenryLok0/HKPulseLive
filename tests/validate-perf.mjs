@@ -9,7 +9,7 @@
 
 import {
   AdaptiveQuality, densityCells, dprCap, markerBudget, selectMarkers,
-} from "../js/perf.js?v=20261224a";
+} from "../js/perf.js?v=20261224b";
 
 let failures = 0;
 const check = (cond, msg) => {
