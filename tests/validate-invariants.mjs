@@ -21,13 +21,13 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261225p";
-import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261225p";
-import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261225p";
-import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261225p";
-import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261225p";
-import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261225p";
-import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261225p";
+import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261225r";
+import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261225r";
+import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261225r";
+import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261225r";
+import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261225r";
+import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261225r";
+import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261225r";
 {
   // Pavement offset: interior points of a carriageway-centreline walk
   // path are offset ~4.5 m to the side; endpoints exact; footway
@@ -323,6 +323,81 @@ function scan(label) {
     }
     const cap = SPEED_CAPS[seg.mode] || 101;
     check((a.currentKmh || 0) <= cap + 0.5, `${label} #${a.id} speed ${a.currentKmh} > cap ${cap} (${seg.mode})`);
+    // Route correctness: every planned leg must serve the citizen's
+    // origin/destination in the right direction — board stop on the
+    // route before the alight stop in travel order, walk legs ending
+    // at the boarding stop, transfers continuous, no teleport gaps.
+    const segs = a.segments || [];
+    for (let i = 0; i < segs.length; i += 1) {
+      const s = segs[i];
+      if (s.kind === "walkToStop") {
+        check(!!s.nextLeg?.mode, `${label} #${a.id} walkToStop without nextLeg label`);
+        const ride = segs.slice(i + 1).find((x) => x.kind === "ride" || x.kind === "drive");
+        check(!!ride, `${label} #${a.id} walkToStop with no following ride`);
+        if (ride?.boardStop && s.path?.length) {
+          check(kmBetween(s.path[s.path.length - 1], ride.boardStop) < 0.05,
+            `${label} #${a.id} walk ends ${kmBetween(s.path[s.path.length - 1], ride.boardStop).toFixed(2)}km from boarding stop (${ride.mode})`);
+        }
+        if (ride) check(s.nextLeg.mode === ride.mode, `${label} #${a.id} nextLeg mode ${s.nextLeg.mode} != ride ${ride.mode}`);
+      }
+      if (s.kind === "wait") {
+        const ride = segs[i + 1];
+        check(ride?.kind === "ride", `${label} #${a.id} wait not followed by ride`);
+        if (ride?.boardStop) check(kmBetween(s.stop, ride.boardStop) < 0.05,
+          `${label} #${a.id} waiting ${kmBetween(s.stop, ride.boardStop).toFixed(2)}km from boarding stop`);
+      }
+      if (s.kind === "ride" && s.serviceKey) {
+        check(s.boardCanonical !== s.alightCanonical, `${label} #${a.id} board==alight (${s.serviceKey})`);
+        // Both directions share one fleet: a vehicle finishing the
+        // reverse trip flips at the terminus into this direction,
+        // so on a sparse route this direction can legitimately
+        // have no vehicle en route at the scan instant (GMB 33:
+        // 1 vehicle/direction, 9 min run, 15 min headway) while
+        // the pair is fully served. The invariant is that the
+        // PAIR has vehicles and the board/alight stops sit on
+        // this route-direction in travel order -- checked against
+        // the registry stop list, not whichever vehicle happens
+        // to be running this way right now.
+        const [svcMode, svcIdx] = s.serviceKey.split(":");
+        const svcRoute = registry.routes[Number(svcIdx)];
+        const vs = svcRoute && svcRoute.mode === svcMode
+          ? engine.pairVehicles(svcRoute)
+          : [...(engine.serviceVehicles.get(s.serviceKey) || [])];
+        check(vs.length > 0, `${label} #${a.id} no vehicle serves ${s.serviceKey}`);
+        if (svcRoute && svcRoute.mode === svcMode) {
+          const bStop = registry.stops[svcRoute.stops[s.boardCanonical]];
+          const alStop = registry.stops[svcRoute.stops[s.alightCanonical]];
+          check(!!bStop && !!alStop, `${label} #${a.id} board/alight stop not on route ${s.serviceKey}`);
+          if (bStop && alStop) {
+            check(s.alightCanonical > s.boardCanonical,
+              `${label} #${a.id} wrong direction on ${s.serviceKey} (board ${s.boardCanonical} alight ${s.alightCanonical})`);
+            check(kmBetween(bStop, s.boardStop) < 0.05 && kmBetween(alStop, s.alightStop) < 0.05,
+              `${label} #${a.id} board/alight mismatch on ${s.serviceKey}`);
+          }
+        } else if (vs.length) {
+          const v = vs[0];
+          const b = v.stops.find((x) => x.canonicalIdx === s.boardCanonical);
+          const al = v.stops.find((x) => x.canonicalIdx === s.alightCanonical);
+          check(!!b && !!al, `${label} #${a.id} board/alight stop not on route ${s.serviceKey}`);
+          if (b && al) {
+            const dir = Math.sign(v.stops[v.stops.length - 1].distKm - v.stops[0].distKm) || 1;
+            check((al.distKm - b.distKm) * dir > 0,
+              `${label} #${a.id} wrong direction on ${s.serviceKey} (board ${b.distKm} alight ${al.distKm})`);
+            check(kmBetween(b, s.boardStop) < 0.05 && kmBetween(al, s.alightStop) < 0.05,
+              `${label} #${a.id} board/alight mismatch on ${s.serviceKey}`);
+          }
+        }
+        const nx = segs[i + 1];
+        if (nx?.kind === "walkToStop" && nx.path?.length) {
+          check(kmBetween(s.alightStop, nx.path[0]) < 0.05,
+            `${label} #${a.id} transfer gap ${kmBetween(s.alightStop, nx.path[0]).toFixed(2)}km`);
+        }
+        if (nx?.kind === "wait") {
+          check(kmBetween(s.alightStop, nx.stop) < 0.05,
+            `${label} #${a.id} alight != transfer wait stop`);
+        }
+      }
+    }
   }
   for (const v of engine.vehicles) {
     vehiclesScanned += 1;

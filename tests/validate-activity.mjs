@@ -5,8 +5,8 @@
  * travel-segment conversion, so commute/wait bands are wider; the
  * headline regression (23:00 sleep 85%) must never return.
  */
-import { PulseEngine } from "../js/engine.js?v=20261225p";
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261225p";
+import { PulseEngine } from "../js/engine.js?v=20261225r";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261225r";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -187,6 +187,11 @@ for (const [label, date, maxTravel] of [
   ["Christmas Eve lunch", new Date(2026, 11, 24, 12, 48), 20],
   ["weekday morning peak", new Date(2026, 11, 23, 8, 0), 35],
   ["weekday evening peak", new Date(2026, 11, 23, 18, 0), 30],
+  // Late evening: almost nobody is still travelling (36.9% commute
+  // at 22:30 was reported 2026-12-24 -- a catch-up replan bug).
+  ["weekday late evening", new Date(2026, 11, 23, 22, 30), 8],
+  ["Christmas Eve late evening", new Date(2026, 11, 24, 22, 30), 8],
+  ["weekend late evening", new Date(2026, 11, 26, 22, 30), 8],
 ]) {
   engine.simTime = date;
   let travel = 0;
@@ -197,6 +202,24 @@ for (const [label, date, maxTravel] of [
   const pct = (travel / engine.agents.length) * 100;
   console.log(`snap ${label}: commute+wait=${pct.toFixed(1)}% (max ${maxTravel}%)`);
   check(pct <= maxTravel, `snap ${label} commute+wait ${pct.toFixed(1)}% > ${maxTravel}%`);
+}
+// Story-autoplay clock jump: jumpToAgent moves the clock hours and
+// the rest of the city catches up through tick(). That catch-up
+// must snap, not start a fresh trip to every far destination
+// (commute share climbed past 35% at 22:30 before the fix).
+{
+  engine.simTime = new Date(2026, 11, 24, 19, 30);
+  for (const agent of engine.agents) engine.plan(agent, true);
+  engine.jumpToAgent(engine.agents[10], new Date(2026, 11, 24, 22, 30));
+  engine.setSpeed(1);
+  for (let t = 0; t < 240; t += 1) engine.tick(1);
+  let travel = 0;
+  for (const agent of engine.agents) {
+    if (agent.activity === "commute" || agent.activity === "wait") travel += 1;
+  }
+  const pct = (travel / engine.agents.length) * 100;
+  console.log(`jump catch-up 22:30: commute+wait=${pct.toFixed(1)}% (max 12%)`);
+  check(pct <= 12, `jump catch-up 22:30 commute+wait ${pct.toFixed(1)}% > 12%`);
 }
 console.log(failures ? `validate-activity: ${failures} FAILURES` : "validate-activity: PASS");
 process.exit(failures ? 1 : 0);

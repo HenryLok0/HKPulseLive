@@ -6,25 +6,25 @@ import {
   CAPACITY_BY_TYPE, CAPACITY_DEFINITION, HEADWAY_MINS, OPERATOR_COLORS, REAL_VEHICLE_CAPACITY, SPEED_KMH, TAXI_STANDS, TERMINI, VEHICLE_CAPACITY,
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
-  ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261225p";
+  ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
+} from "./data.js?v=20261225r";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261225p";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225p";
+} from "./land.js?v=20261225r";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225r";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261225p";
+} from "./opendata.js?v=20261225r";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261225p";
+} from "./details.js?v=20261225r";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261225p";
+} from "./household.js?v=20261225r";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1510,12 +1510,17 @@ export class PulseEngine {
     const slice = this._frame % slices;
     const priority = this.priorityAgentIds;
     let planned = 0;
+    let staleLeft = false;
     for (let i = 0; i < n; i += 1) {
       const agent = this.agents[(this.planCursor + i) % n];
-      if ((agent._planSlot !== this.planSlot(agent) || agent._planWorld !== (this._worldVersion || 0)) && planned < budget
+      const stale = agent._planSlot !== this.planSlot(agent)
+        || agent._planWorld !== (this._worldVersion || 0);
+      if (stale && planned < budget
         && (planned === 0 || performance.now() < planDeadline)) {
-        this.plan(agent, false);
+        this.plan(agent, !!this._snapCatchUp);
         planned += 1;
+      } else if (stale) {
+        staleLeft = true;
       }
       agent._pendingMoveDt = (agent._pendingMoveDt || 0) + step;
       if (slices === 1 || agent.id % slices === slice || priority?.has(agent.id)) {
@@ -1526,6 +1531,7 @@ export class PulseEngine {
       }
     }
     this.planCursor = (this.planCursor + Math.max(planned, 32)) % n;
+    if (this._snapCatchUp && !staleLeft) this._snapCatchUp = false;
   }
 
   recordHistory(agent) {
@@ -1602,6 +1608,11 @@ export class PulseEngine {
     const companion = this.companionOf(agent);
     if (companion && !group.includes(companion)) group.push(companion);
     for (const member of group) { member.history = []; this.plan(member, true); }
+    // The rest of the city is stale by the size of the jump, so its
+    // catch-up replans must snap like a time jump. Non-snap catch-up
+    // treated every far destination as a fresh trip and showed
+    // ~37% of the city commuting at 22:30 (reported 2026-12-24).
+    this._snapCatchUp = true;
   }
 
   replanAll(snap) {
@@ -1793,6 +1804,7 @@ export class PulseEngine {
       && hour >= 8 && hour < 19.5 && this.dayHash(agent, 913) < 0.2) {
       settled.activity = "chores";
     }
+    const prevDest = agent.dest ? { ...agent.dest } : null;
     agent.dest = { lat: intent.lat, lng: intent.lng };
     const nativeTrip = intent.activity === "commute" || intent.activity === "wait";
     const destPoint = nativeTrip ? { lat: intent.lat, lng: intent.lng } : agent.dest;
@@ -1805,8 +1817,20 @@ export class PulseEngine {
     // actual travel window) counts as commuting on a snap. Without
     // this, every far destination read as "commuting" and ~70% of the
     // city showed as commuting at any hour. Live (non-snap) replans
-    // still travel when the new destination is far.
-    const traveling = nativeTrip || (far && !snap);
+    // still travel when the new destination is far -- but only for a
+    // short hop, or when already travelling to that destination.
+    // withTravel() already converts a distant destination into a
+    // native commute intent while its travel window is open; a far
+    // non-native intent means the schedule says the citizen has
+    // already arrived. Starting a fresh trip then (late replan after
+    // a clock jump, story autoplay, or a stuck wait) made the whole
+    // city "commute" at 22:30 (36.9% reported 2026-12-24).
+    const destKm = kmBetween(agent, destPoint);
+    const alreadyTravellingThere = !snap && agent.segments?.length
+      && agent.segment?.kind !== "atPlace" && prevDest
+      && kmBetween(prevDest, destPoint) < 0.05;
+    const traveling = nativeTrip
+      || (far && !snap && (destKm < 1.1 || alreadyTravellingThere));
     const tripKey = traveling
       ? `${settled.activity}|${settled.place}|${destPoint.lat.toFixed(4)},${destPoint.lng.toFixed(4)}`
       : "";
@@ -1865,7 +1889,7 @@ export class PulseEngine {
     } else {
       this.releaseVehicle(agent);
       const origin = snap ? this.tripOrigin(agent, settled, destPoint) : { lat: agent.lat, lng: agent.lng };
-      const segments = this.buildTripSegments(agent, origin, destPoint);
+      const segments = this.annotateWalkLegs(this.buildTripSegments(agent, origin, destPoint));
       agent.tripKey = tripKey;
       agent.arriveActivity = settled.activity;
       agent.arrivePlace = settled.place;
@@ -4238,32 +4262,100 @@ export class PulseEngine {
     return key;
   }
 
-  // Ferry pair helpers: both directions share one vessel fleet.
-  ferryPair(route) {
+  // Route-direction pair helpers: both directions of a route share
+  // ONE vehicle fleet. A vehicle finishing a trip flips at the
+  // terminus and departs back as the reverse-direction service, so
+  // the fleet total is the sum of the two direction targets and the
+  // split between directions drifts as vehicles flip. Managing each
+  // direction separately (the old behaviour) meant a sparse route
+  // (e.g. GMB 33: 9 min run, 15 min headway, 1 vehicle per
+  // direction) showed 0 vehicles one way and 2 the other after a
+  // flip, and rebalance/ensureService then spawned a replacement
+  // and retired the "excess" -- fleet churn for a normal timetable
+  // state. A direction with no vehicle en route right now is not
+  // unserved: its next departure is the pair vehicle flipping at
+  // the terminus, exactly like the real shuttle.
+  routePair(route) {
     const reverse = openRegistry.routes[route.reverseIdx];
-    return reverse && reverse !== route ? reverse : null;
+    // Only mutual pairs share a fleet; variant routes that pair
+    // asymmetrically (same termini, different stopping patterns)
+    // keep managing themselves.
+    if (!reverse || reverse === route || reverse.mode !== route.mode) return null;
+    // Ferries keep the original any-reverse pairing (their
+    // pairCount is already a whole-fleet size); other modes only
+    // share a fleet on a mutual pair.
+    if (route.mode !== "ferry" && reverse.reverseIdx !== route.idx) return null;
+    return reverse;
   }
 
-  ferryPairVehicles(route) {
+  pairVehicles(route) {
     const out = [];
-    for (const r of [route, this.ferryPair(route)]) {
+    for (const r of [route, this.routePair(route)]) {
       if (!r) continue;
-      for (const v of this.serviceVehicles.get(`ferry:${r.idx}:1`) || []) out.push(v);
+      for (const v of this.serviceVehicles.get(`${r.mode}:${r.idx}:1`) || []) out.push(v);
     }
     return out;
   }
 
-  // Spawn a ferry pair's whole fleet, alternating directions so
-  // vessels are spread over the round trip (a single vessel starts
-  // in one direction and flips at the terminus like the real boat).
-  spawnFerryPair(route, total, { atTerminus = false } = {}) {
-    const reverse = this.ferryPair(route);
-    const current = this.ferryPairVehicles(route).filter((v) => !v.retiring).length;
+  // Total fleet target for the pair at the current time. Ferries
+  // already plan pairCount as the whole-fleet size; other modes
+  // plan per direction, so the pair total is the sum.
+  pairFleetTarget(route) {
+    const reverse = this.routePair(route);
+    const plan = this.fleetPlan(route);
+    const revPlan = reverse ? this.fleetPlan(reverse) : null;
+    if (route.mode === "ferry") {
+      return {
+        plan, revPlan, reverse,
+        target: Math.max(
+          plan.inService ? plan.pairCount : 0,
+          revPlan?.inService ? revPlan.pairCount : 0,
+        ),
+      };
+    }
+    return {
+      plan, revPlan, reverse,
+      target: (plan.inService ? plan.count : 0)
+        + (revPlan?.inService ? revPlan.count : 0),
+    };
+  }
+
+  // Spawn `total` pair vehicles, filling the direction that is
+  // furthest below its own target first (ferries alternate, as a
+  // single vessel starts in one direction and flips).
+  spawnPairVehicles(route, total, { atTerminus = false, promote = false } = {}) {
+    const reverse = this.routePair(route);
+    if (route.mode === "ferry") {
+      const current = this.pairVehicles(route).filter((v) => !v.retiring).length;
+      for (let i = 0; i < total; i += 1) {
+        const dirRoute = reverse && (current + i) % 2 === 1 ? reverse : route;
+        this.spawnServiceVehicles(dirRoute, 1, { atTerminus });
+      }
+      return;
+    }
+    const { plan, revPlan } = this.pairFleetTarget(route);
+    const wanted = new Map([
+      [route, plan.inService ? plan.count : 0],
+      ...(reverse ? [[reverse, revPlan.inService ? revPlan.count : 0]] : []),
+    ]);
     for (let i = 0; i < total; i += 1) {
-      const dirRoute = reverse && (current + i) % 2 === 1 ? reverse : route;
-      this.spawnServiceVehicles(dirRoute, 1, { atTerminus });
+      let dirRoute = route;
+      let worst = -Infinity;
+      for (const [r, want] of wanted) {
+        const have = [...(this.serviceVehicles.get(`${r.mode}:${r.idx}:1`) || [])]
+          .filter((v) => !v.retiring).length;
+        if (want - have > worst) { worst = want - have; dirRoute = r; }
+      }
+      const lightweight = dirRoute.mode === "bus" || dirRoute.mode === "minibus";
+      this.spawnServiceVehicles(dirRoute, 1,
+        { lightweight: lightweight && !promote, atTerminus });
     }
   }
+
+  // Ferry pair helpers kept as thin aliases (callers/tests).
+  ferryPair(route) { return this.routePair(route); }
+  ferryPairVehicles(route) { return this.pairVehicles(route); }
+  spawnFerryPair(route, total, opts = {}) { this.spawnPairVehicles(route, total, opts); }
 
   ensureService(route, { promote = false } = {}) {
     const key = `${route.mode}:${route.idx}:1`;
@@ -4272,30 +4364,23 @@ export class PulseEngine {
       if (promote) this.promoteService(key);
       return key;
     }
-    if (route.mode === "ferry" && this.ferryPairVehicles(route).length) {
-      // The pair's vessel(s) are currently sailing the other
-      // direction; that IS this direction's service, arriving by
-      // flipping at the terminus. Do not spawn a second boat.
+    const { target, reverse } = this.pairFleetTarget(route);
+    const current = this.pairVehicles(route).filter((v) => !v.retiring).length;
+    if (target < 1) {
+      // Neither direction is in service at this hour. A pair
+      // vehicle still finishing its last trip counts as serving.
+      return current > 0 ? key : null;
+    }
+    if (current >= target) {
+      // The pair fleet is complete; this direction's next vehicle
+      // is currently running the reverse trip and flips at the
+      // terminus. Do not spawn a duplicate (the old per-direction
+      // check did, inflating sparse-route fleets after every flip).
+      if (promote && reverse) this.promoteService(`${reverse.mode}:${reverse.idx}:1`);
       return key;
     }
-    const plan = this.fleetPlan(route);
-    if (!plan.inService || (route.mode === "ferry" ? plan.pairCount < 1 : plan.count < 1)) {
-      // Ferry direction outside its own window but the reverse is
-      // in service (first/last asymmetry): spawn from the reverse.
-      const reverse = route.mode === "ferry" ? this.ferryPair(route) : null;
-      const revPlan = reverse ? this.fleetPlan(reverse) : null;
-      if (reverse && revPlan.inService && revPlan.pairCount >= 1) {
-        this.spawnFerryPair(reverse, revPlan.pairCount);
-        return key;
-      }
-      return null;
-    }
-    if (route.mode === "ferry") {
-      this.spawnFerryPair(route, plan.pairCount);
-      return key;
-    }
-    const lightweight = route.mode === "bus" || route.mode === "minibus";
-    this.spawnServiceVehicles(route, plan.count, { lightweight: lightweight && !promote });
+    this.spawnPairVehicles(route, target - current, { promote });
+    if (promote) this.promoteService(key);
     return key;
   }
 
@@ -4303,6 +4388,9 @@ export class PulseEngine {
   // after the peak, excess vehicles retire at the terminus (never
   // vanish mid-route, never with simulated passengers aboard); as
   // service builds up, new vehicles depart from the terminus.
+  // Managed per direction PAIR (see routePair): only the pair
+  // total is compared with the target, never the instantaneous
+  // split, which flips legitimately move around.
   rebalanceFleet() {
     this._fleetQueue = 0;
     while (this._fleetQueue != null) this.rebalanceFleetChunk(Infinity);
@@ -4315,44 +4403,17 @@ export class PulseEngine {
     const end = Math.min(routes.length, (this._fleetQueue || 0) + perTick);
     for (let ri = this._fleetQueue || 0; ri < end; ri += 1) {
       const route = routes[ri];
-      if (route.mode === "ferry") {
-        // One fleet for the direction pair, processed once (on the
-        // lower index; a self-paired route processes itself).
-        const reverse = this.ferryPair(route);
-        if (reverse && route.idx > reverse.idx) continue;
-        const plan = this.fleetPlan(route);
-        const revPlan = reverse ? this.fleetPlan(reverse) : null;
-        const target = Math.max(
-          plan.inService ? plan.pairCount : 0,
-          revPlan?.inService ? revPlan.pairCount : 0,
-        );
-        const vessels = this.ferryPairVehicles(route);
-        const current = vessels.filter((v) => !v.retiring).length;
-        if (target > current) {
-          this.spawnFerryPair(route, target - current, { atTerminus: current > 0 });
-        } else if (target < current) {
-          let excess = current - target;
-          for (const v of vessels.filter((x) => !x.retiring && x.passengers.size === 0)) {
-            if (excess <= 0) break;
-            v.retiring = true;
-            excess -= 1;
-          }
-        }
-        for (const v of vessels) v.headwayMins = plan.headway || v.headwayMins;
-        continue;
-      }
-      const key = `${route.mode}:${route.idx}:1`;
-      const set = this.serviceVehicles.get(key);
-      const current = set ? [...set].filter((v) => !v.retiring).length : 0;
-      const plan = this.fleetPlan(route);
-      const target = plan.inService ? plan.count : 0;
+      const reverse = this.routePair(route);
+      // One fleet for the pair, processed once on the lower index.
+      if (reverse && route.idx > reverse.idx) continue;
+      const { target, plan } = this.pairFleetTarget(route);
+      const vehicles = this.pairVehicles(route);
+      const current = vehicles.filter((v) => !v.retiring).length;
       if (target > current) {
-        const lightweight = route.mode === "bus" || route.mode === "minibus";
-        this.spawnServiceVehicles(route, target - current,
-          { lightweight, atTerminus: current > 0 });
-      } else if (target < current && set) {
+        this.spawnPairVehicles(route, target - current, { atTerminus: current > 0 });
+      } else if (target < current) {
         let excess = current - target;
-        const candidates = [...set]
+        const candidates = vehicles
           .filter((v) => !v.retiring && v.passengers.size === 0)
           .sort((a, b) => (b.lightweight - a.lightweight));
         for (const v of candidates) {
@@ -4361,7 +4422,7 @@ export class PulseEngine {
           excess -= 1;
         }
       }
-      if (set) for (const v of set) v.headwayMins = plan.headway || v.headwayMins;
+      for (const v of vehicles) v.headwayMins = plan.headway || v.headwayMins;
     }
     this._fleetQueue = end >= routes.length ? null : end;
   }
@@ -5117,6 +5178,27 @@ export class PulseEngine {
 
   // Build explicit trip segments: walk -> wait -> ride -> walk, each with
   // its own mode, so labels always match where the citizen actually is.
+  // Annotate each walk-to-stop segment with the actual next ride leg
+  // (mode, route, operator, board/alight stop names) so labels can say
+  // exactly which transport the citizen is walking to catch, and so
+  // tests can verify the walk really ends at that service's stop.
+  annotateWalkLegs(segments) {
+    for (let i = 0; i < segments.length; i += 1) {
+      const seg = segments[i];
+      if (seg.kind !== "walkToStop") continue;
+      const ride = segments.slice(i + 1).find((s) => s.kind === "ride" || s.kind === "drive");
+      if (!ride) continue;
+      seg.nextLeg = {
+        mode: ride.mode,
+        routeName: ride.routeName || ride.lineName || "",
+        operator: ride.operator || "",
+        boardName: ride.boardStop?.name || "",
+        alightName: ride.alightStop?.name || "",
+      };
+    }
+    return segments;
+  }
+
   buildTripSegments(agent, from, dest) {
     let mode = this.plannedMode(agent, from, dest);
     const km = kmBetween(from, dest);
@@ -5187,6 +5269,7 @@ export class PulseEngine {
       }
       segments.push({
         kind: mode === "car" ? "drive" : "ride", mode, path, cum, totalKm,
+        routeName: mode === "taxi" ? "的士" : "私家車", boardStop: pickup, alightStop: drop,
         estMins: Math.max(2, (totalKm / this.avgKmh(mode, agent, from, dest)) * 60),
       });
       finishWalk(drop);
@@ -5277,7 +5360,7 @@ export class PulseEngine {
       agent.taxiFare = `約 HK$${Math.max(27, Math.round(27 + totalKm * 9.5))}`;
       segments.push({ kind: "wait", mode: "taxi", stop: pickup, estMins: 4 });
       segments.push({
-        kind: "ride", mode: "taxi", path, cum, totalKm,
+        kind: "ride", mode: "taxi", path, cum, totalKm, routeName: "的士", boardStop: pickup, alightStop: drop,
         estMins: Math.max(2, (totalKm / this.avgKmh("taxi", agent, from, dest)) * 60),
       });
       finishWalk(drop);
@@ -5297,7 +5380,7 @@ export class PulseEngine {
         if (kmBetween(from, a) > 0.08) segments.push(walkSeg(from, a, "walkToStop"));
         segments.push({ kind: "wait", mode: "ferry", stop: a, estMins: Math.min(route?.every || 20, 30) / 2 });
         segments.push({
-          kind: "ride", mode: "ferry", serviceKey: `ferry:${route?.id}:${dirSign}`,
+          kind: "ride", mode: "ferry", routeName: ferry.operator || "", operator: ferry.operator || "", serviceKey: `ferry:${route?.id}:${dirSign}`,
           boardStop: a, alightStop: b, boardCanonical: dirSign === 1 ? 0 : 1, alightCanonical: dirSign === 1 ? 1 : 0,
           estMins: Math.max(5, (kmBetween(a, b) / this.avgKmh("ferry", agent, a, b)) * 60),
         });
@@ -5327,7 +5410,7 @@ export class PulseEngine {
             segments.push({ kind: "wait", mode, stop: board, estMins: (HEADWAY_MINS[mode] || 9) / 2 });
             const rideKm = Math.abs(alight.distKm - board.distKm) || km;
             segments.push({
-              kind: "ride", mode, serviceKey: `${mode}:${route.id}:${dirSign}`,
+              kind: "ride", mode, routeName: route.id, operator: route.operator || "", serviceKey: `${mode}:${route.id}:${dirSign}`,
               boardStop: board, alightStop: alight,
               boardCanonical: board.canonicalIdx, alightCanonical: alight.canonicalIdx,
               estMins: Math.max(3, (rideKm / this.avgKmh(mode, agent, from, dest)) * 60),
@@ -5356,7 +5439,7 @@ export class PulseEngine {
           if (kmBetween(from, stops[bi]) > 0.08) segments.push(walkSeg(from, stops[bi], "walkToStop"));
           segments.push({ kind: "wait", mode: "lrt", stop: stops[bi], estMins: HEADWAY_MINS.lrt / 2 });
           segments.push({
-            kind: "ride", mode: "lrt", serviceKey: `lrt:${line.id}:${dirSign}`,
+            kind: "ride", mode: "lrt", routeName: line.id, serviceKey: `lrt:${line.id}:${dirSign}`,
             boardStop: stops[bi], alightStop: stops[ai], boardCanonical: bi, alightCanonical: ai,
             estMins: Math.max(3, (kmBetween(stops[bi], stops[ai]) / this.avgKmh("lrt", agent, from, dest)) * 60),
           });
@@ -5671,6 +5754,30 @@ export class PulseEngine {
       agent.currentKmh = 0;
       agent.underground = false;
       agent.activity = "wait";
+      // No service is coming (last departure gone, full vehicles, or
+      // a boardable vehicle never materialises): after a generous
+      // multiple of the expected wait the citizen gives up and takes
+      // a taxi, instead of waiting forever and inflating the city's
+      // commute/wait share without bound.
+      seg.waitMins = (seg.waitMins || 0) + dtSim / 60;
+      if (seg.mode !== "taxi" && seg.waitMins > Math.max(20, (seg.estMins || 5) * 3)) {
+        const dest = agent.dest || { lat: agent.lat, lng: agent.lng };
+        const path = routeOnRoads(snapToRoad(agent, 0.01), snapToRoad(dest, 0.01));
+        if (path.some((pt) => pt.flags !== undefined)) {
+          const cum = pathCumKm(path);
+          const totalKm = cum[cum.length - 1] || kmBetween(agent, dest);
+          agent.segments = [{
+            kind: "drive", mode: "taxi", path, cum, totalKm,
+            estMins: Math.max(2, (totalKm / 28) * 60),
+          }];
+          agent.segmentI = 0;
+          agent.mode = "road";
+          this.beginSegment(agent, agent.segments[0]);
+        } else {
+          this.arrive(agent);
+        }
+        return;
+      }
       seg.waitCheck = (seg.waitCheck || 0) + dtSim;
       if (seg.waitCheck < 2) return;
       seg.waitCheck = 0;
@@ -5724,6 +5831,17 @@ export class PulseEngine {
       agent.underground = !!vehicle.underground;
       agent.currentKmh = vehicle.speedKmh;
       agent.activity = "commute";
+      // A ride far beyond its estimate means the alight condition
+      // can never fire (vehicle flipped/retired past the stop):
+      // alight at the planned stop instead of riding forever.
+      seg.rideMins = (seg.rideMins || 0) + dtSim / 60;
+      if (seg.serviceKey && seg.rideMins > (seg.estMins || 10) * 2.5 + 20) {
+        vehicle.passengers.delete(agent.id);
+        agent.vehicleId = null;
+        if (seg.alightStop) { agent.lat = seg.alightStop.lat; agent.lng = seg.alightStop.lng; }
+        this.nextSegment(agent);
+        return;
+      }
       if (seg.serviceKey) {
         const alight = vehicle.stops.find((st) => st.canonicalIdx === seg.alightCanonical);
         const arrived = (vehicle.atStop && vehicle.atStop.canonicalIdx === seg.alightCanonical)
@@ -5957,7 +6075,7 @@ export class PulseEngine {
     if (agent.activity !== "commute" && agent.activity !== "wait") return "";
     const seg = agent.segment || {};
     const dest0 = agent.goingTo || agent.arrivePlace || "目的地";
-    if (seg.kind === "walkToStop") return `步行去車站，準備去${dest0}`;
+    if (seg.kind === "walkToStop") return walkToStopLabel(seg.nextLeg, dest0, "zh-HK");
     if (seg.kind === "walkToDest") return `落咗車，步行去${dest0}`;
     if (seg.kind === "wait") return `等緊車，目的地係${dest0}`;
     const dest = agent.goingTo || agent.arrivePlace || "目的地";
