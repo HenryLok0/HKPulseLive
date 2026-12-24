@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224s";
+} from "./data.js?v=20261224t";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224s";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224s";
+} from "./land.js?v=20261224t";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224t";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224s";
+} from "./opendata.js?v=20261224t";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224s";
+} from "./details.js?v=20261224t";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224s";
+} from "./household.js?v=20261224t";
 
 function mulberry32(seed) {
   return function rand() {
@@ -84,7 +84,7 @@ function nextStopAfter(stops, distKm) {
   return stops[lo] || null;
 }
 
-function pointAtKm(path, cum, km) {
+export function pointAtKm(path, cum, km) {
   if (!path.length) return { lat: 0, lng: 0 };
   if (path.length === 1) return { lat: path[0].lat, lng: path[0].lng, segKm: 0, flags: path[0].flags || 0, underground: false, heading: 0 };
   const total = cum[cum.length - 1];
@@ -3852,7 +3852,20 @@ export class PulseEngine {
     if (first !== null) ramp = Math.min(ramp, Math.max(0.15, (h24 - first + 0.5) / Math.max(0.5, oneWayMins / 60)));
     if (last !== null) ramp = Math.min(ramp, Math.max(0.15, (last + 0.25 - h24 + oneWayMins / 60) / Math.max(0.5, oneWayMins / 60)));
     const count = Math.max(1, Math.round(((oneWayMins + layoverMins) / headway) * ramp));
-    return { count, headway, oneWayMins, inService: true };
+    // Ferries are one fleet shuttling both directions: the vessel
+    // count is round-trip cycle / headway for the PAIR, not a
+    // minimum of one per direction. Rounding per direction doubled
+    // single-vessel routes (e.g. Sai Wan Ho–Sam Ka Tsuen: 10 min
+    // run + 8 layover = 36 min cycle, 30 min headway -> 1 vessel,
+    // not 1 each way). count stays the per-direction share so fleet
+    // totals sum correctly; pairCount is the integer fleet size.
+    const pairCount = route.mode === "ferry"
+      ? Math.max(1, Math.round((2 * (oneWayMins + layoverMins) / headway) * ramp))
+      : null;
+    return {
+      count: pairCount !== null ? pairCount / 2 : count,
+      pairCount, headway, oneWayMins, inService: true,
+    };
   }
 
   // Lightweight geometry: stop polyline only. Vehicles on it advance
@@ -3942,6 +3955,33 @@ export class PulseEngine {
     return key;
   }
 
+  // Ferry pair helpers: both directions share one vessel fleet.
+  ferryPair(route) {
+    const reverse = openRegistry.routes[route.reverseIdx];
+    return reverse && reverse !== route ? reverse : null;
+  }
+
+  ferryPairVehicles(route) {
+    const out = [];
+    for (const r of [route, this.ferryPair(route)]) {
+      if (!r) continue;
+      for (const v of this.serviceVehicles.get(`ferry:${r.idx}:1`) || []) out.push(v);
+    }
+    return out;
+  }
+
+  // Spawn a ferry pair's whole fleet, alternating directions so
+  // vessels are spread over the round trip (a single vessel starts
+  // in one direction and flips at the terminus like the real boat).
+  spawnFerryPair(route, total, { atTerminus = false } = {}) {
+    const reverse = this.ferryPair(route);
+    const current = this.ferryPairVehicles(route).filter((v) => !v.retiring).length;
+    for (let i = 0; i < total; i += 1) {
+      const dirRoute = reverse && (current + i) % 2 === 1 ? reverse : route;
+      this.spawnServiceVehicles(dirRoute, 1, { atTerminus });
+    }
+  }
+
   ensureService(route, { promote = false } = {}) {
     const key = `${route.mode}:${route.idx}:1`;
     const existing = this.serviceVehicles.get(key);
@@ -3949,8 +3989,28 @@ export class PulseEngine {
       if (promote) this.promoteService(key);
       return key;
     }
+    if (route.mode === "ferry" && this.ferryPairVehicles(route).length) {
+      // The pair's vessel(s) are currently sailing the other
+      // direction; that IS this direction's service, arriving by
+      // flipping at the terminus. Do not spawn a second boat.
+      return key;
+    }
     const plan = this.fleetPlan(route);
-    if (!plan.inService || plan.count < 1) return null;
+    if (!plan.inService || (route.mode === "ferry" ? plan.pairCount < 1 : plan.count < 1)) {
+      // Ferry direction outside its own window but the reverse is
+      // in service (first/last asymmetry): spawn from the reverse.
+      const reverse = route.mode === "ferry" ? this.ferryPair(route) : null;
+      const revPlan = reverse ? this.fleetPlan(reverse) : null;
+      if (reverse && revPlan.inService && revPlan.pairCount >= 1) {
+        this.spawnFerryPair(reverse, revPlan.pairCount);
+        return key;
+      }
+      return null;
+    }
+    if (route.mode === "ferry") {
+      this.spawnFerryPair(route, plan.pairCount);
+      return key;
+    }
     const lightweight = route.mode === "bus" || route.mode === "minibus";
     this.spawnServiceVehicles(route, plan.count, { lightweight: lightweight && !promote });
     return key;
@@ -3972,6 +4032,32 @@ export class PulseEngine {
     const end = Math.min(routes.length, (this._fleetQueue || 0) + perTick);
     for (let ri = this._fleetQueue || 0; ri < end; ri += 1) {
       const route = routes[ri];
+      if (route.mode === "ferry") {
+        // One fleet for the direction pair, processed once (on the
+        // lower index; a self-paired route processes itself).
+        const reverse = this.ferryPair(route);
+        if (reverse && route.idx > reverse.idx) continue;
+        const plan = this.fleetPlan(route);
+        const revPlan = reverse ? this.fleetPlan(reverse) : null;
+        const target = Math.max(
+          plan.inService ? plan.pairCount : 0,
+          revPlan?.inService ? revPlan.pairCount : 0,
+        );
+        const vessels = this.ferryPairVehicles(route);
+        const current = vessels.filter((v) => !v.retiring).length;
+        if (target > current) {
+          this.spawnFerryPair(route, target - current, { atTerminus: current > 0 });
+        } else if (target < current) {
+          let excess = current - target;
+          for (const v of vessels.filter((x) => !x.retiring && x.passengers.size === 0)) {
+            if (excess <= 0) break;
+            v.retiring = true;
+            excess -= 1;
+          }
+        }
+        for (const v of vessels) v.headwayMins = plan.headway || v.headwayMins;
+        continue;
+      }
       const key = `${route.mode}:${route.idx}:1`;
       const set = this.serviceVehicles.get(key);
       const current = set ? [...set].filter((v) => !v.retiring).length : 0;
