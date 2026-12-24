@@ -24,6 +24,8 @@ let nodePed = null; // node has a pedestrian-allowed incident edge
 let nodeVeh = null;
 let compSizePed = null; // connected-component size per node, per mode
 let compSizeVeh = null;
+let compIdPed = null; // connected-component id per node, per mode
+let compIdVeh = null;
 export const EDGE_FLAGS = { PED: 1, VEH: 2, EXPRESSWAY: 4, TUNNEL: 8, BRIDGE: 16, PED_ONLY: 32 };
 function edgeFlags(edge) { return edge.length > 3 ? edge[3] : (EDGE_FLAGS.PED | EDGE_FLAGS.VEH); }
 function edgeAllowed(edge, mode) {
@@ -81,6 +83,8 @@ function buildNodeGrid() {
   // deprioritised in nearestNode/nearestNodes below.
   const componentSizes = (flag) => {
     const size = new Int32Array(GRAPH.nodes.length);
+    const compId = new Int32Array(GRAPH.nodes.length).fill(-1);
+    let nextComp = 0;
     const seen = new Uint8Array(GRAPH.nodes.length);
     for (let start = 0; start < GRAPH.nodes.length; start += 1) {
       if (seen[start]) continue;
@@ -97,12 +101,13 @@ function buildNodeGrid() {
           if (!seen[nb]) { seen[nb] = 1; stack.push(nb); }
         }
       }
-      for (const m of members) size[m] = members.length;
+      for (const m of members) { size[m] = members.length; compId[m] = nextComp; }
+      nextComp += 1;
     }
-    return size;
+    return { size, compId };
   };
-  compSizePed = componentSizes(EDGE_FLAGS.PED);
-  compSizeVeh = componentSizes(EDGE_FLAGS.VEH);
+  ({ size: compSizePed, compId: compIdPed } = componentSizes(EDGE_FLAGS.PED));
+  ({ size: compSizeVeh, compId: compIdVeh } = componentSizes(EDGE_FLAGS.VEH));
   // Edge spatial index for exact distance-to-road: measuring only
   // edges incident to the nearest node condemns vehicles mid-way
   // along long bridge/tunnel edges whose endpoints are kilometres
@@ -197,7 +202,7 @@ export function loadRoads(onProgress = () => {}) {
     const bandOrder = [3, 4, 2, 5, 1, 6];
     const partsByBand = new Array(7);
     roadsPromise = Promise.all(bandOrder.map(async (i, rank) => {
-      const res = await fetch(`data/hk-roads-${i}.json?v=20261224b`,
+      const res = await fetch(`data/hk-roads-${i}.json?v=20261224e`,
         { priority: rank < 3 ? "high" : "low" });
       if (!res.ok) throw new Error(`data/hk-roads-${i}.json ${res.status}`);
       const part = decodeRoadsPart(await res.json());
@@ -481,6 +486,34 @@ export function routeOnRoads(from, to, mode = "vehicle") {
     for (const [, a, b] of pairs.slice(0, 8)) {
       mid = astar(a, b, mode);
       if (mid) { usedStart = a; usedGoal = b; break; }
+    }
+  }
+  if (!mid) {
+    // Border/airport facility roads can form a sizeable component
+    // disconnected from the main network (Lo Wu station roads):
+    // snapping there makes every A* fail and the caller travels a
+    // straight chord across the territory (taxi Lo Wu -> West
+    // Kowloon measured ~1 km off road). Retry with snap candidates
+    // that share a component, nearest first, so the route joins the
+    // connected network near the facility instead.
+    const compId = mode === "walk" ? compIdPed : compIdVeh;
+    if (compId) {
+      const starts = nearestNodes(from, mode, 1200);
+      const goals = nearestNodes(to, mode, 1200);
+      const pairs = [];
+      for (const a of starts) for (const b of goals) {
+        if (compId[a] !== compId[b] || compId[a] < 0) continue;
+        pairs.push([Math.hypot(GRAPH.nodes[a][0] - from.lat, GRAPH.nodes[a][1] - from.lng)
+          + Math.hypot(GRAPH.nodes[b][0] - to.lat, GRAPH.nodes[b][1] - to.lng), a, b]);
+      }
+      pairs.sort((x, y) => x[0] - y[0]);
+      for (const [, a, b] of pairs.slice(0, 12)) {
+        // Facility-to-city routes are long; the default expansion
+        // cap can exhaust before reaching the goal even on the
+        // connected network, so retry near-optimal with a big cap.
+        mid = astar(a, b, mode) || astar(a, b, mode, 160000, 1.5);
+        if (mid) { usedStart = a; usedGoal = b; break; }
+      }
     }
   }
   // Long cross-territory routes (Shenzhen border to south Lantau)

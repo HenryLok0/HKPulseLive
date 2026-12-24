@@ -9,8 +9,8 @@ import fs from "fs";
 import path from "path";
 import zlib from "zlib";
 import { fileURLToPath } from "url";
-import { decodeRoadsPart, buildAdjacency, setRoadsGraph, routeOnRoads } from "../js/roads.js?v=20261224b";
-import { loadOpenData, registry } from "../js/opendata.js?v=20261224b";
+import { decodeRoadsPart, buildAdjacency, setRoadsGraph, routeOnRoads } from "../js/roads.js?v=20261224e";
+import { loadOpenData, registry } from "../js/opendata.js?v=20261224e";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.window = { innerWidth: 1280 };

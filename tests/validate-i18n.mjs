@@ -67,6 +67,9 @@ const ALLOW = new Set([
   "GitHub", "Safari", "GPS", "householdType", "sortedMembers",
   "relationBetween", "kinById", "represents", "fmtWan", "commute",
   "context", "appVersion", "isFlatmates", "siteHost",
+  "clockLabel", "Ordered", "order", "kin", "mate", "race", "exam", "market",
+  // app9 template identifiers:
+  "replace", "sleep", "wx", "places", "routes", "stops",
 ]);
 
 let failures = 0;

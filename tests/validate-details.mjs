@@ -4,13 +4,16 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261224b";
+import { PulseEngine } from "../js/engine.js?v=20261224e";
 import {
-  announcements, carriedItem, clothingCue, festivalOn, habitLabel,
+  announcements, carriedItem, chaChaanNote, citizenDetailNote,
+  cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
+  festivalOn, habitLabel, hikingFlow, marketDiscountHour, mtrSeatNote,
+  racingDay, rainstormResponse, typhoonPrep,
   habitsFor, innerVoice, liveliness, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261224b";
+} from "../js/details.js?v=20261224e";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -189,6 +192,37 @@ const workPct = (working / engine.agents.length) * 100;
 console.log(`03:00 sleep=${sleepPct.toFixed(1)}% work=${workPct.toFixed(1)}% paired=${paired} households=${inHouseholds}`);
 check(sleepPct > 85 && sleepPct < 99, `03:00 sleep ${sleepPct.toFixed(1)}%`);
 check(workPct > 0.5, `03:00 working ${workPct.toFixed(1)}% (night city present)`);
+
+// Batch 3 (13 city-life items).
+check(!!mtrSeatNote({ id: 1, age: 72, activity: "commute" }, 0.9, "mtr"), "elderly seat note");
+check(mtrSeatNote({ id: 1, age: 30, activity: "home" }, 0.9, "mtr") === null, "no seat note at home");
+check(/落單/.test(chaChaanNote({ id: 2, activity: "meals" }, 12.8) || ""), "cha chaan order slang");
+check(marketDiscountHour(18.2) && !marketDiscountHour(12), "market discount hour");
+check(hikingFlow(new Date(2026, 11, 26), {}).level > hikingFlow(new Date(2026, 11, 26), { rainstorm: 1 }).level,
+  "hiking disperses in rain");
+check(examSeason(new Date(2026, 3, 15))?.dse === true, "DSE season April");
+check(examSeason(new Date(2026, 8, 15)) === null, "no exam season September");
+check(rainstormResponse(1).schoolsClosed === false && rainstormResponse(2).schoolsClosed
+  && rainstormResponse(3).workSuspended, "graded rainstorm response");
+check(/模擬/.test(rainstormResponse(2, false).text) && /天文台/.test(rainstormResponse(2, true).text),
+  "rainstorm source labelled");
+check(!!typhoonPrep({ typhoon: 3 }, 16) && !typhoonPrep({}, 16), "typhoon prep");
+check(racingDay(new Date(2026, 11, 23))?.venue === "happyValley", "Wed Happy Valley racing");
+check(racingDay(new Date(2026, 11, 27))?.venue === "shaTin", "Sun Sha Tin racing");
+check(racingDay(new Date(2026, 7, 5)) === null, "summer racing break");
+check(!!egressNote({ end: 22, venue: { name: "紅館", capacity: 12500 } }, 22.5), "concert egress");
+check(dawnLogistics(4).length >= 3 && dawnLogistics(13).length === 0, "dawn logistics");
+check(cityMomentAlbum(new Date(2026, 11, 24, 20, 0), {}).some((m) => m.id === "lights"), "light show album");
+check(!!citizenDetailNote({ id: 3, age: 70, activity: "commute" },
+  { hour: 8.2, loadRatio: 0.9, mode: "mtr", date: new Date(2026, 11, 24) }), "card detail note");
+// Red rainstorm closes schools in engine intent; amber does not.
+engine.world.rainstorm = 2;
+let atSchool = 0;
+for (const a of engine.agents.filter((x) => x.role === "secondary").slice(0, 200)) {
+  if (engine.rawIntent(a, new Date(2026, 11, 24, 9, 0)).activity === "school") atSchool += 1;
+}
+check(atSchool === 0, `red rainstorm students at school ${atSchool}`);
+engine.world.rainstorm = 0;
 
 console.log(failures ? `validate-details: ${failures} FAILURES` : "validate-details: PASS");
 process.exit(failures ? 1 : 0);
