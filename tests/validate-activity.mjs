@@ -5,8 +5,8 @@
  * travel-segment conversion, so commute/wait bands are wider; the
  * headline regression (23:00 sleep 85%) must never return.
  */
-import { PulseEngine } from "../js/engine.js?v=20261224v";
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261224v";
+import { PulseEngine } from "../js/engine.js?v=20261224w";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261224w";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {

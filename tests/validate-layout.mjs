@@ -229,7 +229,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261224v").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261224w").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -251,6 +251,8 @@ check(/--accent:#00e5c3/.test(css) && /--r-lg:20px/.test(css), "design tokens: o
 check(/\.top-actions\{[^}]*border-radius:var\(--r-md\)/.test(css), "top actions grouped as one control");
 check(/\.thumb-bar button:first-child\{background:var\(--accent\)/.test(css), "phone primary action highlighted");
 check(/button\.on,\.speed button\.on\{background:var\(--accent\)/.test(css), "active state accent, red reserved for live/alert");
+check(!renderJs.includes("Companion link for the selected citizen") && !renderJs.includes("rgba(244,114,182,0.75)"), "no pink companion link for selected citizen");
+check(renderJs.includes("drawSelected()"), "selected citizen highlight ring kept");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
