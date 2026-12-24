@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261225w";
+} from "./data.js?v=20261225x";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261225w";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225w";
+} from "./land.js?v=20261225x";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225x";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261225w";
+} from "./opendata.js?v=20261225x";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261225w";
+} from "./details.js?v=20261225x";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261225w";
+} from "./household.js?v=20261225x";
 
 function mulberry32(seed) {
   return function rand() {
@@ -3355,7 +3355,23 @@ export class PulseEngine {
 
   // Congestion factor by time of day, direction and live events. Road
   // modes slow in the peaks; rail only slows on a real delay.
-  congestionFactor(mode, from, to) {
+  // Incident line matching: suspended/delayed lists may carry line
+  // ids (ISL) or names （港島綫） depending on the source feed.
+  lineListed(list, nameOrId) {
+    if (!list?.length || !nameOrId) return false;
+    return list.some((x) => x === nameOrId
+      || MTR_LINES[x]?.name === nameOrId
+      || MTR_LINES[nameOrId]?.name === x);
+  }
+
+  railIncidentFactor(lineName) {
+    if (this.lineListed(this.world.suspendedLines, lineName)) return 0;
+    const delayed = this.world.delayedLines || [];
+    if (delayed.length) return this.lineListed(delayed, lineName) ? 0.5 : 1;
+    return this.world.mtrDelay ? 0.5 : 1;
+  }
+
+  congestionFactor(mode, from, to, lineName = null) {
     const minuteKey = Math.floor(this.simTime.getTime() / 60000);
     if (this._congestionMinute !== minuteKey) {
       this._congestionMinute = minuteKey;
@@ -3365,14 +3381,14 @@ export class PulseEngine {
       ? (((to.lat - 22.285) ** 2 + (to.lng - 114.165) ** 2)
         < ((from.lat - 22.285) ** 2 + (from.lng - 114.165) ** 2) ? 1 : 0)
       : 2;
-    const cacheKey = `${mode}|${inbound}|${this.world.jam}|${this.world.rainstorm}|${this.world.mtrDelay}`;
+    const cacheKey = `${mode}|${inbound}|${this.world.jam}|${this.world.rainstorm}|${this.world.mtrDelay}|${lineName || ""}|${(this.world.delayedLines || []).join(",")}|${(this.world.suspendedLines || []).join(",")}|${(this.world.closedTunnels || []).join(",")}`;
     if (this._congestionCache.has(cacheKey)) return this._congestionCache.get(cacheKey);
-    const result = this.computeCongestion(mode, inbound);
+    const result = this.computeCongestion(mode, inbound, lineName);
     this._congestionCache.set(cacheKey, result);
     return result;
   }
 
-  computeCongestion(mode, inbound) {
+  computeCongestion(mode, inbound, lineName = null) {
     const h = hourFloat(this.simTime);
     const peak = (h >= 7.3 && h < 9.6) || (h >= 17 && h < 19.6);
     let f = 1;
@@ -3387,7 +3403,9 @@ export class PulseEngine {
       if (this.world.rainstorm >= 2) f *= 0.82;
       else if (this.world.rainstorm >= 1) f *= 0.92;
     }
-    if ((mode === "mtr" || mode === "lrt") && this.world.mtrDelay) f *= 0.5;
+    if (mode === "mtr" || mode === "lrt") f *= Math.max(0.05, this.railIncidentFactor(lineName));
+    if (mode === "ferry" && this.world.typhoon >= 8) f *= 0.05;
+    if (mode === "tram" && this.world.typhoon >= 8) f *= 0.3;
     if (mode === "walk" && this.world.rainstorm >= 1) f *= 0.9;
     return f;
   }
@@ -4127,6 +4145,11 @@ export class PulseEngine {
     if (route.mode === "ferry" && this.world.typhoon >= 8) {
       return { count: 0, headway: null, oneWayMins: 0, inService: false };
     }
+    // Suspended line: no trains are planned at all, citizens reroute
+    // in transportRoll/planTransit instead of waiting for a ghost train.
+    if (route.mode === "mtr" && this.lineListed(this.world.suspendedLines, route.name)) {
+      return { count: 0, headway: null, oneWayMins: 0, inService: false };
+    }
     const peak = (hour >= 7.3 && hour < 9.6) || (hour >= 17 && hour < 19.6);
     const late = hour >= 23 || hour < 5.5;
     const evening = hour >= 19.6 && hour < 23;
@@ -4137,6 +4160,11 @@ export class PulseEngine {
     if (late) headway *= 1.6;
     if (early) headway *= 1.3;
     headway = Math.max(route.mode === "mtr" ? 1.8 : 2, headway);
+    // Delayed line runs a thinner service; road incidents thin bus/
+    // minibus frequency as vehicles bunch in the jam.
+    if (route.mode === "mtr" && this.railIncidentFactor(route.name) < 1) headway *= 1.8;
+    if ((route.mode === "bus" || route.mode === "minibus") && this.world.jam) headway *= 1.25;
+    if ((route.mode === "bus" || route.mode === "minibus") && (this.world.closedTunnels || []).length) headway *= 1.2;
     // One-way run time: GTFS runMin when present, else stop-polyline
     // length (circuity-adjusted) at the mode's average speed.
     let oneWayMins = route.runMin || 0;
@@ -4995,7 +5023,7 @@ export class PulseEngine {
       return;
     }
     const to = vehicle.path[vehicle.path.length - 1];
-    const congestion = this.congestionFactor(vehicle.kind, vehicle, to);
+    const congestion = this.congestionFactor(vehicle.kind, vehicle, to, vehicle.routeLabel);
     let target = vehicle.cruiseKmh * congestion;
     // Expressway-length straight segments allow the higher road limit;
     // short urban segments cap speed like a city street.
@@ -5006,7 +5034,8 @@ export class PulseEngine {
       if (vehicle.kind === "bus") target = Math.min(target, 70);
       if (vehicle.kind === "minibus") target = Math.min(target, 80);
     }
-    if ((vehicle.kind === "mtr" || vehicle.kind === "lrt") && this.world.mtrDelay) {
+    if ((vehicle.kind === "mtr" || vehicle.kind === "lrt")
+      && this.railIncidentFactor(vehicle.routeLabel) < 1) {
       vehicle.delayMins = this.world.mtrDelayMins || 12;
     } else if (vehicle.kind === "mtr" || vehicle.kind === "lrt") {
       vehicle.delayMins = 0;
@@ -5287,10 +5316,21 @@ export class PulseEngine {
         lrt: ["lrt"], ferry: ["ferry"],
       };
       let legs = planTransit(from, dest, { modes: modeSets[mode] });
+      const legSuspended = (ls) => (ls || []).some((l) => l.route.mode === "mtr"
+        && this.lineListed(this.world.suspendedLines, l.route.name));
+      if (legSuspended(legs)) {
+        // Suspended line in the itinerary: replan on surface modes.
+        legs = planTransit(from, dest, { modes: ["bus", "minibus", "tram", "ferry", "lrt"] });
+        if (legSuspended(legs)) legs = null;
+      }
       if (!legs) {
         // No direct service in the chosen mode: try the wider network
         // rather than inventing a route or fake stops.
         legs = planTransit(from, dest, { modes: ["mtr", "lrt", "bus", "minibus", "tram", "ferry"] });
+        if (legSuspended(legs)) {
+          legs = planTransit(from, dest, { modes: ["bus", "minibus", "tram", "ferry", "lrt"] });
+          if (legSuspended(legs)) legs = null;
+        }
       }
       if (legs && legs.length) {
         let cursor = from;
@@ -5303,7 +5343,9 @@ export class PulseEngine {
           }
           segments.push({
             kind: "wait", mode: route.mode, stop: leg.boardStop,
-            estMins: Math.max(1, (route.headwayMins || 10) / 2),
+            estMins: Math.max(1, ((route.headwayMins || 10) / 2)
+              * (route.mode === "mtr" && this.railIncidentFactor(route.name) < 1 ? 2.2 : 1)
+              * ((route.mode === "bus" || route.mode === "minibus") && this.world.jam ? 1.6 : 1)),
           });
           const rideKm = Math.max(0.3, kmBetween(leg.boardStop, leg.alightStop) * 1.15);
           segments.push({
@@ -5529,7 +5571,7 @@ export class PulseEngine {
     };
   }
 
-  transportRoll(agent, from, dest) {
+  transportRollBase(agent, from, dest) {
     // Deterministic per person and destination so the duration estimate,
     // the itinerary card and the live trip all choose the same mode.
     const key = agent.id * 3.7 + Math.round(dest.lat * 200) + Math.round(dest.lng * 200) * 1.3;
@@ -5555,6 +5597,29 @@ export class PulseEngine {
     if (roll < 87.2) return "coach";
     if (roll < 88.0) return "ferry";
     return lastTrainGone ? "bus" : "mtr";
+  }
+
+  // Incident propagation to citizens: mode choice reacts to the same
+  // world state that slows/stops vehicles, so people reroute instead
+  // of boarding suspended lines or sitting in a closed-tunnel jam.
+  transportRoll(agent, from, dest) {
+    const base = this.transportRollBase(agent, from, dest);
+    const roll = this.hash(agent.id * 7.3 + Math.round(dest.lat * 100) + 913) * 100;
+    const suspended = (this.world.suspendedLines || []).length > 0;
+    const delayed = this.world.mtrDelay || (this.world.delayedLines || []).length > 0;
+    const roadBad = this.world.jam || (this.world.closedTunnels || []).length > 0;
+    if (base === "ferry" && this.world.typhoon >= 8) return roll < 70 ? "mtr" : "bus";
+    if ((base === "mtr" || base === "lightRail") && suspended) {
+      return roll < 55 ? "bus" : roll < 75 ? "taxi" : roll < 90 ? "minibus" : "walk";
+    }
+    if ((base === "mtr" || base === "lightRail") && delayed && roll < 35) {
+      return roll < 20 ? "bus" : "taxi";
+    }
+    if (["bus", "minibus", "car", "taxi", "companyBus", "coach"].includes(base) && roadBad && roll < 40) {
+      return "mtr";
+    }
+    if (base === "walk" && this.world.rainstorm >= 3 && roll < 60) return "bus";
+    return base;
   }
 
   pickBusRoute(from, dest, agent) {
