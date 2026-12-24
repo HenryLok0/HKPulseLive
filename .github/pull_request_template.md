@@ -10,6 +10,12 @@
 - [ ] New data cites its open-data source and licence/attribution.
 - [ ] No analytics, trackers, personal data or email addresses added.
 
+## Honesty checklist
+
+Small changes (typos, docs, styling) can skip this checklist — tick only what applies, or delete the section.
+
+- [ ] Citizens stay fictional...
+
 ## Tests
 
 <!-- Paste the suites you ran, e.g.
