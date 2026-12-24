@@ -3,8 +3,8 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { setRoadsGraph, routeOnRoads, snapToRoad, tunnelAlignments, decodeRoadsPart, buildAdjacency } from "../js/roads.js?v=20261225s";
-import { railSegmentUnderground, pointAtKm } from "../js/engine.js?v=20261225s";
+import { setRoadsGraph, routeOnRoads, snapToRoad, tunnelAlignments, decodeRoadsPart, buildAdjacency } from "../js/roads.js?v=20261225u";
+import { railSegmentUnderground, pointAtKm } from "../js/engine.js?v=20261225u";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let failures = 0;
@@ -118,6 +118,11 @@ if (fs.existsSync(railPath)) {
   const renderSrc = fs.readFileSync(path.join(root, "js/render.js"), "utf8");
   check(renderSrc.includes("railTrackLines"), "MTR lines must draw on track geometry");
   check(renderSrc.includes("drawRailVehicle"), "train body must follow track polyline");
+  // Both directions drawn: reverse trains run on a parallel track,
+  // so deduping drawn lines by termini offsets half the trains from
+  // the drawn line (measured mean 7-15 m, LRT loops erased whole).
+  check(!renderSrc.includes("pairKey"), "railTrackLines must draw both directions, no termini dedupe");
+  check(Object.keys(rail.lines).length === 46, "all 46 rail route-directions have track geometry to draw");
   check(!/lane = 0\.000035;\n      const lat = vehicle\.lat/.test(renderSrc),
     "lane offset must not apply to rail/ferry/tram");
 }

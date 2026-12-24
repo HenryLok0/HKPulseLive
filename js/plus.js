@@ -8,11 +8,11 @@
  * anomaly detection, personalised commute, TV mode, widget equivalent,
  * community corrections, research export, low-end mode, governance.
  * Cantonese UI; modelled/estimated values are labelled as such. */
-import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261225s";
-import { nearestPlaces } from "./opendata.js?v=20261225s";
-import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261225s";
-import { pickSurname, relationBetween } from "./household.js?v=20261225s";
-import { drawShareCard } from "./reliability.js?v=20261225s";
+import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261225u";
+import { nearestPlaces } from "./opendata.js?v=20261225u";
+import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261225u";
+import { pickSurname, relationBetween } from "./household.js?v=20261225u";
+import { drawShareCard } from "./reliability.js?v=20261225u";
 
 let ctx = null;
 const $ = (id) => document.getElementById(id);
@@ -69,7 +69,8 @@ function sheetHtml() {
       <button type="button" class="ghost" id="plusClose">關閉</button></div>
     <div class="feat-body" id="plusBody" tabindex="0"></div></div></div>
   <div id="tourBar" class="tour-bar hidden" role="status"></div>
-  <div id="tvBar" class="tv-bar hidden"><b>HK Pulse Live</b><span id="tvCaption"></span>
+  <div id="tvBar" class="tv-bar hidden"><b>HK Pulse Live</b><span id="tvCaption" role="status"></span>
+    <button type="button" id="tvPause">暫停</button><button type="button" id="tvNext">下一場</button>
     <button type="button" id="tvExit">離開電視模式 (Esc)</button></div>`;
 }
 function openPlus(tab) { activeTab = tab || activeTab; $("plusSheet").classList.add("open"); renderPlus(); $("plusClose").focus(); }
@@ -156,7 +157,7 @@ function stopTour() { if (tourState) clearTimeout(tourState.timer); tourState = 
 function renderTours(body) {
   body.innerHTML = `<h3>導賞模式</h3><p class="hint">鏡頭自動帶你睇香港，附字幕；可暫停、跳站、隨時離開。減少動態效果開啟時停留時間會加長。</p>
     <div class="feat-scenarios">${TOURS.map((t) => `<button type="button" data-tour="${t.id}">▶ ${esc(t.title)}</button>`).join("")}</div>
-    <h3>電視／環境模式</h3><p class="hint">全屏無介面城市脈搏＋自動導賞，啱電視同辦公室大屏；撳 Esc 或畫面按鈕離開。</p>
+    <h3>電視／環境模式</h3><p class="hint">全屏無限輪播：全港、十八區、市民、交通同活動場景不停轉換，直至你撳離開或 Esc 先停；啱電視同辦公室大屏。</p>
     <button type="button" id="btnTv">進入電視模式</button>
     <h3>分享卡</h3><p class="hint">生成分享圖（模擬時間、地點、數據摘要同網站地址，冇個人資料），下載或者用系統分享。</p>
     <div class="row-btns">
@@ -169,14 +170,113 @@ function renderTours(body) {
   $("btnPostcard").onclick = () => makePostcard("city");
   $("btnCitizenCard").onclick = () => makePostcard("citizen");
 }
+/* TV mode: infinite scene rotation until the user exits. Scenes are
+   generated live from the running simulation (districts, citizens,
+   vehicles, today's events, guided-tour stops, territory overview),
+   shuffled in bags so kinds vary and recent scenes do not repeat.
+   One timer only; no extra rendering work beyond the camera move. */
+const TV_TEXT = {
+  "zh-HK": { pause: "暫停", resume: "繼續", next: "下一場", exit: "離開電視模式 (Esc)",
+    territory: "全港脈搏", district: "地區脈搏", citizen: "一位市民", transport: "交通脈搏",
+    event: "今日活動", tour: "城市角落", scene: "場景", simNote: "模擬市民，唔係追蹤真人" },
+  "zh-CN": { pause: "暂停", resume: "继续", next: "下一场", exit: "离开电视模式 (Esc)",
+    territory: "全港脉搏", district: "地区脉搏", citizen: "一位市民", transport: "交通脉搏",
+    event: "今日活动", tour: "城市角落", scene: "场景", simNote: "模拟市民，不是追踪真人" },
+  en: { pause: "Pause", resume: "Resume", next: "Next scene", exit: "Exit TV mode (Esc)",
+    territory: "Hong Kong pulse", district: "District pulse", citizen: "One citizen", transport: "Transport pulse",
+    event: "Today's event", tour: "City corner", scene: "Scene", simNote: "Simulated citizens, not real tracking" },
+};
+const TV_DISTRICT_EN = { CW: "Central and Western", WC: "Wan Chai", EST: "Eastern", STH: "Southern",
+  YTM: "Yau Tsim Mong", SSP: "Sham Shui Po", KC: "Kowloon City", WTS: "Wong Tai Sin", KT: "Kwun Tong",
+  SK: "Sai Kung", TW: "Tsuen Wan", TM: "Tuen Mun", YL: "Yuen Long", NTH: "North", TP: "Tai Po",
+  ST: "Sha Tin", KWT: "Kwai Tsing", ISL: "Islands" };
+const TV_MODE = { bus: ["巴士", "巴士", "Bus"], minibus: ["小巴", "小巴", "Minibus"], mtr: ["港鐵", "港铁", "MTR"],
+  lrt: ["輕鐵", "轻铁", "Light Rail"], tram: ["電車", "电车", "Tram"], ferry: ["渡輪", "渡轮", "Ferry"],
+  taxi: ["的士", "的士", "Taxi"], car: ["私家車", "私家车", "Car"] };
+let tvState = null;
+const tvLang = () => { const l = localStorage.getItem("hkpulse-lang"); return TV_TEXT[l] ? l : "zh-HK"; };
+const tvT = () => TV_TEXT[tvLang()];
+function tvShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function tvPick(list, recent, keyOf) {
+  if (!list?.length) return null;
+  for (let tries = 0; tries < 12; tries++) {
+    const item = list[Math.floor(Math.random() * list.length)];
+    if (!recent.includes(keyOf(item))) return item;
+  }
+  return list[Math.floor(Math.random() * list.length)];
+}
+function tvScene(kind) {
+  const e = ctx.engine(); const lang = tvLang(); const t = tvT();
+  const time = e.simTime.toLocaleTimeString(lang === "en" ? "en-HK" : lang, { hour: "2-digit", minute: "2-digit", hour12: false });
+  if (kind === "district") {
+    const d = tvPick(ctx.districts, tvState.recent, (x) => `d:${x.id}`);
+    if (d) return { key: `d:${d.id}`, lat: d.lat, lng: d.lng, zoom: 13,
+      caption: `${t.district} · ${lang === "en" ? (TV_DISTRICT_EN[d.id] || d.name) : d.name} · ${time}` };
+  }
+  if (kind === "citizen") {
+    const visible = e.agents.filter((a) => !a.underground && Number.isFinite(a.lat));
+    const a = tvPick(visible, tvState.recent, (x) => `c:${x.id}`);
+    if (a) return { key: `c:${a.id}`, lat: a.lat, lng: a.lng, zoom: 16,
+      caption: `${t.citizen} · ${a.name} · ${a.jobLabel || a.roleLabel || ""} · ${ctx.activities[a.activity]?.label || ""}${a.place ? ` · ${a.place}` : ""}` };
+  }
+  if (kind === "transport") {
+    const visible = (e.vehicles || []).filter((v) => !v.underground && Number.isFinite(v.lat) && TV_MODE[v.kind || v.mode]);
+    const v = tvPick(visible, tvState.recent, (x) => `v:${x.id ?? x.routeName ?? x.lat}`);
+    if (v) { const mode = TV_MODE[v.kind || v.mode][lang === "en" ? 2 : lang === "zh-CN" ? 1 : 0];
+      return { key: `v:${v.id ?? v.routeName ?? v.lat}`, lat: v.lat, lng: v.lng, zoom: 15,
+        caption: `${t.transport} · ${mode}${v.routeName ? ` ${v.routeName}` : ""} · ${time}` }; }
+  }
+  if (kind === "event") {
+    const evs = (e.eventsToday?.() || []).filter((ev) => ev.venue && Number.isFinite(ev.venue.lat));
+    const ev = tvPick(evs, tvState.recent, (x) => `e:${x.label}`);
+    if (ev) return { key: `e:${ev.label}`, lat: ev.venue.lat, lng: ev.venue.lng, zoom: 15,
+      caption: `${t.event} · ${ev.venue.name || ""} ${ev.label} · ${time}` };
+  }
+  if (kind === "tour") {
+    const stops = TOURS.flatMap((tour) => tour.stops.map((s) => ({ tour, s })));
+    const hit = tvPick(stops, tvState.recent, (x) => `t:${x.s[3]}`);
+    if (hit) return { key: `t:${hit.s[3]}`, lat: hit.s[0], lng: hit.s[1], zoom: hit.s[2],
+      caption: `${t.tour} · ${hit.s[3]} · ${time}` };
+  }
+  const stats = e.stats?.(); const top = stats ? Object.entries(stats.counts).sort((a, b) => b[1] - a[1])[0] : null;
+  return { key: "territory", lat: 22.352, lng: 114.145, zoom: 11,
+    caption: `${t.territory} · ${time}${top ? ` · ${ctx.activities[top[0]]?.label || top[0]} ${pct(top[1], e.agents.length).toFixed(0)}%` : ""} · ${t.simNote}` };
+}
+function tvStep() {
+  if (!tvState || tvState.paused) return;
+  if (!tvState.bag.length) tvState.bag = tvShuffle(["territory", "district", "citizen", "transport", "district", "event", "tour", "citizen", "transport", "district"]);
+  const scene = tvScene(tvState.bag.pop());
+  tvState.sceneNo += 1;
+  tvState.recent = [...tvState.recent, scene.key].slice(-8);
+  const r = ctx.renderer();
+  const reduced = document.documentElement.classList.contains("reduced-motion");
+  if (r?.map?.flyTo && !reduced) r.map.flyTo([scene.lat, scene.lng], scene.zoom, { duration: 1.8 });
+  else r?.flyToPoint?.(scene.lat, scene.lng, scene.zoom);
+  const cap = $("tvCaption");
+  cap.classList.remove("tv-fade"); void cap.offsetWidth; cap.classList.add("tv-fade");
+  cap.textContent = `${tvT().scene} ${tvState.sceneNo} · ${scene.caption}`;
+  clearTimeout(tvState.timer);
+  tvState.timer = setTimeout(tvStep, reduced ? 15000 : 9000);
+}
+function tvSyncButtons() {
+  const t = tvT();
+  $("tvPause").textContent = tvState?.paused ? t.resume : t.pause;
+  $("tvNext").textContent = t.next;
+  $("tvExit").textContent = t.exit;
+}
 function enterTv() {
+  stopTour();
   document.body.classList.add("tv-mode");
   $("tvBar").classList.remove("hidden");
   closePlus();
   document.documentElement.requestFullscreen?.().catch(() => {});
-  startTour(TOURS[Math.floor(Math.random() * TOURS.length)], true);
+  tvState = { timer: null, paused: false, sceneNo: 0, bag: [], recent: [] };
+  tvSyncButtons();
+  tvStep();
 }
 function exitTv() {
+  if (tvState) clearTimeout(tvState.timer);
+  tvState = null;
   document.body.classList.remove("tv-mode");
   $("tvBar").classList.add("hidden");
   stopTour();
@@ -822,6 +922,12 @@ export function initPlus(context) {
   document.querySelectorAll("[data-plus-tab]").forEach((b) => b.onclick = () => { activeTab = b.dataset.plusTab; renderPlus(); });
   $("btnExplore")?.addEventListener("click", () => openPlus("tours"));
   $("tvExit").onclick = exitTv;
+  $("tvNext").onclick = () => { if (tvState) { tvState.paused = false; tvSyncButtons(); clearTimeout(tvState.timer); tvStep(); } };
+  $("tvPause").onclick = () => { if (!tvState) return; tvState.paused = !tvState.paused;
+    clearTimeout(tvState.timer); tvSyncButtons(); if (!tvState.paused) tvStep(); };
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && tvState && document.body.classList.contains("tv-mode")) exitTv();
+  });
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { closePlus(); if (document.body.classList.contains("tv-mode")) exitTv(); stopTour(); }
   });
