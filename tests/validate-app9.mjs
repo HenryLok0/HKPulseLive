@@ -2,7 +2,7 @@
  * loading words, battery plan, data sources honesty. */
 import assert from "node:assert";
 import { TOUR_STEPS, DATA_SOURCES, todayLine, featuredMoment, loadingWords, batteryPlan }
-  from "../js/app9.js?v=20261224v";
+  from "../js/app9.js?v=20261225d";
 
 assert.equal(TOUR_STEPS.length, 3);
 assert.ok(TOUR_STEPS.reduce((s, x) => s + x.ms, 0) <= 12000, "tour ~10s");

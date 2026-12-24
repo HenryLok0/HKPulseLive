@@ -229,7 +229,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261224v").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225d").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -249,8 +249,22 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 /* ---- professional design system guards --------------------------- */
 check(/--accent:#00e5c3/.test(css) && /--r-lg:20px/.test(css), "design tokens: one accent, radius scale");
 check(/\.top-actions\{[^}]*border-radius:var\(--r-md\)/.test(css), "top actions grouped as one control");
+check(!/\.top-actions\s*\{[^}]*display:\s*none/.test(css), "top actions never hidden by default (desktop search visible)");
+check(/\.top-actions\{display:flex;flex:0 0 auto;margin-left:auto/.test(css), "top actions visible on desktop widths");
+check(/@media \(max-width:699px\)[\s\S]*?\.top-actions\{grid-area:actions;display:flex/.test(css), "top actions visible on phone");
+check(!/\.top-actions \.github-link\{display:none\}/.test(css), "GitHub top-right icon visible on phone too");
+check(/\.top-actions \.github-link\{display:inline-flex;flex:0 0 44px;min-width:44px;min-height:44px\}/.test(css), "GitHub icon 44px top-right");
 check(/\.thumb-bar button:first-child\{background:var\(--accent\)/.test(css), "phone primary action highlighted");
 check(/button\.on,\.speed button\.on\{background:var\(--accent\)/.test(css), "active state accent, red reserved for live/alert");
+check(!renderJs.includes("Companion link for the selected citizen") && !renderJs.includes("rgba(244,114,182,0.75)"), "no pink companion link for selected citizen");
+check(renderJs.includes("drawSelected()"), "selected citizen highlight ring kept");
+check(renderJs.includes("4 + crowd.level * 3"), "MTR station crowding rings small and subtle");
+
+check(html.includes('id="btnSettings"') && html.includes('data-i18n-aria="settings"'), "settings button top-right with trilingual label");
+check(/\.top-actions \.settings-btn\{[^}]*min-width:44px;min-height:44px/.test(css), "settings button 44px touch target");
+check(featuresJs.includes('openSheet("settings")'), "settings button opens settings sheet");
+for (const id of ["featBasemap","featLang","featTier","featBalance","featBattery","featLowEnd","featSound","featFont","featRm","featReset"])
+  check(featuresJs.includes(`id="${id}"`), `settings consolidates ${id}`);
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);

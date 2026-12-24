@@ -4,7 +4,7 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261224v";
+import { PulseEngine } from "../js/engine.js?v=20261225d";
 import {
   announcements, carriedItem, chaChaanNote, citizenDetailNote, companionTogether,
   cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
@@ -13,7 +13,7 @@ import {
   habitsFor, innerVoice, liveliness, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261224v";
+} from "../js/details.js?v=20261225d";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -27,7 +27,7 @@ const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${m
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand } from "../js/land.js?v=20261224v";
+import { loadLand } from "../js/land.js?v=20261225d";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.fetch = async (url) => {
   const text = fs.readFileSync(path.resolve(root, String(url).split("?")[0]), "utf8");
@@ -254,6 +254,42 @@ for (const a of engine.agents.filter((x) => x.role === "secondary").slice(0, 200
 }
 check(atSchool === 0, `red rainstorm students at school ${atSchool}`);
 engine.world.rainstorm = 0;
+
+// Realism batch (2026-12-24): border queues, weather behaviour,
+// payday cycle, school calendar, event egress wave, handover
+// peaks, island ferry queues. Labelled modelled estimates.
+{
+  const sample = engine.agents.slice(0, 1500);
+  const countPlace = (date, re) => sample.filter((a) =>
+    re.test(engine.rawIntent(a, date).place || "")).length;
+  // Saturday morning border queue labels exist; weekday fewer.
+  const satQ = countPlace(new Date(2026, 11, 26, 9, 45), /過關排隊/);
+  const wedQ = countPlace(new Date(2026, 11, 23, 9, 45), /過關排隊/);
+  console.log(`border queue labels Sat=${satQ} Wed=${wedQ}`);
+  check(satQ > wedQ, "Saturday border queues should exceed weekday");
+  // Weekend island ferry queues at Central piers.
+  const ferryQ = countPlace(new Date(2026, 11, 26, 9, 45), /中環碼頭排隊上船/);
+  console.log(`island ferry queue labels Sat=${ferryQ}`);
+  check(ferryQ > 0, "weekend island ferry queues should exist");
+  // Payday window lifts shopping/dining labels vs mid-month.
+  const payday = countPlace(new Date(2026, 11, 30, 19, 0), /出糧/);
+  const midMonth = countPlace(new Date(2026, 11, 16, 19, 0), /出糧/);
+  console.log(`payday labels month-end=${payday} mid-month=${midMonth}`);
+  check(payday > 0 && midMonth === 0, "payday cycle should only fire in payday window");
+  // School calendar: summer holiday students not at school.
+  const summerSchool = sample.filter((a) => a.role === "secondary")
+    .filter((a) => engine.rawIntent(a, new Date(2026, 7, 10, 10, 0)).activity === "school").length;
+  check(summerSchool === 0, `summer holiday secondary at school ${summerSchool}`);
+  // Weather: rain converts outdoor exercise away.
+  engine.world.rainstorm = 1;
+  const rainyExercise = sample.filter((a) =>
+    engine.rawIntent(a, new Date(2026, 11, 26, 10, 0)).activity === "exercise").length;
+  engine.world.rainstorm = 0;
+  const dryExercise = sample.filter((a) =>
+    engine.rawIntent(a, new Date(2026, 11, 26, 10, 0)).activity === "exercise").length;
+  console.log(`exercise Sat 10:00 rain=${rainyExercise} dry=${dryExercise}`);
+  check(rainyExercise <= dryExercise, "rain should not increase outdoor exercise");
+}
 
 console.log(failures ? `validate-details: ${failures} FAILURES` : "validate-details: PASS");
 process.exit(failures ? 1 : 0);

@@ -8,7 +8,7 @@
  *    labelled riding before boarding (wait/walk segments come first);
  *  - road vehicles sit on/near road geometry and speeds stay within the
  *    realistic mode limits;
- *  - activity categories <= 15;
+ *  - activity categories === 17 (incl. northbound/outbound);
  *  - no ambient fake-traffic code path remains in render.js;
  *  - boarded citizens' positions equal their vehicle's position and
  *    passenger counts are consistent;
@@ -21,13 +21,13 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261224v";
-import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261224v";
-import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261224v";
-import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261224v";
-import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261224v";
-import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261224v";
-import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261224v";
+import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261225d";
+import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261225d";
+import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261225d";
+import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261225d";
+import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261225d";
+import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261225d";
+import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261225d";
 {
   // Pavement offset: interior points of a carriageway-centreline walk
   // path are offset ~4.5 m to the side; endpoints exact; footway
@@ -131,7 +131,8 @@ function check(cond, message) {
 }
 
 // Static checks first.
-check(Object.keys(ACTIVITIES).length <= 15, `activity categories ${Object.keys(ACTIVITIES).length} > 15`);
+check(Object.keys(ACTIVITIES).length === 17, `activity categories ${Object.keys(ACTIVITIES).length} !== 17`);
+check(!!ACTIVITIES.northbound && !!ACTIVITIES.outbound, "northbound/outbound categories missing");
 const renderSrc = fs.readFileSync(path.join(root, "js/render.js"), "utf8");
 check(!renderSrc.includes("seedStreetTraffic"), "ambient seedStreetTraffic still in render.js");
 check(!renderSrc.includes("drawTraffic"), "ambient drawTraffic still in render.js");

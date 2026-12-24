@@ -12,9 +12,9 @@
  * standing at home or on a hillside.
  */
 
-import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261224v";
+import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261225d";
 
-const VERSION = "20261224v";
+const VERSION = "20261225d";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -60,6 +60,11 @@ export const ACTIVITY_PLACE_TYPES = {
   exercise: ["venue", ...EXERCISE_TYPES],
   nightlife: ["venue", ...NIGHTLIFE_TYPES],
   outing: ["venue", ...OUTING_TYPES],
+  // Absent-from-Hong-Kong states: anchored at the border/airport
+  // crossing point and labelled as departed, never drawn at a fake
+  // Shenzhen/overseas position presented as Hong Kong.
+  northbound: ["border", "transport_hub"],
+  outbound: ["absent", "transport_hub"],
   commute: ["transit"],
   wait: ["transit"],
 };

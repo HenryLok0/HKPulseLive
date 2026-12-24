@@ -1,17 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261224v";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel, mtrLineName } from "./data.js?v=20261225d";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224v";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224v";
-import { PulseRenderer } from "./render.js?v=20261224v";
-import { loadLand } from "./land.js?v=20261224v";
-import { loadRoads } from "./roads.js?v=20261224v";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224v";
+} from "./apis.js?v=20261225d";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225d";
+import { PulseRenderer } from "./render.js?v=20261225d";
+import { loadLand } from "./land.js?v=20261225d";
+import { loadRoads } from "./roads.js?v=20261225d";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225d";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -20,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224v"),
-      import("./plus.js?v=20261224v"),
+      import("./features.js?v=20261225d"),
+      import("./plus.js?v=20261225d"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -42,7 +41,16 @@ function showScenarioBanner(text) {
   loadPanels().then((f) => f.showScenarioBanner?.(text)).catch(() => {});
 }
 function parseShareParams() {
-  const p = new URLSearchParams(location.search);
+  let p = new URLSearchParams(location.search);
+  // Resume state saved before a user-consented reload (quality change,
+  // battery saver, service-worker update): restore seed/time/view/
+  // selection when the URL itself carries no share params.
+  if (!p.has("seed") && !p.has("t")) {
+    try {
+      const saved = sessionStorage.getItem("hkpulse-resume");
+      if (saved) { p = new URLSearchParams(saved); sessionStorage.removeItem("hkpulse-resume"); }
+    } catch { /* ignore */ }
+  }
   const num = (k) => { const v = Number(p.get(k)); return Number.isFinite(v) && p.has(k) ? v : null; };
   return {
     seed: num("seed"), time: p.get("t"), lat: num("lat"), lng: num("lng"), zoom: num("z"),
@@ -55,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224v";
-import { relationBetween } from "./household.js?v=20261224v";
+} from "./details.js?v=20261225d";
+import { relationBetween } from "./household.js?v=20261225d";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224v";
+} from "./reliability.js?v=20261225d";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261224v";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261224v";
+import { initApp9, loadingWords } from "./app9.js?v=20261225d";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261225d";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -506,6 +514,24 @@ function clockLabel(date) {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+// 天氣影響 category: card shows the specific reason, derived from the
+// live/simulated world state and where the citizen actually is.
+function weatherReason(agent, placeOverride) {
+  const w = engine.world || {};
+  const place = String(placeOverride || agent.place || "");
+  const home = agent.homeName || agent.district || "屋企";
+  const atHome = !place || place.includes("屋企") || place.includes(home);
+  const inMall = /商場|廣場|中心/.test(place) && !atHome;
+  if (w.typhoon >= 8) return atHome ? `颱風留家，留喺${home}` : `颱風下留喺${place}室內`;
+  if (w.rainstorm >= 3) return atHome ? `黑雨留家，留喺${home}` : `黑雨下留喺${place}室內`;
+  if (w.rainstorm === 2) return inMall ? `紅雨，喺${place}避雨` : "紅雨避雨，留喺室內";
+  if (w.rainstorm >= 1) return inMall ? `喺${place}避雨` : "簷篷下避雨";
+  if (w.hot) return inMall ? `酷熱，喺${place}避暑` : "酷熱避暑，留喺室內";
+  if (w.cold) return `寒冷，留喺${home}室內`;
+  if (w.typhoon >= 1) return "颱風訊號下留喺室內";
+  return `留喺${home}室內等天氣好轉`;
+}
+
 function nowTextBase(agent) {
   const place = agent.place || agent.homeName || agent.district;
   const hour = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
@@ -516,7 +542,7 @@ function nowTextBase(agent) {
   if (agent.activity === "sleep") return `喺${stayLabel(agent)}瞓緊覺`;
   if (agent.activity === "home") return `喺${stayLabel(agent)}${agent.subActivity || "休息"}，暫時未出門`;
   if (agent.activity === "chores") return `喺${stayLabel(agent)}${agent.subActivity || "做家務"}`;
-  if (agent.activity === "shelter") return `留喺${agent.homeName || agent.district}室內避風避雨`;
+  if (agent.activity === "shelter") return weatherReason(agent);
   if (agent.activity === "work") return `喺${place}返緊工`;
   if (agent.activity === "school") return `喺${place}返緊學`;
   if (agent.activity === "commute" || agent.activity === "wait") {
@@ -910,7 +936,7 @@ function dayRowText(agent, row) {
   const home = stayLabel(agent);
   if (activity === "sleep") return `喺${home}瞓覺`;
   if (activity === "home") return `喺${home}休息`;
-  if (activity === "shelter") return `留喺${agent.homeName}室內避風避雨`;
+  if (activity === "shelter") return weatherReason(agent, place);
   if (activity === "work") return `喺${place}返工`;
   if (activity === "school") return isStudent ? `喺${place}上堂` : `喺${place}返學`;
   if (activity === "commute" || activity === "wait") {
@@ -1422,15 +1448,11 @@ function searchAgents(query) {
 // loaded registry (no extra download); input is debounced and every
 // group is capped so typing stays smooth on phone.
 const MODE_LABEL = { mtr: "港鐵", lrt: "輕鐵", bus: "巴士", minibus: "小巴", ferry: "渡輪", tram: "電車" };
-const MTR_LINE_ZH = {
-  AEL: "機場快綫", DRL: "迪士尼綫", EAL: "東鐵綫", ISL: "港島綫", KTL: "觀塘綫",
-  SIL: "南港島綫", TCL: "東涌綫", TKL: "將軍澳綫", TML: "屯馬綫", TWL: "荃灣綫",
-};
 let searchTimer = null;
 const recentSearches = [];
 
 function routeTitle(route) {
-  if (route.mode === "mtr") return `${MTR_LINE_ZH[route.name] || route.longName || route.name}（${route.name}）`;
+  if (route.mode === "mtr") return mtrLineName(route.name, uiLang());
   if (route.mode === "lrt") return `輕鐵 ${route.name} 線`;
   if (route.mode === "ferry" || route.mode === "tram") return route.name;
   return `${operatorLabel(route.operator)} ${route.name}`.trim();
@@ -1947,6 +1969,7 @@ function bindUi() {
     qSel.addEventListener("change", () => {
       localStorage.setItem("hkpulse-quality", qSel.value);
       sessionStorage.removeItem("hkpulse-auto-tier");
+      saveResumeState();
       window.location.reload();
     });
   }
@@ -2219,12 +2242,15 @@ function loop(now) {
   state.heatTick += dt;
   state.uiTick += dt;
   state.statsTick = (state.statsTick || 0) + dt;
-  const heatInterval = isPhone() ? 2.5 : renderer.qualityLevel >= 2 ? 1.8 : 0.9;
+  // Fast-forward: panels/heat/stats refresh less often (numbers
+  // change every simulated minute anyway); clock stays current.
+  const fast = engine.speed >= 600 ? 4 : engine.speed > 20 ? 2 : 1;
+  const heatInterval = (isPhone() ? 2.5 : renderer.qualityLevel >= 2 ? 1.8 : 0.9) * fast;
   if (state.heatTick > heatInterval) {
     renderer.updateHeat();
     state.heatTick = 0;
   }
-  if (state.uiTick > (isPhone() ? 1 : 0.5)) {
+  if (state.uiTick > (isPhone() ? 1 : 0.5) * fast) {
     $("clockChip").textContent = `${formatClock(engine.simTime)}${engine.speed > 1 ? ` · ${engine.speed}x` : ""}`;
     $("moodChip").textContent = moodText();
     const news = simNews();
@@ -2240,7 +2266,7 @@ function loop(now) {
     state.uiTick = 0;
   }
   // Panel numbers refresh every 3 seconds (6 on phones).
-  if (state.statsTick > (isPhone() ? 6 : 3)) {
+  if (state.statsTick > (isPhone() ? 6 : 3) * fast) {
     updateStats();
     state.statsTick = 0;
   }
@@ -2290,7 +2316,22 @@ function agentCountForQuality() {
 // Auto quality: sustained low FPS steps down, sustained high FPS on
 // desktop steps up once; cooldown + session persistence = hysteresis,
 // no oscillation. Manual choice disables auto adjustment.
-let qFrames = 0; let fpsSince = performance.now(); let fpsCooldownUntil = 0;
+// Save view state before any user-consented reload so the city comes
+// back where the user left it. Never reload without consent.
+function saveResumeState() {
+  try {
+    const p = new URLSearchParams();
+    if (engine?.seedValue != null) p.set("seed", String(engine.seedValue));
+    if (engine?.simTime) p.set("t", engine.simTime.toISOString());
+    const c = renderer?.map?.getCenter?.();
+    if (c) { p.set("lat", c.lat.toFixed(5)); p.set("lng", c.lng.toFixed(5)); p.set("z", String(renderer.getZoom())); }
+    if (state.selected) p.set("sel", String(state.selected.id));
+    if (state.follow) p.set("follow", String(state.follow.id));
+    sessionStorage.setItem("hkpulse-resume", p.toString());
+  } catch { /* ignore */ }
+}
+window.__hkpulseSaveResume = saveResumeState;
+let qFrames = 0; let fpsSince = performance.now(); let fpsCooldownUntil = 0; let qualityPromptShown = false;
 function monitorAutoQuality(now) {
   if (qualitySetting() !== "auto") return;
   qFrames += 1;
@@ -2299,12 +2340,21 @@ function monitorAutoQuality(now) {
   qFrames = 0; fpsSince = now;
   const tier = autoTier();
   const idx = QUALITY_TIERS.indexOf(tier);
-  if (fps < 20 && idx > 0 && (renderer?.qualityLevel || 0) >= 2) {
-    sessionStorage.setItem("hkpulse-auto-tier", String(QUALITY_TIERS[idx - 1]));
-    window.location.reload();
-  } else if (fps > 55 && !isPhone() && window.innerWidth >= 1280 && tier < 15000) {
-    sessionStorage.setItem("hkpulse-auto-tier", String(QUALITY_TIERS[idx + 1]));
-    window.location.reload();
+  // Never reload on our own: a surprise reload while viewing loses
+  // the user's place. Renderer adaptive quality already degrades
+  // in place; offer a lower citizen tier as a choice instead.
+  if (fps < 20 && idx > 0 && (renderer?.qualityLevel || 0) >= 2 && !qualityPromptShown) {
+    qualityPromptShown = true;
+    const toast = document.createElement("button");
+    toast.type = "button"; toast.className = "update-toast"; toast.id = "qualityToast";
+    toast.textContent = "畫面有啲慢，撳呢度減少市民數量再載入";
+    toast.onclick = () => {
+      sessionStorage.setItem("hkpulse-auto-tier", String(QUALITY_TIERS[idx - 1]));
+      saveResumeState();
+      window.location.reload();
+    };
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 20000);
   }
   fpsCooldownUntil = now + 30000;
 }
@@ -2363,7 +2413,7 @@ async function boot() {
     // stage: resync canvas + Leaflet size once.
     renderer.resize(true);
     // Panel buttons work before the chunk arrives: first tap loads it.
-    for (const id of ["btnMore", "btnExplore", "btnShare"]) {
+    for (const id of ["btnMore", "btnExplore", "btnShare", "btnSettings"]) {
       $(id)?.addEventListener("click", () => { loadPanels().catch(() => {}); }, { once: true });
     }
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
