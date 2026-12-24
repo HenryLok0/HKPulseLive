@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261225h";
+} from "./data.js?v=20261225n";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261225h";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225h";
+} from "./land.js?v=20261225n";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225n";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261225h";
+} from "./opendata.js?v=20261225n";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261225h";
+} from "./details.js?v=20261225n";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261225h";
+} from "./household.js?v=20261225n";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1510,12 +1510,17 @@ export class PulseEngine {
     const slice = this._frame % slices;
     const priority = this.priorityAgentIds;
     let planned = 0;
+    let staleLeft = false;
     for (let i = 0; i < n; i += 1) {
       const agent = this.agents[(this.planCursor + i) % n];
-      if ((agent._planSlot !== this.planSlot(agent) || agent._planWorld !== (this._worldVersion || 0)) && planned < budget
+      const stale = agent._planSlot !== this.planSlot(agent)
+        || agent._planWorld !== (this._worldVersion || 0);
+      if (stale && planned < budget
         && (planned === 0 || performance.now() < planDeadline)) {
-        this.plan(agent, false);
+        this.plan(agent, !!this._snapCatchUp);
         planned += 1;
+      } else if (stale) {
+        staleLeft = true;
       }
       agent._pendingMoveDt = (agent._pendingMoveDt || 0) + step;
       if (slices === 1 || agent.id % slices === slice || priority?.has(agent.id)) {
@@ -1526,6 +1531,7 @@ export class PulseEngine {
       }
     }
     this.planCursor = (this.planCursor + Math.max(planned, 32)) % n;
+    if (this._snapCatchUp && !staleLeft) this._snapCatchUp = false;
   }
 
   recordHistory(agent) {
@@ -1602,6 +1608,11 @@ export class PulseEngine {
     const companion = this.companionOf(agent);
     if (companion && !group.includes(companion)) group.push(companion);
     for (const member of group) { member.history = []; this.plan(member, true); }
+    // The rest of the city is stale by the size of the jump, so its
+    // catch-up replans must snap like a time jump. Non-snap catch-up
+    // treated every far destination as a fresh trip and showed
+    // ~37% of the city commuting at 22:30 (reported 2026-12-24).
+    this._snapCatchUp = true;
   }
 
   replanAll(snap) {
@@ -1793,6 +1804,7 @@ export class PulseEngine {
       && hour >= 8 && hour < 19.5 && this.dayHash(agent, 913) < 0.2) {
       settled.activity = "chores";
     }
+    const prevDest = agent.dest ? { ...agent.dest } : null;
     agent.dest = { lat: intent.lat, lng: intent.lng };
     const nativeTrip = intent.activity === "commute" || intent.activity === "wait";
     const destPoint = nativeTrip ? { lat: intent.lat, lng: intent.lng } : agent.dest;
@@ -1805,8 +1817,20 @@ export class PulseEngine {
     // actual travel window) counts as commuting on a snap. Without
     // this, every far destination read as "commuting" and ~70% of the
     // city showed as commuting at any hour. Live (non-snap) replans
-    // still travel when the new destination is far.
-    const traveling = nativeTrip || (far && !snap);
+    // still travel when the new destination is far -- but only for a
+    // short hop, or when already travelling to that destination.
+    // withTravel() already converts a distant destination into a
+    // native commute intent while its travel window is open; a far
+    // non-native intent means the schedule says the citizen has
+    // already arrived. Starting a fresh trip then (late replan after
+    // a clock jump, story autoplay, or a stuck wait) made the whole
+    // city "commute" at 22:30 (36.9% reported 2026-12-24).
+    const destKm = kmBetween(agent, destPoint);
+    const alreadyTravellingThere = !snap && agent.segments?.length
+      && agent.segment?.kind !== "atPlace" && prevDest
+      && kmBetween(prevDest, destPoint) < 0.05;
+    const traveling = nativeTrip
+      || (far && !snap && (destKm < 1.1 || alreadyTravellingThere));
     const tripKey = traveling
       ? `${settled.activity}|${settled.place}|${destPoint.lat.toFixed(4)},${destPoint.lng.toFixed(4)}`
       : "";
@@ -5665,6 +5689,30 @@ export class PulseEngine {
       agent.currentKmh = 0;
       agent.underground = false;
       agent.activity = "wait";
+      // No service is coming (last departure gone, full vehicles, or
+      // a boardable vehicle never materialises): after a generous
+      // multiple of the expected wait the citizen gives up and takes
+      // a taxi, instead of waiting forever and inflating the city's
+      // commute/wait share without bound.
+      seg.waitMins = (seg.waitMins || 0) + dtSim / 60;
+      if (seg.mode !== "taxi" && seg.waitMins > Math.max(20, (seg.estMins || 5) * 3)) {
+        const dest = agent.dest || { lat: agent.lat, lng: agent.lng };
+        const path = routeOnRoads(snapToRoad(agent, 0.01), snapToRoad(dest, 0.01));
+        if (path.some((pt) => pt.flags !== undefined)) {
+          const cum = pathCumKm(path);
+          const totalKm = cum[cum.length - 1] || kmBetween(agent, dest);
+          agent.segments = [{
+            kind: "drive", mode: "taxi", path, cum, totalKm,
+            estMins: Math.max(2, (totalKm / 28) * 60),
+          }];
+          agent.segmentI = 0;
+          agent.mode = "road";
+          this.beginSegment(agent, agent.segments[0]);
+        } else {
+          this.arrive(agent);
+        }
+        return;
+      }
       seg.waitCheck = (seg.waitCheck || 0) + dtSim;
       if (seg.waitCheck < 2) return;
       seg.waitCheck = 0;
@@ -5718,6 +5766,17 @@ export class PulseEngine {
       agent.underground = !!vehicle.underground;
       agent.currentKmh = vehicle.speedKmh;
       agent.activity = "commute";
+      // A ride far beyond its estimate means the alight condition
+      // can never fire (vehicle flipped/retired past the stop):
+      // alight at the planned stop instead of riding forever.
+      seg.rideMins = (seg.rideMins || 0) + dtSim / 60;
+      if (seg.serviceKey && seg.rideMins > (seg.estMins || 10) * 2.5 + 20) {
+        vehicle.passengers.delete(agent.id);
+        agent.vehicleId = null;
+        if (seg.alightStop) { agent.lat = seg.alightStop.lat; agent.lng = seg.alightStop.lng; }
+        this.nextSegment(agent);
+        return;
+      }
       if (seg.serviceKey) {
         const alight = vehicle.stops.find((st) => st.canonicalIdx === seg.alightCanonical);
         const arrived = (vehicle.atStop && vehicle.atStop.canonicalIdx === seg.alightCanonical)
