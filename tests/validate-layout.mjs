@@ -253,6 +253,7 @@ check(/\.thumb-bar button:first-child\{background:var\(--accent\)/.test(css), "p
 check(/button\.on,\.speed button\.on\{background:var\(--accent\)/.test(css), "active state accent, red reserved for live/alert");
 check(!renderJs.includes("Companion link for the selected citizen") && !renderJs.includes("rgba(244,114,182,0.75)"), "no pink companion link for selected citizen");
 check(renderJs.includes("drawSelected()"), "selected citizen highlight ring kept");
+check(renderJs.includes("4 + crowd.level * 3"), "MTR station crowding rings small and subtle");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);

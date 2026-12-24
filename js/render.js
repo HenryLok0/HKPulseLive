@@ -1157,9 +1157,9 @@ export class PulseRenderer {
       const p = this.project(st.lat, st.lng);
       if (p.x < -30 || p.y < -30 || p.x > this.w + 30 || p.y > this.h + 30) continue;
       ctx.beginPath();
-      ctx.strokeStyle = crowd.level > 0.8 ? "rgba(255,59,78,0.85)" : "rgba(255,176,32,0.8)";
-      ctx.lineWidth = 2.4;
-      ctx.arc(p.x, p.y, 7 + crowd.level * 7, 0, Math.PI * 2);
+      ctx.strokeStyle = crowd.level > 0.8 ? "rgba(255,59,78,0.55)" : "rgba(255,176,32,0.5)";
+      ctx.lineWidth = 1.4;
+      ctx.arc(p.x, p.y, 4 + crowd.level * 3, 0, Math.PI * 2);
       ctx.stroke();
     }
     if (zoom < 15) return;
