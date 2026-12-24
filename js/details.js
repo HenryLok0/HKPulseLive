@@ -498,6 +498,24 @@ export function companionKind(agent, hour, rest) {
   if (["leisure", "shop", "outing", "exercise", "nightlife", "meals"].includes(agent.activity)) return "together";
   return "apart";
 }
+// A companion pair is a standing arrangement (they go out together
+// for leisure-type intents); it does NOT mean they are together at
+// every moment. The citizen card must only claim 同行 when they are
+// actually together now: same vehicle, same place, or within ~150 m
+// during a shared leisure-type activity. A partner at work while the
+// citizen is at home is a household member, not a companion right now.
+export function companionTogether(agent, companion) {
+  if (!agent || !companion) return false;
+  if (agent.vehicleId && companion.vehicleId
+    && agent.vehicleId === companion.vehicleId) return true;
+  const shared = ["leisure", "shop", "outing", "exercise", "nightlife", "meals"];
+  if (!shared.includes(agent.activity) || agent.activity !== companion.activity) return false;
+  if (agent.placeId && companion.placeId && agent.placeId === companion.placeId) return true;
+  if (agent.place && companion.place && agent.place === companion.place) return true;
+  const dLat = (agent.lat - companion.lat) * 111000;
+  const dLng = (agent.lng - companion.lng) * 102000;
+  return dLat * dLat + dLng * dLng < 150 * 150;
+}
 export function soloShare(activity, rest) {
   const table = {
     commute: 0.92, wait: 0.9, work: 0.85, school: 0.7, shop: rest ? 0.45 : 0.62,

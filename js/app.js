@@ -2,16 +2,16 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261224g";
+} from "./data.js?v=20261224h";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224g";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224g";
-import { PulseRenderer } from "./render.js?v=20261224g";
-import { loadLand } from "./land.js?v=20261224g";
-import { loadRoads } from "./roads.js?v=20261224g";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224g";
+} from "./apis.js?v=20261224h";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224h";
+import { PulseRenderer } from "./render.js?v=20261224h";
+import { loadLand } from "./land.js?v=20261224h";
+import { loadRoads } from "./roads.js?v=20261224h";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224h";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -20,8 +20,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224g"),
-      import("./plus.js?v=20261224g"),
+      import("./features.js?v=20261224h"),
+      import("./plus.js?v=20261224h"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -51,22 +51,22 @@ function parseShareParams() {
   };
 }
 import {
-  carriedItem, citizenDetailNote, cityMomentAlbum, clothingCue, festivalOn,
+  carriedItem, citizenDetailNote, cityMomentAlbum, clothingCue, companionTogether, festivalOn,
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224g";
-import { relationBetween } from "./household.js?v=20261224g";
+} from "./details.js?v=20261224h";
+import { relationBetween } from "./household.js?v=20261224h";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224g";
+} from "./reliability.js?v=20261224h";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261224g";
-import { isPhoneLike } from "./perf.js?v=20261224g";
+import { initApp9, loadingWords } from "./app9.js?v=20261224h";
+import { isPhoneLike } from "./perf.js?v=20261224h";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -763,10 +763,22 @@ function showPerson(agent) {
   const sortedMembers = [...members].sort((a, b) => (
     (a.householdRole === "helper") - (b.householdRole === "helper") || b.age - a.age));
   const memberBtn = (m, note) => `<button type="button" class="member-btn" data-agent-id="${m.id}">${escapeHtml(m.name)}（${escapeHtml(note)}）· ${m.age} 歲 · ${escapeHtml(activityLabel(m.activity))} · ${escapeHtml(m.place || "")}</button>`;
+  // Dedupe: a companion who is also a household member appears ONCE,
+  // in the household list. The 同行 section only shows a non-household
+  // companion, and only while they are actually together now (same
+  // vehicle/place or nearby on a shared leisure activity) -- a partner
+  // at work is not "同行" with someone at home. When a household
+  // companion is together now, the household entry carries the merged
+  // label （伴侶・同行中） instead of a second listing.
+  const togetherNow = companionTogether(agent, companion);
+  const togetherLabel = { "zh-HK": "同行中", "zh-CN": "同行中", en: "together now" }[uiLang()] || "同行中";
   const householdHtml = sortedMembers.length
-    ? `<div class="member-list"><span>${isFlatmates ? "同住室友" : "屋企人"}</span>${sortedMembers.map((m) => memberBtn(m, relationBetween(agent, m, kinById))).join("")}</div>` : "";
-  const companionHtml = companion
-    ? `<div class="member-list"><span>同行</span>${memberBtn(companion, companion.householdId && companion.householdId === agent.householdId ? `${relationBetween(agent, companion, kinById)}同行` : "朋友同行")}</div>` : "";
+    ? `<div class="member-list"><span>${isFlatmates ? "同住室友" : "屋企人"}</span>${sortedMembers.map((m) => memberBtn(m, relationBetween(agent, m, kinById)
+      + (companion && m.id === companion.id && togetherNow ? `・${togetherLabel}` : ""))).join("")}</div>` : "";
+  const companionIsHousehold = companion
+    && sortedMembers.some((m) => m.id === companion.id);
+  const companionHtml = companion && togetherNow && !companionIsHousehold
+    ? `<div class="member-list"><span>同行</span>${memberBtn(companion, "朋友同行")}</div>` : "";
   const correctionUrl = correctionDraft({
     kind: "citizen", name: `${agent.name}（${agent.homeName || agent.district}）`,
     id: `citizen:${agent.id} home:${agent.homePlaceId || agent.homeName || ""}`,

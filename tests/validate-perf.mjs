@@ -12,7 +12,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import {
   AdaptiveQuality, densityCells, dprCap, isPhoneLike, markerBudget, selectMarkers,
-} from "../js/perf.js?v=20261224g";
+} from "../js/perf.js?v=20261224h";
 
 let failures = 0;
 const check = (cond, msg) => {
