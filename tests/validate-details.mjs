@@ -4,16 +4,16 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261224g";
+import { PulseEngine } from "../js/engine.js?v=20261224h";
 import {
-  announcements, carriedItem, chaChaanNote, citizenDetailNote,
+  announcements, carriedItem, chaChaanNote, citizenDetailNote, companionTogether,
   cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
   festivalOn, habitLabel, hikingFlow, marketDiscountHour, mtrSeatNote,
   racingDay, rainstormResponse, typhoonPrep,
   habitsFor, innerVoice, liveliness, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261224g";
+} from "../js/details.js?v=20261224h";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -70,6 +70,22 @@ for (const a of engine.agents) {
 check(paired > 200, `paired citizens ${paired}`);
 check(companionBad === 0, `companion reciprocity bad=${companionBad}`);
 check(soloShare("leisure", true) < soloShare("commute", false), "solo share ordering");
+
+// Companion "together now" semantics: a standing pair is not together
+// while apart (partner at work, citizen at home -- the duplicate
+// 屋企人/同行 card bug); together only on shared leisure/vehicle.
+const atHome = { activity: "home", place: "北區住宅大廈", placeId: "h1", lat: 22.5, lng: 114.1, vehicleId: null };
+const atWork = { activity: "work", place: "香港哥爾夫球會場地部", placeId: "w1", lat: 22.49, lng: 114.12, vehicleId: null };
+check(companionTogether(atHome, atWork) === false, "companion apart: home vs work not together");
+check(companionTogether(
+  { ...atHome, activity: "leisure", place: "公園", placeId: "p1" },
+  { ...atWork, activity: "leisure", place: "公園", placeId: "p1" }) === true,
+"together at same leisure place");
+check(companionTogether(
+  { ...atHome, activity: "commute", vehicleId: "bus:1" },
+  { ...atWork, activity: "commute", vehicleId: "bus:1" }) === true,
+"together on same vehicle");
+check(companionTogether(atHome, null) === false, "no companion not together");
 
 // Timeline (day plan) matches state at the current hour.
 engine.simTime = new Date(2026, 11, 23, 13, 0);
