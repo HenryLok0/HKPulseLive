@@ -1288,3 +1288,16 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
   .top-actions .follow-btn .follow-short{display:none}
   .top-actions .follow-btn svg{display:block;width:20px;height:20px}
 }
+
+/* Phone top bar: two action rows so Search is never squeezed/covered.
+   Row 1: follow group + Search (flexes, min 44px) + settings + GitHub.
+   Row 2: the five section buttons share the width evenly. */
+@media (max-width:699px){
+  .top-actions{flex-wrap:wrap;row-gap:4px}
+  .follow-group{order:1;flex:0 0 auto}
+  .top-actions .follow-btn{flex:0 0 44px;min-width:44px}
+  #btnSearch{order:2;flex:1 1 44px;min-width:44px;min-height:44px}
+  .top-actions .settings-btn{order:3}
+  .top-actions .github-link{order:4}
+  #btnLeft,#btnRight,#btnShare,#btnExplore,#btnMore{order:5;flex:1 1 0;min-width:0;min-height:44px}
+}

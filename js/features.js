@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225o";
-import { APP_VERSION } from "./reliability.js?v=20261225o";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225p";
+import { APP_VERSION } from "./reliability.js?v=20261225p";
 
 export { APP_VERSION };
 
@@ -52,6 +52,12 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261225p", date: "2026-12-24",
+    items: [
+      "手機頂欄改做兩行操作列：追蹤組、搜尋、設定同 GitHub 喺第一行，搜尋掣保證完整顯示唔俾遮住；城市數據、實時資訊、分享、探索、更多喺第二行平均分寬",
+    ],
+  },
   {
     version: "20261225o", date: "2026-12-24",
     items: [

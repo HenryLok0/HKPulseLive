@@ -247,7 +247,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261225o").catch(() => ({}));
+    await import("../js/render.js?v=20261225p").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -292,7 +292,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225o").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225p").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -338,6 +338,9 @@ check(/\.follow-group\{display:flex/.test(css) && /\.top-actions \.follow-btn\{[
 check(/@media \(max-width:699px\)[\s\S]*?\.follow-group\{flex:/.test(css), "follow group responsive on phone");
 check(featuresJs.includes('randomFollow: "隨機追蹤一位"') && featuresJs.includes('randomFollow: "随机追踪一位"') && featuresJs.includes('randomFollow: "Follow a random citizen"'), "follow labels trilingual");
 check(featuresJs.includes('unfollow: "取消追蹤"') && featuresJs.includes('unfollow: "取消追踪"') && featuresJs.includes('unfollow: "Stop following"'), "unfollow labels trilingual");
+
+check(/@media \(max-width:699px\)[\s\S]*?\.top-actions\{flex-wrap:wrap/.test(css), "phone top actions wrap to two rows");
+check(/#btnSearch\{order:2;flex:1 1 44px;min-width:44px;min-height:44px\}/.test(css), "phone search visible uncovered 44px");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
