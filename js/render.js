@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226d";
-import { isLand } from "./land.js?v=20261226d";
-import { registry as openRegistry } from "./opendata.js?v=20261226d";
-import { tunnelAlignments } from "./roads.js?v=20261226d";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226e";
+import { isLand } from "./land.js?v=20261226e";
+import { registry as openRegistry } from "./opendata.js?v=20261226e";
+import { tunnelAlignments } from "./roads.js?v=20261226e";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding,
-} from "./details.js?v=20261226d";
+} from "./details.js?v=20261226e";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261226d";
+} from "./perf.js?v=20261226e";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -657,51 +657,119 @@ export class PulseRenderer {
     return 0.0001;
   }
 
+  // Screen-space hit test: nearest drawn citizen/vehicle within a
+  // constant pixel radius at EVERY zoom. Geographic-degree radii
+  // were the zoom bug: a fixed degree floor is ~660m at street zoom
+  // (selects something far from the finger) while a pixel-derived
+  // degree radius collapses if degreesPerPixel is stale mid-gesture.
+  // Projecting the in-viewport pool and measuring pixels matches
+  // exactly what the finger sees on the canvas.
+  hitTestScreen(x, y, agentRadiusPx = 44, vehicleRadiusPx = 40) {
+    const bounds = this.viewBounds(0.25);
+    let agent = null; let agentPx = Infinity;
+    if (this.layers.people) {
+      for (const a of this.engine.visibleAgents()) {
+        if (a.segment && (a.segment.kind === "ride" || a.segment.kind === "drive")) continue;
+        if (a.underground || !this.inBounds(a, bounds)) continue;
+        const p = this.project(a.lat, a.lng);
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (d < agentPx) { agentPx = d; agent = a; }
+      }
+      if (agentPx > agentRadiusPx) { agent = null; agentPx = Infinity; }
+    }
+    let vehicle = null; let vehiclePx = Infinity;
+    if (this.layers.vehicles) {
+      const zoom = this.getZoom();
+      for (const v of this.engine.visibleVehicles()) {
+        if (v.underground || !this.inBounds(v, bounds)) continue;
+        // Lightweight services are not drawn individually at street
+        // zoom until promoted; never select an invisible vehicle.
+        if (v.lightweight && zoom >= 12 && !this.follow3d) continue;
+        const lane = ["bus", "minibus", "taxi", "car", "goods", "fire", "police", "ambulance"]
+          .includes(v.kind) && zoom >= 12 ? 0.000035 : 0;
+        const p = this.project(v.lat + Math.sin(v.heading || 0) * lane,
+          v.lng - Math.cos(v.heading || 0) * lane);
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (d < vehiclePx) { vehiclePx = d; vehicle = v; }
+      }
+      if (vehiclePx > vehicleRadiusPx) { vehicle = null; vehiclePx = Infinity; }
+    }
+    return { agent, agentPx, vehicle, vehiclePx };
+  }
+
   onMapClick(handler) {
     this.clickHandler = handler;
-    // Leaflet's own click can be swallowed on touch devices (drag
-    // detection, overlay panes, tap emulation), which left citizens
-    // and vehicles unselectable on iPad/iPhone. Drive selection from
-    // our own pointer tap on the stage as the primary path and keep
-    // Leaflet/MapLibre click as a fallback, de-duplicated so one tap
-    // never selects twice. Drags (pan/pinch) and taps on overlay UI
-    // (legend, buttons, controls) are ignored.
-    let lastFire = { at: 0, lat: 0, lng: 0 };
-    const fire = (lat, lng) => {
+    // Three tap paths, de-duplicated by screen position + time so
+    // one physical tap selects once: pointer events, touch events
+    // (iOS Safari can cancel pointer events when Leaflet's gesture
+    // recogniser takes over, which left street-zoom taps dead), and
+    // click. Leaflet/MapLibre click remains a geo fallback.
+    let lastFire = { at: 0, x: -999, y: -999 };
+    const fire = (lat, lng, pt = null) => {
       const now = performance.now();
-      if (now - lastFire.at < 450
-        && Math.abs(lat - lastFire.lat) < 0.001
-        && Math.abs(lng - lastFire.lng) < 0.001) return;
-      lastFire = { at: now, lat, lng };
-      handler(lat, lng);
+      if (pt && now - lastFire.at < 700
+        && Math.hypot(pt.x - lastFire.x, pt.y - lastFire.y) < 28) return;
+      if (pt) lastFire = { at: now, x: pt.x, y: pt.y };
+      handler(lat, lng, pt);
     };
     this._fireMapClick = fire;
-    this.map.on("click", (e) => fire(e.latlng.lat, e.latlng.lng));
     const stage = this.stage || document.getElementById("stage");
+    const toLatLng = (clientX, clientY) => {
+      const rect = stage.getBoundingClientRect();
+      const pt = { x: clientX - rect.left, y: clientY - rect.top };
+      if (this.follow3d && this.map3d) {
+        const ll = this.map3d.unproject([pt.x, pt.y]);
+        return { lat: ll.lat, lng: ll.lng, pt };
+      }
+      const ll = this.map.mouseEventToLatLng({ clientX, clientY });
+      return { lat: ll.lat, lng: ll.lng, pt };
+    };
+    this.map.on("click", (e) => {
+      const pt = this.map.latLngToContainerPoint(e.latlng);
+      fire(e.latlng.lat, e.latlng.lng, { x: pt.x, y: pt.y });
+    });
     if (!stage || stage.dataset.tapSelectBound) return;
     stage.dataset.tapSelectBound = "1";
+    const uiTarget = (t) => t?.closest?.(
+      "button,a,input,label,select,textarea,.legend,.follow-banner,.highlight-clear,.layer-menu,.leaflet-control,.maplibregl-ctrl");
     let down = null;
-    stage.addEventListener("pointerdown", (e) => {
-      down = { x: e.clientX, y: e.clientY, at: performance.now(), id: e.pointerId };
-    }, { passive: true });
-    stage.addEventListener("pointercancel", () => { down = null; }, { passive: true });
-    stage.addEventListener("pointerup", (e) => {
-      if (!down || e.pointerId !== down.id) return;
-      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    const begin = (x, y, id) => { down = { x, y, at: performance.now(), id }; };
+    const finish = (x, y, id, target) => {
+      if (!down || (id !== undefined && id !== down.id)) return;
+      const moved = Math.hypot(x - down.x, y - down.y);
       const held = performance.now() - down.at;
       down = null;
-      if (moved > 12 || held > 600) return; // pan / pinch / long-press
-      if (e.target?.closest?.("button,a,input,label,select,textarea,.legend,.follow-banner,.highlight-clear,.layer-menu,.leaflet-control,.maplibregl-ctrl")) return;
-      try {
-        if (this.follow3d && this.map3d) {
-          const rect = stage.getBoundingClientRect();
-          const ll = this.map3d.unproject([e.clientX - rect.left, e.clientY - rect.top]);
-          fire(ll.lat, ll.lng);
-        } else {
-          const ll = this.map.mouseEventToLatLng(e);
-          fire(ll.lat, ll.lng);
-        }
-      } catch { /* Leaflet click fallback still applies */ }
+      if (moved > 14 || held > 700 || uiTarget(target)) return;
+      try { const r = toLatLng(x, y); fire(r.lat, r.lng, r.pt); } catch { /* click fallback */ }
+    };
+    const activePointers = new Set();
+    stage.addEventListener("pointerdown", (e) => {
+      activePointers.add(e.pointerId);
+      if (activePointers.size > 1) { down = null; return; }
+      begin(e.clientX, e.clientY, e.pointerId);
+    }, { passive: true });
+    stage.addEventListener("pointerup", (e) => {
+      activePointers.delete(e.pointerId);
+      finish(e.clientX, e.clientY, e.pointerId, e.target);
+    }, { passive: true });
+    stage.addEventListener("pointercancel", (e) => {
+      activePointers.delete(e.pointerId);
+      // Do not clear `down`: iOS may cancel the pointer when the
+      // map gesture recogniser engages, but the matching touchend
+      // still arrives and must be able to complete the tap.
+    }, { passive: true });
+    stage.addEventListener("touchstart", (e) => {
+      if (e.touches.length > 1) { down = null; return; }
+      const t = e.changedTouches[0];
+      if (t && !down) begin(t.clientX, t.clientY, undefined);
+    }, { passive: true });
+    stage.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0];
+      if (t) finish(t.clientX, t.clientY, undefined, e.target);
+    }, { passive: true });
+    stage.addEventListener("click", (e) => {
+      if (uiTarget(e.target)) return;
+      try { const r = toLatLng(e.clientX, e.clientY); fire(r.lat, r.lng, r.pt); } catch { /* ignore */ }
     }, { passive: true });
   }
 
