@@ -3,23 +3,6 @@
 A live miniature Hong Kong: thousands of simulated citizens and a
 real transport network, driven by Hong Kong open data.
 
-**Live site: <https://hkpulselive.henrylok.me/>**
-
-> **Simulated, not tracked.** Everyone on the map is a fictional
-> simulated citizen, generated from census structure and open data.
-> The browser runs 6,000–20,000 representative citizens (10,000 by
-> default, fewer on phones and low-power devices); each represents
-> roughly 753 people at the standard tier, and statistics are scaled
-> by population share. Passenger loads, crowd levels and similar
-> figures are modelled estimates, labelled as such — never measured
-> counts of real people.
-
-![HK Pulse Live illustrative cover graphic — coloured dots over a stylised Hong Kong map. This is an illustration generated from site assets, not a screenshot.](assets/og-cover.svg)
-
-*Illustrative graphic generated from site assets, not a screenshot.
-Real screenshots can be captured with `scripts/qa-screenshots.mjs`
-where a browser driver is available.*
-
 ## Try a seeded moment
 
 Seeded links reopen the same fictional city moment every time:
