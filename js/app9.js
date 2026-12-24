@@ -205,7 +205,7 @@ export function initApp9(ctx) {
       if (on) { localStorage.setItem(BATTERY_KEY, "1"); localStorage.setItem("hkpulse-lowend", "1"); }
       else { localStorage.removeItem(BATTERY_KEY); localStorage.removeItem("hkpulse-lowend"); }
     } catch { /* ignore */ }
-    if (reload) location.reload();
+    if (reload) { window.__hkpulseSaveResume?.(); location.reload(); }
   };
   try { if (localStorage.getItem(BATTERY_KEY) === "1") applyBattery(true); } catch { /* ignore */ }
 

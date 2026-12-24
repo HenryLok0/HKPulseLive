@@ -214,7 +214,7 @@ export function loadRoads(onProgress = () => {}) {
     const bandOrder = [3, 4, 2, 5, 1, 6];
     const partsByBand = new Array(7);
     roadsPromise = Promise.all(bandOrder.map(async (i, rank) => {
-      const res = await fetch(`data/hk-roads-${i}.json?v=20261224x`,
+      const res = await fetch(`data/hk-roads-${i}.json?v=20261224y`,
         { priority: rank < 3 ? "high" : "low" });
       if (!res.ok) throw new Error(`data/hk-roads-${i}.json ${res.status}`);
       const part = decodeRoadsPart(await res.json());
