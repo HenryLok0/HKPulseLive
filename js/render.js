@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261225p";
-import { isLand } from "./land.js?v=20261225p";
-import { registry as openRegistry } from "./opendata.js?v=20261225p";
-import { tunnelAlignments } from "./roads.js?v=20261225p";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261225s";
+import { isLand } from "./land.js?v=20261225s";
+import { registry as openRegistry } from "./opendata.js?v=20261225s";
+import { tunnelAlignments } from "./roads.js?v=20261225s";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261225p";
+} from "./details.js?v=20261225s";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261225p";
+} from "./perf.js?v=20261225s";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -349,6 +349,15 @@ export class PulseRenderer {
     this.highlight = null; // {path:[{lat,lng}], points:[{lat,lng,label}]} from search
     this.resize(true);
     window.addEventListener("resize", () => this.scheduleResize());
+    // Panels/dock can resize the stage without a window resize; keep the
+    // canvas exactly stage-sized so markers never spill over the dock.
+    if (typeof ResizeObserver !== "undefined" && this.canvas.parentElement) {
+      this._stageObserver = new ResizeObserver(() => {
+        const r = this.canvas.parentElement.getBoundingClientRect();
+        if (Math.abs(r.width - (this.w || 0)) > 1 || Math.abs(r.height - (this.h || 0)) > 1) this.resize();
+      });
+      this._stageObserver.observe(this.canvas.parentElement);
+    }
     window.addEventListener("orientationchange", () => setTimeout(() => this.resize(true), 250));
     // Coalesce map move/zoom redraws into one animation frame so a
     // pan gesture never queues a full draw per move event. The heat

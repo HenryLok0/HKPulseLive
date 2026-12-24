@@ -207,13 +207,14 @@ body {
 .toggles { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
 .toggles label { cursor: pointer; }
 
-.stage { grid-area: stage; position: relative; min-width: 0; }
+.stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; }
 #map, #map3d, #fx { position: absolute; inset: 0; }
 #map, #map3d { background: #0a1220; }
 #map3d { visibility: hidden; pointer-events: none; z-index: 1; }
 .stage.follow-3d #map { visibility: hidden; }
 .stage.follow-3d #map3d { visibility: visible; pointer-events: auto; }
-#fx { pointer-events: none; z-index: 450; }
+#fx { pointer-events: none; z-index: 450; clip-path: inset(0); }
+#map, #map3d { clip-path: inset(0); }
 /* Promote the filtered tile pane to its own compositor layer so
    pinch-zoom scaling does not re-filter tiles on the CPU in Safari. */
 .leaflet-tile-pane { will-change: transform; }

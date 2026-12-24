@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225p";
-import { APP_VERSION } from "./reliability.js?v=20261225p";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225s";
+import { APP_VERSION } from "./reliability.js?v=20261225s";
 
 export { APP_VERSION };
 
@@ -52,6 +52,12 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261225s", date: "2026-12-24",
+    items: [
+      "地圖標記唔再畫出地圖範圍：市民同交通工具離開地圖畫面或者俾下方控制列遮住嗰陣唔會再喺面板上面出現，桌面、平板、手機都一樣",
+    ],
+  },
   {
     version: "20261225p", date: "2026-12-24",
     items: [
