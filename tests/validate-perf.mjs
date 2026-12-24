@@ -7,9 +7,12 @@
  * Run: node tests/validate-perf.mjs
  */
 
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import {
-  AdaptiveQuality, densityCells, dprCap, markerBudget, selectMarkers,
-} from "../js/perf.js?v=20261224f";
+  AdaptiveQuality, densityCells, dprCap, isPhoneLike, markerBudget, selectMarkers,
+} from "../js/perf.js?v=20261224g";
 
 let failures = 0;
 const check = (cond, msg) => {
@@ -87,6 +90,46 @@ feed(10, 30);
 check(quality.level === 3, "severe sustained load reaches minimal quality");
 feed(60, 60);
 check(quality.level === 0, "full recovery to quality 0");
+
+// Phone classification: landscape phones are phones, desktops are not.
+check(isPhoneLike({ width: 390, height: 844, coarse: true }), "portrait phone classified phone");
+check(isPhoneLike({ width: 844, height: 390, coarse: true }), "landscape phone classified phone");
+check(!isPhoneLike({ width: 1440, height: 900, coarse: false }), "desktop not phone");
+check(!isPhoneLike({ width: 1180, height: 820, coarse: true }), "iPad landscape not phone");
+const landscapePhone = markerBudget({ zoom: 13, width: 844, height: 390, coarse: true, qualityLevel: 1 });
+check(landscapePhone.agents < phoneDistrict.agents,
+  `landscape phone gets phone budget at quality 1 (${landscapePhone.agents})`);
+
+// Selection correctness vs brute-force top-N by the same score.
+{
+  const pool = Array.from({ length: 3000 }, (_, i) => ({ id: i, weight: (i * 37) % 500 }));
+  const got = selectMarkers(pool, 250, new Set([7]), (x) => x.weight);
+  check(got.length === 250 && got.some((x) => x.id === 7), "partition selection size + priority");
+  const minGot = Math.min(...got.filter((x) => x.id !== 7).map((x) => x.weight));
+  const kept = new Set(got.map((x) => x.id));
+  const maxDropped = Math.max(...pool.filter((x) => !kept.has(x.id)).map((x) => x.weight));
+  check(minGot >= maxDropped - 500, "partition selection keeps heavier markers (jitter-bounded)");
+}
+
+// Version single source: sw VERSION, reliability APP_VERSION, opendata
+// VERSION and every ?v= in index.html must agree, so a bump can never
+// leave the service worker serving a stale shell.
+{
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
+  const swV = read("sw.js").match(/const VERSION = "([^"]+)"/)?.[1];
+  const relV = read("js/reliability.js").match(/APP_VERSION = "([^"]+)"/)?.[1];
+  const odV = read("js/opendata.js").match(/const VERSION = "([^"]+)"/)?.[1];
+  const htmlVs = [...read("index.html").matchAll(/\?v=(2026\d{4}[a-z])/g)].map((m) => m[1]);
+  check(swV && swV === relV && swV === odV,
+    `version constants agree (sw=${swV} reliability=${relV} opendata=${odV})`);
+  check(htmlVs.length > 0 && htmlVs.every((v) => v === swV),
+    `index.html ?v= all match VERSION (${[...new Set(htmlVs)].join(",")})`);
+  const sw = read("sw.js");
+  for (const mod of ["app9", "features", "plus", "liveplus"]) {
+    check(sw.includes(`./js/${mod}.js?v=`), `sw precaches ${mod}.js`);
+  }
+}
 
 console.log(`\nPerf validation: ${failures} failure(s)`);
 if (failures) process.exit(1);

@@ -9,10 +9,18 @@
  * density cells are sized by the represented population inside them
  * rather than by raw marker count. */
 
+// Phone classification: a coarse-pointer device whose SHORT side is
+// under 800px. Using innerWidth alone misclassifies landscape phones
+// (844x390) as desktop and gives them desktop budgets/tiers.
+export function isPhoneLike({ width = 390, height = 844, coarse = true } = {}) {
+  return Boolean(coarse) && Math.min(width, height) < 800;
+}
+
 // Hard per-frame marker caps by zoom band and device class.
 // qualityLevel: 0 normal, 1 reduced, 2 low, 3 minimal.
-export function markerBudget({ zoom = 11, width = 390, qualityLevel = 0 } = {}) {
-  const phone = width < 800;
+export function markerBudget({ zoom = 11, width = 390, height, coarse, qualityLevel = 0 } = {}) {
+  const phone = coarse === undefined ? width < 800
+    : isPhoneLike({ width, height: height ?? width, coarse });
   let agents;
   let vehicles;
   if (zoom < 12) { // territory: density cells, not individuals
@@ -60,10 +68,34 @@ export function selectMarkers(items, budget, priorityIds = new Set(), weightOf =
     else rest.push(item);
   }
   const room = Math.max(0, budget - priority.length);
+  if (room === 0) return priority;
   if (rest.length > room) {
-    rest.sort((a, b) => (weightOf(b) * (0.55 + hash01(b.id)))
-      - (weightOf(a) * (0.55 + hash01(a.id))));
-    rest.length = room;
+    // Score once, then partition (quickselect) instead of a full
+    // O(N log N) sort every frame: only the top `room` matter, their
+    // internal order does not. Tie-break by id keeps it deterministic
+    // and flicker-free between frames.
+    const scored = rest.map((item) => ({
+      item, score: weightOf(item) * (0.55 + hash01(item.id)),
+    }));
+    let lo = 0;
+    let hi = scored.length - 1;
+    const target = room - 1;
+    while (lo < hi) {
+      const pivot = scored[(lo + hi) >> 1];
+      let i = lo;
+      let j = hi;
+      while (i <= j) {
+        while (scored[i].score > pivot.score
+          || (scored[i].score === pivot.score && scored[i].item.id < pivot.item.id)) i += 1;
+        while (scored[j].score < pivot.score
+          || (scored[j].score === pivot.score && scored[j].item.id > pivot.item.id)) j -= 1;
+        if (i <= j) { [scored[i], scored[j]] = [scored[j], scored[i]]; i += 1; j -= 1; }
+      }
+      if (target <= j) hi = j;
+      else if (target >= i) lo = i;
+      else break;
+    }
+    return priority.concat(scored.slice(0, room).map((x) => x.item));
   }
   return priority.concat(rest);
 }
@@ -127,23 +159,26 @@ export class AdaptiveQuality {
     this.emaFps = this.emaFps * 0.92 + fps * 0.08;
     const now = this.now();
     if (now < this.cooldownUntil) return this.level;
-    if (this.emaFps < 28) {
+    // Degrade promptly on phones: below 45fps sustained ~1.2s steps
+    // down (2s cooldown); recovery needs >55fps sustained 6s, so a
+    // marginal device settles instead of oscillating.
+    if (this.emaFps < 45) {
       this.highSince = null;
       if (this.lowSince === null) this.lowSince = now;
-      if (now - this.lowSince >= 2000 && this.level < 3) {
+      if (now - this.lowSince >= 1200 && this.level < 3) {
         this.level += 1;
         this.changes += 1;
         this.lowSince = null;
-        this.cooldownUntil = now + 4000;
+        this.cooldownUntil = now + 2000;
       }
-    } else if (this.emaFps > 52) {
+    } else if (this.emaFps > 55) {
       this.lowSince = null;
       if (this.highSince === null) this.highSince = now;
       if (now - this.highSince >= 6000 && this.level > 0) {
         this.level -= 1;
         this.changes += 1;
         this.highSince = null;
-        this.cooldownUntil = now + 6000;
+        this.cooldownUntil = now + 2000;
       }
     } else {
       this.lowSince = null;
