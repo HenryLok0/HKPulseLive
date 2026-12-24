@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225u";
-import { APP_VERSION } from "./reliability.js?v=20261225u";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225v";
+import { APP_VERSION } from "./reliability.js?v=20261225v";
 
 export { APP_VERSION };
 
@@ -52,6 +52,12 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261225v", date: "2026-12-24",
+    items: [
+      "活動篩選唔再顯示暫時 0% 嘅類別：夜生活、醫療、天氣影響等邊類而家冇人做就收起嗰粒掣，比例回升即刻再出現；已選中嘅類別即使跌到 0% 都會保留顯示，方便取消篩選",
+    ],
+  },
   {
     version: "20261225u", date: "2026-12-24",
     items: [
