@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224m";
+} from "./data.js?v=20261224n";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224m";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224m";
+} from "./land.js?v=20261224n";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224n";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224m";
+} from "./opendata.js?v=20261224n";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224m";
+} from "./details.js?v=20261224n";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224m";
+} from "./household.js?v=20261224n";
 
 function mulberry32(seed) {
   return function rand() {
@@ -2823,19 +2823,22 @@ export class PulseEngine {
     const isArrivalDay = t.dayInTrip === 0;
     const isDepartureDay = t.sameDay || t.dayInTrip >= t.stayNights;
     // Same-day visitors are only in Hong Kong between their entry
-    // and exit windows. Outside them they are asleep at home across
-    // the border / on the way, anchored at the arrival point and
-    // labelled as such -- not sightseeing at 03:30 because the
-    // attractions-closed fallback picked a sight anyway.
+    // and exit windows. Outside them they are not here at all:
+    // anchored at the arrival point and labelled not-yet-entered /
+    // already-departed, activity "outing" (出行). Never "sleep" or
+    // "home" -- they have no Hong Kong bed, and labelling the
+    // border anchor as sleeping breaks the placement/audit
+    // invariants (sameDayTouristSleeping) and reads as people
+    // asleep at Lo Wu. Not sightseeing at 03:30 either.
     if (t.sameDay) {
       const entry = 7.6 + this.dayHash(agent, 961) * 2.4;
       const depart = 18.6 + this.dayHash(agent, 943) * 2.2;
       if (h < entry) {
-        return this.spot({ lat: arrival.lat, lng: arrival.lng }, "sleep",
+        return this.spot({ lat: arrival.lat, lng: arrival.lng }, "outing",
           `${arrival.name}（即日來回，未入境）`);
       }
       if (h >= depart + 1.4) {
-        return this.spot({ lat: arrival.lat, lng: arrival.lng }, "sleep",
+        return this.spot({ lat: arrival.lat, lng: arrival.lng }, "outing",
           `${arrival.name}（即日來回，已離境）`);
       }
       if (h >= depart) {

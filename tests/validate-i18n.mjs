@@ -72,6 +72,35 @@ const ALLOW = new Set([
   "replace", "sleep", "wx", "places", "routes", "stops",
 ]);
 
+/* Template interpolations are code, not copy: identifiers inside
+ * ${...} (dmax, hub.name, Math.round) must not be flagged as leftover
+ * English. String literals inside an interpolation ARE copy (e.g.
+ * ${cond ? "Tram" : "電車"}), so keep those and drop the rest. */
+function stripInterpolations(txt) {
+  let out = "";
+  for (let i = 0; i < txt.length; i += 1) {
+    if (txt[i] === "$" && txt[i + 1] === "{") {
+      let depth = 1;
+      let j = i + 2;
+      let inner = "";
+      while (j < txt.length && depth > 0) {
+        const c = txt[j];
+        if (c === "{") depth += 1;
+        else if (c === "}") depth -= 1;
+        if (depth > 0) inner += c;
+        j += 1;
+      }
+      const literals = [...inner.matchAll(/"([^"\n]*)"|'([^'\n]*)'|`([^`\n]*)`/g)]
+        .map((m) => m[1] || m[2] || m[3] || "");
+      out += ` ${literals.join(" ")} `;
+      i = j - 1;
+    } else {
+      out += txt[i];
+    }
+  }
+  return out;
+}
+
 let failures = 0;
 const found = new Map();
 for (const file of ["index.html", ...fs.readdirSync(path.join(root, "js"))
@@ -83,7 +112,7 @@ for (const file of ["index.html", ...fs.readdirSync(path.join(root, "js"))
     for (const m of line.matchAll(/"([^"\n]{3,160})"|`([^`\n]{3,200})`/g)) {
       const txt = m[1] || m[2] || "";
       if (!/[\u4e00-\u9fff]/.test(txt)) continue;
-      for (const w of txt.matchAll(/[A-Za-z]{2,}/g)) {
+      for (const w of stripInterpolations(txt).matchAll(/[A-Za-z]{2,}/g)) {
         if (!ALLOW.has(w[0])) {
           failures += 1;
           if (!found.has(w[0])) found.set(w[0], `${file}:${i + 1} ${txt.slice(0, 90)}`);

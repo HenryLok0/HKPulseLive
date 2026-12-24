@@ -5,8 +5,8 @@
  * travel-segment conversion, so commute/wait bands are wider; the
  * headline regression (23:00 sleep 85%) must never return.
  */
-import { PulseEngine } from "../js/engine.js?v=20261224m";
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261224m";
+import { PulseEngine } from "../js/engine.js?v=20261224n";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261224n";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -66,13 +66,22 @@ const at = (day, h) => new Date(2026, 11, day, Math.floor(h), (h % 1) * 60);
   // A small overnight-tourist nightlife cohort stays out until
   // 02:00-04:00 (modelled estimate: ~10% weekend/festival
   // nights, ~5% weekday nights); same-day visitors are gone.
-  const tourist = sharesAt(at(23, 3.5), (a) => a.role === "tourist");
-  console.log(`tourist 03:30 sleep=${tourist("sleep").toFixed(1)} shop+leisure+outing=${(tourist("shop") + tourist("leisure") + tourist("outing")).toFixed(1)}`);
-  check(tourist("sleep") > 90, `tourist 03:30 sleep ${tourist("sleep").toFixed(1)}% should exceed 90%`);
-  check(tourist("shop") + tourist("leisure") + tourist("outing") < 1,
-    "tourist 03:30 shop+leisure+outing should be under 1%");
   const overnight = (a) => a.role === "tourist" && !a.tourist.sameDay;
   const sameDay = (a) => a.role === "tourist" && a.tourist.sameDay;
+  // Overnight tourists asleep in their hotel deep at night.
+  // Same-day visitors are absent then (labelled 未入境/已離境,
+  // activity outing) -- they must never be labelled sleeping or
+  // at home in Hong Kong, and never shopping/sightseeing.
+  const tourist = sharesAt(at(23, 3.5), overnight);
+  const absent = sharesAt(at(23, 3.5), sameDay);
+  console.log(`overnight tourist 03:30 sleep=${tourist("sleep").toFixed(1)} shop+leisure+outing=${(tourist("shop") + tourist("leisure") + tourist("outing")).toFixed(1)}; same-day sleep=${absent("sleep").toFixed(1)} home=${absent("home").toFixed(1)}`);
+  check(tourist("sleep") > 90, `overnight tourist 03:30 sleep ${tourist("sleep").toFixed(1)}% should exceed 90%`);
+  check(tourist("shop") + tourist("leisure") + tourist("outing") < 1,
+    "overnight tourist 03:30 shop+leisure+outing should be under 1%");
+  check(absent("sleep") === 0 && absent("home") === 0,
+    "same-day tourist 03:30 must not be labelled sleeping/at home in Hong Kong");
+  check(absent("shop") + absent("leisure") + absent("nightlife") === 0,
+    "same-day tourist 03:30 must not be shopping/leisure/nightlife");
   // Weekday night (Wed 23:30 / Thu 01:00): ~5% of overnight out.
   // Christmas Eve is a festival night: ~10%. Saturday: ~10%.
   for (const [label, date, lo, hi] of [
