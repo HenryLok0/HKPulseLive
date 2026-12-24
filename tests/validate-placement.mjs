@@ -13,9 +13,9 @@ import { fileURLToPath } from "url";
 // Without the query they would be separate copies and loadLand()/loadRoads()
 // here would not populate the engine's mask/graph. Keep in sync with the
 // version bump described in README.
-import { loadLand, isSleepOk, isActivityOk, isLand } from "../js/land.js?v=20261225e";
-import { loadRoads } from "../js/roads.js?v=20261225e";
-import { PulseEngine, hkNow } from "../js/engine.js?v=20261225e";
+import { loadLand, isSleepOk, isActivityOk, isLand } from "../js/land.js?v=20261225f";
+import { loadRoads } from "../js/roads.js?v=20261225f";
+import { PulseEngine, hkNow } from "../js/engine.js?v=20261225f";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -176,8 +176,13 @@ for (let i = 0; i < engine.agents.length; i += 1) {
       report(a.id, "tourist_cross_border_activity", intent.lat, intent.lng, intent.activity, intent.place);
     }
     const citizenAbsent = a.role !== "tourist"
-      && (intent.activity === "northbound" || intent.activity === "outbound")
-      && /已離港|唔喺香港/.test(intent.place || "");
+      && ((intent.activity === "northbound" || intent.activity === "outbound")
+        && /已離港|唔喺香港/.test(intent.place || "")
+        // Border travel/queue windows are commute/wait intents
+        // anchored at the crossing point (Shenzhen Bay / HZMB
+        // anchors sit on water in the land mask); label names it.
+        || ((intent.activity === "commute" || intent.activity === "wait")
+          && /過關排隊|北上途中|北上返港|返港過關|外遊中（唔喺香港）/.test(intent.place || "")));
     if (citizenAbsent) continue;
 
     if (!land(intent.lat, intent.lng)) {

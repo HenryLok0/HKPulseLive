@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName } from "./data.js?v=20261225e";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName } from "./data.js?v=20261225f";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261225e";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225e";
-import { PulseRenderer } from "./render.js?v=20261225e";
-import { loadLand } from "./land.js?v=20261225e";
-import { loadRoads } from "./roads.js?v=20261225e";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225e";
+} from "./apis.js?v=20261225f";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225f";
+import { PulseRenderer } from "./render.js?v=20261225f";
+import { loadLand } from "./land.js?v=20261225f";
+import { loadRoads } from "./roads.js?v=20261225f";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225f";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261225e"),
-      import("./plus.js?v=20261225e"),
+      import("./features.js?v=20261225f"),
+      import("./plus.js?v=20261225f"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261225e";
-import { relationBetween } from "./household.js?v=20261225e";
+} from "./details.js?v=20261225f";
+import { relationBetween } from "./household.js?v=20261225f";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261225e";
+} from "./reliability.js?v=20261225f";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261225e";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261225e";
+import { initApp9, loadingWords } from "./app9.js?v=20261225f";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261225f";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
