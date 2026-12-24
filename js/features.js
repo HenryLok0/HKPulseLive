@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225w";
-import { APP_VERSION } from "./reliability.js?v=20261225w";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225x";
+import { APP_VERSION } from "./reliability.js?v=20261225x";
 
 export { APP_VERSION };
 
@@ -21,6 +21,7 @@ const STR = {
     earlier: "今日朝早繁忙時間", tomorrow: "聽日同一時間", weekend: "嚟緊週末", holiday: "下一個公眾假期",
     districtA: "地區 A", districtB: "地區 B", whatsNew: "有咩新",
     updateReady: "有新版本，撳呢度更新", scenarioBanner: "模擬情境進行中", github: "GitHub 項目",
+    layers: "圖層", layerPeople: "市民", layerVehicles: "交通工具", layerLabels: "車輛標籤", layerRail: "港鐵／輕鐵路綫", showLayers: "顯示圖層",
     citizenTier: "模擬市民數量", tierAuto: "自動（按裝置同流暢度）", balanced: "平衡顯示（市民按代表人口、車輛按載客量加權）", battery: "慳電模式（每秒 20 格，重新載入）", lowEnd: "低階裝置模式（減少市民同特效，重新載入）", sound: "環境聲", resetPrefs: "重設所有偏好", resetDone: "已重設，重新載入中…", reloadNote: "市民數量、慳電同低階模式改咗會重新載入，時間同視角會保留。",
   },
   "zh-CN": {
@@ -34,6 +35,7 @@ const STR = {
     earlier: "今天早上繁忙时间", tomorrow: "明天同一时间", weekend: "即将到来的周末", holiday: "下一个公众假期",
     districtA: "地区 A", districtB: "地区 B", whatsNew: "有什么新",
     updateReady: "有新版本，点这里更新", scenarioBanner: "模拟情景进行中", github: "GitHub 项目",
+    layers: "图层", layerPeople: "市民", layerVehicles: "交通工具", layerLabels: "车辆标签", layerRail: "港铁／轻铁线路", showLayers: "显示图层",
     citizenTier: "模拟市民数量", tierAuto: "自动（按设备和流畅度）", balanced: "平衡显示（市民按代表人口、车辆按载客量加权）", battery: "省电模式（每秒 20 格，重新载入）", lowEnd: "低阶设备模式（减少市民和特效，重新载入）", sound: "环境声", resetPrefs: "重设所有偏好", resetDone: "已重设，重新载入中…", reloadNote: "市民数量、省电和低阶模式更改后会重新载入，时间和视角会保留。",
   },
   en: {
@@ -47,11 +49,19 @@ const STR = {
     earlier: "This morning's rush hour", tomorrow: "Tomorrow, same time", weekend: "Coming weekend", holiday: "Next public holiday",
     districtA: "District A", districtB: "District B", whatsNew: "What's new",
     updateReady: "Update available — tap to refresh", scenarioBanner: "Simulated scenario active", github: "GitHub repository",
+    layers: "Layers", layerPeople: "Citizens", layerVehicles: "Vehicles", layerLabels: "Vehicle labels", layerRail: "MTR / Light Rail lines", showLayers: "Show layers",
     citizenTier: "Simulated citizens", tierAuto: "Auto (by device and smoothness)", balanced: "Balanced display (citizens by represented population, vehicles by passengers)", battery: "Battery saver (20 fps, reloads)", lowEnd: "Low-end device mode (fewer citizens/effects, reloads)", sound: "Ambient sound", resetPrefs: "Reset all preferences", resetDone: "Reset — reloading…", reloadNote: "Citizen count, battery saver and low-end changes reload the page; time and view are kept.",
   },
 };
 
 const CHANGELOG = [
+  {
+    version: "20261225x", date: "2026-12-24",
+    items: [
+      "頂欄加圖層掣：揀顯示市民、交通工具、車輛標籤、港鐵／輕鐵路綫，可以淨係睇人唔睇車，或者淨係睇車；設定入面同一組開關，選擇會記住",
+      "突發事件傳播補齊：港鐵綫停駛嗰陣嗰條綫唔再出車、市民改搭巴士／的士／小巴；延誤只影響受影響嗰條綫，其他綫照常；塞車／封隧道市民改搭港鐵，巴士班次拉疏等車耐啲",
+    ],
+  },
   {
     version: "20261225w", date: "2026-12-24",
     items: [
@@ -62,7 +72,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261225w", date: "2026-12-24",
+    version: "20261225x", date: "2026-12-24",
     items: [
       "活動篩選唔再顯示暫時 0% 嘅類別：夜生活、醫療、天氣影響等邊類而家冇人做就收起嗰粒掣，比例回升即刻再出現；已選中嘅類別即使跌到 0% 都會保留顯示，方便取消篩選",
     ],
@@ -620,6 +630,9 @@ function renderSettings(body) {
       <option value="4000">4,000</option><option value="6000">6,000</option>
       <option value="10000">10,000</option><option value="15000">15,000</option>
       <option value="20000">20,000</option></select></label>
+    <fieldset class="feat-layers"><legend>${t("showLayers")}</legend>
+      ${["people","vehicles","labels","rail"].map((k) => `<label class="feat-check"><input type="checkbox" data-feat-layer="${k}" ${ctx.renderer()?.layers?.[k] !== false ? "checked" : ""}> ${t("layer" + k[0].toUpperCase() + k.slice(1))}</label>`).join("")}
+    </fieldset>
     <label class="feat-check"><input type="checkbox" id="featBalance" ${balanced ? "checked" : ""}> ${t("balanced")}</label>
     <label class="feat-check"><input type="checkbox" id="featBattery" ${battery ? "checked" : ""}> ${t("battery")}</label>
     <label class="feat-check"><input type="checkbox" id="featLowEnd" ${lowEnd ? "checked" : ""}> ${t("lowEnd")}</label>
@@ -647,6 +660,9 @@ function renderSettings(body) {
     if (q) { q.value = e.target.value; q.dispatchEvent(new Event("change")); }
     else { localStorage.setItem("hkpulse-quality", e.target.value); window.__hkpulseSaveResume?.(); location.reload(); }
   };
+  body.querySelectorAll("[data-feat-layer]").forEach((c) => {
+    c.onchange = () => ctx.renderer()?.setLayer(c.dataset.featLayer, c.checked);
+  });
   $("featBalance").onchange = (e) => {
     const tog = $("togBalance");
     if (tog) { tog.checked = e.target.checked; tog.dispatchEvent(new Event("change")); }

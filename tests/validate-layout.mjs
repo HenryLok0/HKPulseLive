@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261225w").catch(() => ({}));
+    await import("../js/render.js?v=20261225x").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225w").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225x").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -364,6 +364,18 @@ check(/btn\.hidden = !\(counts\[id\] > 0\) && engine\.filter !== id/.test(appJs)
 check(appJs.includes("syncActivityFilterChips(s.counts)") && appJs.includes("syncActivityFilterChips(); // dock chips"), "chips re-sync on stats refresh incl. phone panels closed");
 check(/\.filters button\[hidden\] \{ display: none; \}/.test(css), "hidden filter chips not rendered");
 check(!appJs.includes("暫時 0%"), "zero-share footnote no longer shown");
+
+/* ---- layer chooser -------------------------------------------------- */
+check(html.includes('id="btnLayers"') && html.includes('id="layerMenu"'), "top-bar layer button + popover present");
+for (const k of ["people","vehicles","labels","rail"]) {
+  check(html.includes(`data-layer="${k}"`), `layer toggle ${k} present`);
+}
+check(/\.layer-menu label\{[^}]*min-height:44px/.test(css), "layer menu 44px targets");
+check(renderJs.includes("setLayer(name, on)") && renderJs.includes("hkpulse-layers"), "renderer layer state persisted");
+check(renderJs.includes("if (this.showPeople) this.drawAgents()"), "people-only / vehicles-only honoured in draw");
+check(renderJs.includes("if (!this.showLabels)"), "vehicle labels can be hidden");
+check(featuresJs.includes('layerPeople: "市民"') && featuresJs.includes('layerPeople: "市民"') && featuresJs.includes('layerPeople: "Citizens"'), "layer labels trilingual");
+check(featuresJs.includes("data-feat-layer"), "settings layer checkboxes present");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
