@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224r";
-import { APP_VERSION } from "./reliability.js?v=20261224r";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224s";
+import { APP_VERSION } from "./reliability.js?v=20261224s";
 
 export { APP_VERSION };
 
@@ -50,13 +50,19 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261224r", date: "2026-12-24",
+    version: "20261224s", date: "2026-12-24",
+    items: [
+      "更容易俾人搜尋到：標題同描述加入「香港即時地圖」「香港人口模擬」搜尋字眼，加常見問題結構化數據同網站介紹；冇加追蹤器",
+    ],
+  },
+  {
+    version: "20261224s", date: "2026-12-24",
     items: [
       "底圖統一：電腦、平板、手機預設都用原生暗色（黑白）底圖，唔再用全屏濾鏡；「更多 → 設定」可切換彩色底圖睇街道細節，選擇會記住",
     ],
   },
   {
-    version: "20261224r", date: "2026-12-24",
+    version: "20261224s", date: "2026-12-24",
     items: [
       "手機流暢度第三輪：預設 4,000 位模擬市民（每人約代表 1,883 人）、模擬同繪畫同畫面更新率解耦、放大／滑動期間市民車輛層凍結跟地圖移動、手機改用原生暗色底圖唔再全屏濾鏡、啟動分段生成唔再一次過阻塞",
     ],

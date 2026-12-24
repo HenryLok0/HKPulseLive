@@ -106,9 +106,16 @@ const found = new Map();
 for (const file of ["index.html", ...fs.readdirSync(path.join(root, "js"))
   .filter((f) => f.endsWith(".js")).map((f) => `js/${f}`)]) {
   const lines = fs.readFileSync(path.join(root, file), "utf8").split("\n");
+  let inLdJson = false;
   lines.forEach((line, i) => {
     const trimmed = line.trim();
     if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) return;
+    /* SEO metadata is deliberately bilingual (title/description/OG/
+     * JSON-LD for search engines), not zh-HK UI copy: skip meta tags
+     * and the JSON-LD block. UI strings remain fully swept. */
+    if (file === "index.html" && trimmed.startsWith("<meta ")) return;
+    if (file === "index.html" && trimmed.includes('type="application/ld+json"')) inLdJson = true;
+    if (inLdJson) { if (trimmed.includes("</script>")) inLdJson = false; return; }
     for (const m of line.matchAll(/"([^"\n]{3,160})"|`([^`\n]{3,200})`/g)) {
       const txt = m[1] || m[2] || "";
       if (!/[\u4e00-\u9fff]/.test(txt)) continue;
