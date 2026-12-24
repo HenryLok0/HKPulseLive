@@ -20,10 +20,18 @@
 #     docs-looking PR surfaces within a day, and direct pushes to
 #     main (bypassing PRs) get fast checks immediately + full suite
 #     nightly.
-#   Screenshots (best effort, continue-on-error): only when UI files
-#     change on a PR (index.html, embed.html, css/**, js/**,
-#     assets/**, manifest.json, sw.js, the screenshot script), plus
-#     main pushes, nightly and manual runs.
+#   Screenshots + visual regression: only when UI files change on a
+#     PR (index.html, embed.html, css/**, js/**, assets/**,
+#     manifest.json, sw.js, the screenshot/visual scripts, the
+#     visual baseline), plus nightly and manual runs. Four fixed
+#     scenes (desktop territory, phone territory, 3D street,
+#     citizen card) are compared against a committed text signature
+#     baseline (tests/visual-baselines.json) with a loose threshold,
+#     plus DOM assertions for the top bar / settings / GitHub icon /
+#     3D canvas / citizen card. Baselines are NEVER auto-overwritten:
+#     regenerate via workflow_dispatch update_visual_baselines=true,
+#     review the artifact PNGs, commit the JSON manually. See
+#     docs/visual-regression.md.
 #
 # Required status check: require ONLY the "checks" gate job in the
 # branch ruleset. The gate always runs (if: always()) and passes when
@@ -49,6 +57,11 @@ on:
     # the top-of-hour Actions rush.
     - cron: "17 19 * * *"
   workflow_dispatch:
+    inputs:
+      update_visual_baselines:
+        description: "Regenerate visual baseline signature (artifact only; review PNGs and commit tests/visual-baselines.json manually)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -118,7 +131,7 @@ jobs:
                 sim=true ;;
             esac
             case "$f" in
-              index.html|embed.html|css/*|js/*|assets/*|manifest.json|sw.js|scripts/qa-screenshots.mjs)
+              index.html|embed.html|css/*|js/*|assets/*|manifest.json|sw.js|scripts/qa-screenshots.mjs|scripts/visual-regression.mjs|tests/visual-baselines.json|docs/workflows/ci.yml|.github/workflows/ci.yml)
                 ui=true ;;
             esac
           done <<EOF
@@ -240,12 +253,11 @@ jobs:
           exit $fail
 
   screenshots:
-    name: screenshots (responsive QA, best effort)
+    name: screenshots (responsive QA + visual regression)
     needs: changes
     if: needs.changes.outputs.ui == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
-    continue-on-error: true
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -265,7 +277,24 @@ jobs:
         run: npm install --no-save --no-package-lock puppeteer-core
 
       - name: Capture responsive screenshots
+        continue-on-error: true
         run: node scripts/qa-screenshots.mjs
+
+      - name: Visual regression self-test
+        run: node scripts/visual-regression.mjs --self-test
+
+      # Compare mode gates (via the checks job below). Update mode
+      # only produces an artifact for manual review/commit; it never
+      # writes to the repo (workflow permissions stay read-only).
+      - name: Visual regression (4 scenes vs baseline signature)
+        env:
+          UPDATE_BASELINES: ${{ inputs.update_visual_baselines }}
+        run: |
+          if [ "$UPDATE_BASELINES" = "true" ]; then
+            node scripts/visual-regression.mjs --update
+          else
+            node scripts/visual-regression.mjs
+          fi
 
       - name: Upload screenshots
         if: always()
@@ -279,11 +308,12 @@ jobs:
 
   # The single required status check. Always runs so the ruleset is
   # never left waiting on a path-skipped job; fails if fast-checks
-  # failed, or if a heavy job that ran failed/cancelled. Screenshots
-  # are best-effort and deliberately not gated.
+  # failed, or if a heavy/visual job that ran failed/cancelled.
+  # Visual regression is gated when UI files changed; docs-only PRs
+  # skip it legitimately (ui=false).
   checks:
     name: checks (syntax, geometry, layout)
-    needs: [changes, fast-checks, placement, invariants, calibration]
+    needs: [changes, fast-checks, placement, invariants, calibration, screenshots]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -295,10 +325,12 @@ jobs:
           PLACEMENT: ${{ needs.placement.result }}
           INVARIANTS: ${{ needs.invariants.result }}
           CALIBRATION: ${{ needs.calibration.result }}
+          SCREENSHOTS: ${{ needs.screenshots.result }}
           SIM: ${{ needs.changes.outputs.sim }}
+          UI: ${{ needs.changes.outputs.ui }}
         run: |
           set -euo pipefail
-          echo "changes=$CHANGES fast=$FAST sim=$SIM placement=$PLACEMENT invariants=$INVARIANTS calibration=$CALIBRATION"
+          echo "changes=$CHANGES fast=$FAST sim=$SIM ui=$UI placement=$PLACEMENT invariants=$INVARIANTS calibration=$CALIBRATION screenshots=$SCREENSHOTS"
           fail=0
           [ "$CHANGES" = "success" ] || fail=1
           [ "$FAST" = "success" ] || fail=1
@@ -309,6 +341,11 @@ jobs:
               *) fail=1 ;;
             esac
           done
+          case "$SCREENSHOTS" in
+            success) ;;
+            skipped) [ "$UI" = "false" ] || fail=1 ;;
+            *) fail=1 ;;
+          esac
           if [ "$fail" -ne 0 ]; then
             echo "CI gate failed."
             exit 1
