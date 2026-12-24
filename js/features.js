@@ -4,14 +4,14 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225x";
-import { APP_VERSION } from "./reliability.js?v=20261225x";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225y";
+import { APP_VERSION } from "./reliability.js?v=20261225y";
 
 export { APP_VERSION };
 
 const STR = {
   "zh-HK": {
-    more: "更多", share: "分享", search: "搜尋", cityData: "城市數據", followGroup: "追蹤市民", randomFollow: "隨機追蹤一位", randomFollowShort: "隨機追蹤", unfollow: "取消追蹤", unfollowShort: "取消",
+    more: "更多", share: "分享", search: "搜尋", cityData: "城市數據", followGroup: "追蹤市民", randomFollow: "隨機追蹤一位", randomFollowShort: "隨機追蹤", unfollow: "取消追蹤", unfollowShort: "取消", clearHighlight: "取消追蹤路線",
     liveInfo: "實時資訊", close: "關閉", calibration: "校準", freshness: "數據新鮮度",
     compare: "地區比較", scenario: "如果情境", replay: "時間回放", settings: "設定",
     changelog: "有咩新", copy: "複製", copied: "已複製", copyLink: "複製分享連結",
@@ -25,7 +25,7 @@ const STR = {
     citizenTier: "模擬市民數量", tierAuto: "自動（按裝置同流暢度）", balanced: "平衡顯示（市民按代表人口、車輛按載客量加權）", battery: "慳電模式（每秒 20 格，重新載入）", lowEnd: "低階裝置模式（減少市民同特效，重新載入）", sound: "環境聲", resetPrefs: "重設所有偏好", resetDone: "已重設，重新載入中…", reloadNote: "市民數量、慳電同低階模式改咗會重新載入，時間同視角會保留。",
   },
   "zh-CN": {
-    more: "更多", share: "分享", search: "搜索", cityData: "城市数据", followGroup: "追踪市民", randomFollow: "随机追踪一位", randomFollowShort: "随机追踪", unfollow: "取消追踪", unfollowShort: "取消",
+    more: "更多", share: "分享", search: "搜索", cityData: "城市数据", followGroup: "追踪市民", randomFollow: "随机追踪一位", randomFollowShort: "随机追踪", unfollow: "取消追踪", unfollowShort: "取消", clearHighlight: "取消追踪路线",
     liveInfo: "实时信息", close: "关闭", calibration: "校准", freshness: "数据新鲜度",
     compare: "地区比较", scenario: "假设情景", replay: "时间回放", settings: "设置",
     changelog: "有什么新", copy: "复制", copied: "已复制", copyLink: "复制分享链接",
@@ -39,7 +39,7 @@ const STR = {
     citizenTier: "模拟市民数量", tierAuto: "自动（按设备和流畅度）", balanced: "平衡显示（市民按代表人口、车辆按载客量加权）", battery: "省电模式（每秒 20 格，重新载入）", lowEnd: "低阶设备模式（减少市民和特效，重新载入）", sound: "环境声", resetPrefs: "重设所有偏好", resetDone: "已重设，重新载入中…", reloadNote: "市民数量、省电和低阶模式更改后会重新载入，时间和视角会保留。",
   },
   en: {
-    more: "More", share: "Share", search: "Search", cityData: "City data", followGroup: "Follow a citizen", randomFollow: "Follow a random citizen", randomFollowShort: "Random", unfollow: "Stop following", unfollowShort: "Stop",
+    more: "More", share: "Share", search: "Search", cityData: "City data", followGroup: "Follow a citizen", randomFollow: "Follow a random citizen", randomFollowShort: "Random", unfollow: "Stop following", unfollowShort: "Stop", clearHighlight: "Stop following route",
     liveInfo: "Live info", close: "Close", calibration: "Calibration", freshness: "Data freshness",
     compare: "Compare districts", scenario: "What-if", replay: "Time replay", settings: "Settings",
     changelog: "What's new", copy: "Copy", copied: "Copied", copyLink: "Copy share link",
@@ -55,6 +55,12 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261225y", date: "2026-12-24",
+    items: [
+      "搜尋路線、地點或者車站之後，地圖上面會出現「取消追蹤路線」掣，撳咗標示線即刻消失；頂欄「取消追蹤」喺有標示嗰陣都會啟用，一併清除",
+    ],
+  },
   {
     version: "20261225x", date: "2026-12-24",
     items: [
