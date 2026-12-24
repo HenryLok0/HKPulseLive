@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261226c").catch(() => ({}));
+    await import("../js/render.js?v=20261226d").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226c").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226d").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -387,6 +387,15 @@ check(appJs.includes("!renderer.layers.vehicles && state.selectedVehicle")
   && appJs.includes("!renderer.layers.people && state.selected"),
   "layer off clears selection card");
 check(!renderJs.includes("rgba(253,224,71") && !renderJs.includes("windowLitShare"), "no yellow window-light dots on night map");
+check(renderJs.includes("tapSelectBound") && renderJs.includes("pointerup")
+  && renderJs.includes("mouseEventToLatLng") && renderJs.includes("_fireMapClick"),
+  "map selection uses own pointer tap handler, not Leaflet click alone");
+check(renderJs.includes("degreesPerPixel()") && appJs.includes("degreesPerPixel")
+  && appJs.includes("vehicleRadius") && appJs.includes("agentRadius"),
+  "tap hit radius sized in screen pixels");
+check(css.includes(".legend, .follow-banner { z-index: 500; pointer-events: none; }"),
+  "legend/follow banner never block map taps");
+check(appJs.includes('presentedCardKey = "";'), "fresh tap re-presents selection card");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);

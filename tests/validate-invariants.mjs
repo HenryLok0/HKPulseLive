@@ -21,13 +21,13 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261226c";
-import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261226c";
-import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261226c";
-import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261226c";
-import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261226c";
-import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261226c";
-import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261226c";
+import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261226d";
+import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261226d";
+import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261226d";
+import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261226d";
+import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261226d";
+import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261226d";
+import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261226d";
 {
   // Pavement offset: interior points of a carriageway-centreline walk
   // path are offset ~4.5 m to the side; endpoints exact; footway
@@ -213,7 +213,7 @@ check(engine.vehicles.length > 200, `only ${engine.vehicles.length} vehicles`);
 // district centre (Chai Wan had zero homes while Shau Kei Wan, at the
 // Eastern centre, held 426 of 688 Eastern homes, 2026-12-24).
 {
-  const { DISTRICTS } = await import("../js/data.js?v=20261226c");
+  const { DISTRICTS } = await import("../js/data.js?v=20261226d");
   const citizens = engine.agents.filter((a) => a.role !== "tourist");
   const totalPop = DISTRICTS.reduce((sum, d) => sum + d.pop, 0);
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 111,

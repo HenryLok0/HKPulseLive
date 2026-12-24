@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226c";
-import { APP_VERSION } from "./reliability.js?v=20261226c";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226d";
+import { APP_VERSION } from "./reliability.js?v=20261226d";
 
 export { APP_VERSION };
 
@@ -55,6 +55,12 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261226d", date: "2026-12-24",
+    items: [
+      "修復撳唔中市民同交通工具：地圖點擊改用自家觸控／滑鼠處理，命中範圍跟手指大小計，圖層開住就撳得中睇詳情，冇剔嘅圖層照舊撳唔中",
+    ],
+  },
   {
     version: "20261226c", date: "2026-12-24",
     items: [
