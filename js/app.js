@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel, mtrLineName } from "./data.js?v=20261224y";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel, mtrLineName } from "./data.js?v=20261224z";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224y";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224y";
-import { PulseRenderer } from "./render.js?v=20261224y";
-import { loadLand } from "./land.js?v=20261224y";
-import { loadRoads } from "./roads.js?v=20261224y";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224y";
+} from "./apis.js?v=20261224z";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224z";
+import { PulseRenderer } from "./render.js?v=20261224z";
+import { loadLand } from "./land.js?v=20261224z";
+import { loadRoads } from "./roads.js?v=20261224z";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224z";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224y"),
-      import("./plus.js?v=20261224y"),
+      import("./features.js?v=20261224z"),
+      import("./plus.js?v=20261224z"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224y";
-import { relationBetween } from "./household.js?v=20261224y";
+} from "./details.js?v=20261224z";
+import { relationBetween } from "./household.js?v=20261224z";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224y";
+} from "./reliability.js?v=20261224z";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261224y";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261224y";
+import { initApp9, loadingWords } from "./app9.js?v=20261224z";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261224z";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -2392,7 +2392,7 @@ async function boot() {
     // stage: resync canvas + Leaflet size once.
     renderer.resize(true);
     // Panel buttons work before the chunk arrives: first tap loads it.
-    for (const id of ["btnMore", "btnExplore", "btnShare"]) {
+    for (const id of ["btnMore", "btnExplore", "btnShare", "btnSettings"]) {
       $(id)?.addEventListener("click", () => { loadPanels().catch(() => {}); }, { once: true });
     }
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));

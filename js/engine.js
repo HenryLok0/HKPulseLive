@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224y";
+} from "./data.js?v=20261224z";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224y";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224y";
+} from "./land.js?v=20261224z";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224z";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224y";
+} from "./opendata.js?v=20261224z";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224y";
+} from "./details.js?v=20261224z";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224y";
+} from "./household.js?v=20261224z";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1266,6 +1266,8 @@ export class PulseEngine {
   // Labels are then derived from state, so mismatch cannot be generated.
   enforceCompatibility(agent, intent) {
     if (!intent || intent.activity === "commute" || intent.activity === "wait") return intent;
+    // Absent states are anchored at the crossing point by design.
+    if (intent.activity === "northbound" || intent.activity === "outbound") return intent;
     const activity = intent.activity;
     if (["sleep", "home", "chores"].includes(activity)) {
       if (agent.role === "tourist" && intent.placeType === "hotel") return intent;
@@ -1335,7 +1337,7 @@ export class PulseEngine {
         // Coarse land mask misclassifies ~6k real coastal buildings, so
         // water is only a violation when the citizen is also far from
         // their labelled place anchor (the sea-cloud failure mode).
-        if (!["beach", "pier"].includes(agent.placeType) && !isLand(agent.lat, agent.lng)) {
+        if (!["beach", "pier", "border", "absent"].includes(agent.placeType) && !isLand(agent.lat, agent.lng)) {
           const anchorPlace = agent.placeId ? placeById(agent.placeId) : null;
           const anchors = [anchorPlace, agent.home, agent.work, agent.mallPos, agent.marketPos, agent.parkPos].filter(Boolean);
           const nearest = Math.min(...anchors.map((pt) => kmBetween(agent, pt)));
@@ -1992,6 +1994,10 @@ export class PulseEngine {
         return pick(["睇活動", "出遊", "聚會", "義工服務", "睇樓"]);
       case "shelter":
         return "留喺室內避風雨";
+      case "northbound":
+        return pick(["深圳食飯購物", "北上飲茶", "深圳商場行街", "北上探親", "深圳按摩／剪頭髮"]);
+      case "outbound":
+        return pick(["外遊中", "旅行中", "外地探親", "出國公幹／旅行"]);
       default:
         return ACTIVITIES[settled.activity]?.label || "";
     }
@@ -2034,6 +2040,11 @@ export class PulseEngine {
       // Red rainstorm: EDB suspends classes; students stay home.
       return { ...home, activity: this.isSleepTime(agent, h, rest, 8) ? "sleep" : "home", place: `${agent.homeName}室內（停課）` };
     }
+    // Across-the-border states override the Hong Kong routine:
+    // multi-day outbound travel first, then northbound day trips.
+    // Citizens only -- tourists are already visitors here.
+    const crossBorder = this.crossBorderIntent(agent, date, h, rest);
+    if (crossBorder) return crossBorder;
     const base = this.roleIntent(agent, h, rest, w);
     const intent = this.maybeFamily(agent, h, rest)
       || this.maybeEvent(agent, h, rest, base)
@@ -2044,6 +2055,107 @@ export class PulseEngine {
       || this.maybeErrand(agent, h, rest, base)
       || base;
     return this.maybeCompanion(agent, date, h, rest, intent);
+  }
+
+  // Northbound day trips （北上消費） and multi-day outbound travel
+  // （外遊）, modelled estimates calibrated to border/outbound
+  // statistics (see ACTIVITY_TARGETS comment in data.js). Position
+  // and label agree by anchoring at the real crossing point and
+  // labelling the citizen as departed -- never a fake Shenzhen or
+  // overseas position presented as Hong Kong. Household members
+  // share the trip roll/timing so families travel together.
+  crossBorderIntent(agent, date, h, rest) {
+    if (agent.role === "tourist") return null;
+    const key = agent.householdId || agent.id;
+    const day = this._intentDay ?? 0;
+    const kh = (salt) => this.hash(key * 3.17 + salt * 131.7 + day * 7.31);
+    const month = date.getMonth() + 1;
+    const dom = date.getDate();
+    const xmasNy = (month === 12 && dom >= 24) || (month === 1 && dom <= 2);
+    const summer = month === 7 || month === 8;
+    const holiday = this.isPublicHoliday() || xmasNy;
+
+    // --- Outbound multi-day travel （外遊） ---
+    // A stable trip cycle per household: a 2-4 day trip inside a
+    // ~150-day cycle is ~2% of residents abroad on a typical day
+    // (resident air departures ~11.7M in 2025). Holiday seasons add
+    // a coherent 5-day-block cohort on top.
+    if (agent.role !== "helper") {
+      const cycle = 150;
+      const start = this.hash(key * 5.31 + 4242) * cycle;
+      const dur = 2 + Math.floor(this.hash(key * 7.77 + 4243) * 3);
+      const pos = ((day % cycle) + cycle) % cycle;
+      const inCycleTrip = pos >= start && pos < start + dur;
+      const block = Math.floor(day / 5);
+      const seasonExtra = xmasNy ? 0.022 : summer ? 0.012 : holiday ? 0.01 : 0;
+      const inSeasonTrip = seasonExtra > 0
+        && this.hash(key * 9.13 + block * 17.7 + 4244) < seasonExtra;
+      if (inCycleTrip || inSeasonTrip) {
+        const anchor = kh(4301) < 0.78 ? POIS.airport
+          : kh(4301) < 0.9 ? POIS.hzmb : POIS.westKowloon;
+        return {
+          lat: anchor.lat, lng: anchor.lng, activity: "outbound",
+          place: `${anchor.name}出發・外遊中（唔喺香港）`,
+          placeType: "absent",
+        };
+      }
+    }
+
+    // --- Northbound day trip （北上消費） ---
+    const dow = date.getDay();
+    let share = dow === 6 ? 0.045 : dow === 0 ? 0.038 : 0.016;
+    if (holiday) share = Math.max(share, 0.055);
+    if (xmasNy) share = Math.max(share, 0.05);
+    // Weekday eligibility: people at work/school mostly cannot go;
+    // retirees, home-makers and students on break can. Weekend
+    // shift workers (retail/catering/medical/night) go less.
+    let elig = 1;
+    if (!rest && !holiday) {
+      elig = ["retiree", "home", "university"].includes(agent.role) ? 1
+        : agent.role === "helper" || agent.role === "primary" || agent.role === "secondary" ? 0
+        : 0.22;
+    } else if (["retail", "catering", "medical", "night", "security"].includes(agent.role)) {
+      elig = 0.5;
+    }
+    if (agent.role === "helper" && dow !== 0 && !holiday) elig = 0;
+    if (elig <= 0 || kh(4401) >= share * elig) return null;
+    const borders = [
+      [POIS.loWu, 0.32], [POIS.lokMaChau, 0.59], [POIS.szBay, 0.77],
+      [POIS.heungYuenWai, 0.89], [POIS.hzmb, 0.95], [POIS.westKowloon, 1],
+    ];
+    const roll = kh(4402);
+    const border = borders.find(([, cum]) => roll < cum)[0];
+    const departHome = (rest || holiday ? 7.8 : 8.4) + kh(4403) * 2.6;
+    const crossAt = departHome + 0.9;
+    const returnStart = 18.0 + kh(4404) * 3.6;
+    const homeAt = returnStart + 1.1;
+    if (h < departHome) {
+      return this.spot(agent.home,
+        this.isSleepTime(agent, h, rest, departHome - 0.6) ? "sleep" : "home",
+        this.homeLabel(agent));
+    }
+    if (h < crossAt) {
+      const trip = this.commuteSpot(agent, border, `北上途中（往${border.name}）`);
+      trip.arriveActivity = "northbound";
+      trip.arrivePlace = `${border.name}過關・北上消費（已離港）`;
+      trip.arrivePlaceType = "border";
+      return trip;
+    }
+    if (h < returnStart) {
+      return {
+        lat: border.lat, lng: border.lng, activity: "northbound",
+        place: `${border.name}過關・北上消費（已離港）`,
+        placeType: "border",
+      };
+    }
+    if (h < homeAt) {
+      const trip = this.commuteSpot(agent, agent.home, `北上返港途中（經${border.name}）`);
+      trip.arriveActivity = "home";
+      trip.arrivePlace = this.homeLabel(agent);
+      trip.arrivePlaceType = "home";
+      return trip;
+    }
+    return this.spot(agent.home, h >= 23.2 ? "sleep" : "home", this.homeLabel(agent));
   }
 
   maybeFestival(agent, date, h, base) {
@@ -3168,6 +3280,7 @@ export class PulseEngine {
   }
 
   onLand(intent, agent) {
+    if (intent.activity === "northbound" || intent.activity === "outbound") return intent;
     // Sleep / home intents must be residential (or valid activity land for tourists);
     // everything else just needs valid land.
     const predicate = ["sleep", "home", "chores"].includes(intent.activity)
@@ -5752,6 +5865,10 @@ export class PulseEngine {
 
   visibleAgents() {
     let pool = this.agents;
+    // Citizens abroad are absent from the Hong Kong map (they still
+    // count in the activity distribution and citizen card); only
+    // show their crossing-point anchor when explicitly filtered.
+    if (this.filter !== "outbound") pool = pool.filter((a) => a.activity !== "outbound");
     if (this.filter) pool = pool.filter((a) => a.activity === this.filter);
     if (this.jobFilter) {
       pool = pool.filter((a) => a.occupationGroup === this.jobFilter
@@ -5803,7 +5920,8 @@ export class PulseEngine {
         a._districtCell = cell;
         a._districtId = nearestDistrict(a.lat, a.lng).id;
       }
-      district[a._districtId] += ["sleep", "home", "chores"].includes(a.activity) ? 0.3 : 1;
+      district[a._districtId] += ["northbound", "outbound"].includes(a.activity) ? 0
+        : ["sleep", "home", "chores"].includes(a.activity) ? 0.3 : 1;
       const atHome = ["sleep", "home", "chores", "shelter"].includes(a.activity)
         || ((a.activity === "meals" || a.activity === "work") && String(a.place).includes("屋企"));
       if (atHome) homeBound += 1;

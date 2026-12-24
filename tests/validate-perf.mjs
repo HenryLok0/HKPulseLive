@@ -15,7 +15,7 @@ import {
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS, PHONE_DRAW_MS,
   PHONE_TICK_MS, TICK_MS,
-} from "../js/perf.js?v=20261224t";
+} from "../js/perf.js?v=20261224z";
 
 let failures = 0;
 const check = (cond, msg) => {

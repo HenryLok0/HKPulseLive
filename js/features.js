@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224y";
-import { APP_VERSION } from "./reliability.js?v=20261224y";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224z";
+import { APP_VERSION } from "./reliability.js?v=20261224z";
 
 export { APP_VERSION };
 
@@ -21,6 +21,7 @@ const STR = {
     earlier: "今日朝早繁忙時間", tomorrow: "聽日同一時間", weekend: "嚟緊週末", holiday: "下一個公眾假期",
     districtA: "地區 A", districtB: "地區 B", whatsNew: "有咩新",
     updateReady: "有新版本，撳呢度更新", scenarioBanner: "模擬情境進行中", github: "GitHub 項目",
+    citizenTier: "模擬市民數量", tierAuto: "自動（按裝置同流暢度）", balanced: "平衡顯示（市民按代表人口、車輛按載客量加權）", battery: "慳電模式（每秒 20 格，重新載入）", lowEnd: "低階裝置模式（減少市民同特效，重新載入）", sound: "環境聲", resetPrefs: "重設所有偏好", resetDone: "已重設，重新載入中…", reloadNote: "市民數量、慳電同低階模式改咗會重新載入，時間同視角會保留。",
   },
   "zh-CN": {
     more: "更多", share: "分享", search: "搜索", cityData: "城市数据",
@@ -33,6 +34,7 @@ const STR = {
     earlier: "今天早上繁忙时间", tomorrow: "明天同一时间", weekend: "即将到来的周末", holiday: "下一个公众假期",
     districtA: "地区 A", districtB: "地区 B", whatsNew: "有什么新",
     updateReady: "有新版本，点这里更新", scenarioBanner: "模拟情景进行中", github: "GitHub 项目",
+    citizenTier: "模拟市民数量", tierAuto: "自动（按设备和流畅度）", balanced: "平衡显示（市民按代表人口、车辆按载客量加权）", battery: "省电模式（每秒 20 格，重新载入）", lowEnd: "低阶设备模式（减少市民和特效，重新载入）", sound: "环境声", resetPrefs: "重设所有偏好", resetDone: "已重设，重新载入中…", reloadNote: "市民数量、省电和低阶模式更改后会重新载入，时间和视角会保留。",
   },
   en: {
     more: "More", share: "Share", search: "Search", cityData: "City data",
@@ -45,10 +47,17 @@ const STR = {
     earlier: "This morning's rush hour", tomorrow: "Tomorrow, same time", weekend: "Coming weekend", holiday: "Next public holiday",
     districtA: "District A", districtB: "District B", whatsNew: "What's new",
     updateReady: "Update available — tap to refresh", scenarioBanner: "Simulated scenario active", github: "GitHub repository",
+    citizenTier: "Simulated citizens", tierAuto: "Auto (by device and smoothness)", balanced: "Balanced display (citizens by represented population, vehicles by passengers)", battery: "Battery saver (20 fps, reloads)", lowEnd: "Low-end device mode (fewer citizens/effects, reloads)", sound: "Ambient sound", resetPrefs: "Reset all preferences", resetDone: "Reset — reloading…", reloadNote: "Citizen count, battery saver and low-end changes reload the page; time and view are kept.",
   },
 };
 
 const CHANGELOG = [
+  {
+    version: "20261224z", date: "2026-12-24",
+    items: [
+      "右上角加設定按鈕：底圖、語言、市民數量、平衡顯示、慳電、低階模式、環境聲、字體同無障礙設定集中一處，另有重設所有偏好；「更多 → 設定」同原有控制照常同步",
+    ],
+  },
   {
     version: "20261224y", date: "2026-12-24",
     items: [
@@ -518,28 +527,71 @@ function renderReplay(body) {
 
 /* ---------- 7. Settings / language / a11y ---------- */
 function renderSettings(body) {
+  const tier = localStorage.getItem("hkpulse-quality") || "auto";
+  const balanced = $("togBalance") ? $("togBalance").checked : true;
+  const battery = localStorage.getItem("hkpulse-battery-saver") === "1";
+  const lowEnd = localStorage.getItem("hkpulse-lowend") === "1";
+  const sound = !!ctx.state?.().soundOn;
   body.innerHTML = `
     <label>${t("language")}<select id="featLang">
       <option value="zh-HK">繁體中文（廣東話）</option>
       <option value="zh-CN">简体中文</option>
       <option value="en">English</option></select></label>
+    <label>${t("basemap")}<select id="featBasemap">
+      <option value="dark">${t("basemapDark")}</option><option value="colour">${t("basemapColour")}</option></select></label>
+    <label>${t("citizenTier")}<select id="featTier">
+      <option value="auto">${t("tierAuto")}</option>
+      <option value="4000">4,000</option><option value="6000">6,000</option>
+      <option value="10000">10,000</option><option value="15000">15,000</option>
+      <option value="20000">20,000</option></select></label>
+    <label class="feat-check"><input type="checkbox" id="featBalance" ${balanced ? "checked" : ""}> ${t("balanced")}</label>
+    <label class="feat-check"><input type="checkbox" id="featBattery" ${battery ? "checked" : ""}> ${t("battery")}</label>
+    <label class="feat-check"><input type="checkbox" id="featLowEnd" ${lowEnd ? "checked" : ""}> ${t("lowEnd")}</label>
+    <label class="feat-check"><input type="checkbox" id="featSound" ${sound ? "checked" : ""}> ${t("sound")}</label>
     <label>${t("fontSize")}<select id="featFont">
       <option value="normal">${t("normal")}</option><option value="large">${t("large")}</option>
       <option value="xlarge">${t("xlarge")}</option></select></label>
-    <label>${t("basemap")}<select id="featBasemap">
-      <option value="dark">${t("basemapDark")}</option><option value="colour">${t("basemapColour")}</option></select></label>
     <label class="feat-check"><input type="checkbox" id="featCb" ${localStorage.getItem("hkpulse-cb") === "1" ? "checked" : ""}> ${t("colourBlind")}</label>
     <label class="feat-check"><input type="checkbox" id="featRm" ${localStorage.getItem("hkpulse-rm") === "1" ? "checked" : ""}> ${t("reducedMotion")}</label>
+    <p class="hint">${t("reloadNote")}</p>
+    <div class="row-btns"><button type="button" id="featReset">${t("resetPrefs")}</button></div>
     <p class="hint">地點、路線同市民名保持官方／原名；動態內容（市民卡等）以廣東話為主。
     鍵盤：<kbd>/</kbd> 搜尋、<kbd>Space</kbd> 暫停、<kbd>f</kbd> 隨機追蹤、<kbd>m</kbd> 更多、<kbd>Esc</kbd> 關閉。</p>`;
   $("featLang").value = lang;
   $("featFont").value = localStorage.getItem("hkpulse-font") || "normal";
   $("featBasemap").value = localStorage.getItem("hkpulse-basemap") === "colour" ? "colour" : "dark";
+  $("featTier").value = tier;
   $("featBasemap").onchange = (e) => { ctx.renderer()?.setBasemapMode?.(e.target.value); };
   $("featLang").onchange = (e) => { lang = e.target.value; applyLanguage(); renderTab(); };
   $("featFont").onchange = (e) => { localStorage.setItem("hkpulse-font", e.target.value); applyA11y(); };
   $("featCb").onchange = (e) => { localStorage.setItem("hkpulse-cb", e.target.checked ? "1" : "0"); applyA11y(); };
   $("featRm").onchange = (e) => { localStorage.setItem("hkpulse-rm", e.target.checked ? "1" : "0"); applyA11y(); };
+  $("featTier").onchange = (e) => {
+    const q = $("qualitySelect");
+    if (q) { q.value = e.target.value; q.dispatchEvent(new Event("change")); }
+    else { localStorage.setItem("hkpulse-quality", e.target.value); window.__hkpulseSaveResume?.(); location.reload(); }
+  };
+  $("featBalance").onchange = (e) => {
+    const tog = $("togBalance");
+    if (tog) { tog.checked = e.target.checked; tog.dispatchEvent(new Event("change")); }
+    else if (ctx.renderer()) ctx.renderer().balanceMode = e.target.checked;
+  };
+  $("featBattery").onchange = (e) => {
+    if (e.target.checked) { localStorage.setItem("hkpulse-battery-saver", "1"); localStorage.setItem("hkpulse-lowend", "1"); }
+    else { localStorage.removeItem("hkpulse-battery-saver"); localStorage.removeItem("hkpulse-lowend"); }
+    window.__hkpulseSaveResume?.(); location.reload();
+  };
+  $("featLowEnd").onchange = (e) => {
+    if (e.target.checked) { localStorage.setItem("hkpulse-lowend", "1"); localStorage.setItem("hkpulse-tier", "6000"); }
+    else { localStorage.removeItem("hkpulse-lowend"); localStorage.removeItem("hkpulse-battery-saver"); }
+    window.__hkpulseSaveResume?.(); location.reload();
+  };
+  $("featSound").onchange = () => { $("btnSound")?.click(); };
+  $("featReset").onclick = (e) => {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("hkpulse-")) localStorage.removeItem(k);
+    e.target.textContent = t("resetDone");
+    window.__hkpulseSaveResume?.(); location.reload();
+  };
 }
 
 /* ---------- 8. Changelog ---------- */
@@ -597,6 +649,7 @@ export function initFeatures(context) {
   document.querySelectorAll("[data-feat-tab]").forEach((b) =>
     b.onclick = () => { activeTab = b.dataset.featTab; renderTab(); });
   $("btnMore")?.addEventListener("click", () => openSheet("calibration"));
+  $("btnSettings")?.addEventListener("click", () => openSheet("settings"));
   $("btnShare")?.addEventListener("click", async (ev) => {
     const url = shareUrl();
     if (navigator.share) { navigator.share({ title: "HK Pulse Live", url }).catch(() => {}); return; }

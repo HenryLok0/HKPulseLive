@@ -18,7 +18,7 @@ import {
   markOnboardingDone, minPaletteDistance, onboardingStepText,
   readErrorLog, sanitiseErrorText, shouldOfferInstall,
   shouldShowOnboarding,
-} from "../js/reliability.js?v=20261224t";
+} from "../js/reliability.js?v=20261224z";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
@@ -180,6 +180,17 @@ for (const type of ["deuteranopia", "protanopia", "tritanopia"]) {
   console.log(`CB palette min distance (${type}): ${distance.toFixed(3)}`);
   check(distance > 0.05, `colour-blind palette distinguishable (${type})`);
 }
+
+/* No surprise reloads: auto-quality must prompt, not reload; consented
+   reloads save resume state; SW update only on user accept. */
+const appJs = read("js/app.js");
+const monitor = appJs.slice(appJs.indexOf("function monitorAutoQuality"), appJs.indexOf("async function boot"));
+check(monitor.includes("qualityToast") && monitor.indexOf("location.reload") > monitor.indexOf("toast.onclick"),
+  "auto-quality prompts instead of reloading on its own");
+check(appJs.includes("hkpulse-resume") && appJs.includes("saveResumeState"),
+  "resume state saved/restored across consented reload");
+check(read("js/features.js").includes("__hkpulseUpdateAccepted"),
+  "service-worker update reload only after user accept");
 
 console.log(`\nReliability validation: ${failures} failure(s)`);
 if (failures) process.exit(1);

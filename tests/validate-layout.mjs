@@ -229,7 +229,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261224y").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261224z").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -259,6 +259,12 @@ check(/button\.on,\.speed button\.on\{background:var\(--accent\)/.test(css), "ac
 check(!renderJs.includes("Companion link for the selected citizen") && !renderJs.includes("rgba(244,114,182,0.75)"), "no pink companion link for selected citizen");
 check(renderJs.includes("drawSelected()"), "selected citizen highlight ring kept");
 check(renderJs.includes("4 + crowd.level * 3"), "MTR station crowding rings small and subtle");
+
+check(html.includes('id="btnSettings"') && html.includes('data-i18n-aria="settings"'), "settings button top-right with trilingual label");
+check(/\.top-actions \.settings-btn\{[^}]*min-width:44px;min-height:44px/.test(css), "settings button 44px touch target");
+check(featuresJs.includes('openSheet("settings")'), "settings button opens settings sheet");
+for (const id of ["featBasemap","featLang","featTier","featBalance","featBattery","featLowEnd","featSound","featFont","featRm","featReset"])
+  check(featuresJs.includes(`id="${id}"`), `settings consolidates ${id}`);
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);

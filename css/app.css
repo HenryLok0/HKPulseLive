@@ -1207,3 +1207,8 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
   .panel{border-radius:var(--r-lg);box-shadow:var(--shadow)}
   .person-sheet{border-radius:var(--r-lg)}
 }
+
+/* Settings button (top-right, beside GitHub) */
+.top-actions .settings-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;min-width:44px;min-height:44px;padding:0}
+.feat-body select{min-height:44px}
+.feat-check{min-height:44px}
