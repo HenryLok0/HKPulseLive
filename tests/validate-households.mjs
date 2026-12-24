@@ -12,12 +12,12 @@
  * Run: node tests/validate-households.mjs
  */
 
-import { PulseEngine } from "../js/engine.js?v=20261226c";
+import { PulseEngine } from "../js/engine.js?v=20261226d";
 import {
   HOUSEHOLD_MODEL, RELATION_LABELS, SAME_SURNAME_RATE,
   relationIdBetween, relationLabel,
-} from "../js/household.js?v=20261226c";
-import { SURNAMES } from "../js/data.js?v=20261226c";
+} from "../js/household.js?v=20261226d";
+import { SURNAMES } from "../js/data.js?v=20261226d";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -35,7 +35,7 @@ const pct = (n, d) => (d ? (100 * n / d) : 0);
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand } from "../js/land.js?v=20261226c";
+import { loadLand } from "../js/land.js?v=20261226d";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.fetch = async (url) => {
   const text = fs.readFileSync(path.resolve(root, String(url).split("?")[0]), "utf8");

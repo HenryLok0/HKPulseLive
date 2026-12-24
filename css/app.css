@@ -219,7 +219,7 @@ body {
    pinch-zoom scaling does not re-filter tiles on the CPU in Safari. */
 .leaflet-tile-pane { will-change: transform; }
 /* Keep overlay UI above the particle canvas so cards are never painted over. */
-.legend, .follow-banner { z-index: 500; }
+.legend, .follow-banner { z-index: 500; pointer-events: none; }
 .maplibregl-ctrl-attrib { background: rgba(7,11,20,0.7) !important; color: #8b97ab !important; }
 .maplibregl-ctrl-attrib a { color: #c9d4e5 !important; }
 .maplibregl-ctrl-group { background: rgba(7,11,20,0.86) !important; }

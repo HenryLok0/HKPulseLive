@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261226c";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261226d";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226c";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226c";
-import { PulseRenderer } from "./render.js?v=20261226c";
-import { loadLand } from "./land.js?v=20261226c";
-import { loadRoads } from "./roads.js?v=20261226c";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226c";
+} from "./apis.js?v=20261226d";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226d";
+import { PulseRenderer } from "./render.js?v=20261226d";
+import { loadLand } from "./land.js?v=20261226d";
+import { loadRoads } from "./roads.js?v=20261226d";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226d";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226c"),
-      import("./plus.js?v=20261226c"),
+      import("./features.js?v=20261226d"),
+      import("./plus.js?v=20261226d"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226c";
-import { relationBetween } from "./household.js?v=20261226c";
+} from "./details.js?v=20261226d";
+import { relationBetween } from "./household.js?v=20261226d";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226c";
+} from "./reliability.js?v=20261226d";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226c";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226c";
+import { initApp9, loadingWords } from "./app9.js?v=20261226d";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226d";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -2240,14 +2240,22 @@ function bindUi() {
     if (isMobile()) closePanels();
     const zoom = renderer.getZoom();
     const coarse = window.matchMedia?.("(pointer: coarse)").matches;
-    const hit = coarse ? 1.8 : 1;
+    // Finger-sized hit radius in screen pixels at every zoom (the old
+    // fixed-degree radius shrank to a few pixels when zoomed in and
+    // taps missed the drawn dots), with the old degree radius as floor.
+    const px = renderer.degreesPerPixel ? renderer.degreesPerPixel() : 0.0001;
+    const vehicleRadius = Math.max((zoom >= 13 ? 0.004 : 0.008), px * (coarse ? 40 : 28));
+    const agentRadius = Math.max((zoom >= 13 ? 0.006 : 0.012), px * (coarse ? 44 : 32));
     // Hit testing respects layer toggles: an unchecked layer is neither
     // drawn nor selectable (labels/rail have no separate hit target;
     // rail lines leave the map with the layer, labels are text only).
     const vehicle = renderer.layers.vehicles
-      ? engine.findNearestVehicle(lat, lng, (zoom >= 13 ? 0.004 : 0.008) * hit) : null;
+      ? engine.findNearestVehicle(lat, lng, vehicleRadius) : null;
     const agent = renderer.layers.people
-      ? engine.findNearest(lat, lng, (zoom >= 13 ? 0.006 : 0.012) * hit) : null;
+      ? engine.findNearest(lat, lng, agentRadius) : null;
+    // A fresh tap always re-presents the card, even for the same
+    // citizen/vehicle whose card was closed earlier.
+    presentedCardKey = "";
     // Priority: whichever target is actually closer to the tap wins, with
     // a small bias to vehicles because they are bigger targets.
     const dVehicle = vehicle ? Math.hypot(vehicle.lat - lat, vehicle.lng - lng) * 0.8 : Infinity;

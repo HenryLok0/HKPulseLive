@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226c";
-import { isLand } from "./land.js?v=20261226c";
-import { registry as openRegistry } from "./opendata.js?v=20261226c";
-import { tunnelAlignments } from "./roads.js?v=20261226c";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226d";
+import { isLand } from "./land.js?v=20261226d";
+import { registry as openRegistry } from "./opendata.js?v=20261226d";
+import { tunnelAlignments } from "./roads.js?v=20261226d";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding,
-} from "./details.js?v=20261226c";
+} from "./details.js?v=20261226d";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261226c";
+} from "./perf.js?v=20261226d";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -644,9 +644,65 @@ export class PulseRenderer {
     return this.map.getZoom();
   }
 
+  // Degrees of latitude spanned by one screen pixel at the current
+  // zoom, so tap hit radii can be sized in pixels (finger-sized at
+  // every zoom) instead of fixed degrees.
+  degreesPerPixel() {
+    try {
+      const a = this.map.containerPointToLatLng([0, 0]);
+      const b = this.map.containerPointToLatLng([0, 100]);
+      const d = Math.abs(a.lat - b.lat) / 100;
+      if (d > 0) return d;
+    } catch { /* fall through */ }
+    return 0.0001;
+  }
+
   onMapClick(handler) {
     this.clickHandler = handler;
-    this.map.on("click", (e) => handler(e.latlng.lat, e.latlng.lng));
+    // Leaflet's own click can be swallowed on touch devices (drag
+    // detection, overlay panes, tap emulation), which left citizens
+    // and vehicles unselectable on iPad/iPhone. Drive selection from
+    // our own pointer tap on the stage as the primary path and keep
+    // Leaflet/MapLibre click as a fallback, de-duplicated so one tap
+    // never selects twice. Drags (pan/pinch) and taps on overlay UI
+    // (legend, buttons, controls) are ignored.
+    let lastFire = { at: 0, lat: 0, lng: 0 };
+    const fire = (lat, lng) => {
+      const now = performance.now();
+      if (now - lastFire.at < 450
+        && Math.abs(lat - lastFire.lat) < 0.001
+        && Math.abs(lng - lastFire.lng) < 0.001) return;
+      lastFire = { at: now, lat, lng };
+      handler(lat, lng);
+    };
+    this._fireMapClick = fire;
+    this.map.on("click", (e) => fire(e.latlng.lat, e.latlng.lng));
+    const stage = this.stage || document.getElementById("stage");
+    if (!stage || stage.dataset.tapSelectBound) return;
+    stage.dataset.tapSelectBound = "1";
+    let down = null;
+    stage.addEventListener("pointerdown", (e) => {
+      down = { x: e.clientX, y: e.clientY, at: performance.now(), id: e.pointerId };
+    }, { passive: true });
+    stage.addEventListener("pointercancel", () => { down = null; }, { passive: true });
+    stage.addEventListener("pointerup", (e) => {
+      if (!down || e.pointerId !== down.id) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+      const held = performance.now() - down.at;
+      down = null;
+      if (moved > 12 || held > 600) return; // pan / pinch / long-press
+      if (e.target?.closest?.("button,a,input,label,select,textarea,.legend,.follow-banner,.highlight-clear,.layer-menu,.leaflet-control,.maplibregl-ctrl")) return;
+      try {
+        if (this.follow3d && this.map3d) {
+          const rect = stage.getBoundingClientRect();
+          const ll = this.map3d.unproject([e.clientX - rect.left, e.clientY - rect.top]);
+          fire(ll.lat, ll.lng);
+        } else {
+          const ll = this.map.mouseEventToLatLng(e);
+          fire(ll.lat, ll.lng);
+        }
+      } catch { /* Leaflet click fallback still applies */ }
+    }, { passive: true });
   }
 
   showBasemapNotice(text) {
@@ -2219,7 +2275,8 @@ export class PulseRenderer {
         } catch { /* background/vector ground still visible */ }
       });
       this.map3d.on("click", (e) => {
-        if (this.clickHandler) this.clickHandler(e.lngLat.lat, e.lngLat.lng);
+        if (this._fireMapClick) this._fireMapClick(e.lngLat.lat, e.lngLat.lng);
+        else if (this.clickHandler) this.clickHandler(e.lngLat.lat, e.lngLat.lng);
       });
       const holdOn = (e) => {
         if (e.originalEvent) { this.followHold = true; this.gesturing = true; }
