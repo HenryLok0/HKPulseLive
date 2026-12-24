@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224z";
+} from "./data.js?v=20261225b";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224z";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224z";
+} from "./land.js?v=20261225b";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225b";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224z";
+} from "./opendata.js?v=20261225b";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224z";
+} from "./details.js?v=20261225b";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224z";
+} from "./household.js?v=20261225b";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1449,13 +1449,36 @@ export class PulseEngine {
     this.simTime = new Date(this.simTime.getTime() + step * 1000);
     const n = this.agents.length;
     if (this.speed >= 600) {
-      // Large clock jumps cannot be walked in real time, so snap everyone
-      // to the new slot; vehicles keep running their services.
-      this.updateVehicles(Math.min(step, 3600));
-      for (const agent of this.agents) {
-        if (agent._planSlot !== this.planSlot(agent) || agent._planWorld !== (this._worldVersion || 0)) this.plan(agent, true);
-        this.recordHistory(agent);
+      // Large clock jumps cannot be walked in real time, so snap
+      // citizens to the new slot -- but time-sliced: replanning the
+      // whole population in one tick was a 100ms+ long task every
+      // 15 simulated minutes (every ~0.4s real at 3600x). Priority
+      // citizens snap first; the rest catch up over the next ticks
+      // within a few ms each. Intermediate states are skipped, the
+      // destination slot is identical.
+      const fleetBucket = Math.floor(this.simTime.getTime() / 900000);
+      if (this._fleetBucket !== fleetBucket) {
+        this._fleetBucket = fleetBucket;
+        if (this.vehicles.length) this._fleetQueue = 0;
       }
+      if (this._fleetQueue != null) this.rebalanceFleetChunk();
+      this.updateVehicles(Math.min(step, 3600));
+      const deadline = performance.now() + (this.mobilePerf ? 3 : 6);
+      const priority = this.priorityAgentIds;
+      let snapped = 0;
+      for (let i = 0; i < n; i += 1) {
+        const agent = this.agents[(this.planCursor + i) % n];
+        const stale = agent._planSlot !== this.planSlot(agent)
+          || agent._planWorld !== (this._worldVersion || 0);
+        if (!stale) continue;
+        if (!priority?.has(agent.id) && snapped > 0 && performance.now() >= deadline) break;
+        this.plan(agent, true);
+        snapped += 1;
+        if (priority?.has(agent.id) || (agent.id + (this._frame = (this._frame || 0) + 1)) % 24 === 0) {
+          this.recordHistory(agent);
+        }
+      }
+      this.planCursor = (this.planCursor + Math.max(snapped, 32)) % Math.max(1, n);
       return;
     }
     this._frame = (this._frame || 0) + 1;
@@ -1479,14 +1502,16 @@ export class PulseEngine {
     // the per-frame cost), so pan/zoom/tap never waits on a full
     // population tick. Priority citizens (selected/followed/
     // household, set by the UI) and fast-forward move every frame.
-    const slices = this.speed > 20 ? 1 : this.mobilePerf ? 4 : n > 12000 ? 3 : 2;
+    // Fast-forward keeps slices too: accumulated dt gives identical
+    // movement, moving everyone every tick at 60x was pure lag.
+    const slices = this.speed > 20 ? 2 : this.mobilePerf ? 4 : n > 12000 ? 3 : 2;
     const slice = this._frame % slices;
     const priority = this.priorityAgentIds;
     let planned = 0;
     for (let i = 0; i < n; i += 1) {
       const agent = this.agents[(this.planCursor + i) % n];
       if ((agent._planSlot !== this.planSlot(agent) || agent._planWorld !== (this._worldVersion || 0)) && planned < budget
-        && (planned % 4 !== 3 || performance.now() < planDeadline)) {
+        && (planned === 0 || performance.now() < planDeadline)) {
         this.plan(agent, false);
         planned += 1;
       }
@@ -2052,6 +2077,7 @@ export class PulseEngine {
       || this.maybeHabit(agent, date, h, rest, base)
       || this.maybeNightLife(agent, h, base)
       || this.maybeCityLife(agent, date, h, rest, base)
+      || this.maybeRealism(agent, date, h, rest, base)
       || this.maybeErrand(agent, h, rest, base)
       || base;
     return this.maybeCompanion(agent, date, h, rest, intent);
@@ -2135,7 +2161,12 @@ export class PulseEngine {
         this.homeLabel(agent));
     }
     if (h < crossAt) {
-      const trip = this.commuteSpot(agent, border, `北上途中（往${border.name}）`);
+      // Border flow rhythm (modelled estimate): Saturday/holiday
+      // mornings and Sunday/holiday evenings queue at the control
+      // points; weekday crossings are comparatively smooth.
+      const queueOut = (rest || holiday) && h >= 8.5 && h < 11.5;
+      const trip = this.commuteSpot(agent, border,
+        queueOut ? `${border.name}過關排隊（北上人潮）` : `北上途中（往${border.name}）`);
       trip.arriveActivity = "northbound";
       trip.arrivePlace = `${border.name}過關・北上消費（已離港）`;
       trip.arrivePlaceType = "border";
@@ -2149,7 +2180,9 @@ export class PulseEngine {
       };
     }
     if (h < homeAt) {
-      const trip = this.commuteSpot(agent, agent.home, `北上返港途中（經${border.name}）`);
+      const queueBack = (rest || holiday) && h >= 18.5 && h < 21.5;
+      const trip = this.commuteSpot(agent, agent.home,
+        queueBack ? `${border.name}返港過關排隊` : `北上返港途中（經${border.name}）`);
       trip.arriveActivity = "home";
       trip.arrivePlace = this.homeLabel(agent);
       trip.arrivePlaceType = "home";
@@ -2305,6 +2338,72 @@ export class PulseEngine {
     return null;
   }
 
+  // Realism batch (owner-approved 2026-12-24, labelled estimates):
+  // weather behaviour, payday consumption cycle, weekend island
+  // ferry queues. Only replaces idle/leisure time, never
+  // work/school/sleep, and shares are small so activity targets hold.
+  maybeRealism(agent, date, h, rest, base) {
+    if (!base || ["sleep", "work", "school", "shelter", "commute", "wait"].includes(base.activity)) return null;
+    const w = this.world;
+    const idle = ["home", "chores", "leisure", "exercise", "shop", "outing"].includes(base.activity);
+    if (!idle) return null;
+
+    // Weekend island ferry queues: Saturday/Sunday mornings queue
+    // at Central piers for Cheung Chau / Lamma / Mui Wo; Sunday
+    // evening return queues at the island piers. Full ferries
+    // leave people waiting for the next sailing.
+    const dow = date.getDay();
+    if ((dow === 6 || dow === 0) && agent.role !== "tourist" && h >= 8.5 && h < 11.5
+      && this.dayHash(agent, 980) < 0.012) {
+      const dest = ["長洲", "南丫島", "梅窩"][Math.floor(this.dayHash(agent, 981) * 3)];
+      return this.spot(this.nudge(agent, 22.2866, 114.15, 0.004, 98),
+        "wait", `中環碼頭排隊上船（往${dest}，假日人潮）`);
+    }
+    if (dow === 0 && agent.role !== "tourist" && h >= 16.5 && h < 19.5
+      && this.dayHash(agent, 982) < 0.01) {
+      const from = ["長洲碼頭", "榕樹灣碼頭", "梅窩碼頭"][Math.floor(this.dayHash(agent, 983) * 3)];
+      const coords = { "長洲碼頭": [22.2085, 114.0278], "榕樹灣碼頭": [22.2262, 114.1112], "梅窩碼頭": [22.2653, 113.9968] }[from];
+      return this.spot(this.nudge(agent, coords[0], coords[1], 0.004, 99),
+        "wait", `${from}排隊返中環（假日人潮）`);
+    }
+
+    // Weather behaviour: rain empties parks/streets into malls and
+    // home; heat pushes people to air-conditioned malls; cold
+    // snaps mean hotpot and staying in. Rainstorm/typhoon extremes
+    // are handled earlier in rawIntent.
+    const raining = w.rainstorm >= 1 || (w.rainIntensity || 0) > 0.3;
+    if (raining && ["exercise", "outing"].includes(base.activity)
+      && this.dayHash(agent, 984) < 0.55) {
+      return this.dayHash(agent, 985) < 0.5
+        ? this.spot(agent.mallPos, "leisure", `${agent.mall}避雨行街`)
+        : this.spot(agent.home, "home", this.homeLabel(agent));
+    }
+    if (w.hot && h >= 11 && h < 17 && ["exercise", "outing", "leisure"].includes(base.activity)
+      && base.place !== agent.mall && this.dayHash(agent, 986) < 0.3) {
+      return this.spot(agent.mallPos, "leisure", `${agent.mall}涼冷氣`);
+    }
+    if (w.cold && h >= 17.5 && h < 21.5 && ["leisure", "outing", "exercise"].includes(base.activity)
+      && this.dayHash(agent, 987) < 0.3) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 97),
+        "meals", `${agent.homeName}打邊爐（天冷）`);
+    }
+
+    // Payday consumption cycle (labelled estimate): most salaries
+    // land late-month; shopping/dining out lifts around month-end
+    // and the first days, and dips mid-month. Small share of idle
+    // time only -- this is a rhythm, not a spending claim.
+    const dom = date.getDate();
+    const paydayWindow = dom >= 28 || dom <= 5;
+    if (paydayWindow && agent.age >= 18 && ["home", "chores"].includes(base.activity)
+      && h >= 17.5 && h < 21.5 && this.dayHash(agent, 988) < 0.06) {
+      return this.dayHash(agent, 989) < 0.55
+        ? this.spot(agent.mallPos, "shop", `${agent.mall}出糧購物`)
+        : this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 96),
+          "meals", `${agent.homeName}出糧食好啲`);
+    }
+    return null;
+  }
+
   maybeErrand(agent, h, rest, base) {
     // Small daily errands add variety, but only replace idle time at home.
     if (!base || !["home", "chores", "meals", "leisure", "shop", "exercise"].includes(base.activity)) return null;
@@ -2418,13 +2517,23 @@ export class PulseEngine {
     return HOLIDAYS.has(ymd);
   }
 
-  // Christmas school break (approx. 24 Dec-1 Jan; exact dates vary by
-  // school). Students follow a rest-day rhythm; tutoring/library
-  // evening school does not run for primary/secondary pupils.
+  // School calendar (approximate Hong Kong school year; exact dates
+  // vary by school, labelled estimate): Christmas break 24 Dec-1
+  // Jan, Lunar New Year break around the public holidays, Easter
+  // break, summer holiday mid-Jul to end-Aug. Students follow a
+  // rest-day rhythm; exam seasons (Dec/Jun school exams, Apr-early
+  // May DSE) are handled by examSeason() in details.js.
   isSchoolBreak() {
     const d = this.intentDate();
-    return (d.getUTCMonth() === 11 && d.getUTCDate() >= 24)
-      || (d.getUTCMonth() === 0 && d.getUTCDate() === 1);
+    const m = d.getUTCMonth() + 1;
+    const dom = d.getUTCDate();
+    if ((m === 12 && dom >= 24) || (m === 1 && dom === 1)) return true;
+    if ((m === 7 && dom >= 15) || m === 8) return true; // summer
+    // Lunar New Year / Easter breaks hug the public holidays:
+    // a public holiday in Feb or early Apr implies the school
+    // break week around it.
+    if (this.isPublicHoliday() && (m === 2 || m === 4)) return true;
+    return false;
   }
 
   // Per-person evening home-by time (bell-shaped, sd ~0.8h) replacing
@@ -2495,6 +2604,28 @@ export class PulseEngine {
       if (this.dayHash(agent, 61 + ev.venue.capacity % 97) >= share * attendeeBias) continue;
       const phase = h < ev.start ? "入場" : h <= ev.end ? "" : "散場";
       const spread = phase ? 0.012 : 0.005; // inside venue footprint during event
+      if (phase === "散場") {
+        // Egress wave (modelled estimate): the crowd does not
+        // teleport home; it walks to the nearest station in waves
+        // over ~45 minutes, queues, then rides. Wave timing is
+        // per-person so the station surge builds and clears.
+        const wave = this.dayHash(agent, 970 + ev.venue.capacity % 89) * 0.75;
+        const sinceEnd = h - ev.end;
+        const station = ev.venue.station || ev.venue.name;
+        if (sinceEnd < wave) {
+          return this.spot(this.nudge(agent, ev.venue.lat, ev.venue.lng, 0.01, 56),
+            "outing", `${ev.venue.name}散場人潮`);
+        }
+        if (sinceEnd < wave + 0.35) {
+          return this.spot(this.nudge(agent, ev.venue.lat, ev.venue.lng, 0.014, 57),
+            "wait", `${station}散場排隊入閘`);
+        }
+        const trip = this.commuteSpot(agent, agent.home, `${station}散場返屋企途中`);
+        trip.arriveActivity = "home";
+        trip.arrivePlace = this.homeLabel(agent);
+        trip.arrivePlaceType = "home";
+        return trip;
+      }
       return this.spot(this.nudge(agent, ev.venue.lat, ev.venue.lng, spread, 56),
         "outing", `${ev.venue.name}${ev.label}${phase}`);
     }
@@ -2937,8 +3068,19 @@ export class PulseEngine {
   }
 
   nightIntent(agent, h) {
-    const wake = 18.55 + agent.wakeBias * 0.4 + this.dayOffset(agent, 18, 0.9);
-    const shiftEnd = 6.1 + this.dayOffset(agent, 967, 1.2);
+    // Handover peaks (modelled estimate): hospital / airport /
+    // container terminal / security night shifts hand over in
+    // clusters around 07:00, 19:00 and 23:00, so their commutes
+    // bunch instead of spreading evenly. Workplace type decides.
+    const handoverSite = ["hospital", "airport", "warehouse", "security", "transport_hub"]
+      .includes(agent.workPlaceType)
+      || /護士|保安|機場|碼頭|倉/.test(agent.jobLabel || "");
+    const wake = handoverSite
+      ? 18.2 + this.dayOffset(agent, 18, 0.55)
+      : 18.55 + agent.wakeBias * 0.4 + this.dayOffset(agent, 18, 0.9);
+    const shiftEnd = handoverSite
+      ? 6.85 + this.dayOffset(agent, 967, 0.55)
+      : 6.1 + this.dayOffset(agent, 967, 1.2);
     const toWork = this.commuteHours(agent, agent.home, agent.work);
     const toHome = this.commuteHours(agent, agent.work, agent.home);
     if (h >= shiftEnd + toHome && h < wake) return this.spot(agent.home, "sleep", this.homeLabel(agent));
@@ -3633,8 +3775,15 @@ export class PulseEngine {
     const h = hourFloat(this.simTime);
     const cbd = /中環|金鐘|灣仔|銅鑼灣|尖沙咀|旺角|觀塘|鰂魚涌|九龍灣/.test(vehicle.destName || "");
     let direction = 1;
-    if (h >= 6.5 && h < 9.5) direction = cbd ? 1.18 : 0.58;
-    else if (h >= 17 && h < 19.5) direction = cbd ? 0.62 : 1.15;
+    // Directional crowding (modelled estimate): peak flow is
+    // strongly one-way -- into the CBD/employment centres in the
+    // morning, out in the evening; counter-peak trains are much
+    // emptier. Rail asymmetry is sharper than road because the
+    // peak direction is captive to the line.
+    const rail = vehicle.kind === "mtr" || vehicle.kind === "lrt";
+    if (h >= 6.5 && h < 9.5) direction = cbd ? (rail ? 1.32 : 1.18) : (rail ? 0.42 : 0.58);
+    else if (h >= 17 && h < 19.5) direction = cbd ? (rail ? 0.48 : 0.62) : (rail ? 1.28 : 1.15);
+    else if (rail && (h >= 12 && h < 14)) direction = cbd ? 1.08 : 0.9;
     const routeFactor = 0.55 + this.hash(vehicle.id * 3 + (vehicle.routeLabel || "").length * 17) * 0.75;
     const headwayFactor = Math.min(1.25, Math.max(0.6, 9 / Math.max(2, vehicle.headwayMins || 9)));
     const load = cap * this.demandFactor(vehicle.kind) * profile * direction * routeFactor * headwayFactor * 1.55;
@@ -4143,7 +4292,7 @@ export class PulseEngine {
 
   rebalanceFleetChunk(limit = null) {
     if (!openRegistry.routes.length) { this._fleetQueue = null; return; }
-    const perTick = limit ?? (this.mobilePerf ? 350 : 900);
+    const perTick = limit ?? (this.speed >= 60 ? 200 : this.mobilePerf ? 350 : 900);
     const routes = openRegistry.routes;
     const end = Math.min(routes.length, (this._fleetQueue || 0) + perTick);
     for (let ri = this._fleetQueue || 0; ri < end; ri += 1) {
@@ -4696,8 +4845,15 @@ export class PulseEngine {
     const bucket = this._vehicleFrame % buckets;
     const advance = (vehicle, dt) => {
       let remaining = dt;
-      while (remaining > 0) {
-        const step = Math.min(remaining, 30);
+      // At fast-forward a vehicle would otherwise iterate stop by
+      // stop through minutes of simulated time in one tick. Cap
+      // substeps; excess simulated dt for that tick is skipped
+      // (position stays on route geometry, schedule catches up
+      // over following ticks) instead of freezing the frame.
+      let guard = dt > 60 ? 4 : 1000;
+      while (remaining > 0 && guard > 0) {
+        guard -= 1;
+        const step = Math.min(remaining, dt > 60 ? 60 : 30);
         remaining -= step;
         this.advanceVehicle(vehicle, step);
       }
@@ -4713,8 +4869,11 @@ export class PulseEngine {
       // accumulated dt, far less per-call work. Anything carrying
       // a simulated passenger, emergency units, non-service
       // vehicles and large time jumps advance every call.
+      // Large dt (fast-forward) no longer promotes every scheduled
+      // vehicle to every-call: bucketing with accumulated dt is
+      // what keeps 600x/3600x frames bounded.
       const priority = vehicle.passengers.size > 0
-        || vehicle.emergency || dtSim > 20 || !vehicle.serviceKey;
+        || vehicle.emergency || !vehicle.serviceKey;
       if (priority) {
         advance(vehicle, dtSim + (vehicle._pendingDt || 0));
         vehicle._pendingDt = 0;

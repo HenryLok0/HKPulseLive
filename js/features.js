@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224z";
-import { APP_VERSION } from "./reliability.js?v=20261224z";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225b";
+import { APP_VERSION } from "./reliability.js?v=20261225b";
 
 export { APP_VERSION };
 
@@ -53,14 +53,16 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261224z", date: "2026-12-24",
+    version: "20261225b", date: "2026-12-24",
     items: [
+      "真實感批次：口岸假日排隊節奏、港鐵繁忙方向更擠迫反方向更空、落雨酷熱寒冷改變市民去向、出糧前後消費節奏（估計）、完整校曆（暑假、農曆新年、復活節、考試季）、演唱會散場經車站一波波走、夜更交更時段集中、週末離島渡輪碼頭排隊",
+      "加速唔再卡頓：10x／60x／10 分鐘每秒／1 小時每秒改做時間切片，市民重排同車輛更新分攤到每格畫面，面板刷新減頻，畫面保持順暢",
       "活動分佈加兩類：北上消費（週末假期經羅湖、落馬洲、深圳灣等口岸即日來回，夜晚返港）同外遊（多日不在港）；比例按口岸同外遊統計校準，標明模型估計，唔喺香港嘅市民唔會畫喺地圖扮喺香港",
       "右上角加設定按鈕：底圖、語言、市民數量、平衡顯示、慳電、低階模式、環境聲、字體同無障礙設定集中一處，另有重設所有偏好；「更多 → 設定」同原有控制照常同步",
     ],
   },
   {
-    version: "20261224z", date: "2026-12-24",
+    version: "20261225b", date: "2026-12-24",
     items: [
       "頂欄搜尋、城市數據、實時資訊、分享、探索、更多喺桌面、平板、手機全部顯示返，唔再俾大螢幕隱藏",
       "唔再自己重新載入：畫面慢嗰陣改做提示你選擇減少市民數量，唔會未經同意重新載入；更新版本、改畫質、慳電模式重新載入前會記住時間、視角同選中市民，返嚟唔使由頭嚟過",
