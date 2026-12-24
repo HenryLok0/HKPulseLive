@@ -3,6 +3,11 @@
 A live miniature Hong Kong: thousands of simulated citizens and a
 real transport network, driven by Hong Kong open data.
 
+![HK Pulse Live illustrative cover graphic — coloured dots over a stylised Hong Kong map. An illustration generated from site assets, not a screenshot.](assets/og-cover.svg)
+
+*Illustrative graphic, not a screenshot. Everyone shown is a fictional
+simulated citizen; the simulation does not track real people.*
+
 ## Try a seeded moment
 
 Seeded links reopen the same fictional city moment every time:
@@ -33,6 +38,8 @@ Seeded links reopen the same fictional city moment every time:
   (never straight lines across the harbour). Tap a vehicle for
   route, next stop, speed and crowding — aggregate data only, never
   individual passengers.
+![Bar chart of route-directions by mode: bus 2,366, green minibus 1,167, ferry 104, MTR 24, Light Rail 22, tram and Peak Tram 14, across 9,624 stops.](assets/readme-transport.svg)
+
 - **Live data.** Hong Kong Observatory weather and warnings, MTR and
   bus arrival estimates, traffic journey times and events, refreshed
   in the background with a data-freshness panel.
@@ -61,6 +68,16 @@ Seeded links reopen the same fictional city moment every time:
 
 HKPulseLive is a purely static site — no backend, no build step, no
 accounts, no analytics, no trackers.
+
+```mermaid
+flowchart LR
+    A[Hong Kong open data<br/>GTFS · census · registers · OSM] --> B[Build-time registries<br/>places · routes · roads]
+    B --> C[Citizen simulation<br/>households · jobs · routines]
+    D[Live feeds<br/>weather · arrivals · events] --> C
+    C --> E[Map rendering<br/>people · vehicles · labels agree]
+```
+
+![Line chart of the modelled weekday rhythm: sleeping peaks around 04:00, working and school through the day, commuting peaks in the morning and evening. Modelled estimates, not measured counts.](assets/readme-day-rhythm.svg)
 
 **Data sources.** Weather and warnings from the Hong Kong
 Observatory; routes, stops and headways from Transport Department
