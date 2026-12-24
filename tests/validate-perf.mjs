@@ -13,7 +13,7 @@ import { fileURLToPath } from "url";
 import {
   AdaptiveQuality, densityCells, dprCap, gestureBudget, gestureRedrawDue,
   isPhoneLike, markerBudget, selectMarkers,
-} from "../js/perf.js?v=20261224m";
+} from "../js/perf.js?v=20261224n";
 
 let failures = 0;
 const check = (cond, msg) => {
