@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261225y";
-import { isLand } from "./land.js?v=20261225y";
-import { registry as openRegistry } from "./opendata.js?v=20261225y";
-import { tunnelAlignments } from "./roads.js?v=20261225y";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226a";
+import { isLand } from "./land.js?v=20261226a";
+import { registry as openRegistry } from "./opendata.js?v=20261226a";
+import { tunnelAlignments } from "./roads.js?v=20261226a";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261225y";
+} from "./details.js?v=20261226a";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261225y";
+} from "./perf.js?v=20261226a";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -861,6 +861,8 @@ export class PulseRenderer {
     this.showLabels = this.layers.labels;
     this.showTraffic = this.layers.vehicles;
     if (name === "rail") this.toggleMtr(this.layers.rail);
+    if (!this.layers.vehicles) this.selectedVehicle = null;
+    if (!this.layers.people) this.selected = null;
     try { localStorage.setItem("hkpulse-layers", JSON.stringify(this.layers)); } catch { /* ignore */ }
     document.dispatchEvent(new CustomEvent("hkpulse-layers", { detail: { ...this.layers } }));
   }
@@ -1101,9 +1103,9 @@ export class PulseRenderer {
     if (this.showTraffic) this.drawVehicles();
     if (this.showPeople) this.drawAgents();
     if (decor) this.drawCityLife();
-    if (this.selectedVehicle) this.drawSelectedVehicle();
+    if (this.showTraffic && this.selectedVehicle) this.drawSelectedVehicle();
     if (this.showRain && decorFull) this.drawWeather(dt);
-    if (this.selected) this.drawSelected();
+    if (this.showPeople && this.selected) this.drawSelected();
   }
 
   // Sunrise/sunset for Hong Kong (solar approximation) driving lighting.

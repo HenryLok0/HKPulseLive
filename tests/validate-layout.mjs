@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261225y").catch(() => ({}));
+    await import("../js/render.js?v=20261226a").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225y").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226a").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -376,6 +376,15 @@ check(renderJs.includes("if (this.showPeople) this.drawAgents()"), "people-only 
 check(renderJs.includes("if (!this.showLabels)"), "vehicle labels can be hidden");
 check(featuresJs.includes('layerPeople: "市民"') && featuresJs.includes('layerPeople: "市民"') && featuresJs.includes('layerPeople: "Citizens"'), "layer labels trilingual");
 check(featuresJs.includes("data-feat-layer"), "settings layer checkboxes present");
+check(appJs.includes("renderer.layers.vehicles") && appJs.includes("findNearestVehicle")
+  && appJs.includes("renderer.layers.people") && appJs.includes("findNearest("),
+  "map hit testing respects people/vehicles layer toggles");
+check(renderJs.includes("if (!this.layers.vehicles) this.selectedVehicle = null")
+  && renderJs.includes("if (!this.layers.people) this.selected = null"),
+  "turning a layer off clears its selection");
+check(appJs.includes("!renderer.layers.vehicles && state.selectedVehicle")
+  && appJs.includes("!renderer.layers.people && state.selected"),
+  "layer off clears selection card");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);

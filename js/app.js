@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261225y";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261226a";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261225y";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225y";
-import { PulseRenderer } from "./render.js?v=20261225y";
-import { loadLand } from "./land.js?v=20261225y";
-import { loadRoads } from "./roads.js?v=20261225y";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225y";
+} from "./apis.js?v=20261226a";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226a";
+import { PulseRenderer } from "./render.js?v=20261226a";
+import { loadLand } from "./land.js?v=20261226a";
+import { loadRoads } from "./roads.js?v=20261226a";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226a";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261225y"),
-      import("./plus.js?v=20261225y"),
+      import("./features.js?v=20261226a"),
+      import("./plus.js?v=20261226a"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261225y";
-import { relationBetween } from "./household.js?v=20261225y";
+} from "./details.js?v=20261226a";
+import { relationBetween } from "./household.js?v=20261226a";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261225y";
+} from "./reliability.js?v=20261226a";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261225y";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261225y";
+import { initApp9, loadingWords } from "./app9.js?v=20261226a";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226a";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -2108,7 +2108,16 @@ function bindUi() {
   document.querySelectorAll("#layerMenu [data-layer]").forEach((c) => {
     c.onchange = () => renderer.setLayer(c.dataset.layer, c.checked);
   });
-  document.addEventListener("hkpulse-layers", syncLayers);
+  document.addEventListener("hkpulse-layers", () => {
+    syncLayers();
+    if (!renderer.layers.vehicles && state.selectedVehicle) {
+      state.selectedVehicle = null; renderer.selectedVehicle = null; showPerson(null);
+    }
+    if (!renderer.layers.people && state.selected) {
+      state.selected = null; renderer.selected = null; showPerson(null);
+    }
+    renderer.draw();
+  });
   syncLayers();
   $("btnLayers").onclick = (e) => {
     const menu = $("layerMenu"); const open = menu.classList.toggle("hidden") === false;
@@ -2232,8 +2241,13 @@ function bindUi() {
     const zoom = renderer.getZoom();
     const coarse = window.matchMedia?.("(pointer: coarse)").matches;
     const hit = coarse ? 1.8 : 1;
-    const vehicle = engine.findNearestVehicle(lat, lng, (zoom >= 13 ? 0.004 : 0.008) * hit);
-    const agent = engine.findNearest(lat, lng, (zoom >= 13 ? 0.006 : 0.012) * hit);
+    // Hit testing respects layer toggles: an unchecked layer is neither
+    // drawn nor selectable (labels/rail have no separate hit target;
+    // rail lines leave the map with the layer, labels are text only).
+    const vehicle = renderer.layers.vehicles
+      ? engine.findNearestVehicle(lat, lng, (zoom >= 13 ? 0.004 : 0.008) * hit) : null;
+    const agent = renderer.layers.people
+      ? engine.findNearest(lat, lng, (zoom >= 13 ? 0.006 : 0.012) * hit) : null;
     // Priority: whichever target is actually closer to the tap wins, with
     // a small bias to vehicles because they are bigger targets.
     const dVehicle = vehicle ? Math.hypot(vehicle.lat - lat, vehicle.lng - lng) * 0.8 : Infinity;
