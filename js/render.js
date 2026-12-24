@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261225f";
-import { isLand } from "./land.js?v=20261225f";
-import { registry as openRegistry } from "./opendata.js?v=20261225f";
-import { tunnelAlignments } from "./roads.js?v=20261225f";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261225g";
+import { isLand } from "./land.js?v=20261225g";
+import { registry as openRegistry } from "./opendata.js?v=20261225g";
+import { tunnelAlignments } from "./roads.js?v=20261225g";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261225f";
+} from "./details.js?v=20261225g";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261225f";
+} from "./perf.js?v=20261225g";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -81,18 +81,35 @@ function loadMapLibre() {
   });
 }
 
-function followStyle() {
+// 3D ground must never be a transparent void. The old style had no
+// background layer and the ground was only OSM raster tiles, while
+// buildings come from a different source (OpenFreeMap vector): when
+// OSM tiles were slow, rate-limited or failed, buildings floated on
+// the dark container colour with no ground at all. Layer order now:
+// solid background -> vector water/land (same source as buildings,
+// visible whenever raster is missing) -> raster ground -> buildings.
+// Dark mode uses the same native-dark Esri tiles as the 2D map
+// (upscaled past z16); colour mode uses OSM. Tile errors swap the
+// raster source to the other provider (see ensure3d).
+const GROUND_TILES = {
+  dark: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  colour: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+};
+function followStyle(mode = "dark") {
+  const dark = mode !== "colour";
   return {
     version: 8,
     sources: {
-      osm: {
+      ground: {
         type: "raster",
-        // Keyless OSM tiles. CARTO dark_all now returns "API KEY REQUIRED"
-        // watermark tiles, so it must not be used without a key.
-        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tiles: [GROUND_TILES[dark ? "dark" : "colour"]],
         tileSize: 256,
-        attribution: "&copy; OpenStreetMap contributors",
-        maxzoom: 19,
+        attribution: dark
+          ? "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ"
+          : "&copy; OpenStreetMap contributors",
+        // Esri dark-gray canvas tops out at z16; MapLibre upscales
+        // beyond source maxzoom instead of fetching missing tiles.
+        maxzoom: dark ? 16 : 19,
       },
       openfreemap: {
         type: "vector",
@@ -100,11 +117,23 @@ function followStyle() {
       },
     },
     layers: [
-      { id: "osm", type: "raster", source: "osm", paint: {
-        "raster-hue-rotate": 180, "raster-saturation": -0.35,
-        "raster-brightness-min": 0.05, "raster-brightness-max": 0.75,
-        "raster-contrast": 0.05,
-      } },
+      // Always-visible ground plane: land-coloured, never transparent.
+      { id: "ground-bg", type: "background",
+        paint: { "background-color": dark ? "#1a2432" : "#d8e2d0" } },
+      // Vector sea/land under the raster: if raster tiles fail, the
+      // coastline still reads instead of a void.
+      { id: "ground-water", type: "fill", source: "openfreemap",
+        "source-layer": "water",
+        paint: { "fill-color": dark ? "#0d1b2e" : "#a9cbe8" } },
+      { id: "ground-land", type: "fill", source: "openfreemap",
+        "source-layer": "landcover",
+        paint: { "fill-color": dark ? "#1e2a3a" : "#cfe0c2", "fill-opacity": 0.7 } },
+      { id: "ground-raster", type: "raster", source: "ground",
+        paint: dark
+          ? { "raster-opacity": 1 }
+          : { "raster-hue-rotate": 180, "raster-saturation": -0.35,
+              "raster-brightness-min": 0.05, "raster-brightness-max": 0.75,
+              "raster-contrast": 0.05 } },
       {
         id: "buildings-3d",
         type: "fill-extrusion",
@@ -1976,7 +2005,7 @@ export class PulseRenderer {
       await loadMapLibre();
       this.map3d = new maplibregl.Map({
         container: "map3d",
-        style: followStyle(),
+        style: followStyle(this.basemapMode),
         center: [114.145, 22.352],
         zoom: 15.8,
         pitch: 52,
@@ -1997,6 +2026,23 @@ export class PulseRenderer {
       this.map3d.dragRotate.enable();
       this.map3d.touchZoomRotate.enableRotation();
       this.map3d.on("move", () => { this.heatDirty = true; this.scheduleDraw(); });
+      // Ground raster failure: swap provider once (dark Esri <-> OSM)
+      // so the ground comes back; background + vector water/land
+      // layers keep a visible ground plane in the meantime.
+      this._groundTileErrors = 0;
+      this._groundFallback = false;
+      this.map3d.on("error", (e) => {
+        const src = e?.sourceId || e?.source?.id;
+        if (src !== "ground" || this._groundFallback) return;
+        this._groundTileErrors += 1;
+        if (this._groundTileErrors < 4) return;
+        this._groundFallback = true;
+        const other = this.basemapMode === "colour" ? "dark" : "colour";
+        try {
+          this.map3d.getSource("ground")?.setTiles([GROUND_TILES[other]]);
+          this.showBasemapNotice("3D 地面圖磚載入失敗，已自動切換後備地圖。");
+        } catch { /* background/vector ground still visible */ }
+      });
       this.map3d.on("click", (e) => {
         if (this.clickHandler) this.clickHandler(e.lngLat.lat, e.lngLat.lng);
       });
