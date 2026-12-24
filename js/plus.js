@@ -8,9 +8,11 @@
  * anomaly detection, personalised commute, TV mode, widget equivalent,
  * community corrections, research export, low-end mode, governance.
  * Cantonese UI; modelled/estimated values are labelled as such. */
-import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261223m";
-import { nearestPlaces } from "./opendata.js?v=20261223m";
-import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261223m";
+import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261224a";
+import { nearestPlaces } from "./opendata.js?v=20261224a";
+import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261224a";
+import { pickSurname, relationBetween } from "./household.js?v=20261224a";
+import { drawShareCard } from "./reliability.js?v=20261224a";
 
 let ctx = null;
 const $ = (id) => document.getElementById(id);
@@ -156,11 +158,16 @@ function renderTours(body) {
     <div class="feat-scenarios">${TOURS.map((t) => `<button type="button" data-tour="${t.id}">▶ ${esc(t.title)}</button>`).join("")}</div>
     <h3>電視／環境模式</h3><p class="hint">全屏無介面城市脈搏＋自動導賞，啱電視同辦公室大屏；撳 Esc 或畫面按鈕離開。</p>
     <button type="button" id="btnTv">進入電視模式</button>
-    <h3>城市明信片</h3><p class="hint">一撳生成而家畫面嘅分享圖（時間、地點、市民故事、數據摘要），下載或者系統分享。</p>
-    <button type="button" id="btnPostcard">生成城市明信片</button> <span id="postcardNote" class="hint"></span>`;
+    <h3>分享卡</h3><p class="hint">生成分享圖（模擬時間、地點、數據摘要同網站地址，冇個人資料），下載或者用系統分享。</p>
+    <div class="row-btns">
+      <button type="button" id="btnPostcard">城市時刻卡</button>
+      <button type="button" id="btnCitizenCard" class="ghost">市民故事卡</button>
+    </div>
+    <span id="postcardNote" class="hint"></span>`;
   body.querySelectorAll("[data-tour]").forEach((b) => b.onclick = () => startTour(TOURS.find((t) => t.id === b.dataset.tour)));
   $("btnTv").onclick = enterTv;
-  $("btnPostcard").onclick = makePostcard;
+  $("btnPostcard").onclick = () => makePostcard("city");
+  $("btnCitizenCard").onclick = () => makePostcard("citizen");
 }
 function enterTv() {
   document.body.classList.add("tv-mode");
@@ -177,40 +184,56 @@ function exitTv() {
 }
 
 /* ---------- 5. City postcard ---------- */
-async function makePostcard() {
+async function makePostcard(kind = "city") {
   const e = ctx.engine(); const s = e.stats(); const c = centre();
   const d = ctx.districts.find((x) => x.id === nearestDistrictId(c.lat, c.lng));
   const sel = ctx.state().selected || ctx.state().follow;
+  const note = $("postcardNote");
+  if (kind === "citizen" && !sel) {
+    if (note) note.textContent = "先喺地圖撳一位市民，再生成市民故事卡。";
+    return;
+  }
   const cv = document.createElement("canvas"); cv.width = 1200; cv.height = 630;
   const g = cv.getContext("2d");
-  const grad = g.createLinearGradient(0, 0, 1200, 630);
-  grad.addColorStop(0, "#0b1220"); grad.addColorStop(1, "#164e63");
-  g.fillStyle = grad; g.fillRect(0, 0, 1200, 630);
-  try { const fx = $("fx"); if (fx) g.drawImage(fx, 0, 0, 1200, 630); } catch { /* fx optional */ }
-  g.fillStyle = "rgba(2,6,23,0.72)"; g.fillRect(0, 430, 1200, 200);
-  g.fillStyle = "#f8fafc"; g.font = "bold 54px system-ui, sans-serif";
-  g.fillText("HK Pulse Live · 香港脈搏", 48, 92);
-  g.font = "30px system-ui, sans-serif"; g.fillStyle = "#bae6fd";
-  g.fillText(`${e.simTime.toLocaleString("zh-HK")} · ${d?.name || "香港"}`, 48, 140);
-  g.fillStyle = "#e2e8f0"; g.font = "28px system-ui, sans-serif";
   const top = Object.entries(s.counts).sort((a, b) => b[1] - a[1]).slice(0, 3)
     .map(([k, v]) => `${ctx.activities[k]?.label || k} ${pct(v, e.agents.length).toFixed(0)}%`).join(" · ");
-  g.fillText(`而家香港：${top}`, 48, 500);
-  g.fillText(sel ? `${sel.name}（${sel.jobLabel || sel.roleLabel}）${sel.place ? `喺${sel.place}` : ""}` : `約 ${(s.out / 10000).toFixed(0)} 萬人出緊街`, 48, 545);
-  g.font = "22px system-ui, sans-serif"; g.fillStyle = "#94a3b8";
-  g.fillText("模擬市民 · 非真人追蹤 · hkpulselive.henrylok.me", 48, 592);
+  const members = sel && e.householdMembers ? e.householdMembers(sel) : [];
+  const kinById = sel ? new Map([[sel.id, sel], ...members.map((m) => [m.id, m])]) : new Map();
+  drawShareCard(g, {
+    kind,
+    background: $("fx"),
+    when: `${e.simTime.toLocaleString("zh-HK")} · ${d?.name || "香港"}`,
+    headline: kind === "citizen"
+      ? `${sel.name}（${sel.jobLabel || sel.roleLabel}，${sel.age} 歲）`
+      : `而家香港：${top}`,
+    lines: kind === "citizen"
+      ? [
+        sel.place ? `而家喺${sel.place}` : `住${sel.district}`,
+        members.length
+          ? `同住：${members.slice(0, 4).map((m) => `${m.name}（${relationBetween(sel, m, kinById)}）`).join("、")}`
+          : "獨居",
+        `約代表 ${(sel.represents || 0).toLocaleString("zh-HK")} 位行程相近嘅人`,
+      ]
+      : [
+        `約 ${(s.out / 10000).toFixed(0)} 萬人出緊街 · ${fmtWan(s.commute)} 通勤緊`,
+        sel ? `${sel.name}（${sel.jobLabel || sel.roleLabel}）${sel.place ? `喺${sel.place}` : ""}` : "撳地圖上任何光點睇市民故事",
+      ],
+  });
   const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
   if (!blob) return;
-  const file = new File([blob], "hkpulse-postcard.png", { type: "image/png" });
+  const filename = kind === "citizen" ? "hkpulse-citizen-card.png" : "hkpulse-city-card.png";
+  const file = new File([blob], filename, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: "HK Pulse Live 城市明信片" }).catch(() => {});
+    await navigator.share({ files: [file], title: "HK Pulse Live 分享卡" }).catch(() => {});
   } else {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "hkpulse-postcard.png"; a.click();
+    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  const note = $("postcardNote"); if (note) note.textContent = "已生成明信片。";
+  if (note) note.textContent = "已生成分享卡。";
+  const ach = achState(); ach.postcard = (ach.postcard || 0) + 1; store("hkpulse-ach", ach);
 }
+function fmtWan(n) { return n >= 10000 ? `約 ${(n / 10000).toFixed(0)} 萬人` : `約 ${Math.round(n).toLocaleString("zh-HK")} 人`; }
 
 /* ---------- 1+2. Real ETA + live layers (+ modelled layers) ---------- */
 function renderLive(body) {
@@ -272,21 +295,15 @@ function lifeOf(agent) {
   if (r(7) < 0.4) upcoming.push("週末約咗朋友／家人");
   if (r(8) < 0.25) upcoming.push("下星期要交租／找卡數");
   if (!upcoming.length) upcoming.push("嚟緊幾日冇特別安排");
-  // Household + social circle: stable pseudo-members derived from seed.
-  const surnames = "陳李張黃何林梁吳劉鄭王蔡楊周徐葉蘇潘鄧馮曾彭鍾譚朱盧蕭羅高謝簡唐郭伍石沈余范區麥岑冼程龔洪阮胡杜尹";
+  // Social circle names use the population-weighted surname
+  // distribution. Household members are NOT fabricated here: the
+  // life panel reads the real co-resident citizens from the engine.
   const given = ["子軒", "梓晴", "家豪", "嘉欣", "俊傑", "美玲", "志強", "慧敏", "浩然", "詠詩", "天朗", "曉彤"];
-  const surname = agent.name?.[0] || "陳";
-  const household = [];
-  const size = Math.max(1, agent.householdSize || 1);
-  for (let i = 1; i < size; i += 1) {
-    household.push({ name: surname + given[Math.floor(r(20 + i) * given.length)],
-      relation: i === 1 ? "配偶／伴侶" : agent.hasKids ? "子女" : "家人" });
-  }
   const social = [0, 1, 2].map((i) => ({
-    name: surnames[Math.floor(r(40 + i) * surnames.length)] + given[Math.floor(r(50 + i) * given.length)],
+    name: pickSurname(() => r(40 + i)) + given[Math.floor(r(50 + i) * given.length)],
     relation: ["同事／同學", "朋友", "鄰居"][i],
   }));
-  agent._life = { memories, upcoming, household, social,
+  agent._life = { memories, upcoming, social,
     weekly: "平日返工／返學節奏，週末放慢腳步買餸、探親或者出街" };
   return agent._life;
 }
@@ -299,13 +316,20 @@ function renderLife(body) {
     return;
   }
   const life = lifeOf(agent);
+  const engine = ctx.engine();
+  const members = engine.householdMembers ? engine.householdMembers(agent) : [];
+  const kinById = new Map([[agent.id, agent], ...members.map((m) => [m.id, m])]);
+  const household = [...members]
+    .sort((a, b) => (a.householdRole === "helper") - (b.householdRole === "helper") || b.age - a.age)
+    .map((m) => ({ name: m.name, age: m.age, relation: relationBetween(agent, m, kinById) }));
   body.innerHTML = `<h3>${esc(agent.name)} 嘅人生弧線</h3>
     <p class="hint">${esc(agent.jobLabel || agent.roleLabel)} · ${agent.age} 歲 · 住${esc(agent.district)}。跨日記憶由種子確定性生成，同一市民每日延續，唔會重置。</p>
     <h4>最近記憶</h4><ul>${life.memories.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
     <h4>嚟緊安排</h4><ul>${life.upcoming.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
     <h4>一週節奏</h4><p>${esc(life.weekly)}</p>
-    <h4>家庭（同住 ${Math.max(1, agent.householdSize || 1)} 人）</h4>
-    ${life.household.length ? `<ul>${life.household.map((m) => `<li>${esc(m.name)}（${esc(m.relation)}）</li>`).join("")}</ul>` : "<p>獨居。</p>"}
+    <h4>${agent.householdType === "flatmates" ? "同住室友" : "屋企人"}（同住 ${Math.max(1, agent.householdSize || 1)} 人）</h4>
+    ${household.length ? `<ul>${household.map((m) => `<li>${esc(m.name)}（${esc(m.relation)}）· ${m.age} 歲</li>`).join("")}</ul>`
+      : agent.role === "tourist" ? "<p>住酒店（旅客）。</p>" : "<p>獨居。</p>"}
     <h4>社交圈</h4><ul>${life.social.map((m) => `<li>${esc(m.name)}（${esc(m.relation)}）</li>`).join("")}</ul>
     <h4>廣東話語音旁白</h4><div id="narrateBox"></div>`;
   renderNarration($("narrateBox"), agent);

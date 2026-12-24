@@ -21,13 +21,13 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261223m";
-import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261223m";
-import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261223m";
-import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261223m";
-import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261223m";
-import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261223m";
-import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261223m";
+import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261224a";
+import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261224a";
+import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261224a";
+import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261224a";
+import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261224a";
+import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261224a";
+import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261224a";
 {
   // Pavement offset: interior points of a carriageway-centreline walk
   // path are offset ~4.5 m to the side; endpoints exact; footway

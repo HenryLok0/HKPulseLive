@@ -2,16 +2,16 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261223m";
+} from "./data.js?v=20261224a";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261223m";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261223m";
-import { PulseRenderer } from "./render.js?v=20261223m";
-import { loadLand } from "./land.js?v=20261223m";
-import { loadRoads } from "./roads.js?v=20261223m";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261223m";
+} from "./apis.js?v=20261224a";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224a";
+import { PulseRenderer } from "./render.js?v=20261224a";
+import { loadLand } from "./land.js?v=20261224a";
+import { loadRoads } from "./roads.js?v=20261224a";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224a";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -20,8 +20,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261223m"),
-      import("./plus.js?v=20261223m"),
+      import("./features.js?v=20261224a"),
+      import("./plus.js?v=20261224a"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -54,12 +54,37 @@ import {
   carriedItem, clothingCue, festivalOn, habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261223m";
+} from "./details.js?v=20261224a";
+import { relationBetween } from "./household.js?v=20261224a";
+import {
+  APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
+  appendErrorLog, demoScenarioUrl, faqText,
+  clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
+  isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
+  readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
+} from "./reliability.js?v=20261224a";
 
 const shareParams = parseShareParams();
 
 let engine;
 let renderer;
+
+// Privacy-preserving error capture: entries stay in this browser
+// only (see reliability.js for the exact field whitelist). Nothing
+// is sent anywhere automatically.
+function captureClientError(error) {
+  try {
+    appendErrorLog(localStorage, makeErrorEntry(error, {
+      userAgent: navigator.userAgent,
+      width: window.innerWidth,
+      appVersion: APP_VERSION,
+      simTime: engine?.simTime || null,
+      path: location.pathname,
+    }));
+  } catch { /* error logging must never break the app */ }
+}
+window.addEventListener("error", (event) => captureClientError(event.error || event.message));
+window.addEventListener("unhandledrejection", (event) => captureClientError(event.reason));
 
 const state = {
   follow: null,
@@ -586,6 +611,11 @@ function showVehicle(vehicle) {
       ${info.etaMins ? `<div><span>到下一站</span><span>約 ${info.etaMins} 分鐘</span></div>` : ""}
     </div>
     <p class="hint">天氣、班次等係公開實時數據；車上人數係按路線、方向、時段同班次推算嘅模擬估計（個別市民只係抽樣），唔係實時點算。</p>
+    <div class="row-btns"><a class="btn ghost correction-link" href="${correctionDraft({
+      kind: "route", name: info.title,
+      id: `vehicle:${vehicle.kind}:${vehicle.routeLabel || vehicle.route || ""}`,
+      simTime: engine.simTime.toISOString(), appVersion: APP_VERSION,
+    })}" target="_blank" rel="noopener">回報唔夾</a></div>
   `;
   $("sheetName").textContent = info.title;
   $("sheetMeta").textContent = info.direction;
@@ -650,8 +680,11 @@ function showPerson(agent) {
       : "";
   const weatherAffects = engine.world.typhoon >= 8 ? "風球影響：留喺室內／交通受阻"
     : engine.world.rainstorm >= 2 ? "暴雨影響：行程可能延誤" : "";
-  const householdLine = agent.householdSize > 1
-    ? `同住 ${agent.householdSize} 人${agent.hasKids ? " · 要接送小朋友" : ""}` : "獨居";
+  const isFlatmates = agent.householdType === "flatmates";
+  const householdLine = agent.role === "tourist"
+    ? "住酒店（旅客）"
+    : agent.householdSize > 1
+      ? `同住 ${agent.householdSize} 人${isFlatmates ? "（室友）" : ""}${agent.hasKids ? " · 要接送小朋友" : ""}` : "獨居";
   const hourNow = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
   const loadRatio = vInfo?.capacity ? vInfo.passengers / vInfo.capacity : 0;
   const voice = innerVoice(agent, engine.world, hourNow, loadRatio);
@@ -660,11 +693,23 @@ function showPerson(agent) {
   const habitsLine = (agent.habits || []).map((id) => habitLabel(id)).join("、");
   const members = engine.householdMembers ? engine.householdMembers(agent) : [];
   const companion = engine.companionOf ? engine.companionOf(agent) : null;
-  const memberBtn = (m, note) => `<button type="button" class="member-btn" data-agent-id="${m.id}">${escapeHtml(m.name)}（${escapeHtml(note)}）· ${escapeHtml(activityLabel(m.activity))} · ${escapeHtml(m.place || "")}</button>`;
-  const householdHtml = members.length
-    ? `<div class="member-list"><span>屋企人</span>${members.map((m) => memberBtn(m, m.relation || "家人")).join("")}</div>` : "";
+  // Relations are shown relative to the selected citizen, computed
+  // from kinship links (mother of the selected citizen reads 母親,
+  // and from her card the same person reads 兒子／女兒）.
+  const kinById = new Map([[agent.id, agent], ...members.map((m) => [m.id, m])]);
+  if (companion) kinById.set(companion.id, companion);
+  const sortedMembers = [...members].sort((a, b) => (
+    (a.householdRole === "helper") - (b.householdRole === "helper") || b.age - a.age));
+  const memberBtn = (m, note) => `<button type="button" class="member-btn" data-agent-id="${m.id}">${escapeHtml(m.name)}（${escapeHtml(note)}）· ${m.age} 歲 · ${escapeHtml(activityLabel(m.activity))} · ${escapeHtml(m.place || "")}</button>`;
+  const householdHtml = sortedMembers.length
+    ? `<div class="member-list"><span>${isFlatmates ? "同住室友" : "屋企人"}</span>${sortedMembers.map((m) => memberBtn(m, relationBetween(agent, m, kinById))).join("")}</div>` : "";
   const companionHtml = companion
-    ? `<div class="member-list"><span>同行</span>${memberBtn(companion, companion.householdId && companion.householdId === agent.householdId ? "家人同行" : "朋友同行")}</div>` : "";
+    ? `<div class="member-list"><span>同行</span>${memberBtn(companion, companion.householdId && companion.householdId === agent.householdId ? `${relationBetween(agent, companion, kinById)}同行` : "朋友同行")}</div>` : "";
+  const correctionUrl = correctionDraft({
+    kind: "citizen", name: `${agent.name}（${agent.homeName || agent.district}）`,
+    id: `citizen:${agent.id} home:${agent.homePlaceId || agent.homeName || ""}`,
+    simTime: engine.simTime.toISOString(), appVersion: APP_VERSION,
+  });
   $("personCard").className = "person";
   $("personCard").innerHTML = `
     <h3>${escapeHtml(agent.name)}</h3>
@@ -690,6 +735,7 @@ function showPerson(agent) {
     <div class="row-btns">
       <button type="button" class="btnFollowThis">追蹤呢位市民</button>
       <button type="button" class="btnFavThis ghost">${isFav(agent) ? "已收藏" : "收藏"}</button>
+      <a class="btn ghost correction-link" href="${correctionUrl}" target="_blank" rel="noopener">回報唔夾</a>
     </div>
     ${householdHtml}
     ${companionHtml}
@@ -966,14 +1012,15 @@ function renderLiveList(el, items, empty) {
     el.textContent = empty;
     return;
   }
-  el.innerHTML = items.map((it) => `<div class="live-item"><b>${it.label}</b><span>${it.text}</span></div>`).join("");
+  // Labels/text can come from live external APIs: always escape.
+  el.innerHTML = items.map((it) => `<div class="live-item"><b>${escapeHtml(it.label)}</b><span>${escapeHtml(it.text)}</span></div>`).join("");
 }
 
 function updateApiStatus() {
   const st = getApiStatus();
   $("apiStatus").innerHTML = Object.entries(st).map(([name, v]) => {
     const cls = v.ok ? "ok" : "bad";
-    return `<div><span>${name}</span><span class="${cls}">${v.detail}</span></div>`;
+    return `<div><span>${escapeHtml(name)}</span><span class="${cls}">${escapeHtml(v.detail)}</span></div>`;
   }).join("") || "尚未取得數據";
 }
 
@@ -1071,7 +1118,7 @@ async function refreshEvents() {
 function markEventStatus(ok, detail) {
   const box = $("apiStatus");
   if (!box.innerHTML.includes("康文署活動")) {
-    box.innerHTML += `<div><span>康文署活動</span><span class="${ok ? "ok" : "bad"}">${detail}</span></div>`;
+    box.innerHTML += `<div><span>康文署活動</span><span class="${ok ? "ok" : "bad"}">${escapeHtml(detail)}</span></div>`;
   }
 }
 
@@ -1603,6 +1650,145 @@ function bindSheetDrag() {
 }
 
 
+/* ---------- reliability UI: onboarding, install, error log ---------- */
+
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+});
+window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; });
+
+function showOnboarding() {
+  document.getElementById("onboarding")?.remove();
+  const lang = uiLang();
+  let step = 0;
+  const labels = {
+    "zh-HK": { next: "下一步", done: "開始睇", skip: "跳過", of: (a, b) => `第 ${a} / ${b} 步` },
+    "zh-CN": { next: "下一步", done: "开始看", skip: "跳过", of: (a, b) => `第 ${a} / ${b} 步` },
+    en: { next: "Next", done: "Start exploring", skip: "Skip", of: (a, b) => `Step ${a} of ${b}` },
+  }[lang] || { next: "下一步", done: "開始睇", skip: "跳過", of: (a, b) => `第 ${a} / ${b} 步` };
+  const overlay = document.createElement("div");
+  overlay.id = "onboarding";
+  overlay.className = "onboarding";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  const render = () => {
+    const text = onboardingStepText(step, lang);
+    overlay.innerHTML = `
+      <div class="onboarding-card">
+        <p class="onboarding-step">${labels.of(step + 1, 3)}</p>
+        <h2>${escapeHtml(text.title)}</h2>
+        <p>${escapeHtml(text.body)}</p>
+        <div class="row-btns">
+          <button type="button" id="onboardingNext">${step === 2 ? labels.done : labels.next}</button>
+          <button type="button" id="onboardingSkip" class="ghost">${labels.skip}</button>
+        </div>
+      </div>`;
+    overlay.querySelector("#onboardingNext").onclick = () => {
+      if (step < 2) { step += 1; render(); overlay.querySelector("#onboardingNext").focus(); }
+      else finish();
+    };
+    overlay.querySelector("#onboardingSkip").onclick = finish;
+  };
+  const finish = () => {
+    markOnboardingDone(localStorage);
+    overlay.remove();
+  };
+  overlay.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") finish();
+  });
+  document.body.appendChild(overlay);
+  render();
+  overlay.querySelector("#onboardingNext")?.focus();
+}
+
+function maybeShowOnboarding() {
+  if (shouldShowOnboarding(localStorage)) showOnboarding();
+}
+
+async function offerInstall() {
+  const standalone = window.matchMedia?.("(display-mode: standalone)").matches
+    || navigator.standalone === true;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(INSTALL_DISMISSED_KEY) === "1"; } catch { /* ignore */ }
+  const ios = isIosSafari(navigator.userAgent);
+  if (!shouldOfferInstall({
+    standalone, dismissed, hasPrompt: Boolean(deferredInstallPrompt), iosSafari: ios,
+  })) {
+    return standalone ? "installed" : "unavailable";
+  }
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+    deferredInstallPrompt = null;
+    if (choice?.outcome !== "accepted") {
+      try { localStorage.setItem(INSTALL_DISMISSED_KEY, "1"); } catch { /* ignore */ }
+    }
+    return choice?.outcome || "dismissed";
+  }
+  // iOS Safari has no install prompt API: show the manual steps.
+  const lang = uiLang();
+  const note = document.getElementById("installNote");
+  if (note) {
+    note.textContent = `${INSTALL_TEXT.title[lang] || INSTALL_TEXT.title["zh-HK"]}：${INSTALL_TEXT.ios[lang] || INSTALL_TEXT.ios["zh-HK"]}`;
+    note.hidden = false;
+  }
+  return "ios-instructions";
+}
+
+function renderErrorLog() {
+  const box = document.getElementById("errorLogBox");
+  if (!box) return;
+  const log = readErrorLog(localStorage);
+  const lang = uiLang();
+  const empty = {
+    "zh-HK": "暫時冇錯誤紀錄。紀錄只存喺呢部裝置，唔會自動傳送。",
+    "zh-CN": "暂时没有错误记录。记录只存在这部装置，不会自动传送。",
+    en: "No errors recorded. The log stays on this device and is never sent automatically.",
+  }[lang];
+  box.innerHTML = log.length
+    ? `<pre class="error-log">${escapeHtml(formatErrorLog(log))}</pre>
+       <div class="row-btns">
+         <button type="button" id="errorLogCopy">複製錯誤紀錄</button>
+         <a class="btn ghost correction-link" href="${errorIssueDraft(log, APP_VERSION)}" target="_blank" rel="noopener">開 GitHub 草稿</a>
+         <button type="button" id="errorLogClear" class="ghost">清除</button>
+       </div>`
+    : `<p class="hint">${escapeHtml(empty)}</p>`;
+  box.querySelector("#errorLogCopy")?.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(formatErrorLog(log)); } catch { /* clipboard blocked */ }
+  });
+  box.querySelector("#errorLogClear")?.addEventListener("click", () => {
+    clearErrorLog(localStorage);
+    renderErrorLog();
+  });
+}
+
+
+// FAQ + seeded demo links in the about sheet, in the UI language.
+function renderFaqAndDemos() {
+  const lang = uiLang();
+  const titles = {
+    "zh-HK": ["常見問題", "示範情境"],
+    "zh-CN": ["常见问题", "示范情景"],
+    en: ["Frequently asked questions", "Demo scenarios"],
+  }[lang];
+  const faqTitle = document.getElementById("faqTitle");
+  if (faqTitle) faqTitle.textContent = titles[0];
+  const demoTitle = document.getElementById("demoTitle");
+  if (demoTitle) demoTitle.textContent = titles[1];
+  const faqBox = document.getElementById("faqBox");
+  if (faqBox) {
+    faqBox.innerHTML = faqText(lang).map((item) =>
+      `<details><summary>${escapeHtml(item.q)}</summary><p>${escapeHtml(item.a)}</p></details>`).join("");
+  }
+  const demoBox = document.getElementById("demoBox");
+  if (demoBox) {
+    demoBox.innerHTML = DEMO_SCENARIOS.map((demo) =>
+      `<a href="${escapeHtml(demoScenarioUrl(demo, location.origin + location.pathname))}">${escapeHtml(demo.label[lang] || demo.label["zh-HK"])}</a>`).join("");
+  }
+}
+
 function bindUi() {
   renderLegend();
   renderFilters();
@@ -1701,6 +1887,28 @@ function bindUi() {
     btn.onclick = () => closePanels();
   }
 
+  // Passive touch tracking for immediate tap feedback: the pulse and
+  // selection ring paint on the tap itself; the card content fills
+  // on the next frame so the tap never waits on card building.
+  let tapDown = null;
+  const stage = $("stage");
+  stage.addEventListener("pointerdown", (event) => {
+    tapDown = { x: event.clientX, y: event.clientY, at: performance.now() };
+  }, { passive: true });
+  stage.addEventListener("pointerup", (event) => {
+    if (!tapDown) return;
+    const moved = Math.hypot(event.clientX - tapDown.x, event.clientY - tapDown.y);
+    const held = performance.now() - tapDown.at;
+    tapDown = null;
+    if (moved > 10 || held > 350) return;
+    stage.classList.remove("tap-pulse");
+    stage.style.setProperty("--tap-x", `${event.clientX}px`);
+    stage.style.setProperty("--tap-y", `${event.clientY}px`);
+    // Restart the CSS pulse animation without layout work.
+    void stage.offsetWidth;
+    stage.classList.add("tap-pulse");
+  }, { passive: true });
+
   renderer.onMapClick((lat, lng) => {
     if (isMobile()) closePanels();
     const zoom = renderer.getZoom();
@@ -1713,32 +1921,46 @@ function bindUi() {
     const dVehicle = vehicle ? Math.hypot(vehicle.lat - lat, vehicle.lng - lng) * 0.8 : Infinity;
     const dAgent = agent ? Math.hypot(agent.lat - lat, agent.lng - lng) : Infinity;
     if (vehicle && dVehicle <= dAgent) {
-      showVehicle(vehicle);
+      renderer.selectedVehicle = vehicle;
+      renderer.selected = null;
+      renderer.draw();
+      requestAnimationFrame(() => showVehicle(vehicle));
       return;
     }
     state.selectedVehicle = null;
     renderer.selectedVehicle = null;
-    showPerson(agent);
-    if (agent && state.follow) {
-      state.follow = agent;
-      renderer.enterFollow(agent, false);
-    }
+    renderer.selected = agent;
+    renderer.draw();
+    requestAnimationFrame(() => {
+      showPerson(agent);
+      if (agent && state.follow) {
+        state.follow = agent;
+        renderer.enterFollow(agent, false);
+      }
+    });
   });
 
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Space") {
+    const typing = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)
+      || document.activeElement?.isContentEditable;
+    if (e.key === "Escape") {
+      closeSearch();
+      closeAbout();
+      return;
+    }
+    if (typing) return;
+    if (e.code === "Space" && document.activeElement?.tagName !== "BUTTON") {
       e.preventDefault();
       $("btnPause").click();
     }
     if (e.key === "f") $("btnFollow").click();
-    if (e.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) {
+    if (e.key === "/") {
       e.preventDefault();
       openSearch();
     }
-    if (e.key === "Escape") {
-      closeSearch();
-      closeAbout();
-    }
+    if (e.key === "?") { openAbout(); renderErrorLog(); }
+    if (e.key === "[") togglePanel("left");
+    if (e.key === "]") togglePanel("right");
   });
   $("sheetClose").onclick = () => {
     $("personSheet").classList.remove("open");
@@ -1767,7 +1989,9 @@ function bindUi() {
       items[next].focus();
     }
   };
-  $("btnAbout").onclick = openAbout;
+  $("btnAbout").onclick = () => { openAbout(); renderErrorLog(); renderFaqAndDemos(); };
+  $("btnReplayIntro")?.addEventListener("click", () => { closeAbout(); showOnboarding(); });
+  $("btnInstall")?.addEventListener("click", () => { offerInstall(); });
   $("aboutClose").onclick = closeAbout;
   $("aboutSheet").onclick = (e) => {
     if (e.target === $("aboutSheet")) closeAbout();
@@ -1788,27 +2012,22 @@ function bindUi() {
 }
 
 let last = performance.now();
-let fpsFrames = 0;
-let fpsTime = 0;
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  // FPS-based quality degradation: thin out citizen dots, keep vehicles.
-  fpsFrames += 1;
-  fpsTime += dt;
-  if (fpsTime >= 2) {
-    const fps = fpsFrames / fpsTime;
-    renderer.qualityStride = fps < 24 ? 3 : fps < 40 ? 2 : 1;
-    fpsFrames = 0;
-    fpsTime = 0;
-  }
+  // Adaptive quality with hysteresis: marker budget, resolution and
+  // effects step down under sustained load and recover after
+  // sustained headroom. Manual citizen-count tier is not changed.
+  renderer.sampleFrame(dt);
   engine.tick(dt);
   renderer.setBasemapForHour(engine.simTime.getHours() + engine.simTime.getMinutes() / 60);
   renderer.draw(dt);
   if (state.follow) renderer.follow(state.follow);
   state.heatTick += dt;
   state.uiTick += dt;
-  if (state.heatTick > 0.45) {
+  state.statsTick = (state.statsTick || 0) + dt;
+  const heatInterval = renderer.qualityLevel >= 2 ? 1.8 : 0.9;
+  if (state.heatTick > heatInterval) {
     renderer.updateHeat();
     state.heatTick = 0;
   }
@@ -1817,13 +2036,21 @@ function loop(now) {
     $("moodChip").textContent = moodText();
     const news = simNews();
     if (news) $("ticker").textContent = news;
-    updateStats();
     if (state.selected) showPerson(state.selected);
     if (state.selectedVehicle) showVehicle(state.selectedVehicle);
     if (state.follow) {
       $("followBanner").textContent = `追蹤緊 ${state.follow.name} · 3D 街區 · ${nowText(state.follow)}`;
     }
+    // Priority citizens move and draw every frame.
+    renderer.followed = state.follow;
+    engine.priorityAgentIds = renderer.priorityAgentIds();
     state.uiTick = 0;
+  }
+  // Panel numbers refresh every 3 seconds, not twice a second, to
+  // avoid layout thrash on phones.
+  if (state.statsTick > 3) {
+    updateStats();
+    state.statsTick = 0;
   }
   monitorAutoQuality(now);
   requestAnimationFrame(loop);
@@ -1854,7 +2081,11 @@ function autoTier() {
 }
 function agentCountForQuality() {
   const q = qualitySetting();
-  return q === "auto" ? autoTier() : Number(q);
+  if (q !== "auto") return Number(q); // manual tier override respected
+  try {
+    if (localStorage.getItem("hkpulse-lowend") === "1") return 6000;
+  } catch { /* ignore */ }
+  return autoTier();
 }
 // Auto quality: sustained low FPS steps down, sustained high FPS on
 // desktop steps up once; cooldown + session persistence = hysteresis,
@@ -1868,7 +2099,7 @@ function monitorAutoQuality(now) {
   qFrames = 0; fpsSince = now;
   const tier = autoTier();
   const idx = QUALITY_TIERS.indexOf(tier);
-  if (fps < 24 && idx > 0) {
+  if (fps < 20 && idx > 0 && (renderer?.qualityLevel || 0) >= 2) {
     sessionStorage.setItem("hkpulse-auto-tier", String(QUALITY_TIERS[idx - 1]));
     window.location.reload();
   } else if (fps > 55 && window.innerWidth >= 1280 && tier < 15000) {
@@ -1965,6 +2196,8 @@ async function boot() {
     await new Promise((resolve) => setTimeout(resolve, 150));
     $("loadingOverlay").classList.add("hidden");
     requestAnimationFrame(loop);
+    // First-use intro only; returning users are never blocked.
+    setTimeout(maybeShowOnboarding, 600);
     spawnDone.then(() => {
       $("ticker").textContent = `載入完成：${engine.agents.length.toLocaleString()} 位模擬市民。`;
       updateStats();

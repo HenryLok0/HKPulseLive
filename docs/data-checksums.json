@@ -1,0 +1,151 @@
+{
+  "generated": "2026-12-24",
+  "note": "SHA-256 of every shipped data/ file. Regenerate with scripts/data-checksums.mjs after data updates; verify with --verify.",
+  "files": [
+    {
+      "file": "data/capacity-manifest.json",
+      "bytes": 23287,
+      "sha256": "af06f40fddef16f3a761ef78b22e541d2b932a78eea8435f799dbc4088ded1cd"
+    },
+    {
+      "file": "data/datagov-inventory.json",
+      "bytes": 177026,
+      "sha256": "29255f8534ac604dcbbd1e5149304ccbf25b6854f60e65164d7bf0d517c6aa32"
+    },
+    {
+      "file": "data/events-manifest.json",
+      "bytes": 25560,
+      "sha256": "4da1e5cf5e24d468322b9b33d18e113e2e0e90e6b18dacf848edf40ffa2f4716"
+    },
+    {
+      "file": "data/hk-districts.geojson",
+      "bytes": 692341,
+      "sha256": "6ad51e6248b89d291ac7561d7a1ddb2aba067d2dc30e29706c69a8c4f523407c"
+    },
+    {
+      "file": "data/hk-land.geojson",
+      "bytes": 44506,
+      "sha256": "39df1a5a28ec14e46d647a1d288fec57d090ecbc540d6286d4f328e3ac5058b1"
+    },
+    {
+      "file": "data/hk-roads-1.json",
+      "bytes": 912747,
+      "sha256": "0e55855286444f09abb92879649f3edc83bc27742ed3de1c9ddbf2298ae43baf"
+    },
+    {
+      "file": "data/hk-roads-2.json",
+      "bytes": 782213,
+      "sha256": "4a1a568c62b926a7dc2b23d31318f3f939151757e4a8ec7d77d327a60f9d5a7d"
+    },
+    {
+      "file": "data/hk-roads-3.json",
+      "bytes": 817454,
+      "sha256": "468ad443a78f5129fce9b83ceb532ead891a917b78d021d0899d70fcc46c0b33"
+    },
+    {
+      "file": "data/hk-roads-4.json",
+      "bytes": 918849,
+      "sha256": "30854b724c1720177e328c8f4b2f14f81a5441044ad7230522bd1cba7e36d738"
+    },
+    {
+      "file": "data/hk-roads-5.json",
+      "bytes": 897590,
+      "sha256": "62b1380f491be1931dce576f4de0cf2bdcb8c6cd5978736846c8fb0c04fce64f"
+    },
+    {
+      "file": "data/hk-roads-6.json",
+      "bytes": 891568,
+      "sha256": "f851b555ad5249805785fc687ee8ac17159af942132dff6d8b9e912eb35c822c"
+    },
+    {
+      "file": "data/jobs-manifest.json",
+      "bytes": 78437,
+      "sha256": "1820fa37e4e20a2f1db5a9ac576a1cd2dd2999397c3d58e090cc6384c6ca1132"
+    },
+    {
+      "file": "data/official-manifest.json",
+      "bytes": 6732,
+      "sha256": "04f52fdc85a272035a014e5501484fff8d9113c99f72683db02fc0e31f5cacab"
+    },
+    {
+      "file": "data/official-places.json",
+      "bytes": 362314,
+      "sha256": "c59dc72a16ad61c3415187c556caba59d8a976098c5dd54bcbbf20c6715eb816"
+    },
+    {
+      "file": "data/open-data-manifest.json",
+      "bytes": 304603,
+      "sha256": "9c4f99676d359b275942cedaed31cfcb58ab2a3191a263388df3fe56cf2f3690"
+    },
+    {
+      "file": "data/places-buildings-1.json",
+      "bytes": 1597544,
+      "sha256": "c2db857520dcb3c6199ff3c6d5a7ea40131750947faf7e4bb34e4a5810b07ce0"
+    },
+    {
+      "file": "data/places-buildings-2.json",
+      "bytes": 1559263,
+      "sha256": "815c3e59fecbb7136a56382d3db96c95ea96b8375fda9673163433c80fe5ad5b"
+    },
+    {
+      "file": "data/places-manifest.json",
+      "bytes": 12839,
+      "sha256": "9a6b8a6c7299c2053c446e01f7a5ceb248656e387d7cb5d694240347e8fb5539"
+    },
+    {
+      "file": "data/places-poi-1.json",
+      "bytes": 1415526,
+      "sha256": "c66bb670d7f12a5b37f47ee799a8cdc570a30a3278a50bf4ba2b9e4ea2060970"
+    },
+    {
+      "file": "data/places-poi-2.json",
+      "bytes": 1542277,
+      "sha256": "a5d70f7a0b136dbb7fd9da8d6d74196b08187b82589eccfd00d8920a69ac9b58"
+    },
+    {
+      "file": "data/places-residential-1.json",
+      "bytes": 2010969,
+      "sha256": "9dfbf23e0e84d4c903f9fdd5c28c22178ddcea3c78e31496f705a1a422ae9ca7"
+    },
+    {
+      "file": "data/places-residential-2.json",
+      "bytes": 1937783,
+      "sha256": "7c2b3fa5bbdac8bb1dcb54ae06c22253618134ae31b43ef33b071967fa214292"
+    },
+    {
+      "file": "data/places-residential-3.json",
+      "bytes": 1891157,
+      "sha256": "31d52b4ce34faba89b3c064a4adee9b7be1e785ec7dc907c5b2834fb5a3539e4"
+    },
+    {
+      "file": "data/rail-geometry.json",
+      "bytes": 62905,
+      "sha256": "edc4648423c43f397b989d118a7b1b90c3e95371b97bc52866ad521cbf248866"
+    },
+    {
+      "file": "data/rail-manifest.json",
+      "bytes": 166370,
+      "sha256": "d593bc32a0807212570ba584ba92307180ad7e5676136c466f6ba35c72e7c3c0"
+    },
+    {
+      "file": "data/roads-manifest.json",
+      "bytes": 7011,
+      "sha256": "6e11d0c2ccbdef63d1be4b959513a09020373f3e9cc2d45fa5f3419a32165877"
+    },
+    {
+      "file": "data/tourist-manifest.json",
+      "bytes": 59780,
+      "sha256": "cb361ce50339403bfa4c25e46d948139661e37a644d4a27247f557c22dcc652d"
+    },
+    {
+      "file": "data/transit-manifest.json",
+      "bytes": 14655,
+      "sha256": "c2b194ee5f3b5e5bb706f58c4918b285c2e1746ece641f8c8c0e24bc166b9595"
+    },
+    {
+      "file": "data/transit.json",
+      "bytes": 1993626,
+      "sha256": "618c2976c44788fcc793730f728913303b06dc2e376876a90763be5944d09fda"
+    }
+  ]
+}

@@ -93,6 +93,11 @@ Run the suites before opening a pull request:
 ```bash
 node tests/validate-geometry.mjs    # tunnels hidden, rail/road geometry
 node tests/validate-layout.mjs      # responsive breakpoints, aria, touch targets
+node tests/validate-i18n.mjs        # Cantonese UI residual-English sweep
+node tests/validate-households.mjs  # HK naming/kinship invariants
+node tests/validate-perf.mjs        # marker budgets, adaptive quality
+node tests/validate-reliability.mjs # onboarding, error-log privacy, PWA
+node tests/validate-security.mjs    # CSP origins, SRI, workflow pins
 node tests/validate-placement.mjs   # home/intent placement (needs data/)
 node tests/validate-invariants.mjs  # position/label, rail/road geometry,
                                     # speed limits, loads, vehicle aggregates
@@ -128,8 +133,10 @@ ferry cases).
 ## Reporting a mismatch
 
 If you spot a citizen or vehicle in the wrong place or with the wrong
-label on the live site, file a GitHub issue using the template in
-`docs/issue-template.md`, including the simulated date/time, a
+label on the live site, file a GitHub issue using the templates in
+`docs/templates/` (place/route data error, bug, feature suggestion;
+they move to `.github/ISSUE_TEMPLATE/` — see
+`docs/public-readiness.md`), including the simulated date/time, a
 shareable link if you have one, and a screenshot if helpful. The full
 process — including how corrections to underlying place data are
 handled — is in `docs/community-corrections.md`.
@@ -141,7 +148,7 @@ handled — is in `docs/community-corrections.md`.
 3. Run the tests; note honestly in the PR what passed, what timed out,
    and what you could not check (for example, no real-browser visual
    check).
-4. Use the template in `docs/pr-template.md`. Link the issue it fixes,
+4. Use the template in `docs/templates/pull-request.md`. Link the issue it fixes,
    if any.
 5. Do not merge your own PR without review unless you are the
    repository owner; data-regeneration PRs in particular need a second
@@ -166,13 +173,19 @@ handled — is in `docs/community-corrections.md`.
   coarse pointers, and the phone/iPad layouts.
 - No external resources in `embed.html`; keep the embed card
   self-contained.
-- Never commit secrets, API keys or personal data. Live feeds used by
-  the site are public, keyless endpoints.
+- Never commit secrets, API keys or personal data (including email
+  addresses). Live feeds used by the site are public, keyless
+  endpoints. New external origins must be added to the CSP in
+  `_headers` in the same PR; `tests/validate-security.mjs` enforces
+  this. No analytics or trackers, ever.
 
 ## Licence and attribution
 
-By contributing you agree your contribution is released under the same
-terms as the project. Data contributions must be compatible with the
+The code is currently all-rights-reserved (see `LICENSE`); the owner
+may switch it to an open-source licence such as MIT later. By
+contributing you agree your contribution is released under the same
+terms as the project, including any future licence switch by the
+owner. Data contributions must be compatible with the
 licences in `docs/data-licences.md` — in particular, OpenStreetMap
 data is ODbL and government data carries DATA.GOV.HK attribution
 requirements. If you are unsure whether a source may be reused, ask in

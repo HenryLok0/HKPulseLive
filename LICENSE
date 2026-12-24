@@ -1,0 +1,58 @@
+HKPulseLive licence and attribution
+====================================
+
+Code
+----
+Copyright (c) 2026 Henry Lok. All rights reserved.
+
+Unless otherwise stated in a file, the source code in this
+repository (HTML, CSS, JavaScript, scripts and documentation) is
+not licensed for reuse, copying, modification or redistribution.
+Viewing the code in this repository does not grant any licence.
+
+The repository owner may choose to release the code under an open
+source licence (for example MIT) at a later date; until a licence
+file saying so is committed by the owner, all rights are reserved.
+
+Data
+----
+The datasets under data/ are derived from third-party open data and
+remain subject to their original terms. They are not covered by the
+code copyright statement above.
+
+- OpenStreetMap data (places, buildings, roads, rail geometry,
+  basemap tiles): (c) OpenStreetMap contributors, licensed under
+  the Open Database License (ODbL) 1.0. Derived databases are
+  subject to ODbL share-alike: https://www.openstreetmap.org/copyright
+- Hong Kong government open data via DATA.GOV.HK (Transport
+  Department, Housing Authority, Education Bureau, Hong Kong
+  Observatory, Hospital Authority, Immigration Department and other
+  departments): used under the DATA.GOV.HK terms and conditions
+  with attribution to the source department:
+  https://data.gov.hk/en/terms-and-conditions
+- Public transport operator data (MTR, KMB, Citybus, green minibus
+  and ferry open data feeds): attribution to the respective
+  operators; real-time arrival data remains the operators' data.
+- Esri World Street Map (fallback basemap tiles only): attribution
+  to Esri and its data contributors.
+- OpenFreeMap vector tiles (3D buildings): (c) OpenStreetMap
+  contributors (ODbL), served by OpenFreeMap.
+
+Third-party components
+----------------------
+- Leaflet 1.9.4: BSD 2-Clause licence, Copyright (c) 2010-2023
+  Volodymyr Agafonkin and Leaflet contributors. Loaded from unpkg
+  with Subresource Integrity hashes.
+- MapLibre GL JS 4.7.1: BSD 3-Clause licence, Copyright MapLibre
+  contributors. Loaded from unpkg with Subresource Integrity hashes.
+- Fonts (IBM Plex Sans, Noto Sans TC, Share Tech Mono): SIL Open
+  Font License 1.1, loaded from Google Fonts. Self-hosting the font
+  binaries is not currently done because of repository push limits
+  for binary files; loading them from Google Fonts means the
+  visitor's browser contacts Google servers, which is documented in
+  the README privacy section.
+
+Simulation disclaimer
+---------------------
+All citizens, households and journeys shown by HKPulseLive are
+fictional simulations. Nothing in this project tracks real people.

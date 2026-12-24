@@ -63,6 +63,10 @@ const ALLOW = new Set([
   "waveLabel", "waveM", "fogLabel", "umbrellaShare", "busy",
   "queue", "frac", "pick", "CN", "en", "event", "ending",
   "nearby", "stations", "lang",
+  // Proper nouns Hongkongers keep, plus code identifiers in templates:
+  "GitHub", "Safari", "GPS", "householdType", "sortedMembers",
+  "relationBetween", "kinById", "represents", "fmtWan", "commute",
+  "context", "appVersion", "isFlatmates", "siteHost",
 ]);
 
 let failures = 0;

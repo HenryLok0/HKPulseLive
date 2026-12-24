@@ -785,7 +785,7 @@ button.on, .speed button.on { background: var(--red); border-color: var(--red); 
     box-shadow: 0 -12px 40px rgba(0,0,0,0.45);
     padding: 26px 14px calc(16px + env(safe-area-inset-bottom));
     transform: translateY(105%);
-    transition: transform 0.24s ease, height 0.24s ease;
+    transition: transform 0.24s ease;
   }
   .panel::before {
     content: ""; position: absolute; top: 8px; left: 50%;
@@ -897,3 +897,46 @@ body.low-end *{animation-duration:.01ms!important;transition-duration:.01ms!impo
 .dayplan li.planned{opacity:.75}
 .story-tag{color:var(--cyan,#00e5c3)}
 .live-item.notice b{color:#ffb020}
+
+/* Reliability + mobile smoothness */
+.panel{will-change:transform}
+#map{touch-action:none}
+.stage{position:relative}
+.stage.tap-pulse::after{content:"";position:fixed;left:var(--tap-x,50%);top:var(--tap-y,50%);width:44px;height:44px;margin:-22px 0 0 -22px;border:2px solid var(--cyan,#00e5c3);border-radius:50%;pointer-events:none;z-index:1300;animation:tap-pulse .45s ease-out forwards}
+@keyframes tap-pulse{from{transform:scale(.35);opacity:.9}to{transform:scale(1.25);opacity:0}}
+html.reduced-motion .stage.tap-pulse::after{animation:none;opacity:0}
+:focus-visible{outline:3px solid var(--cyan,#00e5c3);outline-offset:2px}
+button,a.btn,input,select{font:inherit}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;text-decoration:none}
+.correction-link{border:1px solid var(--line,#334);color:var(--muted)}
+.onboarding{position:fixed;inset:0;z-index:2100;display:grid;place-items:end center;padding:16px;background:rgba(2,6,23,.45)}
+.onboarding-card{width:min(520px,100%);background:var(--panel,#0b1220);border:1px solid var(--line,#334);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+.onboarding-card h2{margin:4px 0 8px}
+.onboarding-step{color:var(--cyan,#00e5c3);font-size:12px;margin:0}
+.onboarding-card .row-btns button{min-height:48px}
+.error-log{max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:rgba(2,6,23,.6);border:1px solid var(--line,#334);border-radius:12px;padding:10px;font-size:11px;line-height:1.5}
+@media (max-width:699px){
+  .panel{transition:transform .24s ease}
+  .member-btn{min-height:44px}
+}
+
+/* GitHub repository link (top bar + about footer): inline SVG mark,
+   currentColor so it stays visible on the dark chrome and any future
+   light theme; 44px touch target. */
+.github-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px; padding: 6px; border-radius: 10px;
+  color: var(--text); text-decoration: none; flex: 0 0 auto;
+}
+.github-link:hover { background: rgba(255,255,255,0.08); }
+.github-link:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.github-link-text { gap: 8px; justify-content: flex-start; font-size: 14px; }
+.about-github { margin: 14px 0 4px; }
+#faqBox details { margin: 6px 0; }
+#faqBox summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+#faqBox p { margin: 4px 0 10px; color: var(--muted); line-height: 1.55; }
+#demoBox a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: 999px; color: var(--text);
+  text-decoration: none; font-size: 13px;
+}
