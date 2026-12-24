@@ -12,9 +12,9 @@
  * standing at home or on a hillside.
  */
 
-import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261224p";
+import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261224q";
 
-const VERSION = "20261224p";
+const VERSION = "20261224q";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -471,7 +471,14 @@ export function loadDeferredOpenData(onProgress = () => {}) {
   if (!deferredPromise) {
     registry.deferredPending = true;
     deferredPromise = fetchFiles(DEFERRED_FILES, "low", onProgress, "deferred")
-      .then((payloads) => { addPlaces(payloads); })
+      .then(async (payloads) => {
+        // Merge one payload at a time with a yield between, so the
+        // ~45k unnamed buildings never index in one long task.
+        for (const payload of payloads) {
+          addPlaces([payload]);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+      })
       .catch(() => { /* fetchFiles already fails soft per file */ })
       .then(finishDeferred);
   }
@@ -483,7 +490,7 @@ function scheduleDeferred() {
   const run = () => { deferredIdleId = null; loadDeferredOpenData(); };
   if (typeof requestIdleCallback === "function") {
     // Timeout caps the wait on busy pages so the registry still completes.
-    deferredIdleId = requestIdleCallback(run, { timeout: 8000 });
+    deferredIdleId = requestIdleCallback(run, { timeout: 20000 });
   } else {
     deferredIdleId = setTimeout(run, 1500);
   }

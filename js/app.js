@@ -2,16 +2,16 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261224p";
+} from "./data.js?v=20261224q";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224p";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224p";
-import { PulseRenderer } from "./render.js?v=20261224p";
-import { loadLand } from "./land.js?v=20261224p";
-import { loadRoads } from "./roads.js?v=20261224p";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224p";
+} from "./apis.js?v=20261224q";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224q";
+import { PulseRenderer } from "./render.js?v=20261224q";
+import { loadLand } from "./land.js?v=20261224q";
+import { loadRoads } from "./roads.js?v=20261224q";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224q";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -20,8 +20,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224p"),
-      import("./plus.js?v=20261224p"),
+      import("./features.js?v=20261224q"),
+      import("./plus.js?v=20261224q"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -55,18 +55,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224p";
-import { relationBetween } from "./household.js?v=20261224p";
+} from "./details.js?v=20261224q";
+import { relationBetween } from "./household.js?v=20261224q";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224p";
+} from "./reliability.js?v=20261224q";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261224p";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261224p";
+import { initApp9, loadingWords } from "./app9.js?v=20261224q";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261224q";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -344,8 +344,7 @@ function applyManualWorld() {
     if (ev.poi) next.funEvents.push(ev.poi);
   }
   next.funEvent = next.funEvents[0] || null;
-  engine.setWorld(next);
-  engine.replanAll(false);
+  engine.setWorld(next); // citizens replan via tick time budget, no sync freeze
   for (const btn of $("eventGrid").querySelectorAll("button")) {
     btn.classList.toggle("active", state.manualEvents.has(btn.dataset.id));
   }
@@ -373,7 +372,6 @@ function clearEvents() {
     funEvents: [],
   });
   applyLiveWorld(state.lastLive.weather);
-  engine.replanAll(false);
   for (const btn of $("eventGrid").querySelectorAll("button")) btn.classList.remove("active");
   $("ticker").textContent = "已清除手動模擬，恢復跟實時天氣同行程。";
 }
@@ -401,7 +399,6 @@ function applyScenario(kind, opts = {}) {
     engine.setWorld({ ...base, funEvent: "coliseum", funEvents: ["coliseum"],
       concertCrowd: 12500, scenario: "紅館演唱會散場" });
   }
-  engine.replanAll(false);
   showScenarioBanner(engine.world.scenario);
   $("ticker").textContent = `模擬情境：${engine.world.scenario}。市民同車輛已重新規劃，唔係真實警報。`;
 }
@@ -1185,7 +1182,7 @@ async function refreshSlow() {
     const names = (weather.warnings || []).map((w) => w.name);
     $("warnChip").textContent = names.length ? names.join("、") : "現時無警告";
     applyLiveWorld(weather);
-    if (!state.manual && names.length) engine.replanAll(false);
+    // warnings already applied via applyLiveWorld setWorld (change-detected)
   }
   const aqhi = await fetchAqhi();
   if (aqhi) $("moodChip").textContent = `${moodText()} · 空氣質素健康指數 ${aqhi.avg.toFixed(1)}`;

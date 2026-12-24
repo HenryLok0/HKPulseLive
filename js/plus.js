@@ -8,11 +8,11 @@
  * anomaly detection, personalised commute, TV mode, widget equivalent,
  * community corrections, research export, low-end mode, governance.
  * Cantonese UI; modelled/estimated values are labelled as such. */
-import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261224p";
-import { nearestPlaces } from "./opendata.js?v=20261224p";
-import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261224p";
-import { pickSurname, relationBetween } from "./household.js?v=20261224p";
-import { drawShareCard } from "./reliability.js?v=20261224p";
+import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261224q";
+import { nearestPlaces } from "./opendata.js?v=20261224q";
+import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261224q";
+import { pickSurname, relationBetween } from "./household.js?v=20261224q";
+import { drawShareCard } from "./reliability.js?v=20261224q";
 
 let ctx = null;
 const $ = (id) => document.getElementById(id);
@@ -447,13 +447,13 @@ function renderPlan(body) {
     <p class="hint">合計約 ${carbon.totalKgH.toFixed(0)} kg CO₂/小時（模擬車隊，未按代表比例放大）。</p>`;
   body.querySelectorAll("[data-plan]").forEach((b) => b.onclick = () => {
     const kind = b.dataset.plan; const p = centre();
-    if (kind === "exit") { e.setWorld({ planning: null, jam: false }); e.replanAll(false); $("planOut").innerHTML = "已回復正常。"; return; }
+    if (kind === "exit") { e.setWorld({ planning: null, jam: false }); $("planOut").innerHTML = "已回復正常。"; return; }
     const nearAgents = e.agents.filter((a) => km(a, p) < 1.5).length;
     const represented = Math.round(nearAgents * e.scale);
     let text = "";
     if (kind === "station") text = `新站步行 800 米服務圈約覆蓋 ${Math.round(represented * 0.45).toLocaleString()} 人；預計區內通勤時間平均減 6–10 分鐘，鄰近站擠迫下降（模型估計）。`;
     if (kind === "estate") text = `新屋邨 5,000 戶約 13,000 人；區內學校、街市、巴士需求上升約 ${Math.max(2, Math.round(13000 / Math.max(represented, 1) * 100))}%（模型估計）。`;
-    if (kind === "closure") { e.setWorld({ jam: true, planning: "道路封閉（規劃情境）" }); e.replanAll(false); text = "附近道路已封閉，車輛改道、巴士延誤、市民轉乘港鐵／步行（模擬已重新規劃）。"; }
+    if (kind === "closure") { e.setWorld({ jam: true, planning: "道路封閉（規劃情境）" }); text = "附近道路已封閉，車輛改道、巴士延誤、市民轉乘港鐵／步行（模擬已重新規劃）。"; }
     if (kind !== "closure") e.setWorld({ planning: kind });
     $("planOut").innerHTML = `<div class="live-item"><b>假設情境</b><span>${esc(text)}</span></div>
       <p class="hint">地圖中心附近 1.5 公里模擬市民 ${nearAgents} 位，約代表 ${represented.toLocaleString()} 人。</p>`;
@@ -730,7 +730,7 @@ function renderCity(body) {
          <div class="row-btns"><button type="button" id="climate2050">套用 2050 暴雨情境（模擬）</button></div>`;
       $("climate2050").onclick = () => {
         ctx.engine().setWorld({ rainstorm: 3, scenario: "2050 暴雨推算情境" });
-        ctx.engine().replanAll(false);
+        
         out.innerHTML += `<p class="hint">已套用模擬暴雨情境（推算，唔係真實警告）。去「更多 → 如果情境」離開。</p>`;
       };
     },

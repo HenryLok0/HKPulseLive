@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224p";
-import { APP_VERSION } from "./reliability.js?v=20261224p";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224q";
+import { APP_VERSION } from "./reliability.js?v=20261224q";
 
 export { APP_VERSION };
 
@@ -50,7 +50,7 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261224p", date: "2026-12-24",
+    version: "20261224q", date: "2026-12-24",
     items: [
       "手機流暢度第三輪：預設 4,000 位模擬市民（每人約代表 1,883 人）、模擬同繪畫同畫面更新率解耦、放大／滑動期間市民車輛層凍結跟地圖移動、手機改用原生暗色底圖唔再全屏濾鏡、啟動分段生成唔再一次過阻塞",
     ],

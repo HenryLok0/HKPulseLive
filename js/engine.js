@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224p";
+} from "./data.js?v=20261224q";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224p";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224p";
+} from "./land.js?v=20261224q";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224q";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224p";
+} from "./opendata.js?v=20261224q";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224p";
+} from "./details.js?v=20261224q";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224p";
+} from "./household.js?v=20261224q";
 
 function mulberry32(seed) {
   return function rand() {
@@ -55,6 +55,8 @@ function dist2(a, b) {
   return dlat * dlat + dlng * dlng;
 }
 
+const VEHICLE_ACCEL = { mtr: 3.2, lrt: 2.6, bus: 4.5, minibus: 5.5, ferry: 0.8 };
+const DWELL_FACTOR = { bus: 0.72, minibus: 0.8, mtr: 0.62, lrt: 0.75, ferry: 0.9, tram: 0.8 };
 const ARRIVE_DEG = 0.0022;
 
 // --- Real-world geometry helpers (km, km/h everywhere) ---
@@ -1407,8 +1409,24 @@ export class PulseEngine {
   }
 
   setWorld(partial) {
+    // Live feeds refresh every 25-90s and used to bump the world
+    // version unconditionally, marking every citizen stale and
+    // forcing a full-city replan storm several times a minute --
+    // the main intermittent phone jank. Only a real change to a
+    // plan-relevant field invalidates plans; volatile display
+    // fields (rainMax) update silently.
+    const volatileKeys = new Set(["rainMax"]);
+    let changed = false;
+    for (const [key, value] of Object.entries(partial)) {
+      const old = this.world[key];
+      const same = Array.isArray(value) && Array.isArray(old)
+        ? value.length === old.length && value.every((v, i) => v === old[i])
+        : value === old;
+      if (!same && !volatileKeys.has(key)) changed = true;
+    }
     this.world = { ...this.world, ...partial };
-    this._worldVersion = (this._worldVersion || 0) + 1;
+    if (changed) this._worldVersion = (this._worldVersion || 0) + 1;
+    return changed;
   }
 
   planSlot(agent) {
@@ -1440,10 +1458,18 @@ export class PulseEngine {
     const fleetBucket = Math.floor(this.simTime.getTime() / 900000);
     if (this._fleetBucket !== fleetBucket) {
       this._fleetBucket = fleetBucket;
-      if (this.vehicles.length) this.rebalanceFleet();
+      // Spread the 15-minute fleet rebalance (3,697 routes) across
+      // ticks instead of one long task.
+      if (this.vehicles.length) this._fleetQueue = 0;
     }
+    if (this._fleetQueue != null) this.rebalanceFleetChunk();
     this.updateVehicles(step);
-    const budget = Math.min(n, this.speed > 20 ? (this.mobilePerf ? 90 : 260) : (this.mobilePerf ? 20 : 90)); // frame-budgeted replanning
+    const budget = Math.min(n, this.speed > 20 ? 400 : 200);
+    // Time budget, not just count: one plan can cost 0.1ms or 40ms
+    // (A* retries), so a fixed count still produced long tasks.
+    // Cap planning at ~3ms per tick on phones, checked every few
+    // plans; the rest catch up over the next ticks.
+    const planDeadline = performance.now() + (this.mobilePerf ? 3 : 6);
     // Time-sliced movement: citizens advance in rotating slices with
     // accumulated dt (same total simulated movement, a fraction of
     // the per-frame cost), so pan/zoom/tap never waits on a full
@@ -1455,7 +1481,8 @@ export class PulseEngine {
     let planned = 0;
     for (let i = 0; i < n; i += 1) {
       const agent = this.agents[(this.planCursor + i) % n];
-      if ((agent._planSlot !== this.planSlot(agent) || agent._planWorld !== (this._worldVersion || 0)) && planned < budget) {
+      if ((agent._planSlot !== this.planSlot(agent) || agent._planWorld !== (this._worldVersion || 0)) && planned < budget
+        && (planned % 4 !== 3 || performance.now() < planDeadline)) {
         this.plan(agent, false);
         planned += 1;
       }
@@ -3093,7 +3120,7 @@ export class PulseEngine {
   // Average door-to-door speed including dwell/access, for duration maths.
   avgKmh(mode, agent, from, to) {
     const cruise = this.cruiseKmh(mode, agent) * this.congestionFactor(mode, from, to);
-    const dwellFactor = { bus: 0.72, minibus: 0.8, mtr: 0.62, lrt: 0.75, ferry: 0.9, tram: 0.8 }[mode] || 1;
+    const dwellFactor = DWELL_FACTOR[mode] || 1;
     return Math.max(3, cruise * dwellFactor);
   }
 
@@ -3934,8 +3961,17 @@ export class PulseEngine {
   // vanish mid-route, never with simulated passengers aboard); as
   // service builds up, new vehicles depart from the terminus.
   rebalanceFleet() {
-    if (!openRegistry.routes.length) return;
-    for (const route of openRegistry.routes) {
+    this._fleetQueue = 0;
+    while (this._fleetQueue != null) this.rebalanceFleetChunk(Infinity);
+  }
+
+  rebalanceFleetChunk(limit = null) {
+    if (!openRegistry.routes.length) { this._fleetQueue = null; return; }
+    const perTick = limit ?? (this.mobilePerf ? 350 : 900);
+    const routes = openRegistry.routes;
+    const end = Math.min(routes.length, (this._fleetQueue || 0) + perTick);
+    for (let ri = this._fleetQueue || 0; ri < end; ri += 1) {
+      const route = routes[ri];
       const key = `${route.mode}:${route.idx}:1`;
       const set = this.serviceVehicles.get(key);
       const current = set ? [...set].filter((v) => !v.retiring).length : 0;
@@ -3958,6 +3994,7 @@ export class PulseEngine {
       }
       if (set) for (const v of set) v.headwayMins = plan.headway || v.headwayMins;
     }
+    this._fleetQueue = end >= routes.length ? null : end;
   }
 
   // Represented-mass balance: each simulated citizen represents
@@ -4525,7 +4562,7 @@ export class PulseEngine {
       vehicle.delayMins = 0;
     }
     // Acceleration / deceleration smoothing (km/h per sim-second).
-    const accel = { mtr: 3.2, lrt: 2.6, bus: 4.5, minibus: 5.5, ferry: 0.8 }[vehicle.kind] || 7;
+    const accel = VEHICLE_ACCEL[vehicle.kind] || 7;
     const delta = target - vehicle.speedKmh;
     vehicle.speedKmh += Math.max(-accel * dtSim, Math.min(accel * dtSim, delta));
     vehicle.speedKmh = Math.max(0, vehicle.speedKmh);
