@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224u";
+} from "./data.js?v=20261224v";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224u";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224u";
+} from "./land.js?v=20261224v";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224v";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224u";
+} from "./opendata.js?v=20261224v";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224u";
+} from "./details.js?v=20261224v";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224u";
+} from "./household.js?v=20261224v";
 
 function mulberry32(seed) {
   return function rand() {
@@ -56,6 +56,8 @@ function dist2(a, b) {
 }
 
 const VEHICLE_ACCEL = { mtr: 3.2, lrt: 2.6, bus: 4.5, minibus: 5.5, ferry: 0.8 };
+const ROAD_KINDS = new Set(["car", "taxi", "goods", "bus", "minibus", "fire", "police", "ambulance"]);
+const SURFACE_CHECK_KINDS = new Set(["bus", "minibus", "taxi", "car", "goods", "tram", "fire", "police", "ambulance"]);
 const DWELL_FACTOR = { bus: 0.72, minibus: 0.8, mtr: 0.62, lrt: 0.75, ferry: 0.9, tram: 0.8 };
 const ARRIVE_DEG = 0.0022;
 
@@ -84,9 +86,10 @@ function nextStopAfter(stops, distKm) {
   return stops[lo] || null;
 }
 
-export function pointAtKm(path, cum, km) {
-  if (!path.length) return { lat: 0, lng: 0 };
-  if (path.length === 1) return { lat: path[0].lat, lng: path[0].lng, segKm: 0, flags: path[0].flags || 0, underground: false, heading: 0 };
+export function pointAtKm(path, cum, km, out) {
+  const o = out || {};
+  if (!path.length) { o.lat = 0; o.lng = 0; return o; }
+  if (path.length === 1) { o.lat = path[0].lat; o.lng = path[0].lng; o.segKm = 0; o.flags = path[0].flags || 0; o.underground = false; o.heading = 0; return o; }
   const total = cum[cum.length - 1];
   const d = Math.max(0, Math.min(total, km));
   let lo = 1;
@@ -108,14 +111,13 @@ export function pointAtKm(path, cum, km) {
   // sea. OR hides only the short portal approach segment extra.
   const fa = path[i - 1].flags; const fb = path[i].flags;
   const flags = (fa || 0) | (fb || 0);
-  return {
-    lat: path[i - 1].lat + (path[i].lat - path[i - 1].lat) * k,
-    lng: path[i - 1].lng + (path[i].lng - path[i - 1].lng) * k,
-    segKm: seg,
-    flags,
-    underground: !!(flags & 8) || !!(path[i].underground || path[i - 1].underground),
-    heading: Math.atan2(path[i].lng - path[i - 1].lng, path[i].lat - path[i - 1].lat),
-  };
+  o.lat = path[i - 1].lat + (path[i].lat - path[i - 1].lat) * k;
+  o.lng = path[i - 1].lng + (path[i].lng - path[i - 1].lng) * k;
+  o.segKm = seg;
+  o.flags = flags;
+  o.underground = !!(flags & 8) || !!(path[i].underground || path[i - 1].underground);
+  o.heading = Math.atan2(path[i].lng - path[i - 1].lng, path[i].lat - path[i - 1].lat);
+  return o;
 }
 
 // Which MTR station-to-station segments run underground. Road tunnels
@@ -3068,7 +3070,8 @@ export class PulseEngine {
       this._congestionCache = new Map();
     }
     const inbound = from && to
-      ? (Math.hypot(to.lat - 22.285, to.lng - 114.165) < Math.hypot(from.lat - 22.285, from.lng - 114.165) ? 1 : 0)
+      ? (((to.lat - 22.285) ** 2 + (to.lng - 114.165) ** 2)
+        < ((from.lat - 22.285) ** 2 + (from.lng - 114.165) ** 2) ? 1 : 0)
       : 2;
     const cacheKey = `${mode}|${inbound}|${this.world.jam}|${this.world.rainstorm}|${this.world.mtrDelay}`;
     if (this._congestionCache.has(cacheKey)) return this._congestionCache.get(cacheKey);
@@ -3569,7 +3572,7 @@ export class PulseEngine {
   }
 
   syncVehiclePosition(vehicle) {
-    const pt = pointAtKm(vehicle.path, vehicle.cum, vehicle.distKm);
+    const pt = pointAtKm(vehicle.path, vehicle.cum, vehicle.distKm, vehicle._pt || (vehicle._pt = {}));
     vehicle.lat = pt.lat;
     vehicle.lng = pt.lng;
     vehicle.heading = pt.heading || 0;
@@ -3588,7 +3591,7 @@ export class PulseEngine {
     // mask calls water stay visible, and bridge-flagged segments
     // stay visible everywhere.
     if (!vehicle.underground && !vehicle.onBridge && !(pt.flags || 0)
-      && ["bus", "minibus", "taxi", "car", "goods", "tram", "fire", "police", "ambulance"].includes(vehicle.kind)
+      && SURFACE_CHECK_KINDS.has(vehicle.kind)
       && !isLand(vehicle.lat, vehicle.lng)) {
       vehicle.underground = true;
     }
@@ -4591,14 +4594,21 @@ export class PulseEngine {
     for (let vi = this.vehicles.length - 1; vi >= 0; vi -= 1) {
       const vehicle = this.vehicles[vi];
       if (!vehicle) continue;
-      const priority = !vehicle.lightweight || vehicle.passengers.size > 0
-        || vehicle.emergency || dtSim > 20;
+      // Scheduled service vehicles with no simulated passengers
+      // advance in buckets too (full-geometry ones every 3rd call,
+      // lightweight every 6th/12th): identical schedule maths with
+      // accumulated dt, far less per-call work. Anything carrying
+      // a simulated passenger, emergency units, non-service
+      // vehicles and large time jumps advance every call.
+      const priority = vehicle.passengers.size > 0
+        || vehicle.emergency || dtSim > 20 || !vehicle.serviceKey;
       if (priority) {
         advance(vehicle, dtSim + (vehicle._pendingDt || 0));
         vehicle._pendingDt = 0;
       } else {
+        const div = vehicle.lightweight ? buckets : 3;
         vehicle._pendingDt = (vehicle._pendingDt || 0) + dtSim;
-        if (vehicle.id % buckets === bucket) {
+        if (vehicle.id % div === this._vehicleFrame % div) {
           advance(vehicle, vehicle._pendingDt);
           vehicle._pendingDt = 0;
         }
@@ -4626,18 +4636,19 @@ export class PulseEngine {
         vehicle.atStop = null;
         if (vehicle.state === "terminus") this.flipService(vehicle);
         else if (vehicle.emergency) this.emergencyNextLeg(vehicle);
+        this.syncVehiclePosition(vehicle);
       }
-      this.syncVehiclePosition(vehicle);
+      // Still dwelling: position unchanged, no resync needed.
       return;
     }
-    const from = { lat: vehicle.lat, lng: vehicle.lng };
     const to = vehicle.path[vehicle.path.length - 1];
-    let target = vehicle.cruiseKmh * this.congestionFactor(vehicle.kind, from, to);
+    const congestion = this.congestionFactor(vehicle.kind, vehicle, to);
+    let target = vehicle.cruiseKmh * congestion;
     // Expressway-length straight segments allow the higher road limit;
     // short urban segments cap speed like a city street.
-    if (["car", "taxi", "goods", "bus", "minibus", "fire", "police", "ambulance"].includes(vehicle.kind)) {
+    if (ROAD_KINDS.has(vehicle.kind)) {
       const limit = vehicle.segKm > 1.5 ? 100 : vehicle.segKm > 0.8 ? 80 : vehicle.segKm > 0.45 ? 70 : 50;
-      target = Math.min(Math.max(target, limit * 0.55 * this.congestionFactor(vehicle.kind, from, to)), limit);
+      target = Math.min(Math.max(target, limit * 0.55 * congestion), limit);
       if (vehicle.emergency) target = Math.min(limit + 10, target * 1.18); // lights/siren, traffic yields
       if (vehicle.kind === "bus") target = Math.min(target, 70);
       if (vehicle.kind === "minibus") target = Math.min(target, 80);
