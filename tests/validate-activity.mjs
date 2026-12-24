@@ -5,8 +5,8 @@
  * travel-segment conversion, so commute/wait bands are wider; the
  * headline regression (23:00 sleep 85%) must never return.
  */
-import { PulseEngine } from "../js/engine.js?v=20261224e";
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261224e";
+import { PulseEngine } from "../js/engine.js?v=20261224f";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261224f";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -45,6 +45,27 @@ for (const [label, day] of [["weekday", new Date(2026, 11, 23)], ["weekend", new
     }
     if (hour === 3) check(row[0] > 85, `${label} 03:00 sleep ${row[0].toFixed(1)}% should peak overnight`);
   }
+}
+// Snap-plan regression: spawn/time-jump must place citizens in the
+// state their schedule already implies. A far lunch/work destination
+// is not "commuting" - that bug showed ~70% commuting at any hour
+// (reported 2026-12-24 12:48). Only native travel-window intents
+// count as commute/wait on a snap.
+for (const [label, date, maxTravel] of [
+  ["weekday lunch", new Date(2026, 11, 23, 12, 48), 20],
+  ["Christmas Eve lunch", new Date(2026, 11, 24, 12, 48), 20],
+  ["weekday morning peak", new Date(2026, 11, 23, 8, 0), 35],
+  ["weekday evening peak", new Date(2026, 11, 23, 18, 0), 30],
+]) {
+  engine.simTime = date;
+  let travel = 0;
+  for (const agent of engine.agents) {
+    engine.plan(agent, true);
+    if (agent.activity === "commute" || agent.activity === "wait") travel += 1;
+  }
+  const pct = (travel / engine.agents.length) * 100;
+  console.log(`snap ${label}: commute+wait=${pct.toFixed(1)}% (max ${maxTravel}%)`);
+  check(pct <= maxTravel, `snap ${label} commute+wait ${pct.toFixed(1)}% > ${maxTravel}%`);
 }
 console.log(failures ? `validate-activity: ${failures} FAILURES` : "validate-activity: PASS");
 process.exit(failures ? 1 : 0);

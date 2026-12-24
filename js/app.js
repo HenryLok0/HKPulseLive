@@ -2,16 +2,16 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261224e";
+} from "./data.js?v=20261224f";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224e";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224e";
-import { PulseRenderer } from "./render.js?v=20261224e";
-import { loadLand } from "./land.js?v=20261224e";
-import { loadRoads } from "./roads.js?v=20261224e";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224e";
+} from "./apis.js?v=20261224f";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224f";
+import { PulseRenderer } from "./render.js?v=20261224f";
+import { loadLand } from "./land.js?v=20261224f";
+import { loadRoads } from "./roads.js?v=20261224f";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224f";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -20,8 +20,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224e"),
-      import("./plus.js?v=20261224e"),
+      import("./features.js?v=20261224f"),
+      import("./plus.js?v=20261224f"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -55,17 +55,17 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224e";
-import { relationBetween } from "./household.js?v=20261224e";
+} from "./details.js?v=20261224f";
+import { relationBetween } from "./household.js?v=20261224f";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224e";
+} from "./reliability.js?v=20261224f";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261224e";
+import { initApp9, loadingWords } from "./app9.js?v=20261224f";
 const shareParams = parseShareParams();
 
 let engine;

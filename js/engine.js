@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224e";
+} from "./data.js?v=20261224f";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224e";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224e";
+} from "./land.js?v=20261224f";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224f";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224e";
+} from "./opendata.js?v=20261224f";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224e";
+} from "./details.js?v=20261224f";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224e";
+} from "./household.js?v=20261224f";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1663,7 +1663,16 @@ export class PulseEngine {
     const nativeTrip = intent.activity === "commute" || intent.activity === "wait";
     const destPoint = nativeTrip ? { lat: intent.lat, lng: intent.lng } : agent.dest;
     const far = kmBetween(agent, destPoint) > 0.25;
-    const traveling = nativeTrip || far;
+    // Snap plans (spawn, time jump, sync-to-now) place the citizen at
+    // the state their schedule says they are already in: someone whose
+    // intent is lunch at a restaurant is eating there, not commuting
+    // to it from wherever the previous snapshot left them. Only a
+    // native trip intent (withTravel / commuteSpot, i.e. inside the
+    // actual travel window) counts as commuting on a snap. Without
+    // this, every far destination read as "commuting" and ~70% of the
+    // city showed as commuting at any hour. Live (non-snap) replans
+    // still travel when the new destination is far.
+    const traveling = nativeTrip || (far && !snap);
     const tripKey = traveling
       ? `${settled.activity}|${settled.place}|${destPoint.lat.toFixed(4)},${destPoint.lng.toFixed(4)}`
       : "";
@@ -2162,7 +2171,15 @@ export class PulseEngine {
     if (schedule === "tourist") return this.touristIntent(agent, h, rest);
     if (schedule === "night") return this.nightIntent(agent, h, rest);
     if (schedule === "retiree") return this.retireeIntent(agent, h, rest, w);
-    if (schedule === "student") return this.studentIntent(agent, h, rest, w);
+    if (schedule === "student") {
+      // Christmas school break (approx. 24 Dec-1 Jan; exact dates vary
+      // by school): students follow a rest-day rhythm even though
+      // 24/27-31 Dec are working days for most adults.
+      const d = new Date((this._intentDay || 0) * 86400000);
+      const schoolBreak = (d.getUTCMonth() === 11 && d.getUTCDate() >= 24)
+        || (d.getUTCMonth() === 0 && d.getUTCDate() === 1);
+      return this.studentIntent(agent, h, rest || schoolBreak, w);
+    }
     if (schedule === "home") return this.homeIntent(agent, h, rest, w);
     return this.workerIntent(agent, h, rest, w);
   }
