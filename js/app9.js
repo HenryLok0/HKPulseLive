@@ -81,7 +81,7 @@ export function loadingWords(pct, counts = {}, lang = "zh-HK") {
 
 export function batteryPlan(on) {
   return on
-    ? { fpsCap: 20, tier: 6000, lowEnd: true, note: "20 fps · 6,000 citizens · fewer effects" }
+    ? { fpsCap: 20, tier: 4000, lowEnd: true, note: "20 fps · 4,000 citizens · fewer effects" }
     : { fpsCap: 0, tier: null, lowEnd: false, note: "full frame rate" };
 }
 
@@ -142,7 +142,7 @@ export function initApp9(ctx) {
     };
     step();
   };
-  try { if (!localStorage.getItem(TOUR_KEY) && !location.search) setTimeout(runTour, 900); } catch { /* ignore */ }
+  try { if (!localStorage.getItem(TOUR_KEY) && !location.search) setTimeout(runTour, window.innerWidth < 800 ? 5000 : 900); } catch { /* ignore */ } // phone: tour waits out background spawn
 
   // 6. Data sources dialog + 5. featured moment
   const showSources = () => {

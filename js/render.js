@@ -1,16 +1,17 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224o";
-import { isLand } from "./land.js?v=20261224o";
-import { tunnelAlignments } from "./roads.js?v=20261224o";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224p";
+import { isLand } from "./land.js?v=20261224p";
+import { tunnelAlignments } from "./roads.js?v=20261224p";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261224o";
+} from "./details.js?v=20261224p";
 import {
-  AdaptiveQuality, densityCells, dprCap, gestureBudget, gestureRedrawDue,
-  isPhoneLike, markerBudget, selectMarkers,
-} from "./perf.js?v=20261224o";
+  AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
+  gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
+  selectMarkers, similarityTransform, DRAW_MS,
+} from "./perf.js?v=20261224p";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -113,10 +114,12 @@ export class PulseRenderer {
   constructor(engine) {
     this.engine = engine;
     this.stage = document.getElementById("stage");
-    this._phoneEarly = isPhoneLike({
+    this._deviceEarly = deviceClass({
       width: window.innerWidth, height: window.innerHeight,
       coarse: window.matchMedia?.("(pointer: coarse)").matches,
     });
+    this._phoneEarly = this._deviceEarly === "phone";
+    this._touchEarly = this._deviceEarly !== "desktop";
     this.map = L.map("map", {
       zoomControl: false,
       minZoom: 10,
@@ -125,11 +128,15 @@ export class PulseRenderer {
       // Pinch zoom on phones: fractional snap so the gesture tracks
       // fingers instead of fighting a 1-level snap animation after
       // release; no fade/marker zoom animation competing for frames.
-      zoomSnap: this._phoneEarly ? 0.25 : 1,
-      zoomDelta: this._phoneEarly ? 0.5 : 1,
-      fadeAnimation: !this._phoneEarly,
-      markerZoomAnimation: !this._phoneEarly,
+      zoomSnap: this._touchEarly ? 0.25 : 1,
+      zoomDelta: this._touchEarly ? 0.5 : 1,
+      fadeAnimation: !this._touchEarly,
+      markerZoomAnimation: !this._touchEarly,
       zoomAnimationThreshold: 4,
+      // Vector layers (MTR lines, district markers) on canvas on
+      // phones: dozens of SVG paths re-projected per pan frame in
+      // Safari cost more than one canvas blit.
+      preferCanvas: this._touchEarly,
     }).setView([22.352, 114.145], 11);
 
     // Keyless basemap: OpenStreetMap standard tiles (darkened by CSS filter
@@ -139,22 +146,41 @@ export class PulseRenderer {
     // and tell the user instead of leaving a blank/watermark map.
     this.basemapFallback = false;
     this.tileErrors = 0;
-    this.light = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+    // Phone basemap: Esri World Dark Gray (already dark) instead of
+    // OSM + a full-screen invert/hue-rotate CSS filter on the tile
+    // pane. The filter forced Safari to re-filter tiles while
+    // panning/zooming; a natively dark tile composites for free.
+    // Desktop keeps OSM + filter (richer labels, no lag complaint).
+    // If the dark tiles error repeatedly, fall back to OSM street
+    // tiles with the filter re-applied (see tileerror handler).
+    this.light = L.tileLayer(this._phoneEarly
+      ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+      : "https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: this._phoneEarly
+        ? "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ"
+        : "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
       maxZoom: 19,
       // Do not fetch/decode new tiles mid-pinch on phones: existing
       // tiles scale during the gesture, fresh tiles load on idle.
       // Smaller keepBuffer = fewer off-screen tiles to composite.
-      updateWhenZooming: !this._phoneEarly,
+      updateWhenZooming: !this._touchEarly,
       updateWhenIdle: true,
-      keepBuffer: this._phoneEarly ? 1 : 2,
+      keepBuffer: this._touchEarly ? 1 : 2,
     });
     this.light.on("tileerror", () => {
       this.tileErrors += 1;
       if (!this.basemapFallback && this.tileErrors >= 6) {
         this.basemapFallback = true;
         this.tileErrors = 0;
-        this.light.setUrl("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}");
+        if (this.basemapRef) { this.map.removeLayer(this.basemapRef); this.basemapRef = null; }
+        if (this.isPhone) {
+          // Dark tiles unavailable: OSM street tiles + invert filter.
+          this.light.setUrl("https://tile.openstreetmap.org/{z}/{x}/{y}.png");
+          const pane = this.map.getPane("tilePane");
+          if (pane) pane.style.filter = "invert(92%) hue-rotate(180deg)";
+        } else {
+          this.light.setUrl("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}");
+        }
         this.map.attributionControl?.addAttribution("Tiles &copy; Esri");
         this.showBasemapNotice("底圖來源載入失敗，已自動切換後備地圖。");
       } else if (this.basemapFallback && this.tileErrors >= 12) {
@@ -163,6 +189,13 @@ export class PulseRenderer {
     });
     this.light.on("tileload", () => { this.tileErrors = 0; });
     this.light.addTo(this.map);
+    if (this._phoneEarly) {
+      // Dark-gray reference layer carries the labels/roads detail.
+      this.basemapRef = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 1 });
+      this.basemapRef.addTo(this.map);
+    }
     L.control.zoom({ position: "bottomright" }).addTo(this.map);
     // Phone basemap tint: a translucent navy layer between the tile
     // pane (z 200) and the vector overlay pane (z 400). See
@@ -196,12 +229,12 @@ export class PulseRenderer {
     // marker budgets): starting at full quality and degrading after
     // seconds of lag is what made iPhone Safari feel unusable. The
     // adaptive monitor can still recover to 0 on sustained >55fps.
-    this.isPhone = isPhoneLike({
-      width: window.innerWidth, height: window.innerHeight,
-      coarse: window.matchMedia?.("(pointer: coarse)").matches,
-    });
+    this.device = this._deviceEarly;
+    this.isPhone = this.device === "phone";
+    this.isTablet = this.device === "tablet";
+    this.isTouch = this.device !== "desktop";
     this.adaptive = new AdaptiveQuality({
-      startLevel: this.lowEnd ? 2 : this.isPhone ? 1 : 0,
+      startLevel: this.lowEnd ? 2 : this.isTouch ? 1 : 0,
     });
     this.qualityLevel = this.adaptive.level;
     this.qualityStride = this.qualityLevel >= 2 ? 2 : 1;
@@ -230,15 +263,29 @@ export class PulseRenderer {
     // Coalesce map move/zoom redraws into one animation frame so a
     // pan gesture never queues a full draw per move event. The heat
     // raster is screen-space, so a move invalidates it.
-    this.map.on("move zoom resize", () => { this.heatDirty = true; this.scheduleDraw(); });
+    this.map.on("move zoom resize", () => {
+      this.heatDirty = true;
+      // Frozen overlay follows the map by CSS transform only.
+      if (this.gesturing && this.isTouch && this._frozenAnchors) {
+        this.updateFrozenTransform();
+        return;
+      }
+      this.scheduleDraw();
+    });
     // Gesture mode: pinch/pan start-stop from Leaflet. While active
     // on phones, draw() is throttled and lightweight (see perf.js).
     this.gesturing = false;
-    const gestureOn = () => { this.gesturing = true; clearTimeout(this._gestureEndTimer); };
+    const gestureOn = () => {
+      const was = this.gesturing;
+      this.gesturing = true;
+      clearTimeout(this._gestureEndTimer);
+      if (!was && this.isTouch && !this.follow3d) this.freezeOverlay();
+    };
     const gestureOff = () => {
       clearTimeout(this._gestureEndTimer);
       this._gestureEndTimer = setTimeout(() => {
         this.gesturing = false;
+        this.unfreezeOverlay();
         this.heatDirty = true;
         this.draw(); // first post-gesture frame is a full draw
       }, 90);
@@ -380,17 +427,60 @@ export class PulseRenderer {
       zoom: this.getZoom(),
       width: this.w || window.innerWidth,
       height: this.h || window.innerHeight,
-      coarse: this.isPhone,
+      coarse: this.isTouch,
       qualityLevel: this.qualityLevel,
+      device: this.device,
     });
-    return this.gesturing && this.isPhone ? gestureBudget(base) : base;
+    return this.gesturing && this.isTouch ? gestureBudget(base) : base;
   }
 
   // True when the main loop should paint this frame. During a phone
   // pinch/pan, cap overlay redraws at ~30fps so Leaflet's tile-pane
   // transform gets the frame budget; sim tick continues regardless.
   redrawDue(now = performance.now()) {
-    return gestureRedrawDue(this._lastDrawAt, now, this.gesturing && this.isPhone);
+    // Gesture: overlay frozen, no redraw at all until gesture end.
+    if (this.gesturing && this.isTouch) return false;
+    // Phone/tablet idle: ~30fps redraw (dots move metres/sec at 1x).
+    const drawMs = DRAW_MS[this.device] || 0;
+    if (drawMs) return frameDue(this._lastDrawAt, now, drawMs);
+    return gestureRedrawDue(this._lastDrawAt, now, false);
+  }
+
+  // Freeze the citizen/vehicle canvas during a phone pinch/pan:
+  // capture two lat/lng anchors and their screen points; on each
+  // map move, re-project just the anchors and set a CSS similarity
+  // transform so the compositor scales/translates the frozen
+  // bitmap with the tiles. Zero scene redraw during the gesture --
+  // the smoothest possible pan/zoom. Repainted on gesture end.
+  freezeOverlay() {
+    try {
+      const a = this.map.containerPointToLatLng([0, 0]);
+      const b = this.map.containerPointToLatLng([this.w || 390, this.h || 844]);
+      this._frozenAnchors = {
+        a, b,
+        a0: { x: 0, y: 0 },
+        b0: { x: this.w || 390, y: this.h || 844 },
+      };
+      this.canvas.style.transformOrigin = "0 0";
+      this.canvas.style.willChange = "transform";
+    } catch { this._frozenAnchors = null; }
+  }
+
+  updateFrozenTransform() {
+    const f = this._frozenAnchors;
+    if (!f) return;
+    const a1 = this.map.latLngToContainerPoint(f.a);
+    const b1 = this.map.latLngToContainerPoint(f.b);
+    const m = similarityTransform(f.a0, f.b0, a1, b1);
+    this.canvas.style.transform = `matrix(${m.a},${m.b},${m.c},${m.d},${m.e},${m.f})`;
+  }
+
+  unfreezeOverlay() {
+    this._frozenAnchors = null;
+    if (this.canvas) {
+      this.canvas.style.transform = "";
+      this.canvas.style.willChange = "";
+    }
   }
 
   // Pre-rendered radial glow sprite per colour, reused every frame
@@ -424,7 +514,7 @@ export class PulseRenderer {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const dpr = dprCap({
       devicePixelRatio: window.devicePixelRatio || 1,
-      qualityLevel: this.qualityLevel, lowEnd: this.lowEnd, phone: this.isPhone,
+      qualityLevel: this.qualityLevel, lowEnd: this.lowEnd, phone: this.isPhone, tablet: this.isTablet,
     });
     this.dpr = dpr;
     this.canvas.width = Math.floor(rect.width * dpr);
@@ -483,18 +573,27 @@ export class PulseRenderer {
     // (Tunnel alignments are dimmed by this treatment; our dashed tunnel
     // overlay remains on top.) Real sunrise/sunset lighting on top.
     if (this.isPhone) {
-      // Phone path: keep only invert+hue-rotate (the two functions that
-      // make the map dark at all -- a navy overlay alone over light
-      // tiles washes labels out), and do the brightness/saturation
-      // muting with the translucent navy tint layer, which composites
-      // for free. Trade-off: slightly flatter colours than desktop,
-      // no sepia dusk warmth; bucket changes only adjust tint opacity,
-      // never re-filter tiles.
+      // Phone path: natively dark tiles, NO CSS filter on the tile
+      // pane at all (the invert/hue-rotate filter was re-applied by
+      // Safari while panning). Day/dusk/night is the tint layer only.
+      // After a tile-error fallback to OSM the filter is re-applied
+      // by the error handler and must not be cleared here.
+      if (!this.basemapFallback) pane.style.filter = "";
+      if (this.basemapTint) {
+        this.basemapTint.style.background = bucket === "night"
+          ? "rgba(4,10,24,0.30)" : bucket === "dusk"
+            ? "rgba(24,16,38,0.18)" : "rgba(6,14,30,0.06)";
+      }
+      return;
+    }
+    if (this.isTablet) {
+      // Tablet: two-function filter + tint (desktop's 5-function
+      // chain re-filters the whole pane while panning in Safari).
       pane.style.filter = "invert(92%) hue-rotate(180deg)";
       if (this.basemapTint) {
         this.basemapTint.style.background = bucket === "night"
-          ? "rgba(4,10,24,0.38)" : bucket === "dusk"
-            ? "rgba(24,16,38,0.26)" : "rgba(6,14,30,0.16)";
+          ? "rgba(4,10,24,0.34)" : bucket === "dusk"
+            ? "rgba(24,16,38,0.22)" : "rgba(6,14,30,0.12)";
       }
       return;
     }
@@ -724,22 +823,29 @@ export class PulseRenderer {
   draw(dt = 0.016) {
     this._lastDrawAt = performance.now();
     const ctx = this.ctx;
-    const light = this.gesturing && this.isPhone;
+    const light = this.gesturing && this.isTouch;
     ctx.clearRect(0, 0, this.w, this.h);
     // Gesture-light frame: citizens + vehicles + selection only.
     // Heat raster, commute flows, tunnel labels, city-life glows and
     // weather are decorative and return on the post-gesture frame.
+    // Decorative layers (city-life glows/window lights, weather
+    // particles, commute flows) are off by default on phones: they
+    // repaint hundreds of sprites/particles every frame for ambience
+    // while citizens/vehicles are the actual simulation. Desktop
+    // keeps them; toggles still work there.
+    const decor = !light && !this.isPhone;
+    const decorFull = decor && !this.isTablet;
     if (this.showHeat && !light) this.drawHeat();
     if (this.follow3d && this.showMtr && !(this.map3d && this.map3d.getLayer("mtr-lines"))) this.drawMtrLines();
-    if (this.showFlowLines && !light) this.drawCommuteFlows();
-    if (!light) this.drawTunnelAlignments();
+    if (this.showFlowLines && decorFull) this.drawCommuteFlows();
+    if (!light && !(this.isPhone && this.getZoom() < 13)) this.drawTunnelAlignments();
     this.drawHighlight();
     // Real simulated vehicles only; riders are inside them, not drawn twice.
     if (this.showTraffic) this.drawVehicles();
     this.drawAgents();
-    if (!light) this.drawCityLife();
+    if (decor) this.drawCityLife();
     if (this.selectedVehicle) this.drawSelectedVehicle();
-    if (this.showRain && !light) this.drawWeather(dt);
+    if (this.showRain && decorFull) this.drawWeather(dt);
     if (this.selected) this.drawSelected();
   }
 
@@ -1117,7 +1223,7 @@ export class PulseRenderer {
       const month = this.engine.simTime.getMonth() + 1;
       let badges = 0;
       for (const c of drawn) {
-        if (badges >= 260) break;
+        if (badges >= (this.isPhone ? 80 : 260)) break;
         const a = c.agent;
         if (a.activity === "sleep") continue;
         const cloth = clothingCue(a, this.engine.world, month, "zh-HK");
@@ -1191,7 +1297,7 @@ export class PulseRenderer {
       if (onScreen) ctx.stroke();
     }
     ctx.setLineDash([]);
-    if (zoom >= 12 && this.engine?.vehicles) {
+    if (zoom >= 12 && this.engine?.vehicles && !this.isPhone) {
       const tunnels = [
         ["西區海底隧道", 22.2935, 114.1525],
         ["海底隧道", 22.2925, 114.1785],
@@ -1449,7 +1555,7 @@ export class PulseRenderer {
         ctx.fill();
       }
       ctx.restore();
-      if (zoom >= 15 && this.qualityLevel < 3 && !(this.gesturing && this.isPhone)
+      if (zoom >= 15 && this.qualityLevel < 3 && !this.isPhone
         && ["bus", "minibus", "tram", "ferry", "mtr", "lrt"].includes(vehicle.kind)) {
         // Destination display at street zoom, collision-capped so
         // labels stay legible. Minibus gets a route-sign style plate.

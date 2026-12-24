@@ -16,22 +16,48 @@ export function isPhoneLike({ width = 390, height = 844, coarse = true } = {}) {
   return Boolean(coarse) && Math.min(width, height) < 800;
 }
 
+// Device class for frame budgets (all-device audit 2026-12-24):
+// phone (coarse, short side <800), tablet (coarse, short side
+// 800-1024: iPad portrait/landscape -- previously got full desktop
+// budgets, DPR 2 and the 5-function tile filter), desktop (fine
+// pointer or large screen). Low-end mode overlays any class.
+export function deviceClass({ width = 390, height = 844, coarse = true } = {}) {
+  if (!coarse) return "desktop";
+  const short = Math.min(width, height);
+  if (short < 800) return "phone";
+  if (short <= 1024) return "tablet";
+  return "desktop";
+}
+
+// Per-class frame decoupling: sim tick / overlay redraw intervals.
+// Desktop keeps display-rate redraw but ticks at 30Hz (tick cost at
+// 10,000 citizens is the largest single frame item everywhere).
+export const TICK_MS = { phone: 50, tablet: 34, desktop: 34 };
+export const DRAW_MS = { phone: 34, tablet: 34, desktop: 0 };
+
 // Hard per-frame marker caps by zoom band and device class.
 // qualityLevel: 0 normal, 1 reduced, 2 low, 3 minimal.
-export function markerBudget({ zoom = 11, width = 390, height, coarse, qualityLevel = 0 } = {}) {
-  const phone = coarse === undefined ? width < 800
-    : isPhoneLike({ width, height: height ?? width, coarse });
+export function markerBudget({ zoom = 11, width = 390, height, coarse, qualityLevel = 0, device } = {}) {
+  const cls = device || (coarse === undefined
+    ? (width < 800 ? "phone" : "desktop")
+    : deviceClass({ width, height: height ?? width, coarse }));
+  const phone = cls === "phone";
+  const tablet = cls === "tablet";
   let agents;
   let vehicles;
+  // Phone budgets cut again 2026-12-24 (round 3): iPhone 17 Safari
+  // still lagged at 900/1400/1800 with a full-scene redraw every
+  // rAF. Density cells / weighted selection keep the represented
+  // population honest at these counts; desktop is unchanged.
   if (zoom < 12) { // territory: density cells, not individuals
-    agents = phone ? 900 : 2200;
-    vehicles = phone ? 700 : 1600;
+    agents = phone ? 550 : tablet ? 1100 : 2200;
+    vehicles = phone ? 420 : tablet ? 850 : 1600;
   } else if (zoom < 14) { // district
-    agents = phone ? 1400 : 3200;
-    vehicles = phone ? 900 : 1800;
+    agents = phone ? 850 : tablet ? 1700 : 3200;
+    vehicles = phone ? 550 : tablet ? 1000 : 1800;
   } else { // street
-    agents = phone ? 1800 : 4000;
-    vehicles = phone ? 700 : 1400;
+    agents = phone ? 1100 : tablet ? 2200 : 4000;
+    vehicles = phone ? 450 : tablet ? 800 : 1400;
   }
   const factor = [1, 0.65, 0.4, 0.25][Math.min(3, Math.max(0, qualityLevel))];
   return {
@@ -43,12 +69,12 @@ export function markerBudget({ zoom = 11, width = 390, height, coarse, qualityLe
 // Render-resolution cap: canvas backing store never exceeds 2x, and
 // steps down under sustained load. DOM text/UI is not scaled, so it
 // stays crisp at every level.
-export function dprCap({ devicePixelRatio = 1, qualityLevel = 0, lowEnd = false, phone = false } = {}) {
+export function dprCap({ devicePixelRatio = 1, qualityLevel = 0, lowEnd = false, phone = false, tablet = false } = {}) {
   // Phones cap lower: an iPhone at DPR 3 with a 1.5 cap still fills
-  // 2.25x the pixels of CSS size every frame, and pinch zoom scales
-  // that full-screen canvas continuously. 1.25 at the phone start
-  // level cuts fill ~30% vs 1.5; DOM text stays crisp regardless.
-  const caps = lowEnd ? [1.25, 1.1, 1, 1] : phone ? [1.5, 1.25, 1, 1] : [2, 1.5, 1.25, 1];
+  // 2.25x the pixels of CSS size every frame. Round 3: phone start
+  // level (1) is DPR 1.0 -- the overlay is dots/sprites, DOM text
+  // and tiles stay crisp, and fill cost drops ~36% vs 1.25.
+  const caps = lowEnd ? [1.25, 1.1, 1, 1] : phone ? [1.25, 1, 1, 1] : tablet ? [1.5, 1.25, 1, 1] : [2, 1.5, 1.25, 1];
   const cap = caps[Math.min(3, Math.max(0, qualityLevel))];
   return Math.min(devicePixelRatio || 1, cap);
 }
@@ -211,4 +237,37 @@ export function gestureBudget(budget) {
 export function gestureRedrawDue(lastDrawAt, now, gesturing) {
   if (!gesturing) return true;
   return now - (lastDrawAt || 0) >= GESTURE_FRAME_MS;
+}
+
+// Phone frame decoupling (round 3): the simulation tick and the
+// overlay redraw do not need display rate. Citizens/vehicles move
+// metres per second at 1x; a 20Hz tick with accumulated dt and a
+// ~30fps redraw look the same and cost roughly a third / a half.
+// Leaflet's own pan/zoom transform still runs at display rate, and
+// during a gesture the overlay is frozen entirely (CSS transform).
+export const PHONE_TICK_MS = 50;
+export const PHONE_DRAW_MS = 34;
+export function frameDue(lastAt, now, intervalMs) {
+  return now - (lastAt || 0) >= intervalMs;
+}
+
+// Similarity transform (uniform scale + rotation + translation)
+// mapping anchor points a0->a1 and b0->b1, as a CSS matrix(a,b,c,d,e,f)
+// component set. Used to freeze the citizen/vehicle canvas during a
+// phone pinch/pan: the frozen bitmap is transformed with the map by
+// the compositor (no redraw, no projection) and repainted once on
+// gesture end. Anchors are two lat/lngs captured at gesture start,
+// re-projected each move event (two projections, not 13,000).
+export function similarityTransform(a0, b0, a1, b1) {
+  const vx = b0.x - a0.x; const vy = b0.y - a0.y;
+  const wx = b1.x - a1.x; const wy = b1.y - a1.y;
+  const denom = vx * vx + vy * vy;
+  if (!denom) return { a: 1, b: 0, c: 0, d: 1, e: a1.x - a0.x, f: a1.y - a0.y };
+  const a = (vx * wx + vy * wy) / denom;
+  const b = (vx * wy - vy * wx) / denom;
+  return {
+    a, b, c: -b, d: a,
+    e: a1.x - (a * a0.x - b * a0.y),
+    f: a1.y - (b * a0.x + a * a0.y),
+  };
 }

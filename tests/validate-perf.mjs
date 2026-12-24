@@ -11,9 +11,11 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import {
-  AdaptiveQuality, densityCells, dprCap, gestureBudget, gestureRedrawDue,
-  isPhoneLike, markerBudget, selectMarkers,
-} from "../js/perf.js?v=20261224o";
+  AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
+  gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
+  selectMarkers, similarityTransform, DRAW_MS, PHONE_DRAW_MS,
+  PHONE_TICK_MS, TICK_MS,
+} from "../js/perf.js?v=20261224p";
 
 let failures = 0;
 const check = (cond, msg) => {
@@ -27,8 +29,8 @@ const phoneDistrict = markerBudget({ zoom: 13, width: 390, qualityLevel: 0 });
 const phoneStreet = markerBudget({ zoom: 16, width: 390, qualityLevel: 0 });
 const deskTerritory = markerBudget({ zoom: 11, width: 1440, qualityLevel: 0 });
 console.log({ phoneTerritory, phoneDistrict, phoneStreet, deskTerritory });
-check(phoneTerritory.agents === 900 && phoneTerritory.vehicles === 700, "phone territory budget");
-check(phoneDistrict.agents === 1400 && phoneStreet.agents === 1800, "phone district/street budgets");
+check(phoneTerritory.agents === 550 && phoneTerritory.vehicles === 420, "phone territory budget (round 3)");
+check(phoneDistrict.agents === 850 && phoneStreet.agents === 1100, "phone district/street budgets (round 3)");
 check(deskTerritory.agents > phoneTerritory.agents, "desktop budget above phone");
 for (let level = 1; level <= 3; level += 1) {
   const degraded = markerBudget({ zoom: 13, width: 390, qualityLevel: level });
@@ -140,8 +142,56 @@ check(gestureBudget({ agents: 100, vehicles: 100 }).agents >= 80, "gesture budge
 check(gestureRedrawDue(1000, 1016, true) === false, "gesture redraw throttled inside 33ms");
 check(gestureRedrawDue(1000, 1033, true) === true, "gesture redraw due at 33ms");
 check(gestureRedrawDue(1000, 1001, false) === true, "non-gesture redraw always due");
-check(dprCap({ devicePixelRatio: 3, qualityLevel: 1, phone: true }) === 1.25, "phone DPR cap 1.25 at start level");
+check(dprCap({ devicePixelRatio: 3, qualityLevel: 1, phone: true }) === 1, "phone DPR cap 1.0 at start level (round 3)");
 check(dprCap({ devicePixelRatio: 3, qualityLevel: 1 }) === 1.5, "desktop DPR cap unchanged");
+
+// Round 3: frame decoupling + frozen-overlay transform maths.
+check(PHONE_TICK_MS === 50 && PHONE_DRAW_MS === 34, "phone tick 20Hz / draw ~30fps");
+check(frameDue(1000, 1049, PHONE_TICK_MS) === false && frameDue(1000, 1050, PHONE_TICK_MS) === true,
+  "frameDue interval gate");
+{
+  // Pan by (+30,-12): pure translation.
+  const m = similarityTransform({x:0,y:0},{x:390,y:844},{x:30,y:-12},{x:420,y:832});
+  check(Math.abs(m.a-1)<1e-9 && Math.abs(m.b)<1e-9 && Math.abs(m.e-30)<1e-9 && Math.abs(m.f+12)<1e-9,
+    "frozen overlay pan transform");
+  // Pinch zoom x2 about centre (195,422): anchors double away.
+  const z = similarityTransform({x:0,y:0},{x:390,y:844},{x:-195,y:-422},{x:585,y:1266});
+  check(Math.abs(z.a-2)<1e-9 && Math.abs(z.e+195)<1e-9 && Math.abs(z.f+422)<1e-9,
+    "frozen overlay pinch transform");
+  const applied = { x: z.a*195 - z.b*422 + z.e, y: z.b*195 + z.a*422 + z.f };
+  check(Math.abs(applied.x-195)<1e-9 && Math.abs(applied.y-422)<1e-9, "pinch centre stays fixed");
+}
+// Static guards: gesture freeze + no phone tile filter + tick gate.
+{
+  const root2 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const render = fs.readFileSync(path.join(root2, "js/render.js"), "utf8");
+  const app = fs.readFileSync(path.join(root2, "js/app.js"), "utf8");
+  const engine = fs.readFileSync(path.join(root2, "js/engine.js"), "utf8");
+  check(render.includes("freezeOverlay") && render.includes("updateFrozenTransform"),
+    "gesture overlay freeze present");
+  check(render.includes("World_Dark_Gray_Base"), "phone dark basemap without CSS filter");
+  check(app.includes("TICK_MS[device()]") && app.includes("mobilePerf: device()"),
+    "phone tick decoupling wired");
+  check(engine.includes("initVehiclesChunked") && engine.includes("finishSpawnStaged"),
+    "startup staged/chunked spawn present");
+}
+
+// All-device audit: classes, tablet budgets/DPR, per-class rates.
+check(deviceClass({ width: 390, height: 844, coarse: true }) === "phone", "iPhone class phone");
+check(deviceClass({ width: 820, height: 1180, coarse: true }) === "tablet", "iPad portrait class tablet");
+check(deviceClass({ width: 1180, height: 820, coarse: true }) === "tablet", "iPad landscape class tablet");
+check(deviceClass({ width: 1440, height: 900, coarse: false }) === "desktop", "desktop class desktop");
+check(deviceClass({ width: 1920, height: 1080, coarse: true }) === "desktop", "large touch screen class desktop");
+{
+  const tablet = markerBudget({ zoom: 13, width: 820, height: 1180, coarse: true, qualityLevel: 1 });
+  const phone = markerBudget({ zoom: 13, width: 390, height: 844, coarse: true, qualityLevel: 1 });
+  const desk = markerBudget({ zoom: 13, width: 1440, height: 900, coarse: false, qualityLevel: 1 });
+  check(tablet.agents > phone.agents && tablet.agents < desk.agents,
+    `tablet budget between phone and desktop (${phone.agents}/${tablet.agents}/${desk.agents})`);
+}
+check(dprCap({ devicePixelRatio: 2, qualityLevel: 1, tablet: true }) === 1.25, "tablet DPR cap 1.25 at start level");
+check(TICK_MS.phone === 50 && TICK_MS.tablet === 34 && TICK_MS.desktop === 34, "per-class tick rates");
+check(DRAW_MS.phone === 34 && DRAW_MS.tablet === 34 && DRAW_MS.desktop === 0, "per-class draw rates");
 
 console.log(`\nPerf validation: ${failures} failure(s)`);
 if (failures) process.exit(1);
