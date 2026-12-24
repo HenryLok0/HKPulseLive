@@ -108,13 +108,53 @@ the home page and embed page; `index.html` carries the canonical URL
 Verification proves ownership to the search engine, so only the
 owner can do it. No analytics or trackers are added for SEO.
 
-## 7. Other owner-only settings worth doing
+## 7. Owner-only settings, in order
 
-- GitHub → Settings → Emails: "Keep my email addresses private" and
-  block command-line pushes that expose the email.
-- Cloudflare Pages: confirm production deploys from `main`, review
-  WAF/rate-limiting rules, and confirm `_headers` security headers
-  are live (check response headers for the home page).
-- Licence: `LICENSE` currently reserves code rights while listing
-  data licences separately. Switching the code to MIT later is a
-  one-file change if reuse by others is wanted.
+Do these **before** making the repository public, in this order:
+
+1. **Email privacy** — GitHub (top-right avatar) → Settings →
+   Emails: tick "Keep my email addresses private" and "Block
+   command line pushes that expose my email". This affects future
+   commits only; old commit author metadata does not change.
+2. **Actions permissions** — repository → Settings → Actions →
+   General: under "Workflow permissions" choose "Read repository
+   contents and packages permissions" (the weekly data workflow
+   declares its own write permissions in-file). Under "Fork pull
+   request workflows" require approval for first-time contributors.
+3. **Branch protection** — repository → Settings → Branches →
+   "Add branch protection rule" (or Rules → Rulesets → New branch
+   ruleset): branch name pattern `main`; require a pull request
+   before merging; require status checks to pass and select the CI
+   `checks` job (add `invariants` if desired); block force pushes;
+   do not allow bypassing for administrators unless wanted.
+4. **Description, topics, website** — repository home page → gear
+   icon beside "About": paste the description, website and topics
+   from section 2 above.
+5. **Make public** — section 1 above. Immediately after: open the
+   repository in a private/incognito window, confirm the README,
+   licence and GitHub icon link work logged-out, and check the
+   Actions tab shows CI running on `main`.
+6. **Tag and release v1.0** — section 5 above (Releases → "Draft a
+   new release" → "Choose a tag" → type `v1.0` → "Create new tag
+   on publish", target `main`, paste `docs/release-v1.0.md`).
+7. **Social preview** — repository → Settings → General → Social
+   preview → upload `assets/og-cover.png` (generate it first per
+   section 4 if it is not in the repository).
+8. **Search engines** — section 6 above.
+9. **Cloudflare** — Cloudflare dashboard → Workers & Pages →
+   the HKPulseLive project → Settings → Builds: confirm production
+   branch is `main`; Security → WAF: review rate-limiting rules;
+   open the live site and confirm `_headers` security headers are
+   present in the response.
+10. **Real-device test** — `docs/operations.md` manual checklist on
+    a real iPhone/iPad/Android: load time, pan/zoom smoothness,
+    tap targets, orientation, ten minutes of use for heat.
+
+Licence: `LICENSE` currently reserves code rights while listing
+data licences separately (owner decision 2026-12-24: keep as is for
+now). Switching the code to MIT later is a one-file change if reuse
+by others is wanted. Git history is likewise left untouched by
+owner decision; the old history still contains a personal email
+address from before PR #9 removed it from current files, so making
+the repository public exposes that address to anyone who clones and
+greps the history.
