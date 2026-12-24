@@ -43,15 +43,46 @@ const engine = new PulseEngine();
 
 const issues = [];
 const maxIssues = 50;
+let totalIssues = 0;
 
 function report(id, problem, lat, lng, activity, place) {
+  totalIssues += 1;
   if (issues.length < maxIssues) {
     issues.push({ id, problem, lat, lng, activity, place });
   }
 }
 
 // 1) Verify every spawned home and current position.
+// Citizens: home must be residential land, work must be activity land.
+// Tourists have no citizen home/job: overnight visitors sleep in a
+// hotel (or with relatives), and same-day visitors have no hotel at
+// all -- initTourist() sets their pseudo-home/work to the border /
+// airport arrival point (e.g. Shenzhen Bay, Lok Ma Chau) purely as
+// the entry/exit anchor, and touristIntent() never sends them there
+// to sleep. Applying residential checks to that anchor flags the
+// model working as designed, so tourists instead get the checks
+// that match their modelling: overnight home on activity land,
+// same-day anchor exactly at the arrival point with work == home.
 for (const a of engine.agents) {
+  if (a.role === "tourist") {
+    if (a.tourist?.sameDay) {
+      const arrival = a.tourist.arrivalPoint;
+      if (!arrival || a.home.lat !== arrival.lat || a.home.lng !== arrival.lng) {
+        report(a.id, "sameday_home_not_arrival_point", a.home.lat, a.home.lng, "home", a.homeName);
+      }
+      if (a.work.lat !== a.home.lat || a.work.lng !== a.home.lng) {
+        report(a.id, "sameday_work_not_home_anchor", a.work.lat, a.work.lng, "work", a.work.name);
+      }
+    } else {
+      if (!isLand(a.home.lat, a.home.lng)) {
+        report(a.id, "tourist_home_not_land", a.home.lat, a.home.lng, "home", a.homeName);
+      }
+      if (!isActivityOk(a.home.lat, a.home.lng)) {
+        report(a.id, "tourist_home_not_activity_ok", a.home.lat, a.home.lng, "home", a.homeName);
+      }
+    }
+    continue;
+  }
   if (!isLand(a.home.lat, a.home.lng)) {
     report(a.id, "home_not_land", a.home.lat, a.home.lng, "home", a.homeName);
   }
@@ -85,6 +116,16 @@ for (let i = 0; i < engine.agents.length; i += 1) {
     const intent = engine.intentFor(a, when);
     checked += 1;
 
+    // Same-day visitors must never be sent to sleep / stay home at
+    // their border anchor, and no tourist gets a citizen routine.
+    if (a.role === "tourist" && a.tourist?.sameDay
+      && (intent.activity === "sleep" || intent.activity === "home")) {
+      report(a.id, "sameday_tourist_sleep_home_intent", intent.lat, intent.lng, intent.activity, intent.place);
+    }
+    if (a.role === "tourist" && (intent.activity === "work" || intent.activity === "school")) {
+      report(a.id, "tourist_citizen_routine_intent", intent.lat, intent.lng, intent.activity, intent.place);
+    }
+
     if (!isLand(intent.lat, intent.lng)) {
       report(a.id, "intent_not_land", intent.lat, intent.lng, intent.activity, intent.place);
     }
@@ -103,9 +144,9 @@ for (let i = 0; i < engine.agents.length; i += 1) {
 // 3) Summary.
 console.log(`Agents checked: ${engine.agents.length}`);
 console.log(`Intent slots checked: ${checked.toLocaleString()}`);
-console.log(`Issues found: ${issues.length}`);
+console.log(`Issues found: ${totalIssues}${totalIssues > issues.length ? ` (showing first ${issues.length})` : ""}`);
 
-if (issues.length) {
+if (totalIssues) {
   for (const i of issues.slice(0, 20)) {
     console.log(`  #${i.id} ${i.problem} at ${i.lat.toFixed(5)},${i.lng.toFixed(5)} (${i.activity}: ${i.place})`);
   }
