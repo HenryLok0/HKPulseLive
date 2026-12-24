@@ -184,6 +184,17 @@ check(/\.member-btn\{width:100%/.test(css), "household chips full-width wrap on 
 check(/\.row-btns>\*\{flex:1 1 calc\(50%/.test(css), "citizen card buttons wrap two per row");
 check(/\.dock \.filters,\.dock \.ticker\{display:none\}/.test(css), "phone dock slimmed to speed row");
 
+/* ---- bar scale guards: full track = 100% ------------------------- */
+const appJs = fs.readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+const embedJs = fs.readFileSync(new URL("../js/embed.js", import.meta.url), "utf8");
+check(/row\.fill\.style\.width = `\$\{pct\.toFixed\(1\)\}%`/.test(appJs),
+  "activity bar width equals share % (full track = 100%)");
+check(!/\(n \/ max\) \* 100/.test(appJs), "activity bars not normalised to largest category");
+check(/barPercent: c\.sharePercent/.test(embedJs), "embed activity bar width equals share %");
+check(!/sharePercent \/ maxShare/.test(embedJs), "embed bars not normalised to largest category");
+check(/refs\.score\.textContent = `指數/.test(appJs),
+  "district heat labelled as index, not %");
+
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
 if (failures > 0) process.exit(1);

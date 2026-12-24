@@ -70,11 +70,10 @@
       var top = cats.slice().sort(function (a, b) {
         return b.sharePercent - a.sharePercent;
       }).slice(0, 6);
-      var maxShare = top.length ? top[0].sharePercent : 1;
       renderRows(document.getElementById("activity-list"), top.map(function (c) {
         return {
           name: c.labelZh, color: c.color || "#00e5c3",
-          barPercent: (c.sharePercent / maxShare) * 100,
+          barPercent: c.sharePercent, // full track = 100%
           value: c.sharePercent.toFixed(1) + "%"
         };
       }));
