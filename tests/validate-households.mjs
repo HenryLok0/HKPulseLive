@@ -31,6 +31,21 @@ const check = (cond, msg) => {
 };
 const pct = (n, d) => (d ? (100 * n / d) : 0);
 
+
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { loadLand } from "../js/land.js?v=20261224p";
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+global.fetch = async (url) => {
+  const text = fs.readFileSync(path.resolve(root, String(url).split("?")[0]), "utf8");
+  return { ok: true, status: 200, json: () => Promise.resolve(JSON.parse(text)) };
+};
+// Load the land mask before spawning: without it isLand() is false
+// almost everywhere and every createAgent burns thousands of doomed
+// safePoint() searches (households 201s -> 1.6s locally, same checks).
+await loadLand();
+
 const engine = new PulseEngine({ seed: 42, deferSpawn: true, agentCount: 6000 });
 engine.agents = Array.from({ length: 6000 }, (_, i) => engine.createAgent(i));
 engine.finishSpawn(false);

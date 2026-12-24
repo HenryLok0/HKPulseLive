@@ -39,7 +39,14 @@ global.document = {};
 await loadLand();
 await loadRoads();
 
-const engine = new PulseEngine();
+// Seeded, explicit full population. Skip vehicles + spawn replan:
+// this suite asserts home/work anchors and intentFor() over 96 slots,
+// never segments/positions/vehicles, so the discarded spawn plan was
+// ~45% of the job. Households/companions still form (intents use them).
+const engine = new PulseEngine({ seed: 42, agentCount: 10000, deferSpawn: true });
+engine.agents = Array.from({ length: 10000 }, (_, i) => engine.createAgent(i));
+engine.formHouseholds();
+engine.formCompanions();
 
 // Memoised land-mask lookups: 960,000 intent slots revisit the same
 // home/work/place coordinates again and again. Exact same results,

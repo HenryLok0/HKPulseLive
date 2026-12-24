@@ -11,11 +11,15 @@
 #     placement / invariants (by checkpoint hour) / calibration.
 #     On pull requests these run only when the PR touches simulation
 #     code or data (js/**, data/**, tests/**, scripts/**, the CI
-#     workflow itself). Docs/README-only PRs skip them. They always
-#     run on push to main, on the nightly schedule, and on manual
-#     workflow_dispatch, so nothing escapes the full suite for long:
-#     a simulation problem merged via a docs-looking PR would surface
-#     on the post-merge main run and again nightly.
+#     workflow itself). Docs/README-only PRs skip them.
+#     Push to main runs fast-checks + gate only (merge smoke): the
+#     same commit already passed the full suite on its PR, so
+#     re-running it on merge only doubled Actions minutes (owner
+#     decision 2026-12-24). The full suite still runs nightly and on
+#     manual workflow_dispatch, so a simulation problem merged via a
+#     docs-looking PR surfaces within a day, and direct pushes to
+#     main (bypassing PRs) get fast checks immediately + full suite
+#     nightly.
 #   Screenshots (best effort, continue-on-error): only when UI files
 #     change on a PR (index.html, embed.html, css/**, js/**,
 #     assets/**, manifest.json, sw.js, the screenshot script), plus
@@ -60,31 +64,49 @@ jobs:
   changes:
     name: changes (path filter)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       sim: ${{ steps.filter.outputs.sim }}
       ui: ${{ steps.filter.outputs.ui }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
+      # No checkout: classify PR files via the API (previous_filename
+      # included so renames into js/ etc. are caught). This job gates
+      # the heavy jobs, so removing the full-history checkout takes
+      # it off the critical path. On API failure fall back to running
+      # everything -- a failure must run more checks, never fewer.
       - name: Classify changed paths
         id: filter
         env:
           EVENT: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          if [ "$EVENT" != "pull_request" ]; then
+          set -uo pipefail
+          case "$EVENT" in
+            push)
+              # Merge smoke only; full suite ran on the PR.
+              echo "sim=false" >> "$GITHUB_OUTPUT"
+              echo "ui=false" >> "$GITHUB_OUTPUT"
+              echo "push run: fast checks + gate only."
+              exit 0 ;;
+            pull_request) ;;
+            *)
+              echo "sim=true" >> "$GITHUB_OUTPUT"
+              echo "ui=true" >> "$GITHUB_OUTPUT"
+              echo "$EVENT run: full suite."
+              exit 0 ;;
+          esac
+          files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' 2>/dev/null)" || files=""
+          if [ -z "$files" ]; then
             echo "sim=true" >> "$GITHUB_OUTPUT"
             echo "ui=true" >> "$GITHUB_OUTPUT"
-            echo "$EVENT run: full suite."
+            echo "PR file list unavailable: full suite (fail-safe)."
             exit 0
           fi
-          files="$(git diff --name-only "$BASE_SHA"..."$HEAD_SHA")"
           echo "Changed files:"
           echo "$files"
           sim=false
@@ -109,7 +131,7 @@ jobs:
   fast-checks:
     name: fast checks (syntax, geometry, layout, i18n)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -119,33 +141,31 @@ jobs:
         with:
           node-version: 20
 
+      # Two-at-a-time (runner has 2 vCPU): same checks, per-test log
+      # files so failures stay attributable. Households (6,000-agent
+      # spawn) runs alone so it is not starved by a second heavy test.
       - name: Syntax-check all JavaScript
         run: |
           set -euo pipefail
-          for f in js/*.js tests/*.mjs scripts/*.mjs; do
-            echo "node --check $f"
-            node --check "$f"
+          printf '%s\n' js/*.js tests/*.mjs scripts/*.mjs \
+            | xargs -P 2 -I{} sh -c 'node --check "$1" || { echo "SYNTAX FAIL $1"; exit 1; }' _ {}
+
+      - name: Geometry, layout, i18n, perf, reliability, security (parallel)
+        run: |
+          set -uo pipefail
+          mkdir -p /tmp/fast-logs
+          printf '%s\n' geometry layout i18n perf reliability security app9 \
+            | xargs -P 2 -I{} sh -c 'node "tests/validate-$1.mjs" > "/tmp/fast-logs/$1.log" 2>&1; echo "$? $1" >> /tmp/fast-logs/results' _ {}
+          fail=0
+          for t in geometry layout i18n perf reliability security app9; do
+            echo "===== $t ====="
+            cat "/tmp/fast-logs/$t.log"
+            grep -q "^0 $t\$" /tmp/fast-logs/results || fail=1
           done
-
-      - name: Geometry regressions (tunnels, rail/road geometry)
-        run: node tests/validate-geometry.mjs
-
-      - name: Responsive layout assertions
-        run: node tests/validate-layout.mjs
-
-      - name: Cantonese UI English sweep
-        run: node tests/validate-i18n.mjs
+          exit $fail
 
       - name: Household naming and relations
         run: node tests/validate-households.mjs
-
-      - name: Mobile performance budgets
-        run: node tests/validate-perf.mjs
-
-      - name: Reliability, accessibility and security checks
-        run: |
-          node tests/validate-reliability.mjs
-          node tests/validate-security.mjs
 
   # Full-population suites, split into parallel jobs. Serially they
   # took 40+ minutes: spawning 10,000 citizens is ~4 minutes and every
@@ -159,7 +179,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.sim == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -197,7 +217,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.sim == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -205,20 +225,26 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
-      - name: Activity, details, jobs and fleet calibration
+      - name: Activity, details, jobs and fleet calibration (parallel)
         run: |
-          node tests/validate-activity.mjs
-          node tests/validate-details.mjs
-          node tests/validate-jobs.mjs
-          node tests/validate-fleet.mjs
-          node tests/validate-loading.mjs
+          set -uo pipefail
+          mkdir -p /tmp/cal-logs
+          printf '%s\n' activity details jobs fleet loading \
+            | xargs -P 2 -I{} sh -c 'node "tests/validate-$1.mjs" > "/tmp/cal-logs/$1.log" 2>&1; echo "$? $1" >> /tmp/cal-logs/results' _ {}
+          fail=0
+          for t in activity details jobs fleet loading; do
+            echo "===== $t ====="
+            cat "/tmp/cal-logs/$t.log"
+            grep -q "^0 $t\$" /tmp/cal-logs/results || fail=1
+          done
+          exit $fail
 
   screenshots:
     name: screenshots (responsive QA, best effort)
     needs: changes
     if: needs.changes.outputs.ui == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     continue-on-error: true
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -248,7 +274,8 @@ jobs:
           name: qa-screenshots
           path: qa-screenshots/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 7
+          compression-level: 0
 
   # The single required status check. Always runs so the ruleset is
   # never left waiting on a path-skipped job; fails if fast-checks
@@ -259,7 +286,7 @@ jobs:
     needs: [changes, fast-checks, placement, invariants, calibration]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
       - name: Verify tier results
         env:
