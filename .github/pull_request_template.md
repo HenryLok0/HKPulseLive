@@ -4,17 +4,13 @@
 
 ## Honesty checklist
 
+Small changes (typos, docs, styling) can skip this checklist — tick only what applies, or delete the section.
+
 - [ ] Citizens stay fictional; nothing implies a real person is tracked.
 - [ ] Modelled estimates are labelled as estimates (with date for snapshots).
 - [ ] Position, label, activity and household relations agree.
 - [ ] New data cites its open-data source and licence/attribution.
 - [ ] No analytics, trackers, personal data or email addresses added.
-
-## Honesty checklist
-
-Small changes (typos, docs, styling) can skip this checklist — tick only what applies, or delete the section.
-
-- [ ] Citizens stay fictional...
 
 ## Tests
 
