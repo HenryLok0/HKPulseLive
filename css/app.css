@@ -1311,6 +1311,15 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
   #btnLeft,#btnRight,#btnShare,#btnExplore,#btnMore{order:5;flex:1 1 0;min-width:0;min-height:44px}
 }
 
+/* Layer chooser: top-bar button + popover (people/vehicles/labels/rail) */
+.layer-menu{position:fixed;top:64px;right:12px;z-index:1200;display:flex;flex-direction:column;gap:2px;min-width:190px;padding:8px;background:var(--surface,#121a26);border:1px solid var(--line,#2a3648);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.layer-menu.hidden{display:none}
+.layer-menu label{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 8px;border-radius:9px;cursor:pointer;color:var(--text,#e8f2ff);font-size:14px}
+.layer-menu label:hover{background:rgba(255,255,255,.06)}
+.layer-menu input{width:20px;height:20px;accent-color:var(--accent,#00e5c3)}
+.feat-layers{border:1px solid var(--line,#2a3648);border-radius:12px;padding:8px 12px;margin:8px 0}
+@media (max-width:699px){.layer-menu{top:118px;right:8px;left:8px}}
+
 /* Search highlight: floating stop-following-route button, visible only
    while a searched route/place highlight is on the map (all devices). */
 .highlight-clear{position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:501;min-height:44px;padding:10px 18px;border-radius:999px;background:rgba(7,11,20,.92);border:1px solid var(--cyan);color:var(--text);font-size:13px;white-space:nowrap;cursor:pointer}

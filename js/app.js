@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261225x";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261225y";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261225x";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225x";
-import { PulseRenderer } from "./render.js?v=20261225x";
-import { loadLand } from "./land.js?v=20261225x";
-import { loadRoads } from "./roads.js?v=20261225x";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225x";
+} from "./apis.js?v=20261225y";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225y";
+import { PulseRenderer } from "./render.js?v=20261225y";
+import { loadLand } from "./land.js?v=20261225y";
+import { loadRoads } from "./roads.js?v=20261225y";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225y";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261225x"),
-      import("./plus.js?v=20261225x"),
+      import("./features.js?v=20261225y"),
+      import("./plus.js?v=20261225y"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261225x";
-import { relationBetween } from "./household.js?v=20261225x";
+} from "./details.js?v=20261225y";
+import { relationBetween } from "./household.js?v=20261225y";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261225x";
+} from "./reliability.js?v=20261225y";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261225x";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261225x";
+import { initApp9, loadingWords } from "./app9.js?v=20261225y";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261225y";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -2096,9 +2096,33 @@ function bindUi() {
   }
   $("togRain").onchange = (e) => { renderer.showRain = e.target.checked; };
   $("togFlow").onchange = (e) => { renderer.showFlowLines = e.target.checked; };
-  $("togTraffic").onchange = (e) => { renderer.showTraffic = e.target.checked; };
+  $("togTraffic").onchange = (e) => renderer.setLayer("vehicles", e.target.checked);
+  $("togPeople").onchange = (e) => renderer.setLayer("people", e.target.checked);
+  $("togLabels").onchange = (e) => renderer.setLayer("labels", e.target.checked);
+  const syncLayers = () => {
+    const L = renderer.layers;
+    $("togPeople").checked = L.people; $("togTraffic").checked = L.vehicles;
+    $("togLabels").checked = L.labels; $("togMtr").checked = L.rail;
+    document.querySelectorAll("#layerMenu [data-layer]").forEach((c) => { c.checked = L[c.dataset.layer]; });
+  };
+  document.querySelectorAll("#layerMenu [data-layer]").forEach((c) => {
+    c.onchange = () => renderer.setLayer(c.dataset.layer, c.checked);
+  });
+  document.addEventListener("hkpulse-layers", syncLayers);
+  syncLayers();
+  $("btnLayers").onclick = (e) => {
+    const menu = $("layerMenu"); const open = menu.classList.toggle("hidden") === false;
+    e.currentTarget.setAttribute("aria-expanded", String(open));
+  };
+  document.addEventListener("click", (e) => {
+    if (!$("layerMenu").classList.contains("hidden")
+      && !e.target.closest("#layerMenu,#btnLayers")) {
+      $("layerMenu").classList.add("hidden");
+      $("btnLayers").setAttribute("aria-expanded", "false");
+    }
+  });
   $("togBalance").onchange = (e) => { renderer.balanceMode = e.target.checked; };
-  $("togMtr").onchange = (e) => renderer.toggleMtr(e.target.checked);
+  $("togMtr").onchange = (e) => renderer.setLayer("rail", e.target.checked);
 
   for (const btn of document.querySelectorAll(".speed [data-speed]")) {
     btn.addEventListener("click", () => {

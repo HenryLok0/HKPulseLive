@@ -7,9 +7,9 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadOpenData, registry } from "../js/opendata.js?v=20261225x";
-import { PulseEngine } from "../js/engine.js?v=20261225x";
-import { operatorLabel } from "../js/data.js?v=20261225x";
+import { loadOpenData, registry } from "../js/opendata.js?v=20261225y";
+import { PulseEngine } from "../js/engine.js?v=20261225y";
+import { operatorLabel } from "../js/data.js?v=20261225y";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.window = { innerWidth: 1280 };
@@ -174,6 +174,43 @@ for (const v of engine.vehicles) {
   const samVessels = engine.ferryPairVehicles(samKa[0]).filter((v) => !v.retiring);
   console.log(`Sam Ka Tsuen spawned vessels ${samVessels.length}`);
   check(samVessels.length === 1, `Sam Ka Tsuen spawned ${samVessels.length} vessels, expected 1`);
+}
+
+// Incident propagation: suspended line plans no trains, delayed line
+// thins service, citizens reroute off suspended rail / jammed roads.
+{
+  at(8);
+  const mtrRoute = registry.routes.find((r) => r.mode === "mtr");
+  if (mtrRoute) {
+    const normal = engine.fleetPlan(mtrRoute);
+    engine.setWorld({ suspendedLines: [mtrRoute.name] });
+    check(engine.fleetPlan(mtrRoute).count === 0, "suspended line should plan zero trains");
+    check(engine.railIncidentFactor(mtrRoute.name) === 0, "suspended line factor 0");
+    engine.setWorld({ suspendedLines: [], delayedLines: [mtrRoute.name], mtrDelay: true });
+    const delayed = engine.fleetPlan(mtrRoute);
+    check(delayed.headway > normal.headway, "delayed line headway should lengthen");
+    check(engine.railIncidentFactor("不存在綫") === 1, "unaffected line keeps full speed");
+    engine.setWorld({ delayedLines: [], mtrDelay: false });
+  }
+  const agent = { id: 7, wealth: "mid" };
+  const from = { lat: 22.3193, lng: 114.1694 }; const dest = { lat: 22.2819, lng: 114.1582 };
+  engine.setWorld({ suspendedLines: ["港島綫"] });
+  let railModes = 0;
+  for (let i = 1; i <= 200; i += 1) {
+    const m = engine.transportRoll({ id: i, wealth: "mid" }, from, dest);
+    if (m === "mtr" || m === "lightRail") railModes += 1;
+  }
+  check(railModes === 0, `suspended rail: citizens still choosing rail (${railModes})`);
+  engine.setWorld({ suspendedLines: [], jam: true });
+  let roadModes = 0; let railModes2 = 0;
+  for (let i = 1; i <= 200; i += 1) {
+    const m = engine.transportRoll({ id: i, wealth: "mid" }, from, dest);
+    if (["bus","minibus","car","taxi"].includes(m)) roadModes += 1;
+    if (m === "mtr") railModes2 += 1;
+  }
+  console.log(`jam reroute: road ${roadModes}/200 rail ${railModes2}/200`);
+  check(railModes2 > 0, "jam should push some citizens to rail");
+  engine.setWorld({ jam: false });
 }
 
 console.log(failures ? `validate-fleet: ${failures} FAILURES` : "validate-fleet: PASS");

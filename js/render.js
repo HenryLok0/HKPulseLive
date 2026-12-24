@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261225x";
-import { isLand } from "./land.js?v=20261225x";
-import { registry as openRegistry } from "./opendata.js?v=20261225x";
-import { tunnelAlignments } from "./roads.js?v=20261225x";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261225y";
+import { isLand } from "./land.js?v=20261225y";
+import { registry as openRegistry } from "./opendata.js?v=20261225y";
+import { tunnelAlignments } from "./roads.js?v=20261225y";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261225x";
+} from "./details.js?v=20261225y";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261225x";
+} from "./perf.js?v=20261225y";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -295,7 +295,7 @@ export class PulseRenderer {
 
     this.heatCanvas = document.createElement("canvas");
     this.heatCtx = this.heatCanvas.getContext("2d");
-    this.mtrLayer = L.layerGroup().addTo(this.map);
+    this.mtrLayer = L.layerGroup();
     this.drawMtr();
     this.drawDistricts();
 
@@ -303,6 +303,16 @@ export class PulseRenderer {
     this.ctx = this.canvas.getContext("2d");
     this.showHeat = false;
     this.showTraffic = true;
+    // Layer visibility (people / vehicles / labels / rail lines),
+    // persisted locally; defaults show everything.
+    this.layers = { people: true, vehicles: true, labels: true, rail: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem("hkpulse-layers") || "{}");
+      for (const k of Object.keys(this.layers)) if (typeof saved[k] === "boolean") this.layers[k] = saved[k];
+    } catch { /* private mode */ }
+    this.showPeople = this.layers.people;
+    this.showLabels = this.layers.labels;
+    this.showTraffic = this.layers.vehicles;
     this.balanceMode = true; // weighted people/vehicles (fairness)
     this.selectedVehicle = null;
     this.qualityStride = 1;
@@ -334,7 +344,8 @@ export class PulseRenderer {
     this._vehicleSprites = new Map();
     this._drawQueued = false;
     this.showRain = true;
-    this.showMtr = true;
+    this.showMtr = this.layers.rail;
+    if (this.showMtr) this.mtrLayer.addTo(this.map);
     this.showFlowLines = true;
     this.selected = null;
     this.flow = [];
@@ -843,8 +854,20 @@ export class PulseRenderer {
     this.map3d.setLayoutProperty("mtr-lines", "visibility", this.showMtr ? "visible" : "none");
   }
 
+  setLayer(name, on) {
+    if (!(name in this.layers)) return;
+    this.layers[name] = !!on;
+    this.showPeople = this.layers.people;
+    this.showLabels = this.layers.labels;
+    this.showTraffic = this.layers.vehicles;
+    if (name === "rail") this.toggleMtr(this.layers.rail);
+    try { localStorage.setItem("hkpulse-layers", JSON.stringify(this.layers)); } catch { /* ignore */ }
+    document.dispatchEvent(new CustomEvent("hkpulse-layers", { detail: { ...this.layers } }));
+  }
+
   toggleMtr(on) {
     this.showMtr = on;
+    this.layers.rail = !!on;
     if (on) this.mtrLayer.addTo(this.map);
     else this.map.removeLayer(this.mtrLayer);
     this.syncMtr3d();
@@ -1076,7 +1099,7 @@ export class PulseRenderer {
     this.drawHighlight();
     // Real simulated vehicles only; riders are inside them, not drawn twice.
     if (this.showTraffic) this.drawVehicles();
-    this.drawAgents();
+    if (this.showPeople) this.drawAgents();
     if (decor) this.drawCityLife();
     if (this.selectedVehicle) this.drawSelectedVehicle();
     if (this.showRain && decorFull) this.drawWeather(dt);
@@ -1897,6 +1920,7 @@ export class PulseRenderer {
   }
 
   drawVehicleLabels(candidates, zoom) {
+    if (!this.showLabels) { this.frameStats.vehicleLabels = 0; return; }
     const budget = vehicleLabelBudget(zoom, this.w, this.h, this.isPhone);
     this.frameStats.vehicleLabels = 0;
     if (!budget || !candidates.length) return;
