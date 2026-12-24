@@ -1310,3 +1310,8 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
   .top-actions .github-link{order:4}
   #btnLeft,#btnRight,#btnShare,#btnExplore,#btnMore{order:5;flex:1 1 0;min-width:0;min-height:44px}
 }
+
+/* Search highlight: floating stop-following-route button, visible only
+   while a searched route/place highlight is on the map (all devices). */
+.highlight-clear{position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:501;min-height:44px;padding:10px 18px;border-radius:999px;background:rgba(7,11,20,.92);border:1px solid var(--cyan);color:var(--text);font-size:13px;white-space:nowrap;cursor:pointer}
+.highlight-clear:hover{background:rgba(0,229,195,.18)}

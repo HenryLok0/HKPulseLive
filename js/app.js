@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261225w";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261225x";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261225w";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225w";
-import { PulseRenderer } from "./render.js?v=20261225w";
-import { loadLand } from "./land.js?v=20261225w";
-import { loadRoads } from "./roads.js?v=20261225w";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225w";
+} from "./apis.js?v=20261225x";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225x";
+import { PulseRenderer } from "./render.js?v=20261225x";
+import { loadLand } from "./land.js?v=20261225x";
+import { loadRoads } from "./roads.js?v=20261225x";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225x";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261225w"),
-      import("./plus.js?v=20261225w"),
+      import("./features.js?v=20261225x"),
+      import("./plus.js?v=20261225x"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261225w";
-import { relationBetween } from "./household.js?v=20261225w";
+} from "./details.js?v=20261225x";
+import { relationBetween } from "./household.js?v=20261225x";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261225w";
+} from "./reliability.js?v=20261225x";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261225w";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261225w";
+import { initApp9, loadingWords } from "./app9.js?v=20261225x";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261225x";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -1401,7 +1401,17 @@ function markEventStatus(ok, detail) {
 let followGeneration = 0;
 function syncFollowButtons() {
   const btn = $("btnUnfollow");
-  if (btn) btn.disabled = !state.follow;
+  const highlighted = Boolean(renderer?.highlight);
+  if (btn) btn.disabled = !state.follow && !highlighted;
+  $("btnClearHighlight")?.classList.toggle("hidden", !highlighted);
+}
+function setSearchHighlight(highlight) {
+  renderer.setHighlight(highlight);
+  syncFollowButtons();
+}
+function clearSearchHighlight() {
+  renderer.clearHighlight();
+  syncFollowButtons();
 }
 async function followAgent(agent) {
   if (!agent) return;
@@ -1676,7 +1686,7 @@ function showInfoCard(title, meta, html) {
   $("personSheet").querySelector(".sheet-actions")?.replaceChildren();
   lastCardAgentId = null;
   for (const root of [$("personCard"), $("personSheetBody")]) {
-    root.querySelector(".btnClearHighlight")?.addEventListener("click", () => renderer.clearHighlight());
+    root.querySelector(".btnClearHighlight")?.addEventListener("click", () => clearSearchHighlight());
     for (const btn of root.querySelectorAll("[data-vehicle-id]")) {
       btn.addEventListener("click", () => {
         const vehicle = engine.vehicleById(Number(btn.dataset.vehicleId));
@@ -1694,7 +1704,7 @@ function openSearchResult(item) {
   if (item.kind === "vehicle") { presentedCardKey = ""; showVehicle(item.vehicle); renderer.flyToPoint(item.vehicle.lat, item.vehicle.lng, 15); return; }
   if (item.kind === "place" || item.kind === "district") {
     const p = item.place || item.district;
-    renderer.setHighlight({ points: [{ lat: p.lat, lng: p.lng }] });
+    setSearchHighlight({ points: [{ lat: p.lat, lng: p.lng }] });
     renderer.flyToPoint(p.lat, p.lng, item.kind === "district" ? 13 : 16);
     const hh = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
     const restDay = engine.simTime.getDay() === 0 || engine.simTime.getDay() === 6;
@@ -1712,7 +1722,7 @@ function openSearchResult(item) {
   if (item.kind === "stop") {
     const stop = item.stop;
     const serving = registry.routes.filter((r) => r.stops.some((i) => registry.stops[i]?.name === stop.name)).slice(0, 12);
-    renderer.setHighlight({ points: [{ lat: stop.lat, lng: stop.lng }] });
+    setSearchHighlight({ points: [{ lat: stop.lat, lng: stop.lng }] });
     renderer.flyToPoint(stop.lat, stop.lng, 16);
     const hh2 = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
     const rest2 = engine.simTime.getDay() === 0 || engine.simTime.getDay() === 6;
@@ -1733,7 +1743,7 @@ function openSearchResult(item) {
     const route = item.route;
     engine.ensureService?.(route, { promote: true });
     const geom = engine.routeGeometry(route);
-    renderer.setHighlight({ path: geom.path, points: geom.stops.slice(0, 60) });
+    setSearchHighlight({ path: geom.path, points: geom.stops.slice(0, 60) });
     const mid = geom.path[Math.floor(geom.path.length / 2)] || geom.stops[0];
     if (mid) renderer.flyToPoint(mid.lat, mid.lng, 12);
     const live = engine.vehicles.filter((v) => v.routeIdx === route.idx);
@@ -1751,7 +1761,7 @@ function openSearchResult(item) {
     const ev = item.event;
     const venue = ev.venue || {};
     if (venue.lat) {
-      renderer.setHighlight({ points: [{ lat: venue.lat, lng: venue.lng }] });
+      setSearchHighlight({ points: [{ lat: venue.lat, lng: venue.lng }] });
       renderer.flyToPoint(venue.lat, venue.lng, 15);
     }
     showInfoCard(ev.label, venue.name || "活動",
@@ -2154,10 +2164,11 @@ function bindUi() {
   }
   const now = engine.simTime;
   $("timeSlider").value = String(now.getHours() * 60 + now.getMinutes());
+  $("btnClearHighlight").onclick = () => clearSearchHighlight();
   $("btnUnfollow").onclick = () => {
     followGeneration += 1;
     state.follow = null;
-    syncFollowButtons();
+    clearSearchHighlight();
     $("followBanner").classList.add("hidden");
     renderer.exitFollow();
   };

@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261225w").catch(() => ({}));
+    await import("../js/render.js?v=20261225x").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225w").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225x").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -369,3 +369,11 @@ check(!appJs.includes("暫時 0%"), "zero-share footnote no longer shown");
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
 if (failures > 0) process.exit(1);
 console.log("PASS");
+
+/* ---- search highlight cancel --------------------------------------- */
+check(html.includes('id="btnClearHighlight"') && /id="btnClearHighlight"[^>]*class="highlight-clear hidden"/.test(html), "floating cancel-highlight button starts hidden");
+check(/\.highlight-clear\{[^}]*min-height:44px/.test(css), "cancel-highlight button 44px target, all devices");
+check(appJs.includes("function setSearchHighlight") && appJs.includes("function clearSearchHighlight"), "search highlight set/clear centralised");
+check(appJs.includes("btn.disabled = !state.follow && !highlighted"), "top-bar stop-following enabled by search highlight");
+check(appJs.includes('$("btnClearHighlight").onclick = () => clearSearchHighlight()'), "floating button clears highlight line");
+check(featuresJs.includes('clearHighlight: "取消追蹤路線"') && featuresJs.includes('clearHighlight: "取消追踪路线"') && featuresJs.includes('clearHighlight: "Stop following route"'), "cancel-highlight labels trilingual");
