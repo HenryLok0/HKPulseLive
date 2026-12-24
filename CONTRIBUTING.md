@@ -51,7 +51,7 @@ keyed by a `?v=` version query (for example `css/app.css?v=20261223g`).
 everywhere it appears** — `index.html` (stylesheet, preloads, module
 scripts), the `fetch()`/`import` URLs inside `js/`, and the service
 worker cache name in `sw.js` — to a new value (date plus a letter
-suffix, e.g. `20261224a`). The preload URLs must match the
+suffix, e.g. `20261224b`). The preload URLs must match the
 `fetch()`/`import` URLs exactly, including `?v=`, or the browser
 downloads everything twice. Forgetting the bump means returning
 visitors keep running the old code against new data, which produces

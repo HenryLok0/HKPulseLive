@@ -19,8 +19,11 @@ const routeCache = new Map();
 // so the result is the exact nearest node, same as the old linear scan.
 const GRID_CELL = 0.004;
 let nodeGrid = null;
+let edgeGrid = null; // edge ids by grid cell overlapped by segment bbox
 let nodePed = null; // node has a pedestrian-allowed incident edge
 let nodeVeh = null;
+let compSizePed = null; // connected-component size per node, per mode
+let compSizeVeh = null;
 export const EDGE_FLAGS = { PED: 1, VEH: 2, EXPRESSWAY: 4, TUNNEL: 8, BRIDGE: 16, PED_ONLY: 32 };
 function edgeFlags(edge) { return edge.length > 3 ? edge[3] : (EDGE_FLAGS.PED | EDGE_FLAGS.VEH); }
 function edgeAllowed(edge, mode) {
@@ -28,7 +31,41 @@ function edgeAllowed(edge, mode) {
   return mode === "walk" ? (f & EDGE_FLAGS.PED) !== 0 : (f & EDGE_FLAGS.VEH) !== 0;
 }
 
+// Named real crossings missing from the OSM extract (clipped at the
+// boundary): without them cross-border bus legs and taxi routes to
+// the port fall back to straight chords. Each connector joins the
+// nearest graph nodes to the two ends of the real bridge alignment.
+const BRIDGE_CONNECTORS = [
+  // Shenzhen Bay Bridge: Hong Kong landing to Shenzhen Bay Port.
+  [[22.46786, 113.98133], [22.49135, 113.94711]],
+];
+function addBridgeConnectors() {
+  if (!GRAPH || GRAPH._bridged || !GRAPH.adj) return;
+  GRAPH._bridged = true;
+  const nearest = ([lat, lng]) => {
+    let best = -1; let bestD = Infinity;
+    GRAPH.nodes.forEach((n, i) => {
+      const d = Math.hypot(n[0] - lat, n[1] - lng);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return bestD < 0.003 ? best : -1;
+  };
+  for (const [a, b] of BRIDGE_CONNECTORS) {
+    const ia = nearest(a); const ib = nearest(b);
+    if (ia < 0 || ib < 0 || ia === ib) continue;
+    const geom = [];
+    for (let t = 1; t < 8; t += 1) {
+      geom.push([a[0] + (b[0] - a[0]) * (t / 8), a[1] + (b[1] - a[1]) * (t / 8)]);
+    }
+    const id = GRAPH.edges.length;
+    GRAPH.edges.push([ia, ib, geom, EDGE_FLAGS.VEH | EDGE_FLAGS.EXPRESSWAY | EDGE_FLAGS.BRIDGE]);
+    GRAPH.adj[ia].push(id);
+    GRAPH.adj[ib].push(id);
+  }
+}
+
 function buildNodeGrid() {
+  addBridgeConnectors();
   nodePed = new Uint8Array(GRAPH.nodes.length);
   nodeVeh = new Uint8Array(GRAPH.nodes.length);
   for (const edge of GRAPH.edges) {
@@ -36,6 +73,59 @@ function buildNodeGrid() {
     if (f & EDGE_FLAGS.PED) { nodePed[edge[0]] = 1; nodePed[edge[1]] = 1; }
     if (f & EDGE_FLAGS.VEH) { nodeVeh[edge[0]] = 1; nodeVeh[edge[1]] = 1; }
   }
+  // Component sizes: the graph contains many disconnected fragments
+  // (service-road stubs, tunnel-portal fragments of 2 nodes).
+  // Snapping a route endpoint onto a fragment makes A* fail and the
+  // caller fall back to a straight chord -- the cross-harbour
+  // buses-on-water bug. Snap candidates in tiny fragments are
+  // deprioritised in nearestNode/nearestNodes below.
+  const componentSizes = (flag) => {
+    const size = new Int32Array(GRAPH.nodes.length);
+    const seen = new Uint8Array(GRAPH.nodes.length);
+    for (let start = 0; start < GRAPH.nodes.length; start += 1) {
+      if (seen[start]) continue;
+      const members = [];
+      const stack = [start];
+      seen[start] = 1;
+      while (stack.length) {
+        const cur = stack.pop();
+        members.push(cur);
+        for (const edgeId of GRAPH.adj[cur] || []) {
+          const edge = GRAPH.edges[edgeId];
+          if (!(edgeFlags(edge) & flag)) continue;
+          const nb = edge[0] === cur ? edge[1] : edge[0];
+          if (!seen[nb]) { seen[nb] = 1; stack.push(nb); }
+        }
+      }
+      for (const m of members) size[m] = members.length;
+    }
+    return size;
+  };
+  compSizePed = componentSizes(EDGE_FLAGS.PED);
+  compSizeVeh = componentSizes(EDGE_FLAGS.VEH);
+  // Edge spatial index for exact distance-to-road: measuring only
+  // edges incident to the nearest node condemns vehicles mid-way
+  // along long bridge/tunnel edges whose endpoints are kilometres
+  // away (Shenzhen Bay Bridge bus measured 1.1 km "off road").
+  edgeGrid = new Map();
+  GRAPH.edges.forEach((edge, id) => {
+    const geom = [GRAPH.nodes[edge[0]], ...(edge[2] || []), GRAPH.nodes[edge[1]]];
+    const cells = new Set();
+    for (let i = 0; i < geom.length - 1; i += 1) {
+      const [alat, alng] = geom[i];
+      const [blat, blng] = geom[i + 1];
+      const steps = Math.max(1, Math.ceil(Math.hypot(blat - alat, blng - alng) / (GRID_CELL / 2)));
+      for (let t = 0; t <= steps; t += 1) {
+        const lat = alat + (blat - alat) * (t / steps);
+        const lng = alng + (blng - alng) * (t / steps);
+        cells.add(`${Math.floor(lat / GRID_CELL)},${Math.floor(lng / GRID_CELL)}`);
+      }
+    }
+    for (const key of cells) {
+      if (!edgeGrid.has(key)) edgeGrid.set(key, []);
+      edgeGrid.get(key).push(id);
+    }
+  });
   nodeGrid = new Map();
   for (let i = 0; i < GRAPH.nodes.length; i += 1) {
     const key = `${Math.floor(GRAPH.nodes[i][0] / GRID_CELL)},${Math.floor(GRAPH.nodes[i][1] / GRID_CELL)}`;
@@ -107,7 +197,7 @@ export function loadRoads(onProgress = () => {}) {
     const bandOrder = [3, 4, 2, 5, 1, 6];
     const partsByBand = new Array(7);
     roadsPromise = Promise.all(bandOrder.map(async (i, rank) => {
-      const res = await fetch(`data/hk-roads-${i}.json?v=20261224a`,
+      const res = await fetch(`data/hk-roads-${i}.json?v=20261224b`,
         { priority: rank < 3 ? "high" : "low" });
       if (!res.ok) throw new Error(`data/hk-roads-${i}.json ${res.status}`);
       const part = decodeRoadsPart(await res.json());
@@ -167,8 +257,10 @@ function nearestNode(point, mode = "vehicle") {
   if (nearestCache.has(key)) return nearestCache.get(key);
   let best = 0;
   let bestD = Infinity;
+  const compSize = mode === "walk" ? compSizePed : compSizeVeh;
   const consider = (i) => {
     if (eligible && !eligible[i]) return;
+    if (compSize && compSize[i] < 20) return; // disconnected fragment
     const d = (GRAPH.nodes[i][0] - point.lat) ** 2 + (GRAPH.nodes[i][1] - point.lng) ** 2;
     if (d < bestD) {
       bestD = d;
@@ -297,7 +389,13 @@ function astar(start, goal, mode = "vehicle", cap = 9000, weight = 4) {
     // tunnel/bridge flags along the whole route -- without this,
     // vehicles appeared to cut chords and tunnel segments lost
     // their tunnel flag.
-    const raw = geom && geom.length ? geom : [GRAPH.nodes[a], GRAPH.nodes[b]];
+    // Edge geometry convention is [nodes[a], ...geom, nodes[b]]:
+    // geom holds intermediate points only. Emitting geom alone
+    // dropped both endpoints and chorded across the gap -- the
+    // Western Harbour Tunnel edge's geom clusters at the south
+    // portal, so vehicles travelled a straight line to the north
+    // portal node of the next edge, off the tunnel alignment.
+    const raw = [GRAPH.nodes[a], ...(geom || []), GRAPH.nodes[b]];
     const line = a === from ? raw : [...raw].reverse();
     for (const [lat, lng] of line) path.push({ lat, lng, flags: edgeFlags(GRAPH.edges[edgeId]) });
   }
@@ -317,17 +415,90 @@ export function distanceToRoad(point) {
   return dist(point, { lat: GRAPH.nodes[id][0], lng: GRAPH.nodes[id][1] });
 }
 
+// The k nearest eligible nodes, exact (ring expansion stops only
+// once no unsearched cell can contain a closer node than the kth).
+function nearestNodes(point, mode = "vehicle", k = 10) {
+  const eligible = mode === "walk" ? nodePed : nodeVeh;
+  const compSize = mode === "walk" ? compSizePed : compSizeVeh;
+  const found = [];
+  const consider = (i) => {
+    if (eligible && !eligible[i]) return;
+    if (compSize && compSize[i] < 20) return;
+    const d = (GRAPH.nodes[i][0] - point.lat) ** 2 + (GRAPH.nodes[i][1] - point.lng) ** 2;
+    found.push([d, i]);
+  };
+  if (!nodeGrid) {
+    for (let i = 0; i < GRAPH.nodes.length; i += 1) consider(i);
+  } else {
+    const cx = Math.floor(point.lat / GRID_CELL);
+    const cy = Math.floor(point.lng / GRID_CELL);
+    for (let ring = 0; ring <= 60; ring += 1) {
+      for (let dx = -ring; dx <= ring; dx += 1) {
+        for (let dy = -ring; dy <= ring; dy += 1) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
+          const cell = nodeGrid.get(`${cx + dx},${cy + dy}`);
+          if (cell) for (const i of cell) consider(i);
+        }
+      }
+      if (found.length >= k) {
+        found.sort((a, b) => a[0] - b[0]);
+        const bound = Math.min(
+          point.lat - (cx - ring) * GRID_CELL,
+          (cx + ring + 1) * GRID_CELL - point.lat,
+          point.lng - (cy - ring) * GRID_CELL,
+          (cy + ring + 1) * GRID_CELL - point.lng,
+        );
+        if (found[k - 1][0] <= bound * bound) break;
+      }
+    }
+    if (!found.length) for (let i = 0; i < GRAPH.nodes.length; i += 1) consider(i);
+  }
+  found.sort((a, b) => a[0] - b[0]);
+  return found.slice(0, k).map(([, i]) => i);
+}
+
 export function routeOnRoads(from, to, mode = "vehicle") {
   if (!GRAPH) return [to];
   const key = `${mode}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}>${to.lat.toFixed(4)},${to.lng.toFixed(4)}`;
   if (routeCache.has(key)) return routeCache.get(key).map((p) => ({ ...p }));
   const start = nearestNode(from, mode);
   const goal = nearestNode(to, mode);
+  let usedStart = start;
+  let usedGoal = goal;
   let mid = astar(start, goal, mode);
-  if (!mid) mid = astar(start, goal, mode, 40000, 8); // greedy retry: long tunnel/expressway routes
+  if (!mid) {
+    // Retry with next-nearest snap candidates at both ends before
+    // giving up on road geometry (fragment snap, see above).
+    const starts = nearestNodes(from, mode);
+    const goals = nearestNodes(to, mode);
+    const pairs = [];
+    for (const a of starts) for (const b of goals) {
+      if (a === start && b === goal) continue;
+      pairs.push([Math.hypot(GRAPH.nodes[a][0] - from.lat, GRAPH.nodes[a][1] - from.lng)
+        + Math.hypot(GRAPH.nodes[b][0] - to.lat, GRAPH.nodes[b][1] - to.lng), a, b]);
+    }
+    pairs.sort((x, y) => x[0] - y[0]);
+    for (const [, a, b] of pairs.slice(0, 8)) {
+      mid = astar(a, b, mode);
+      if (mid) { usedStart = a; usedGoal = b; break; }
+    }
+  }
+  // Long cross-territory routes (Shenzhen border to south Lantau)
+  // exhaust the default expansion cap and fell back to a straight
+  // chord across hills and sea. Retry near-optimal with a cap that
+  // covers the whole vehicle graph; this only runs on failure.
+  if (!mid) mid = astar(start, goal, mode, 160000, 1.5);
   if (!mid && mode === "walk") mid = astar(start, goal, mode, 60000, 1.2);
   mid = mid || []; // retry harder before any straight fallback
-  let path = [{ lat: from.lat, lng: from.lng }, ...mid, { lat: to.lat, lng: to.lng }];
+  // Vehicle paths start/end at the snapped road nodes, not at the
+  // exact place point: a place >440 m from the nearest vehicle road
+  // (airport terminal, border crossing, village) otherwise gives a
+  // long off-road connector segment the vehicle visibly travels.
+  // Walking paths keep exact endpoints (access to the door).
+  let path = mode === "walk" || !mid.length
+    ? [{ lat: from.lat, lng: from.lng }, ...mid, { lat: to.lat, lng: to.lng }]
+    : [{ lat: GRAPH.nodes[usedStart][0], lng: GRAPH.nodes[usedStart][1] }, ...mid,
+       { lat: GRAPH.nodes[usedGoal][0], lng: GRAPH.nodes[usedGoal][1] }];
   if (mode === "walk") path = pavementOffset(path);
   if (routeCache.size > 6000) routeCache.clear();
   routeCache.set(key, path);
@@ -346,7 +517,11 @@ export function nearestEdgeFlags(point) {
   let vehD = Infinity;
   const considerEdge = (edgeId) => {
     const edge = GRAPH.edges[edgeId];
-    const geom = edge[2];
+    // Most edges ship without intermediate geometry; their endpoints
+    // ARE the geometry (same convention as astar). Skipping them made
+    // distance-to-road measure to the nearest geometry-bearing edge,
+    // condemning vehicles exactly on a plain edge.
+    const geom = [GRAPH.nodes[edge[0]], ...(edge[2] || []), GRAPH.nodes[edge[1]]];
     for (let i = 0; i < geom.length - 1; i += 1) {
       const [alat, alng] = geom[i];
       const [blat, blng] = geom[i + 1];
@@ -372,16 +547,31 @@ export function nearestEdgeFlags(point) {
   considerNode(id);
   const pedId = nearestNode(point, "walk");
   if (pedId !== id) considerNode(pedId);
-  // A point mid-way along a long edge is far from both endpoint nodes;
-  // also scan edges incident to nodes in the surrounding grid cells so
-  // distance-to-road is measured to the edge, not to its endpoints.
-  if (nodeGrid && bestD > 0.002) {
+  // Exact nearest edge via the edge grid, expanding ring by ring
+  // until no unsearched cell can contain a closer edge.
+  if (edgeGrid) {
     const cx = Math.floor(point.lat / GRID_CELL);
     const cy = Math.floor(point.lng / GRID_CELL);
-    for (let dx = -1; dx <= 1; dx += 1) {
-      for (let dy = -1; dy <= 1; dy += 1) {
-        const cell = nodeGrid.get(`${cx + dx},${cy + dy}`);
-        if (cell) for (const nodeId of cell) considerNode(nodeId);
+    for (let ring = 0; ring <= 40; ring += 1) {
+      for (let dx = -ring; dx <= ring; dx += 1) {
+        for (let dy = -ring; dy <= ring; dy += 1) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
+          const cell = edgeGrid.get(`${cx + dx},${cy + dy}`);
+          if (cell) for (const edgeId of cell) {
+            if (seen.has(edgeId)) continue;
+            seen.add(edgeId);
+            considerEdge(edgeId);
+          }
+        }
+      }
+      if (bestD !== Infinity) {
+        const bound = Math.min(
+          point.lat - (cx - ring) * GRID_CELL,
+          (cx + ring + 1) * GRID_CELL - point.lat,
+          point.lng - (cy - ring) * GRID_CELL,
+          (cy + ring + 1) * GRID_CELL - point.lng,
+        );
+        if (bestD <= bound) break;
       }
     }
   }
@@ -443,7 +633,7 @@ export function tunnelAlignments() {
   for (const edge of GRAPH.edges) {
     const f = edgeFlags(edge);
     if ((f & EDGE_FLAGS.TUNNEL) && (f & EDGE_FLAGS.VEH)) {
-      tunnelCache.push(edge[2]?.length > 1 ? edge[2] : [GRAPH.nodes[edge[0]], GRAPH.nodes[edge[1]]]);
+      tunnelCache.push([GRAPH.nodes[edge[0]], ...(edge[2] || []), GRAPH.nodes[edge[1]]]);
     }
   }
   return tunnelCache;

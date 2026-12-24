@@ -7,22 +7,22 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224a";
+} from "./data.js?v=20261224b";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224a";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224a";
+} from "./land.js?v=20261224b";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224b";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224a";
+} from "./opendata.js?v=20261224b";
 import {
   announcements, festivalOn, habitsFor, walkSpeedFactor,
-} from "./details.js?v=20261224a";
+} from "./details.js?v=20261224b";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224a";
+} from "./household.js?v=20261224b";
 
 function mulberry32(seed) {
   return function rand() {
@@ -82,17 +82,20 @@ function pointAtKm(path, cum, km) {
   const k = (d - cum[i - 1]) / seg;
   // Segment classification: road-graph points carry edge flags
   // (8 tunnel, 16 bridge); rail points carry an explicit underground
-  // marker per station-to-station segment. AND-ing endpoint flags
-  // keeps the portal segment itself visible and hides only the
-  // genuinely underground part.
+  // marker per station-to-station segment. OR-ing endpoint flags is
+  // required: junction points are duplicated per edge, and reversing
+  // a path at the terminus (flipService) re-pairs each point with the
+  // neighbouring edge, so AND-ing stripped tunnel/bridge flags from
+  // every reversed segment and cross-harbour buses rendered on the
+  // sea. OR hides only the short portal approach segment extra.
   const fa = path[i - 1].flags; const fb = path[i].flags;
-  const flags = fa !== undefined && fb !== undefined ? (fa & fb) : (fa ?? fb ?? 0);
+  const flags = (fa || 0) | (fb || 0);
   return {
     lat: path[i - 1].lat + (path[i].lat - path[i - 1].lat) * k,
     lng: path[i - 1].lng + (path[i].lng - path[i - 1].lng) * k,
     segKm: seg,
     flags,
-    underground: !!(flags & 8) || !!(path[i].underground ?? path[i - 1].underground),
+    underground: !!(flags & 8) || !!(path[i].underground || path[i - 1].underground),
     heading: Math.atan2(path[i].lng - path[i - 1].lng, path[i].lat - path[i - 1].lat),
   };
 }
@@ -3108,6 +3111,20 @@ export class PulseEngine {
     // normally but never drawn on the surface; bridges stay visible.
     vehicle.underground = !!pt.underground;
     vehicle.onBridge = !!((pt.flags || 0) & 16);
+    vehicle.onRoadGeometry = !!((pt.flags || 0) & 2);
+    // Lightweight bus/minibus services advance on the stop polyline
+    // until promoted to road geometry, and a failed road route falls
+    // back to a chord: neither carries road flags. On water such a
+    // vehicle is in a harbour tunnel (or on a bridge we cannot prove),
+    // so it must not be drawn on the sea surface. Road-geometry
+    // segments keep their flags, so coastal roads the coarse land
+    // mask calls water stay visible, and bridge-flagged segments
+    // stay visible everywhere.
+    if (!vehicle.underground && !vehicle.onBridge && !(pt.flags || 0)
+      && ["bus", "minibus", "taxi", "car", "goods", "tram", "fire", "police", "ambulance"].includes(vehicle.kind)
+      && !isLand(vehicle.lat, vehicle.lng)) {
+      vehicle.underground = true;
+    }
     let next = null;
     for (const st of vehicle.stops) { if (st.distKm > vehicle.distKm + 0.02) { next = st; break; } }
     vehicle.nextStopName = vehicle.atStop ? vehicle.atStop.name : (next ? next.name : vehicle.destName);
@@ -3987,6 +4004,7 @@ export class PulseEngine {
         agent.lng = vehicle.lng;
         agent.currentKmh = vehicle.speedKmh;
         agent.heading = vehicle.heading;
+        agent.underground = !!vehicle.underground;
       }
     }
   }
@@ -4190,7 +4208,7 @@ export class PulseEngine {
   // Build explicit trip segments: walk -> wait -> ride -> walk, each with
   // its own mode, so labels always match where the citizen actually is.
   buildTripSegments(agent, from, dest) {
-    const mode = this.plannedMode(agent, from, dest);
+    let mode = this.plannedMode(agent, from, dest);
     const km = kmBetween(from, dest);
     const walkSeg = (a, b, kind) => {
       // Short walks use a pavement-offset direct line; longer walks
@@ -4243,8 +4261,14 @@ export class PulseEngine {
     if (mode === "car" || mode === "taxi") {
       const pickup = snapToRoad(from, 0.01);
       const drop = snapToRoad(dest, 0.01);
-      if (kmBetween(from, pickup) > 0.06) segments.push(walkSeg(from, pickup, "walkToStop"));
       const path = routeOnRoads(pickup, drop);
+      if (!path.some((pt) => pt.flags !== undefined)) {
+        // No road route exists (Cheung Chau, Lamma, border facility):
+        // a taxi cannot drive there. Fall through to ferry/transit
+        // planning instead of travelling a straight chord over sea.
+        mode = "ferry";
+      } else {
+      if (kmBetween(from, pickup) > 0.06) segments.push(walkSeg(from, pickup, "walkToStop"));
       const cum = pathCumKm(path);
       const totalKm = cum[cum.length - 1] || 0;
       if (mode === "taxi") {
@@ -4257,6 +4281,7 @@ export class PulseEngine {
       });
       finishWalk(drop);
       return segments;
+      }
     }
     // Real open-data transit: plan over actual routes/stops/headways.
     // Citizens walk to a real stop, wait, board a scheduled vehicle,
@@ -4331,8 +4356,11 @@ export class PulseEngine {
       }
       const pickup = snapToRoad(from, 0.01);
       const drop = snapToRoad(dest, 0.01);
-      if (kmBetween(from, pickup) > 0.06) segments.push(walkSeg(from, pickup, "walkToStop"));
       const path = routeOnRoads(pickup, drop);
+      if (!path.some((pt) => pt.flags !== undefined)) {
+        mode = "ferry"; // road-disconnected: ferry planning below
+      } else {
+      if (kmBetween(from, pickup) > 0.06) segments.push(walkSeg(from, pickup, "walkToStop"));
       const cum = pathCumKm(path);
       const totalKm = cum[cum.length - 1] || 0;
       agent.mode = "road";
@@ -4344,6 +4372,7 @@ export class PulseEngine {
       });
       finishWalk(drop);
       return segments;
+      }
     }
     if (mode === "ferry") {
       const ferry = this.pickFerryRoute(from, dest, hourFloat(this.simTime), agent);
@@ -4704,9 +4733,11 @@ export class PulseEngine {
     }
     if (seg.kind === "walk" || seg.kind === "walkToStop" || seg.kind === "walkToDest") {
       agent.underground = false;
-      const speed = agent.walkKmh
+      // Brisk-walk ceiling: rushing children with the late habit
+      // otherwise stack factors to 6.8 km/h, beyond walking.
+      const speed = Math.min(6, agent.walkKmh
         * walkSpeedFactor(agent, hourFloat(this.simTime), this.world)
-        * this.congestionFactor("walk", agent, agent.dest);
+        * this.congestionFactor("walk", agent, agent.dest));
       agent.currentKmh = speed;
       seg.distKm = (seg.distKm || 0) + (speed / 3600) * dtSim;
       const cum = seg.cum || pathCumKm(seg.path);

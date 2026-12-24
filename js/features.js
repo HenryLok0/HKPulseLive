@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224a";
-import { APP_VERSION } from "./reliability.js?v=20261224a";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224b";
+import { APP_VERSION } from "./reliability.js?v=20261224b";
 
 export { APP_VERSION };
 
@@ -50,7 +50,7 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261224a", date: "2026-12-24",
+    version: "20261224b", date: "2026-12-24",
     items: [
       "家庭命名跟香港習慣：子女多數跟父姓、媽媽保留娘家姓、爺爺嫲嫲公公婆婆分得清、家務助理用原居地名、室友唔再扮家人；市民卡關係跟住揀中嘅人顯示",
       "手機流暢度：視野裁剪、每幀標記上限、全港縮放密度圖、動態解像度、預繪光暈同車輛圖、自適應畫質",

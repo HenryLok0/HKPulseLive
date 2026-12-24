@@ -21,13 +21,13 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261224a";
-import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261224a";
-import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261224a";
-import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261224a";
-import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261224a";
-import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261224a";
-import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261224a";
+import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261224b";
+import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261224b";
+import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261224b";
+import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261224b";
+import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261224b";
+import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261224b";
+import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261224b";
 {
   // Pavement offset: interior points of a carriageway-centreline walk
   // path are offset ~4.5 m to the side; endpoints exact; footway
@@ -206,6 +206,17 @@ for (const route of registry.routes) {
   const stops = route.stops.map((i) => registry.stops[i]).filter(Boolean);
   for (let i = 0; i < stops.length - 1; i += 1) railSegments.push([stops[i], stops[i + 1]]);
 }
+// Trains follow real OSM track geometry, which curves away from the
+// station-to-station chord by up to ~0.5 km (loops, depot leads,
+// harbour alignments). Measuring riders against chords alone
+// condemned trains that were exactly on the track, so the track
+// polylines themselves are part of the rail geometry checked here.
+for (const line of Object.values(registry.railGeometry || {})) {
+  const pts = line.points || [];
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    railSegments.push([{ lat: pts[i][0], lng: pts[i][1] }, { lat: pts[i + 1][0], lng: pts[i + 1][1] }]);
+  }
+}
 function distToRailKm(point) {
   // Exact nearest-segment distance, with a bounding-box prune: a
   // segment whose box is already farther than the current best (in
@@ -301,7 +312,13 @@ function scan(label) {
     // Rendered = not underground (render.js skips underground). A
     // rendered vehicle on water must be a ferry/boat or on a bridge;
     // tunnel vehicles on the sea surface are the reported bug.
-    if (!v.underground && v.kind !== "ferry" && !v.onBridge && !isLand(v.lat, v.lng)) {
+    // A vehicle on real road geometry over water is on a bridge or
+    // coastal/reclaimed road the coarse land mask calls water
+    // (airport island, Kai Tak, Tsing Ma approach); the basemap
+    // draws that road there. The violation is a vehicle with no
+    // road geometry under it -- lightweight stop-chord or failed
+    // route chord -- drawn on the sea surface.
+    if (!v.underground && v.kind !== "ferry" && !v.onBridge && !v.onRoadGeometry && !isLand(v.lat, v.lng)) {
       // MTR on bridge alignments (AEL/TCL) has no road-graph bridge
       // flag; allow rail kinds whose segment is not underground.
       if (v.kind !== "mtr") {
@@ -359,7 +376,7 @@ for (const hour of hours) {
   const byOrigin = {};
   for (const t of tourists) byOrigin[t.tourist?.origin || "?"] = (byOrigin[t.tourist?.origin || "?"] || 0) + 1;
   console.log(`Tourists: ${tourists.length} by origin ${JSON.stringify(byOrigin)}`);
-  check(tourists.length > 100, "tourists present");
+  check(tourists.length > agentCount * 0.02, "tourists present"); // ~3.5% of population; scales with INVARIANT_AGENTS
   check(tourists.every((t) => t.tourist?.origin && t.tourist?.purpose), "tourist origin/purpose");
   check(tourists.every((t) => !["work", "school"].includes(t.activity)), "tourist citizen routine");
   check(tourists.filter((t) => t.tourist.sameDay).every((t) => t.tourist.stayNights === 0), "same-day stay");
@@ -390,7 +407,13 @@ for (const hour of hours) {
     const tunnelPts = path.filter((pt) => (pt.flags || 0) & 8);
     console.log(`${name}: path ${path.length} pts, tunnel pts ${tunnelPts.length}`);
     check(tunnelPts.length > 0, `${name} route has no tunnel-flagged points`);
-    check(tunnelPts.some((pt) => !isLand(pt.lat, pt.lng)) || name === "Lion Rock Tunnel",
+    // Tunnel edge geometry clusters at the portals; the interior is
+    // the long segment between portal points, so check segment
+    // midpoints of tunnel-flagged segments, not just vertices.
+    const tunnelSegMidWater = path.some((pt, i) => i > 0
+      && ((pt.flags || 0) & 8) && ((path[i - 1].flags || 0) & 8)
+      && !isLand((pt.lat + path[i - 1].lat) / 2, (pt.lng + path[i - 1].lng) / 2));
+    check(tunnelPts.some((pt) => !isLand(pt.lat, pt.lng)) || tunnelSegMidWater || name === "Lion Rock Tunnel",
       `${name} tunnel points not under water/ridge`);
   }
   // Bridge stays visible: Tsing Ma Bridge corridor has bridge flags, no tunnel.
