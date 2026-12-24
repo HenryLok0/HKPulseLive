@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224q";
-import { APP_VERSION } from "./reliability.js?v=20261224q";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224r";
+import { APP_VERSION } from "./reliability.js?v=20261224r";
 
 export { APP_VERSION };
 
@@ -17,7 +17,7 @@ const STR = {
     changelog: "有咩新", copy: "複製", copied: "已複製", copyLink: "複製分享連結",
     simNote: "以下係模擬情境，唔係真實警報。", exitScenario: "離開情境，回復正常",
     apply: "套用", language: "語言", fontSize: "字體大小", colourBlind: "色弱友善活動顏色",
-    reducedMotion: "減少動態效果", normal: "正常", large: "大", xlarge: "特大",
+    reducedMotion: "減少動態效果", basemap: "底圖", basemapDark: "暗色（黑白）", basemapColour: "彩色", normal: "正常", large: "大", xlarge: "特大",
     earlier: "今日朝早繁忙時間", tomorrow: "聽日同一時間", weekend: "嚟緊週末", holiday: "下一個公眾假期",
     districtA: "地區 A", districtB: "地區 B", whatsNew: "有咩新",
     updateReady: "有新版本，撳呢度更新", scenarioBanner: "模擬情境進行中", github: "GitHub 項目",
@@ -29,7 +29,7 @@ const STR = {
     changelog: "有什么新", copy: "复制", copied: "已复制", copyLink: "复制分享链接",
     simNote: "以下为模拟情景，不是真实警报。", exitScenario: "离开情景，恢复正常",
     apply: "应用", language: "语言", fontSize: "字体大小", colourBlind: "色弱友好活动颜色",
-    reducedMotion: "减少动态效果", normal: "正常", large: "大", xlarge: "特大",
+    reducedMotion: "减少动态效果", basemap: "底图", basemapDark: "暗色（黑白）", basemapColour: "彩色", normal: "正常", large: "大", xlarge: "特大",
     earlier: "今天早上繁忙时间", tomorrow: "明天同一时间", weekend: "即将到来的周末", holiday: "下一个公众假期",
     districtA: "地区 A", districtB: "地区 B", whatsNew: "有什么新",
     updateReady: "有新版本，点这里更新", scenarioBanner: "模拟情景进行中", github: "GitHub 项目",
@@ -41,7 +41,7 @@ const STR = {
     changelog: "What's new", copy: "Copy", copied: "Copied", copyLink: "Copy share link",
     simNote: "These are simulated scenarios, not real alerts.", exitScenario: "Exit scenario, back to normal",
     apply: "Apply", language: "Language", fontSize: "Font size", colourBlind: "Colour-blind-safe activity colours",
-    reducedMotion: "Reduce motion", normal: "Normal", large: "Large", xlarge: "Extra large",
+    reducedMotion: "Reduce motion", basemap: "Basemap", basemapDark: "Dark (black & white)", basemapColour: "Colour", normal: "Normal", large: "Large", xlarge: "Extra large",
     earlier: "This morning's rush hour", tomorrow: "Tomorrow, same time", weekend: "Coming weekend", holiday: "Next public holiday",
     districtA: "District A", districtB: "District B", whatsNew: "What's new",
     updateReady: "Update available — tap to refresh", scenarioBanner: "Simulated scenario active", github: "GitHub repository",
@@ -50,7 +50,13 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261224q", date: "2026-12-24",
+    version: "20261224r", date: "2026-12-24",
+    items: [
+      "底圖統一：電腦、平板、手機預設都用原生暗色（黑白）底圖，唔再用全屏濾鏡；「更多 → 設定」可切換彩色底圖睇街道細節，選擇會記住",
+    ],
+  },
+  {
+    version: "20261224r", date: "2026-12-24",
     items: [
       "手機流暢度第三輪：預設 4,000 位模擬市民（每人約代表 1,883 人）、模擬同繪畫同畫面更新率解耦、放大／滑動期間市民車輛層凍結跟地圖移動、手機改用原生暗色底圖唔再全屏濾鏡、啟動分段生成唔再一次過阻塞",
     ],
@@ -374,7 +380,7 @@ async function renderFreshness(body) {
     <p class="hint">${esc(inventory)} 每週自動更新 workflow 會重跑數據 pipeline 並開 PR（唔自動 merge）。
     授權：政府數據按 <a href="https://data.gov.hk/en/terms-and-conditions" target="_blank" rel="noopener">DATA.GOV.HK 條款</a> 使用並標明出處；
     地點／道路／軌道 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）；
-    地圖磚 © OpenStreetMap 貢獻者（後備來源 Esri）。模擬推算同真實數據喺介面上有標明。</p>`;
+    暗色底圖磚 © Esri；彩色底圖磚 © OpenStreetMap 貢獻者（可在「更多 → 設定」切換）。模擬推算同真實數據喺介面上有標明。</p>`;
 }
 
 /* ---------- 4. District comparison ---------- */
@@ -506,12 +512,16 @@ function renderSettings(body) {
     <label>${t("fontSize")}<select id="featFont">
       <option value="normal">${t("normal")}</option><option value="large">${t("large")}</option>
       <option value="xlarge">${t("xlarge")}</option></select></label>
+    <label>${t("basemap")}<select id="featBasemap">
+      <option value="dark">${t("basemapDark")}</option><option value="colour">${t("basemapColour")}</option></select></label>
     <label class="feat-check"><input type="checkbox" id="featCb" ${localStorage.getItem("hkpulse-cb") === "1" ? "checked" : ""}> ${t("colourBlind")}</label>
     <label class="feat-check"><input type="checkbox" id="featRm" ${localStorage.getItem("hkpulse-rm") === "1" ? "checked" : ""}> ${t("reducedMotion")}</label>
     <p class="hint">地點、路線同市民名保持官方／原名；動態內容（市民卡等）以廣東話為主。
     鍵盤：<kbd>/</kbd> 搜尋、<kbd>Space</kbd> 暫停、<kbd>f</kbd> 隨機追蹤、<kbd>m</kbd> 更多、<kbd>Esc</kbd> 關閉。</p>`;
   $("featLang").value = lang;
   $("featFont").value = localStorage.getItem("hkpulse-font") || "normal";
+  $("featBasemap").value = localStorage.getItem("hkpulse-basemap") === "colour" ? "colour" : "dark";
+  $("featBasemap").onchange = (e) => { ctx.renderer()?.setBasemapMode?.(e.target.value); };
   $("featLang").onchange = (e) => { lang = e.target.value; applyLanguage(); renderTab(); };
   $("featFont").onchange = (e) => { localStorage.setItem("hkpulse-font", e.target.value); applyA11y(); };
   $("featCb").onchange = (e) => { localStorage.setItem("hkpulse-cb", e.target.checked ? "1" : "0"); applyA11y(); };

@@ -1,17 +1,17 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224q";
-import { isLand } from "./land.js?v=20261224q";
-import { tunnelAlignments } from "./roads.js?v=20261224q";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224r";
+import { isLand } from "./land.js?v=20261224r";
+import { tunnelAlignments } from "./roads.js?v=20261224r";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261224q";
+} from "./details.js?v=20261224r";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261224q";
+} from "./perf.js?v=20261224r";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -130,7 +130,7 @@ export class PulseRenderer {
       // release; no fade/marker zoom animation competing for frames.
       zoomSnap: this._touchEarly ? 0.25 : 1,
       zoomDelta: this._touchEarly ? 0.5 : 1,
-      fadeAnimation: !this._touchEarly,
+      fadeAnimation: true, // tiles fade in instead of flashing/pop-in on zoom
       markerZoomAnimation: !this._touchEarly,
       zoomAnimationThreshold: 4,
       // Vector layers (MTR lines, district markers) on canvas on
@@ -139,33 +139,45 @@ export class PulseRenderer {
       preferCanvas: this._touchEarly,
     }).setView([22.352, 114.145], 11);
 
-    // Keyless basemap: OpenStreetMap standard tiles (darkened by CSS filter
-    // in setBasemapForHour). CARTO dark_all now serves "API KEY REQUIRED"
-    // watermark tiles without a key, which blanked the map. If OSM tiles
-    // error repeatedly, fall back to Esri World Street Map (also keyless)
-    // and tell the user instead of leaving a blank/watermark map.
+    // Basemap (all devices): natively dark Esri World Dark Gray by
+    // default -- no CSS filter on the tile pane anywhere (the old
+    // desktop invert/hue-rotate chain forced full-screen re-filtering
+    // while panning). Colour mode (More > Settings, persisted) uses
+    // keyless OSM standard tiles, also unfiltered, for street detail.
+    // CARTO dark_all serves "API KEY REQUIRED" watermark tiles without
+    // a key and must not be used. Fallbacks: dark errors -> OSM +
+    // invert filter; colour errors -> Esri World Street Map.
     this.basemapFallback = false;
     this.tileErrors = 0;
-    // Phone basemap: Esri World Dark Gray (already dark) instead of
-    // OSM + a full-screen invert/hue-rotate CSS filter on the tile
-    // pane. The filter forced Safari to re-filter tiles while
-    // panning/zooming; a natively dark tile composites for free.
-    // Desktop keeps OSM + filter (richer labels, no lag complaint).
-    // If the dark tiles error repeatedly, fall back to OSM street
-    // tiles with the filter re-applied (see tileerror handler).
-    this.light = L.tileLayer(this._phoneEarly
-      ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-      : "https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: this._phoneEarly
-        ? "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ"
-        : "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+    this.basemapMode = (() => {
+      try { return localStorage.getItem("hkpulse-basemap") === "colour" ? "colour" : "dark"; }
+      catch { return "dark"; }
+    })();
+    this._basemapUrls = {
+      dark: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      darkRef: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+      colour: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      street: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    };
+    this._basemapAttribution = {
+      dark: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+      colour: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
+      street: "Tiles &copy; Esri",
+    };
+    this._currentAttribution = this._basemapAttribution[this.basemapMode];
+    this.light = L.tileLayer(this._basemapUrls[this.basemapMode], {
+      attribution: this._currentAttribution,
       maxZoom: 19,
-      // Do not fetch/decode new tiles mid-pinch on phones: existing
-      // tiles scale during the gesture, fresh tiles load on idle.
-      // Smaller keepBuffer = fewer off-screen tiles to composite.
-      updateWhenZooming: !this._touchEarly,
+      // Do not fetch/decode new tiles mid-pinch on touch devices:
+      // existing tiles scale during the gesture, fresh on idle.
+      // No tile fetch mid-zoom on any device: existing tiles scale
+      // during the gesture, fresh tiles fade in on idle (no flash).
+      updateWhenZooming: false,
       updateWhenIdle: true,
-      keepBuffer: this._touchEarly ? 1 : 2,
+      keepBuffer: 2,
+      // Esri dark-gray canvas tops out at z16: upscale beyond it
+      // instead of fetching (and flashing) missing tiles.
+      maxNativeZoom: this.basemapMode === "dark" ? 16 : 19,
     });
     this.light.on("tileerror", () => {
       this.tileErrors += 1;
@@ -173,15 +185,16 @@ export class PulseRenderer {
         this.basemapFallback = true;
         this.tileErrors = 0;
         if (this.basemapRef) { this.map.removeLayer(this.basemapRef); this.basemapRef = null; }
-        if (this.isPhone) {
+        if (this.basemapMode === "dark") {
           // Dark tiles unavailable: OSM street tiles + invert filter.
-          this.light.setUrl("https://tile.openstreetmap.org/{z}/{x}/{y}.png");
+          this.light.setUrl(this._basemapUrls.colour);
+          this._setAttribution(this._basemapAttribution.colour);
           const pane = this.map.getPane("tilePane");
           if (pane) pane.style.filter = "invert(92%) hue-rotate(180deg)";
         } else {
-          this.light.setUrl("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}");
+          this.light.setUrl(this._basemapUrls.street);
+          this._setAttribution(this._basemapAttribution.street);
         }
-        this.map.attributionControl?.addAttribution("Tiles &copy; Esri");
         this.showBasemapNotice("底圖來源載入失敗，已自動切換後備地圖。");
       } else if (this.basemapFallback && this.tileErrors >= 12) {
         this.showBasemapNotice("底圖暫時載入唔到，模擬標記照常顯示；請檢查網絡後重新整理。");
@@ -189,13 +202,11 @@ export class PulseRenderer {
     });
     this.light.on("tileload", () => { this.tileErrors = 0; });
     this.light.addTo(this.map);
-    if (this._phoneEarly) {
-      // Dark-gray reference layer carries the labels/roads detail.
-      this.basemapRef = L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
-        { maxZoom: 19, updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 1 });
-      this.basemapRef.addTo(this.map);
-    }
+    this.basemapRef = null;
+    if (this.basemapMode === "dark") this._addDarkRef();
+    // Idle-preload next-zoom tiles so pinch-in finds them cached
+    // instead of flashing blank/dark gaps while they load.
+    this.map.on("moveend zoomend", () => this._scheduleTilePreload());
     L.control.zoom({ position: "bottomright" }).addTo(this.map);
     // Phone basemap tint: a translucent navy layer between the tile
     // pane (z 200) and the vector overlay pane (z 400). See
@@ -553,6 +564,63 @@ export class PulseRenderer {
     this._basemapNoticeTimer = setTimeout(() => el.remove(), 8000);
   }
 
+  _scheduleTilePreload() {
+    clearTimeout(this._tilePreloadTimer);
+    this._tilePreloadTimer = setTimeout(() => {
+      const run = () => this._preloadAdjacentZoom();
+      if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 2000 });
+      else run();
+    }, 600);
+  }
+
+  _preloadAdjacentZoom() {
+    const z = Math.round(this.map.getZoom()) + 1;
+    const maxNative = this.light.options.maxNativeZoom ?? 19;
+    if (z > maxNative || this.basemapFallback) return;
+    const b = this.map.getBounds();
+    const n = 2 ** z;
+    const x0 = Math.floor(((b.getWest() + 180) / 360) * n);
+    const x1 = Math.floor(((b.getEast() + 180) / 360) * n);
+    const lat2y = (lat) => Math.floor(
+      ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * n);
+    const y0 = lat2y(b.getNorth()); const y1 = lat2y(b.getSouth());
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 24) return; // cap: viewport tiles only
+    const template = this._basemapUrls[this.basemapMode];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const img = new Image();
+      img.src = template.replace("{z}", z).replace("{x}", x).replace("{y}", y);
+    }
+  }
+
+  _setAttribution(text) {
+    if (this._currentAttribution === text) return;
+    this.map.attributionControl?.removeAttribution(this._currentAttribution);
+    this.map.attributionControl?.addAttribution(text);
+    this._currentAttribution = text;
+  }
+
+  _addDarkRef() {
+    // Dark-gray reference layer carries the labels/roads detail.
+    this.basemapRef = L.tileLayer(this._basemapUrls.darkRef,
+      { maxZoom: 19, maxNativeZoom: 16, updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 2 });
+    this.basemapRef.addTo(this.map);
+  }
+
+  setBasemapMode(mode) {
+    this.basemapMode = mode === "colour" ? "colour" : "dark";
+    try { localStorage.setItem("hkpulse-basemap", this.basemapMode); } catch { /* private mode */ }
+    this.basemapFallback = false;
+    this.tileErrors = 0;
+    const pane = this.map.getPane("tilePane");
+    if (pane) pane.style.filter = "";
+    this.light.options.maxNativeZoom = this.basemapMode === "dark" ? 16 : 19;
+    this.light.setUrl(this._basemapUrls[this.basemapMode]);
+    this._setAttribution(this._basemapAttribution[this.basemapMode]);
+    if (this.basemapRef) { this.map.removeLayer(this.basemapRef); this.basemapRef = null; }
+    if (this.basemapMode === "dark") this._addDarkRef();
+    this._basemapBucket = null; // re-apply tint for current hour
+  }
+
   setBasemapForHour(hour = 12) {
     const { sunrise, sunset } = this.sunTimes(this.engine?.simTime || new Date());
     const bucket = (hour >= sunset + 0.4 || hour < sunrise - 0.4) ? "night"
@@ -568,39 +636,16 @@ export class PulseRenderer {
     if (!this.map.hasLayer(this.light)) this.light.addTo(this.map);
     const pane = this.map.getPane("tilePane");
     if (!pane) return;
-    // OSM standard tiles are light; invert+hue-rotate gives a dark basemap
-    // matching the site theme while keeping land/sea/roads/labels readable.
-    // (Tunnel alignments are dimmed by this treatment; our dashed tunnel
-    // overlay remains on top.) Real sunrise/sunset lighting on top.
-    if (this.isPhone) {
-      // Phone path: natively dark tiles, NO CSS filter on the tile
-      // pane at all (the invert/hue-rotate filter was re-applied by
-      // Safari while panning). Day/dusk/night is the tint layer only.
-      // After a tile-error fallback to OSM the filter is re-applied
-      // by the error handler and must not be cleared here.
-      if (!this.basemapFallback) pane.style.filter = "";
-      if (this.basemapTint) {
-        this.basemapTint.style.background = bucket === "night"
-          ? "rgba(4,10,24,0.30)" : bucket === "dusk"
-            ? "rgba(24,16,38,0.18)" : "rgba(6,14,30,0.06)";
-      }
-      return;
+    // Natively dark tiles (or unfiltered colour OSM): no CSS filter
+    // on the tile pane on any device. Day/dusk/night is the tint
+    // layer only. After a tile-error fallback the invert filter is
+    // re-applied by the error handler and must not be cleared here.
+    if (!this.basemapFallback) pane.style.filter = "";
+    if (this.basemapTint) {
+      this.basemapTint.style.background = bucket === "night"
+        ? "rgba(4,10,24,0.30)" : bucket === "dusk"
+          ? "rgba(24,16,38,0.18)" : "rgba(6,14,30,0.06)";
     }
-    if (this.isTablet) {
-      // Tablet: two-function filter + tint (desktop's 5-function
-      // chain re-filters the whole pane while panning in Safari).
-      pane.style.filter = "invert(92%) hue-rotate(180deg)";
-      if (this.basemapTint) {
-        this.basemapTint.style.background = bucket === "night"
-          ? "rgba(4,10,24,0.34)" : bucket === "dusk"
-            ? "rgba(24,16,38,0.22)" : "rgba(6,14,30,0.12)";
-      }
-      return;
-    }
-    const dark = "invert(92%) hue-rotate(180deg) saturate(0.65) contrast(0.92)";
-    if (bucket === "night") pane.style.filter = `${dark} brightness(0.82)`;
-    else if (bucket === "dusk") pane.style.filter = `${dark} brightness(0.95) sepia(0.12)`;
-    else pane.style.filter = `${dark} brightness(1.05)`;
   }
 
   mtrLatLngs(ids) {
