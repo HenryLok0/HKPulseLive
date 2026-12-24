@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261225s";
-import { isLand } from "./land.js?v=20261225s";
-import { registry as openRegistry } from "./opendata.js?v=20261225s";
-import { tunnelAlignments } from "./roads.js?v=20261225s";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261225u";
+import { isLand } from "./land.js?v=20261225u";
+import { registry as openRegistry } from "./opendata.js?v=20261225u";
+import { tunnelAlignments } from "./roads.js?v=20261225u";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261225s";
+} from "./details.js?v=20261225u";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261225s";
+} from "./perf.js?v=20261225u";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -740,19 +740,17 @@ export class PulseRenderer {
     return ids.map((id) => STATIONS[id]).filter(Boolean);
   }
 
-  // Track polylines from the real OSM rail geometry (one per
-  // route-direction; reverse directions share the alignment, so
-  // dedupe by line + termini). Station-to-station chords cut across
-  // blocks and harbour curves and made trains look off the line.
+  // Track polylines from the real OSM rail geometry, one per
+  // route-direction, BOTH directions drawn: up and down trains run
+  // on parallel tracks ~7-15 m apart, so drawing only one direction
+  // (the old dedupe) left every reverse-direction train visibly
+  // offset from the drawn line. Loop routes (LRT 705/706) also share
+  // termini pairs, so deduping by termini erased whole alignments.
   railTrackLines() {
-    const seen = new Set();
     const out = [];
     for (const [key, line] of Object.entries(openRegistry.railGeometry || {})) {
-      const [mode, code, termini] = key.split(":");
-      const [from, to] = (termini || "").split(">");
-      const pairKey = `${mode}:${code}:${[from, to].sort().join(">")}`;
-      if (seen.has(pairKey) || !line.points?.length) continue;
-      seen.add(pairKey);
+      const [mode, code] = key.split(":");
+      if (!line.points?.length) continue;
       out.push({
         mode, code,
         color: MTR_LINES[code]?.color || (mode === "lrt" ? "#00a651" : "#9bd1ff"),
@@ -768,7 +766,7 @@ export class PulseRenderer {
     if (tracks.length) {
       for (const track of tracks) {
         L.polyline(track.points, {
-          color: track.color, weight: track.mode === "lrt" ? 2 : 3, opacity: 0.75,
+          color: track.color, weight: track.mode === "lrt" ? 1.6 : 2.4, opacity: 0.75,
         }).addTo(this.mtrLayer);
       }
     } else {
@@ -2153,6 +2151,23 @@ export class PulseRenderer {
     ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
     ctx.stroke();
     if (occluded) ctx.restore();
+    // Map label: a selected citizen walking to a stop says which
+    // transport they are walking to catch (state-derived next leg).
+    const seg = this.selected.segment || {};
+    if (seg.kind === "walkToStop" && seg.nextLeg) {
+      let lang = "zh-HK";
+      try { lang = localStorage.getItem("hkpulse-lang") || lang; } catch { /* ignore */ }
+      const label = walkToStopLabel(seg.nextLeg, this.selected.goingTo || "", lang);
+      ctx.font = "12px sans-serif";
+      const w = ctx.measureText(label).width + 14;
+      const x = Math.max(4, Math.min(p.x - w / 2, (this.canvas?.width || w) - w - 4));
+      const y = Math.max(22, p.y - 34);
+      ctx.fillStyle = "rgba(10,18,32,0.88)";
+      ctx.beginPath(); ctx.roundRect(x, y - 14, w, 20, 6); ctx.fill();
+      ctx.fillStyle = "#e8f4ff"; ctx.textAlign = "center";
+      ctx.fillText(label, x + w / 2, y);
+      ctx.textAlign = "left";
+    }
   }
 
   flyToDistrict(district) {

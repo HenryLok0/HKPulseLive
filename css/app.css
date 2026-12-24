@@ -886,7 +886,14 @@ html.reduced-motion *,html.reduced-motion *::before,html.reduced-motion *::after
 .tour-bar.hidden,.tv-bar.hidden{display:none}
 .tour-bar button{min-height:44px}
 .tv-bar{position:fixed;left:24px;right:24px;bottom:24px;z-index:1400;display:flex;gap:16px;align-items:center;color:#fff;font-size:1.4rem;text-shadow:0 2px 12px #000}
-.tv-bar button{margin-left:auto;min-height:48px}
+.tv-bar button{min-height:48px;padding:10px 18px;border-radius:999px;background:rgba(7,11,20,.82);color:#fff;border:1px solid rgba(255,255,255,.35);cursor:pointer}
+.tv-bar #tvPause{margin-left:auto}
+.tv-bar #tvExit{background:#b91c1c;border-color:#fecaca;font-weight:700}
+#tvCaption{flex:1;min-width:0}
+.tv-fade{animation:tvFade .8s ease}
+@keyframes tvFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+body.tv-mode .tour-bar{display:none!important}
+@media (max-width:700px){.tv-bar{left:12px;right:12px;bottom:12px;flex-wrap:wrap;font-size:1rem;gap:8px}#tvCaption{flex-basis:100%}}
 body.tv-mode .topbar,body.tv-mode .panel,body.tv-mode .dock,body.tv-mode .legend{display:none!important}
 body.classroom-mode{font-size:125%}
 body.classroom-mode .dock .filters{display:none}

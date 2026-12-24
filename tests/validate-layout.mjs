@@ -27,6 +27,7 @@ import { fileURLToPath } from "url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const css = fs.readFileSync(path.join(root, "css/app.css"), "utf8");
+const plusJs = fs.readFileSync(path.join(root, "js/plus.js"), "utf8");
 
 let failures = 0;
 let warnings = 0;
@@ -247,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261225s").catch(() => ({}));
+    await import("../js/render.js?v=20261225u").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -292,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225s").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225u").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -341,6 +342,15 @@ check(featuresJs.includes('unfollow: "取消追蹤"') && featuresJs.includes('un
 
 check(/@media \(max-width:699px\)[\s\S]*?\.top-actions\{flex-wrap:wrap/.test(css), "phone top actions wrap to two rows");
 check(/#btnSearch\{order:2;flex:1 1 44px;min-width:44px;min-height:44px\}/.test(css), "phone search visible uncovered 44px");
+
+/* ---- TV mode infinite rotation ------------------------------------ */
+check(plusJs.includes("tvShuffle") && plusJs.includes('"territory", "district", "citizen", "transport"'), "TV scenes generated from varied kinds, shuffled in bags");
+check(plusJs.includes("tvState.timer = setTimeout(tvStep"), "TV rotation reschedules itself indefinitely");
+check(!/startTour\(TOURS\[Math\.random/.test(plusJs), "TV mode no longer ends after one 3-stop tour");
+check(plusJs.includes('id="tvPause"') && plusJs.includes('id="tvNext"') && plusJs.includes('id="tvExit"'), "TV pause/next/exit controls present");
+check(/\.tv-bar button\{min-height:48px/.test(css) && /#tvExit\{background:#b91c1c/.test(css), "TV exit control clear, 48px targets");
+check(plusJs.includes("離開電視模式") && plusJs.includes("离开电视模式") && plusJs.includes("Exit TV mode"), "TV labels trilingual");
+check(plusJs.includes("fullscreenchange") && plusJs.includes("clearTimeout(tvState.timer)"), "TV stops on fullscreen exit / exit button");
 
 /* ---- map markers clipped to stage ---------------------------------- */
 check(/\.stage \{[^}]*overflow: hidden/.test(css), "stage clips map canvas to map viewport");

@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225s";
-import { APP_VERSION } from "./reliability.js?v=20261225s";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225u";
+import { APP_VERSION } from "./reliability.js?v=20261225u";
 
 export { APP_VERSION };
 
@@ -53,8 +53,13 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261225s", date: "2026-12-24",
+    version: "20261225u", date: "2026-12-24",
     items: [
+      "港鐵同輕鐵列車唔再偏離畫出嚟嘅路線：兩個方向嘅平行軌道都會畫出嚟，列車車身貼住自己嗰條軌行，2D 同 3D 都一樣",
+      "電視模式改做無限輪播：全港、十八區、市民、交通、今日活動同城市角落場景不停隨機轉換，唔再播完三個畫面就停；直至你撳離開、退出鍵或退出全屏先停，畫面有暫停、下一場同清楚嘅離開掣，三語字幕",
+      "市民步行去車站會寫明搭咩交通：市民卡、地圖標籤同今日故事顯示「步行去銅鑼灣站，搭港鐵港島綫」或者「步行去巴士站，搭巴士 1A」，按實際下一程路線推導，三語顯示",
+      "路線正確性審計：新增不變量測試驗證每程上落站喺路線上面、方向正確、轉車連續、步行段去到正確車站，唔會搭錯方向去錯地方",
+      "修正夜晚通勤比例異常：跳時間／一日故事之後全城市民會跟返日程狀態，唔再全部重新出發變通勤；等車太耐會改搭的士，唔會無限等落去",
       "地圖標記唔再畫出地圖範圍：市民同交通工具離開地圖畫面或者俾下方控制列遮住嗰陣唔會再喺面板上面出現，桌面、平板、手機都一樣",
     ],
   },
