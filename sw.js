@@ -7,7 +7,8 @@
  *  - Versioned static assets (js/css/assets with ?v=...): cache-first.
  *    The ?v= query is part of the cache key and the cache name carries
  *    the release version, so a version bump can never serve stale code.
- *  - data/*.json|geojson      : stale-while-revalidate. The ~27 MB boot
+ *  - data/*.json|geojson?v=.. : cache-first (immutable per version).
+ *    Unversioned data         : stale-while-revalidate. The ~27 MB boot
  *    payload serves instantly from cache on repeat visits while a
  *    background fetch refreshes the entry for next time. (Entries are
  *    keyed by full URL including ?v=, so new data versions land in the
@@ -35,7 +36,7 @@
  * Bump VERSION together with every ?v= in index.html/js (see README).
  */
 
-const VERSION = "20261224d";
+const VERSION = "20261224g";
 const CACHE = `HKPULSE-v${VERSION}`;
 
 const SHELL = [
@@ -55,6 +56,10 @@ const SHELL = [
   `./js/household.js?v=${VERSION}`,
   `./js/perf.js?v=${VERSION}`,
   `./js/reliability.js?v=${VERSION}`,
+  `./js/app9.js?v=${VERSION}`,
+  `./js/features.js?v=${VERSION}`,
+  `./js/plus.js?v=${VERSION}`,
+  `./js/liveplus.js?v=${VERSION}`,
   "./assets/icon.svg",
   "./assets/apple-touch-icon.png",
   "./assets/icon-192.png",
@@ -164,7 +169,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.pathname.includes("/data/")) {
-    event.respondWith(staleWhileRevalidate(request, event));
+    // Versioned data (?v=...) is immutable for that version: serve
+    // cache-first instead of revalidating ~27MB in the background on
+    // every visit. Unversioned data stays stale-while-revalidate.
+    event.respondWith(url.searchParams.has("v")
+      ? cacheFirst(request)
+      : staleWhileRevalidate(request, event));
     return;
   }
   if (url.searchParams.has("v")) {

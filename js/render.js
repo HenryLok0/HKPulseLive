@@ -1,15 +1,15 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224f";
-import { isLand } from "./land.js?v=20261224f";
-import { tunnelAlignments } from "./roads.js?v=20261224f";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224g";
+import { isLand } from "./land.js?v=20261224g";
+import { tunnelAlignments } from "./roads.js?v=20261224g";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261224f";
+} from "./details.js?v=20261224g";
 import {
-  AdaptiveQuality, densityCells, dprCap, markerBudget, selectMarkers,
-} from "./perf.js?v=20261224f";
+  AdaptiveQuality, densityCells, dprCap, isPhoneLike, markerBudget, selectMarkers,
+} from "./perf.js?v=20261224g";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -145,6 +145,13 @@ export class PulseRenderer {
     this.light.on("tileload", () => { this.tileErrors = 0; });
     this.light.addTo(this.map);
     L.control.zoom({ position: "bottomright" }).addTo(this.map);
+    // Phone basemap tint: a translucent navy layer between the tile
+    // pane (z 200) and the vector overlay pane (z 400). See
+    // setBasemapForHour for why phones avoid the full filter chain.
+    this.basemapTint = document.createElement("div");
+    this.basemapTint.className = "basemap-tint";
+    this.basemapTint.setAttribute("aria-hidden", "true");
+    this.map.getContainer().appendChild(this.basemapTint);
 
     this.heatCanvas = document.createElement("canvas");
     this.heatCtx = this.heatCanvas.getContext("2d");
@@ -165,8 +172,20 @@ export class PulseRenderer {
     this.lowEnd = (() => {
       try { return localStorage.getItem("hkpulse-lowend") === "1"; } catch { return false; }
     })();
-    this.adaptive = new AdaptiveQuality({ startLevel: this.lowEnd ? 2 : 0 });
+    // Phone = coarse pointer + short side <800px (landscape phones
+    // included). Phones START at quality 1 (DPR cap 1.5, smaller
+    // marker budgets): starting at full quality and degrading after
+    // seconds of lag is what made iPhone Safari feel unusable. The
+    // adaptive monitor can still recover to 0 on sustained >55fps.
+    this.isPhone = isPhoneLike({
+      width: window.innerWidth, height: window.innerHeight,
+      coarse: window.matchMedia?.("(pointer: coarse)").matches,
+    });
+    this.adaptive = new AdaptiveQuality({
+      startLevel: this.lowEnd ? 2 : this.isPhone ? 1 : 0,
+    });
     this.qualityLevel = this.adaptive.level;
+    this.qualityStride = this.qualityLevel >= 2 ? 2 : 1;
     this.followed = null;
     this.frameStats = { agents: 0, vehicles: 0, cells: 0, culled: 0 };
     this._glowSprites = new Map();
@@ -186,12 +205,13 @@ export class PulseRenderer {
     this.followHold = false;
     this.clickHandler = null;
     this.highlight = null; // {path:[{lat,lng}], points:[{lat,lng,label}]} from search
-    this.resize();
-    window.addEventListener("resize", () => this.resize());
-    window.addEventListener("orientationchange", () => setTimeout(() => this.resize(), 250));
+    this.resize(true);
+    window.addEventListener("resize", () => this.scheduleResize());
+    window.addEventListener("orientationchange", () => setTimeout(() => this.resize(true), 250));
     // Coalesce map move/zoom redraws into one animation frame so a
-    // pan gesture never queues a full draw per move event.
-    this.map.on("move zoom resize", () => this.scheduleDraw());
+    // pan gesture never queues a full draw per move event. The heat
+    // raster is screen-space, so a move invalidates it.
+    this.map.on("move zoom resize", () => { this.heatDirty = true; this.scheduleDraw(); });
     this.updateHeat();
   }
 
@@ -200,8 +220,50 @@ export class PulseRenderer {
     this._drawQueued = true;
     requestAnimationFrame(() => {
       this._drawQueued = false;
+      // Dedupe against the main loop: it already draws every frame,
+      // so a move/zoom redraw landing in the same frame would paint
+      // the whole scene twice. The next loop frame (<=16ms) picks up
+      // the new view.
+      if (performance.now() - (this._lastDrawAt || 0) < 14) return;
       this.draw();
     });
+  }
+
+  // Resize is debounced to one rAF and small height-only changes are
+  // ignored: Safari's collapsing URL bar fires resize repeatedly
+  // while scrolling/panning, and each one used to reallocate the
+  // canvas and invalidate the Leaflet size mid-gesture.
+  scheduleResize() {
+    if (this._resizeQueued) return;
+    this._resizeQueued = true;
+    requestAnimationFrame(() => {
+      this._resizeQueued = false;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (w === this._lastWinW && Math.abs(h - (this._lastWinH || h)) < 90) return;
+      this._lastWinW = w;
+      this._lastWinH = h;
+      this.resize();
+    });
+  }
+
+  // Marker selection cached for 250ms: positions are re-read from the
+  // fresh candidate objects every frame, but the ranking (the costly
+  // part) is reused. Recomputed early if the viewport moved so far
+  // that most cached picks are no longer candidates.
+  cachedSelection(key, candidates, budget, priorityIds, weightOf) {
+    const now = performance.now();
+    const cache = this._selCache?.[key];
+    if (cache && now - cache.at < 250 && cache.budget === budget
+      && candidates.length > budget) {
+      const kept = candidates.filter((c) => cache.ids.has(c.id) || priorityIds.has(c.id));
+      if (kept.length >= Math.min(budget, candidates.length) * 0.7) return kept;
+    }
+    const drawn = selectMarkers(candidates, budget, priorityIds, weightOf);
+    (this._selCache ||= {})[key] = {
+      at: now, budget, ids: new Set(drawn.map((c) => c.id)),
+    };
+    return drawn;
   }
 
   // Feed frame time to the adaptive-quality monitor. A level change
@@ -212,9 +274,27 @@ export class PulseRenderer {
     if (level !== this.qualityLevel) {
       this.qualityLevel = level;
       this.qualityStride = level >= 2 ? 2 : 1;
-      this.resize();
+      this.resize(true);
+      this.applyMap3dQuality();
     }
     return this.qualityLevel;
+  }
+
+  // Keep the 3D view at the same resolution cap as the 2D canvas and
+  // thin the building extrusions on phones under load.
+  applyMap3dQuality() {
+    if (!this.map3d) return;
+    try {
+      this.map3d.setPixelRatio?.(dprCap({
+        devicePixelRatio: window.devicePixelRatio || 1,
+        qualityLevel: this.qualityLevel, lowEnd: this.lowEnd,
+      }));
+      if (this.map3d.getLayer?.("buildings-3d")) {
+        const thin = this.isPhone && this.qualityLevel >= 1;
+        this.map3d.setPaintProperty("buildings-3d", "fill-extrusion-opacity", thin ? 0.34 : 0.52);
+        this.map3d.setLayerZoomRange?.("buildings-3d", thin ? 15.5 : 14.5, 24);
+      }
+    } catch { /* style not loaded yet; ensure3d reapplies on load */ }
   }
 
   // Padded geographic viewport for strict culling before projection:
@@ -244,6 +324,10 @@ export class PulseRenderer {
   // Citizens who must never be thinned out: selected, followed,
   // their companion and their household.
   priorityAgentIds() {
+    // Cached: membership only changes with selection/follow (or while
+    // citizens are still spawning in), not per frame.
+    const key = `${this.selected?.id ?? ""}|${this.followed?.id ?? ""}|${this.engine.agents.length}`;
+    if (this._priorityKey === key && this._priorityIds) return this._priorityIds;
     const ids = new Set();
     for (const agent of [this.selected, this.followed]) {
       if (!agent) continue;
@@ -253,12 +337,17 @@ export class PulseRenderer {
         for (const member of this.engine.householdMembers(agent)) ids.add(member.id);
       }
     }
+    this._priorityKey = key;
+    this._priorityIds = ids;
     return ids;
   }
 
   budget() {
     return markerBudget({
-      zoom: this.getZoom(), width: this.w || window.innerWidth,
+      zoom: this.getZoom(),
+      width: this.w || window.innerWidth,
+      height: this.h || window.innerHeight,
+      coarse: this.isPhone,
       qualityLevel: this.qualityLevel,
     });
   }
@@ -288,7 +377,9 @@ export class PulseRenderer {
     ctx.globalAlpha = 1;
   }
 
-  resize() {
+  resize(force = false) {
+    this._lastWinW = window.innerWidth;
+    this._lastWinH = window.innerHeight;
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const dpr = dprCap({
       devicePixelRatio: window.devicePixelRatio || 1,
@@ -332,17 +423,43 @@ export class PulseRenderer {
   }
 
   setBasemapForHour(hour = 12) {
+    const { sunrise, sunset } = this.sunTimes(this.engine?.simTime || new Date());
+    const bucket = (hour >= sunset + 0.4 || hour < sunrise - 0.4) ? "night"
+      : (hour >= sunset - 0.8 || hour < sunrise + 0.5) ? "dusk" : "day";
+    // Cached by bucket: this used to rewrite a 5-6 function CSS filter
+    // on the whole Leaflet tile pane on EVERY animation frame, forcing
+    // Safari to re-filter the full-screen tile layer continuously --
+    // the single biggest cause of phone lag. Now the style is written
+    // only when the day/dusk/night bucket actually changes (the app
+    // loop also calls this at most once per simulated minute).
+    if (bucket === this._basemapBucket) return;
+    this._basemapBucket = bucket;
     if (!this.map.hasLayer(this.light)) this.light.addTo(this.map);
     const pane = this.map.getPane("tilePane");
     if (!pane) return;
-    const { sunrise, sunset } = this.sunTimes(this.engine?.simTime || new Date());
     // OSM standard tiles are light; invert+hue-rotate gives a dark basemap
     // matching the site theme while keeping land/sea/roads/labels readable.
     // (Tunnel alignments are dimmed by this treatment; our dashed tunnel
     // overlay remains on top.) Real sunrise/sunset lighting on top.
+    if (this.isPhone) {
+      // Phone path: keep only invert+hue-rotate (the two functions that
+      // make the map dark at all -- a navy overlay alone over light
+      // tiles washes labels out), and do the brightness/saturation
+      // muting with the translucent navy tint layer, which composites
+      // for free. Trade-off: slightly flatter colours than desktop,
+      // no sepia dusk warmth; bucket changes only adjust tint opacity,
+      // never re-filter tiles.
+      pane.style.filter = "invert(92%) hue-rotate(180deg)";
+      if (this.basemapTint) {
+        this.basemapTint.style.background = bucket === "night"
+          ? "rgba(4,10,24,0.38)" : bucket === "dusk"
+            ? "rgba(24,16,38,0.26)" : "rgba(6,14,30,0.16)";
+      }
+      return;
+    }
     const dark = "invert(92%) hue-rotate(180deg) saturate(0.65) contrast(0.92)";
-    if (hour >= sunset + 0.4 || hour < sunrise - 0.4) pane.style.filter = `${dark} brightness(0.82)`;
-    else if (hour >= sunset - 0.8 || hour < sunrise + 0.5) pane.style.filter = `${dark} brightness(0.95) sepia(0.12)`;
+    if (bucket === "night") pane.style.filter = `${dark} brightness(0.82)`;
+    else if (bucket === "dusk") pane.style.filter = `${dark} brightness(0.95) sepia(0.12)`;
     else pane.style.filter = `${dark} brightness(1.05)`;
   }
 
@@ -542,7 +659,11 @@ export class PulseRenderer {
 
   drawHeat() {
     if (!this.showHeat) return;
-    this.rasterHeat();
+    // Honour heatDirty: re-rasterising (splat + double box blur over
+    // every citizen) every frame was pure waste -- the app marks it
+    // dirty ~1x/sec and on map move; between updates the cached
+    // raster is simply blitted.
+    if (this.heatDirty || !this.heatCanvas.width) this.rasterHeat();
     this.ctx.imageSmoothingEnabled = true;
     this.ctx.drawImage(this.heatCanvas, 0, 0, this.w, this.h);
   }
@@ -560,6 +681,7 @@ export class PulseRenderer {
   }
 
   draw(dt = 0.016) {
+    this._lastDrawAt = performance.now();
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.w, this.h);
     if (this.showHeat) this.drawHeat();
@@ -904,7 +1026,7 @@ export class PulseRenderer {
     }
 
     // District/street zoom: hard marker budget, weighted selection.
-    const drawn = selectMarkers(candidates, budget, priorityIds,
+    const drawn = this.cachedSelection("agents", candidates, budget, priorityIds,
       (c) => c.agent.represents || 750);
     this.frameStats.agents = drawn.length;
     this.frameStats.cells = 0;
@@ -1122,7 +1244,7 @@ export class PulseRenderer {
       });
     }
     const priority = new Set(this.selectedVehicle ? [this.selectedVehicle.id] : []);
-    const drawn = selectMarkers(candidates, budget, priority,
+    const drawn = this.cachedSelection("vehDensity", candidates, budget, priority,
       (c) => 1 + c.load * 4);
     this.frameStats.vehicles = drawn.length;
     const byStyle = new Map();
@@ -1226,7 +1348,7 @@ export class PulseRenderer {
       candidates.push(vehicle);
     }
     const priority = new Set(this.selectedVehicle ? [this.selectedVehicle.id] : []);
-    const drawn = selectMarkers(candidates, budget, priority,
+    const drawn = this.cachedSelection("vehicles", candidates, budget, priority,
       (v) => 1 + Math.min(1, (v.baselineLoad || 0) / (v.realCapacity || 50)) * 4);
     this.frameStats.vehicles = drawn.length;
     ctx.globalAlpha = 0.96;
@@ -1320,9 +1442,21 @@ export class PulseRenderer {
     const pNorth = this.map3d.project([centre.lng, centre.lat + 10 / 111000]);
     const pxPerMetre = Math.max(0.05, Math.hypot(pNorth.x - p0.x, pNorth.y - p0.y) / 10
       / Math.max(0.25, Math.cos(pitch * Math.PI / 180)));
-    const items = [];
+    // Bounds pre-cull + the same vehicle budget as 2D: projecting and
+    // extruding every vehicle in Hong Kong per frame was unbounded.
+    const bounds = this.viewBounds(0.15);
+    const inView = [];
     for (const vehicle of this.engine.visibleVehicles()) {
       if (vehicle.underground) continue; // in a tunnel: hidden until the portal
+      if (vehicle !== this.selectedVehicle && !this.inBounds(vehicle, bounds)) continue;
+      inView.push(vehicle);
+    }
+    const priority = new Set(this.selectedVehicle ? [this.selectedVehicle.id] : []);
+    const budgeted = this.cachedSelection("vehicles3d", inView, this.budget().vehicles,
+      priority, (v) => 1 + Math.min(1, (v.baselineLoad || 0) / (v.realCapacity || 50)) * 4);
+    this.frameStats.vehicles = budgeted.length;
+    const items = [];
+    for (const vehicle of budgeted) {
       const lane = 0.000035;
       const lat = vehicle.lat + Math.sin(vehicle.heading || 0) * lane;
       const lng = vehicle.lng - Math.cos(vehicle.heading || 0) * lane;
@@ -1495,11 +1629,19 @@ export class PulseRenderer {
         minZoom: 13.5,
         maxZoom: 17.5,
         attributionControl: true,
+        // Same resolution cap as the 2D canvas (phones start at DPR
+        // 1.5, not native 3x) and no MSAA on phones.
+        pixelRatio: dprCap({
+          devicePixelRatio: window.devicePixelRatio || 1,
+          qualityLevel: this.qualityLevel, lowEnd: this.lowEnd,
+        }),
+        antialias: !this.isPhone,
+        fadeDuration: this.isPhone ? 0 : 300,
       });
       this.map3d.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
       this.map3d.dragRotate.enable();
       this.map3d.touchZoomRotate.enableRotation();
-      this.map3d.on("move", () => this.scheduleDraw());
+      this.map3d.on("move", () => { this.heatDirty = true; this.scheduleDraw(); });
       this.map3d.on("click", (e) => {
         if (this.clickHandler) this.clickHandler(e.lngLat.lat, e.lngLat.lng);
       });
@@ -1518,6 +1660,7 @@ export class PulseRenderer {
       this.map3d.on("pitchend", holdOff);
       this.map3d.on("zoomend", holdOff);
       await new Promise((resolve) => this.map3d.once("load", resolve));
+      this.applyMap3dQuality();
       this.syncMtr3d();
     })().catch((err) => {
       this.map3dReady = null;
@@ -1560,8 +1703,8 @@ export class PulseRenderer {
     if (!keepView) {
       this.map3d.jumpTo({
         center: [agent.lng, agent.lat],
-        zoom: window.innerWidth < 800 ? 15.4 : 15.8,
-        pitch: window.innerWidth < 800 ? 48 : 52,
+        zoom: this.isPhone ? 15.4 : 15.8,
+        pitch: this.isPhone ? 48 : 52,
         bearing: this.map3d.getBearing(),
       });
     }

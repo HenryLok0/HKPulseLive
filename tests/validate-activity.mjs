@@ -5,8 +5,8 @@
  * travel-segment conversion, so commute/wait bands are wider; the
  * headline regression (23:00 sleep 85%) must never return.
  */
-import { PulseEngine } from "../js/engine.js?v=20261224f";
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261224f";
+import { PulseEngine } from "../js/engine.js?v=20261224g";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261224g";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -45,6 +45,81 @@ for (const [label, day] of [["weekday", new Date(2026, 11, 23)], ["weekend", new
     }
     if (hour === 3) check(row[0] > 85, `${label} 03:00 sleep ${row[0].toFixed(1)}% should peak overnight`);
   }
+}
+// Activity-audit checkpoints (2026-12-24): root-cause regressions
+// that hourly target bands alone did not catch.
+const sharesAt = (date, filter = () => true) => {
+  engine.simTime = date;
+  const counts = {};
+  let n = 0;
+  for (const agent of engine.agents) {
+    if (!filter(agent)) continue;
+    n += 1;
+    const intent = engine.rawIntent(agent, date);
+    counts[intent.activity] = (counts[intent.activity] || 0) + 1;
+  }
+  return (k) => ((counts[k] || 0) / n) * 100;
+};
+const at = (day, h) => new Date(2026, 11, day, Math.floor(h), (h % 1) * 60);
+{
+  // Tourists deep at night: asleep, not sightseeing/shopping.
+  const tourist = sharesAt(at(23, 3.5), (a) => a.role === "tourist");
+  console.log(`tourist 03:30 sleep=${tourist("sleep").toFixed(1)} shop+leisure+outing=${(tourist("shop") + tourist("leisure") + tourist("outing")).toFixed(1)}`);
+  check(tourist("sleep") > 93, `tourist 03:30 sleep ${tourist("sleep").toFixed(1)}% should exceed 93%`);
+  check(tourist("shop") + tourist("leisure") + tourist("outing") < 1,
+    "tourist 03:30 shop+leisure+outing should be under 1%");
+  // Tourist meals staggered, not synchronised.
+  const touristLunch = sharesAt(at(23, 13.5), (a) => a.role === "tourist");
+  check(touristLunch("meals") < 55, `tourist 13:30 meals ${touristLunch("meals").toFixed(1)}% synchronised`);
+  // Nightlife tapers past midnight; midnight shopping stays tiny.
+  const midnight = sharesAt(at(23, 0.5));
+  const lateEvening = sharesAt(at(23, 23.5));
+  console.log(`weekday 00:30 nightlife=${midnight("nightlife").toFixed(1)} shop=${midnight("shop").toFixed(1)}; 23:30 nightlife=${lateEvening("nightlife").toFixed(1)}`);
+  check(midnight("nightlife") > 0.15 && midnight("nightlife") < 3,
+    `weekday 00:30 nightlife ${midnight("nightlife").toFixed(1)}% should be small but non-zero`);
+  check(midnight("shop") < 1.5, `weekday 00:30 shop ${midnight("shop").toFixed(1)}% too high`);
+  check(lateEvening("nightlife") > 0.4, `weekday 23:30 nightlife ${lateEvening("nightlife").toFixed(1)}% too low`);
+  // Clinic errands and chores spread over the day.
+  for (const h of [10.5, 13.5]) {
+    const s = sharesAt(at(23, h));
+    console.log(`weekday ${h} hospital=${s("hospital").toFixed(1)} chores=${s("chores").toFixed(1)}`);
+    check(s("hospital") > 0.15, `weekday ${h} hospital ${s("hospital").toFixed(1)}% should be non-zero in clinic hours`);
+    check(s("chores") > 1.5, `weekday ${h} chores ${s("chores").toFixed(1)}% too low`);
+  }
+  // Weekend exercise peaks morning/evening, no midday plateau.
+  for (const h of [10.5, 13.5]) {
+    const s = sharesAt(at(26, h));
+    check(s("exercise") < 10, `weekend ${h} exercise ${s("exercise").toFixed(1)}% plateau too high`);
+  }
+  // Evening sleep small but non-zero; dinner peaks 19:00-20:00;
+  // return-home is staggered, not a 20:30 cliff.
+  const evening = sharesAt(at(23, 18.5));
+  const dinner = sharesAt(at(23, 19.5));
+  const afterDinner = sharesAt(at(23, 20.5));
+  console.log(`weekday meals 18:30=${evening("meals").toFixed(1)} 19:30=${dinner("meals").toFixed(1)} 20:30=${afterDinner("meals").toFixed(1)}; home 19:30=${dinner("home").toFixed(1)} 20:30=${afterDinner("home").toFixed(1)}; sleep 19:30=${dinner("sleep").toFixed(1)}`);
+  check(dinner("sleep") > 0 && dinner("sleep") < 3,
+    `weekday 19:30 sleep ${dinner("sleep").toFixed(1)}% should be small but non-zero`);
+  check(dinner("meals") > evening("meals"), "weekday dinner should peak after 18:30, not at 18:30");
+  check(afterDinner("home") - dinner("home") < 18,
+    `weekday home jump 19:30->20:30 ${(afterDinner("home") - dinner("home")).toFixed(1)}pp is a cliff`);
+  check(dinner("school") < 1.6, `weekday 19:30 school ${dinner("school").toFixed(1)}% too high`);
+  // No primary/secondary evening school on a public holiday.
+  const holidaySchool = sharesAt(at(25, 19.5),
+    (a) => a.role === "primary" || a.role === "secondary");
+  check(holidaySchool("school") === 0,
+    `Christmas Day 19:30 primary/secondary school ${holidaySchool("school").toFixed(1)}% should be zero`);
+  // Christmas Eve early leave: afternoon work well below a weekday.
+  const weekdayWork = sharesAt(at(23, 15.5))("work");
+  const xmasEveWork = sharesAt(at(24, 15.5))("work");
+  console.log(`work 15:30 weekday=${weekdayWork.toFixed(1)} xmasEve=${xmasEveWork.toFixed(1)}`);
+  check(xmasEveWork < weekdayWork - 5,
+    `Christmas Eve 15:30 work ${xmasEveWork.toFixed(1)}% should be well below weekday ${weekdayWork.toFixed(1)}%`);
+  // Helpers: morning exercise and late-night chores capped.
+  const helperMorning = sharesAt(at(23, 9.5), (a) => a.role === "helper");
+  const helperLate = sharesAt(at(23, 23.5), (a) => a.role === "helper");
+  console.log(`helper 09:30 exercise=${helperMorning("exercise").toFixed(1)} chores=${helperMorning("chores").toFixed(1)}; 23:30 chores=${helperLate("chores").toFixed(1)}`);
+  check(helperMorning("exercise") < 16, `helper 09:30 exercise ${helperMorning("exercise").toFixed(1)}% too high`);
+  check(helperLate("chores") < 10, `helper 23:30 chores ${helperLate("chores").toFixed(1)}% too late`);
 }
 // Snap-plan regression: spawn/time-jump must place citizens in the
 // state their schedule already implies. A far lunch/work destination

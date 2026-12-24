@@ -2,16 +2,16 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261224f";
+} from "./data.js?v=20261224g";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224f";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224f";
-import { PulseRenderer } from "./render.js?v=20261224f";
-import { loadLand } from "./land.js?v=20261224f";
-import { loadRoads } from "./roads.js?v=20261224f";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224f";
+} from "./apis.js?v=20261224g";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224g";
+import { PulseRenderer } from "./render.js?v=20261224g";
+import { loadLand } from "./land.js?v=20261224g";
+import { loadRoads } from "./roads.js?v=20261224g";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224g";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -20,8 +20,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224f"),
-      import("./plus.js?v=20261224f"),
+      import("./features.js?v=20261224g"),
+      import("./plus.js?v=20261224g"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -55,17 +55,27 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224f";
-import { relationBetween } from "./household.js?v=20261224f";
+} from "./details.js?v=20261224g";
+import { relationBetween } from "./household.js?v=20261224g";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224f";
+} from "./reliability.js?v=20261224g";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261224f";
+import { initApp9, loadingWords } from "./app9.js?v=20261224g";
+import { isPhoneLike } from "./perf.js?v=20261224g";
+
+// Phone = coarse pointer + short side <800px, so landscape phones
+// (844x390) get phone tiers/budgets instead of desktop ones.
+function isPhone() {
+  return isPhoneLike({
+    width: window.innerWidth, height: window.innerHeight,
+    coarse: window.matchMedia?.("(pointer: coarse)").matches,
+  });
+}
 const shareParams = parseShareParams();
 
 let engine;
@@ -236,6 +246,7 @@ function togglePanel(side) {
   panel.classList.toggle("open", willOpen);
   btn.classList.toggle("on", willOpen);
   $("scrim").classList.toggle("show", willOpen);
+  if (willOpen && engine) updateStats();
 }
 
 // Selection card presentation per form factor. Phone/iPad-portrait
@@ -589,12 +600,21 @@ function showVehicle(vehicle) {
   renderer.selected = null;
   const info = engine.vehicleInfo(vehicle);
   if (!info) return;
+  // Cache: the UI loop calls this twice a second; rebuilding both
+  // card copies each time was wasted DOM work on phones.
+  const vehicleKey = [vehicle.id, info.nextStop, info.speedKmh,
+    info.passengers, info.delayMins, engine.simTime.getMinutes(),
+    window.innerWidth < 1024 ? "sheet" : "panel"].join("|");
+  if (vehicle._cardKey === vehicleKey && $("personCard").dataset.ready) {
+    presentSelectionCard(`v${vehicle.id}`);
+    return;
+  }
+  vehicle._cardKey = vehicleKey;
+  lastCardAgentId = null; // sheet/panel no longer shows a citizen card
   const crowding = info.capacity
     ? `約 ${info.passengers} / 最高 ${info.capacity} 人（${info.crowdingPct}%${info.crowdingPct > 75 ? "，擠迫" : info.crowdingPct > 45 ? "，較多人" : "，寬鬆"}；${info.capacityDefinition || ""}）`
     : `${info.occupantCount} 人`;
-  $("personCard").className = "person";
-  $("personCard").dataset.ready = "1";
-  $("personCard").innerHTML = `
+  const vehicleHtml = `
     <h3>${escapeHtml(info.title)}</h3>
     <div class="who">車輛總體資料（模擬）· 唔顯示個別乘客</div>
     <div class="now-block">
@@ -619,12 +639,23 @@ function showVehicle(vehicle) {
       simTime: engine.simTime.toISOString(), appVersion: APP_VERSION,
     })}" target="_blank" rel="noopener">回報唔夾</a></div>
   `;
-  $("sheetName").textContent = info.title;
-  $("sheetMeta").textContent = info.direction;
-  $("personSheetBody").innerHTML = $("personCard").innerHTML;
+  // Render only the copy that is actually visible (bottom sheet on
+  // narrow screens, right panel otherwise), not both.
+  $("personCard").dataset.ready = "1";
+  if (window.innerWidth < 1024) {
+    $("sheetName").textContent = info.title;
+    $("sheetMeta").textContent = info.direction;
+    $("personSheetBody").innerHTML = vehicleHtml;
+  } else {
+    $("personCard").className = "person";
+    $("personCard").innerHTML = vehicleHtml;
+  }
   presentSelectionCard(`v${vehicle.id}`);
 }
 
+let lastCardAgentId = null;
+let lastCardRoot = null;
+let nearbyCache = { key: "", list: [] };
 function showPerson(agent) {
   state.selected = agent;
   renderer.selected = agent;
@@ -643,9 +674,19 @@ function showPerson(agent) {
     isFav(agent) ? 1 : 0, engine.simTime.getHours(),
   ].join("|");
   // The UI loop runs twice a second; skip rebuilding identical HTML.
-  const sheetClosed = isMobile() && !$("personSheet").classList.contains("open");
-  if (agent._cardKey === cardKey && $("personCard").dataset.ready && !sheetClosed) return;
+  // (Previously a closed sheet defeated this cache, so the card was
+  // rebuilt twice a second even while nobody could see it.)
+  const useSheet = window.innerWidth < 1024;
+  const cardRoot = useSheet ? $("personSheetBody") : $("personCard");
+  const isNewSelection = lastCardAgentId !== agent.id;
+  if (agent._cardKey === cardKey && $("personCard").dataset.ready
+    && lastCardRoot === cardRoot) {
+    presentSelectionCard(`a${agent.id}`);
+    return;
+  }
   agent._cardKey = cardKey;
+  lastCardAgentId = agent.id;
+  lastCardRoot = cardRoot;
   $("personCard").dataset.ready = "1";
   const stayingHome = ["home", "sleep", "chores", "shelter"].includes(agent.activity)
     || ((agent.activity === "meals" || agent.activity === "work") && String(agent.place).includes("屋企"));
@@ -692,9 +733,20 @@ function showPerson(agent) {
   const voice = innerVoice(agent, engine.world, hourNow, loadRatio);
   const cloth = clothingCue(agent, engine.world, engine.simTime.getMonth() + 1);
   const carried = carriedItem(agent, hourNow);
-  const nearby = engine.agents.filter((o) => o.id !== agent.id
-    && Math.abs(o.lat - agent.lat) < 0.002 && Math.abs(o.lng - agent.lng) < 0.002)
-    .slice(0, 24).map((o) => ({ ...o, workName: o.work?.name }));
+  // Nearby scan cached by citizen + simulated minute + coarse cell:
+  // a full-population filter on every card rebuild is not needed for
+  // a flavour note.
+  const nearbyKey = `${agent.id}|${Math.floor(engine.simTime.getTime() / 60000)}`
+    + `|${Math.round(agent.lat * 500)}:${Math.round(agent.lng * 500)}`;
+  if (nearbyCache.key !== nearbyKey) {
+    nearbyCache = {
+      key: nearbyKey,
+      list: engine.agents.filter((o) => o.id !== agent.id
+        && Math.abs(o.lat - agent.lat) < 0.002 && Math.abs(o.lng - agent.lng) < 0.002)
+        .slice(0, 24).map((o) => ({ ...o, workName: o.work?.name })),
+    };
+  }
+  const nearby = nearbyCache.list;
   const detailNote = citizenDetailNote({ ...agent, workName: agent.work?.name }, {
     hour: hourNow, loadRatio, mode: seg.mode || agent.mode || "",
     world: engine.world, date: engine.simTime, nearby,
@@ -720,8 +772,7 @@ function showPerson(agent) {
     id: `citizen:${agent.id} home:${agent.homePlaceId || agent.homeName || ""}`,
     simTime: engine.simTime.toISOString(), appVersion: APP_VERSION,
   });
-  $("personCard").className = "person";
-  $("personCard").innerHTML = `
+  const cardHtml = `
     <h3>${escapeHtml(agent.name)}</h3>
     <div class="who">${escapeHtml(agent.jobLabel || agent.roleLabel)} · ${escapeHtml(agent.gender)} · ${agent.age} 歲 · ${escapeHtml(agent.district)}</div>
     <div class="chips"><span>${moodChip}</span><span>${energyChip}</span><span>${hungerChip}</span>${cloth ? `<span>${escapeHtml(cloth.label)}</span>` : ""}${carried ? `<span>${escapeHtml(carried.label)}</span>` : ""}</div>
@@ -765,18 +816,23 @@ function showPerson(agent) {
       });
     }
   };
-  bindCard($("personCard"));
-  $("sheetName").textContent = agent.name;
-  $("sheetMeta").textContent = `${agent.jobLabel || agent.roleLabel} · ${agent.age} 歲`;
-  $("personSheetBody").innerHTML = $("personCard").innerHTML;
-  bindCard($("personSheetBody"));
-  if (window.innerWidth < 1024) {
-    $("personSheetBody").scrollTop = 0;
-    const nowRow = $("personSheetBody").querySelector(".dayplan li.now");
-    if (nowRow) {
-      // Bring today's current slot into view without hiding the summary above.
-      nowRow.scrollIntoView({ block: "nearest" });
+  // Render only the visible copy (sheet vs panel), and only scroll
+  // the day plan into view on a NEW selection -- doing it on every
+  // twice-a-second rebuild fought the reader's own scrolling.
+  if (useSheet) {
+    $("sheetName").textContent = agent.name;
+    $("sheetMeta").textContent = `${agent.jobLabel || agent.roleLabel} · ${agent.age} 歲`;
+    $("personSheetBody").innerHTML = cardHtml;
+    bindCard($("personSheetBody"));
+    if (isNewSelection) {
+      $("personSheetBody").scrollTop = 0;
+      const nowRow = $("personSheetBody").querySelector(".dayplan li.now");
+      if (nowRow) nowRow.scrollIntoView({ block: "nearest" });
     }
+  } else {
+    $("personCard").className = "person";
+    $("personCard").innerHTML = cardHtml;
+    bindCard($("personCard"));
   }
   presentSelectionCard(`a${agent.id}`);
 }
@@ -881,9 +937,12 @@ function toggleStoryPlay(agent) {
     const next = new Date(engine.simTime);
     next.setHours(Math.floor(stops[idx] / 60) % 24, stops[idx] % 60, 0, 0);
     idx += 1;
-    engine.jumpTo(next);
+    // Advance only the selected citizen (+household): jumpTo replans
+    // the whole city and froze phones every 4 seconds. The rest of
+    // the city catches up via tick's frame-budgeted replanning.
+    engine.jumpToAgent(agent, next);
     const slider = $("timeSlider"); if (slider) slider.value = String(next.getHours() * 60 + next.getMinutes());
-    agent._cardKey = ""; updateStats(); showPerson(agent);
+    agent._cardKey = ""; showPerson(agent);
   };
   step();
   storyPlayTimer = setInterval(step, 4000);
@@ -919,7 +978,16 @@ function dayPlanHtml(agent) {
   return `<div class="dayplan"><b>今日故事</b><ol>${html}</ol></div>`;
 }
 
+const activityBarRows = new Map();
+const districtBtns = new Map();
 function updateStats() {
+  // On narrow screens both panels are off-canvas unless opened:
+  // computing stats (full-population scan) and rebuilding bars for
+  // invisible DOM every 3s is wasted phone CPU. togglePanel refreshes
+  // on open, so numbers are never stale when actually seen.
+  if (window.innerWidth < 1024
+    && !$("leftPanel").classList.contains("open")
+    && !$("rightPanel").classList.contains("open")) return;
   const s = engine.stats();
   $("statPeople").textContent = fmtPeople(s.people);
   $("statOut").textContent = fmtPeople(s.out);
@@ -928,36 +996,54 @@ function updateStats() {
 
   // Activity distribution: all 15 categories accounted for, sorted
   // descending; zero categories collapse into one muted footnote.
+  // Rows are built once and updated in place (width/value/order),
+  // instead of innerHTML rebuild + handler rebinding every refresh.
   const entries = Object.entries(s.counts).sort((a, b) => b[1] - a[1]);
   const max = Math.max(...entries.map(([, n]) => n), 1);
   const timeText = engine.simTime.toLocaleTimeString("zh-HK", { hour: "2-digit", minute: "2-digit", hour12: false });
   $("activityContext").textContent = `模擬時間 ${timeText} · 代表約${Math.round(s.people / 10000)}萬人 · 撳一類篩選地圖`;
-  $("activityBars").innerHTML = entries
-    .filter(([, n]) => n > 0)
-    .map(([id, n]) => {
+  const barsEl = $("activityBars");
+  for (const [id, n] of entries) {
+    let row = activityBarRows.get(id);
+    if (!row) {
       const meta = ACTIVITIES[id];
-      const pct = (n / s.agentCount) * 100;
-      const estPeople = Math.round(n * (s.scale || 753));
-      const estWan = estPeople >= 10000 ? `約${Math.round(estPeople / 10000)}萬` : `約${estPeople.toLocaleString()}人`;
-      const width = Math.max(1.5, (n / max) * 100);
-      const on = engine.filter === id ? " on" : "";
-      const label = `${meta.label} ${pct.toFixed(1)}%，約${estPeople.toLocaleString()}人（模擬 ${n.toLocaleString()} 人）`;
-      return `<li><button type="button" class="bar-row${on}" data-activity="${id}" aria-pressed="${engine.filter === id}" aria-label="${label}" title="${label}">`
+      const li = document.createElement("li");
+      li.innerHTML = `<button type="button" class="bar-row" data-activity="${id}">`
         + `<span class="bar-label"><i class="bar-dot" style="background:${meta.color}"></i>${meta.label}</span>`
-        + `<span class="bar-track" aria-hidden="true"><span class="bar-fill" style="display:block;width:${width.toFixed(1)}%;background:${meta.color}"></span></span>`
-        + `<span class="bar-value"><b>${pct.toFixed(1)}%</b><small>${estWan}</small></span></button></li>`;
-    }).join("");
-  for (const btn of $("activityBars").querySelectorAll("button[data-activity]")) {
-    btn.onclick = () => {
-      const id = btn.dataset.activity;
-      const next = engine.filter === id ? null : id;
-      engine.filter = next;
-      for (const el of $("activityFilters").querySelectorAll("button")) el.classList.remove("on");
-      const filterBtns = [...$("activityFilters").querySelectorAll("button")];
-      const match = next ? filterBtns[Object.keys(ACTIVITIES).indexOf(next) + 1] : filterBtns[0];
-      if (match) match.classList.add("on");
-      updateStats();
-    };
+        + `<span class="bar-track" aria-hidden="true"><span class="bar-fill" style="display:block;background:${meta.color}"></span></span>`
+        + `<span class="bar-value"><b></b><small></small></span></button>`;
+      const btn = li.querySelector("button");
+      btn.onclick = () => {
+        const next = engine.filter === id ? null : id;
+        engine.filter = next;
+        for (const el of $("activityFilters").querySelectorAll("button")) el.classList.remove("on");
+        const filterBtns = [...$("activityFilters").querySelectorAll("button")];
+        const match = next ? filterBtns[Object.keys(ACTIVITIES).indexOf(next) + 1] : filterBtns[0];
+        if (match) match.classList.add("on");
+        updateStats();
+      };
+      row = {
+        li, btn,
+        fill: li.querySelector(".bar-fill"),
+        pct: li.querySelector(".bar-value b"),
+        est: li.querySelector(".bar-value small"),
+      };
+      activityBarRows.set(id, row);
+    }
+    if (n === 0) { row.li.remove(); continue; }
+    const meta = ACTIVITIES[id];
+    const pct = (n / s.agentCount) * 100;
+    const estPeople = Math.round(n * (s.scale || 753));
+    const label = `${meta.label} ${pct.toFixed(1)}%，約${estPeople.toLocaleString()}人（模擬 ${n.toLocaleString()} 人）`;
+    row.btn.classList.toggle("on", engine.filter === id);
+    row.btn.setAttribute("aria-pressed", String(engine.filter === id));
+    row.btn.setAttribute("aria-label", label);
+    row.btn.title = label;
+    row.fill.style.width = `${Math.max(1.5, (n / max) * 100).toFixed(1)}%`;
+    row.pct.textContent = `${pct.toFixed(1)}%`;
+    row.est.textContent = estPeople >= 10000
+      ? `約${Math.round(estPeople / 10000)}萬` : `約${estPeople.toLocaleString()}人`;
+    barsEl.appendChild(row.li); // re-append in sorted order
   }
   const zeroLabels = entries.filter(([, n]) => n === 0).map(([id]) => ACTIVITIES[id].label);
   const zeroEl = $("activityZero");
@@ -971,6 +1057,9 @@ function updateStats() {
       `<button type="button" data-id="${d.id}"><span><i></i>${d.name}</span><span class="dscore">0</span></button>`
     ).join("");
     for (const btn of list.querySelectorAll("button")) {
+      districtBtns.set(btn.dataset.id, {
+        bar: btn.querySelector("i"), score: btn.querySelector(".dscore"),
+      });
       btn.onclick = () => {
         const d = DISTRICTS.find((x) => x.id === btn.dataset.id);
         state.follow = null;
@@ -981,10 +1070,11 @@ function updateStats() {
     list.dataset.ready = "1";
   }
   for (const d of DISTRICTS) {
-    const btn = list.querySelector(`[data-id="${d.id}"]`);
+    const refs = districtBtns.get(d.id);
+    if (!refs) continue;
     const v = s.district[d.id] || 0;
-    btn.querySelector("i").style.width = `${Math.max(8, (v / dmax) * 72)}px`;
-    btn.querySelector(".dscore").textContent = `${Math.round((v / dmax) * 100)}%`;
+    refs.bar.style.width = `${Math.max(8, (v / dmax) * 72)}px`;
+    refs.score.textContent = `${Math.round((v / dmax) * 100)}%`;
   }
   renderPulseAndMoments(s);
 }
@@ -1433,6 +1523,7 @@ function showInfoCard(title, meta, html) {
   $("sheetName").textContent = title;
   $("sheetMeta").textContent = meta;
   $("personSheetBody").innerHTML = $("personCard").innerHTML;
+  lastCardAgentId = null;
   for (const root of [$("personCard"), $("personSheetBody")]) {
     root.querySelector(".btnClearHighlight")?.addEventListener("click", () => renderer.clearHighlight());
     for (const btn of root.querySelectorAll("[data-vehicle-id]")) {
@@ -2037,14 +2128,35 @@ function bindUi() {
   $("searchSheet").onclick = (e) => {
     if (e.target === $("searchSheet")) closeSearch();
   };
+  let appResizeQueued = false;
+  let lastAppWinW = window.innerWidth;
+  let lastAppWinH = window.innerHeight;
   window.addEventListener("resize", () => {
-    // Keep selection and follow state across rotation/resize; the layout
-    // adapts by width and the person card lives in the right panel on
-    // wide screens, the bottom sheet on narrow ones.
-    if (window.innerWidth >= 1280) closePanels();
-    // Rotating/resizing must not lose the selected card.
-    if (state.selected || state.selectedVehicle) { presentedCardKey = ""; presentSelectionCard("resize"); }
-    renderer?.map?.invalidateSize?.();
+    // Debounced to one rAF; small height-only changes (Safari URL
+    // bar) are ignored so gestures are never interrupted by layout.
+    if (appResizeQueued) return;
+    appResizeQueued = true;
+    requestAnimationFrame(() => {
+      appResizeQueued = false;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (w === lastAppWinW && Math.abs(h - lastAppWinH) < 90) return;
+      lastAppWinW = w;
+      lastAppWinH = h;
+      if (w >= 1280) closePanels();
+      // Rotating/resizing must not lose the selected card; force a
+      // re-render into whichever copy (sheet/panel) is now visible.
+      if (state.selected) {
+        presentedCardKey = "";
+        state.selected._cardKey = "";
+        showPerson(state.selected);
+      } else if (state.selectedVehicle) {
+        presentedCardKey = "";
+        state.selectedVehicle._cardKey = "";
+        showVehicle(state.selectedVehicle);
+      }
+      renderer?.resize?.(true);
+    });
   });
   bindSheetDrag();
 }
@@ -2061,7 +2173,13 @@ function loop(now) {
   // sustained headroom. Manual citizen-count tier is not changed.
   renderer.sampleFrame(dt);
   engine.tick(dt);
-  renderer.setBasemapForHour(engine.simTime.getHours() + engine.simTime.getMinutes() / 60);
+  // Basemap lighting bucket only needs checking when the simulated
+  // minute changes (setBasemapForHour also caches by bucket).
+  const simMinute = Math.floor(engine.simTime.getTime() / 60000);
+  if (simMinute !== state._basemapMinute) {
+    state._basemapMinute = simMinute;
+    renderer.setBasemapForHour(engine.simTime.getHours() + engine.simTime.getMinutes() / 60);
+  }
   renderer.draw(dt);
   if (state.follow) renderer.follow(state.follow);
   state.heatTick += dt;
@@ -2115,9 +2233,11 @@ function qualitySetting() {
 }
 function autoTier() {
   const stored = Number(sessionStorage.getItem("hkpulse-auto-tier"));
-  if (QUALITY_TIERS.includes(stored)) return stored;
+  if (QUALITY_TIERS.includes(stored)) {
+    return isPhone() ? Math.min(stored, 10000) : stored;
+  }
   const cores = navigator.hardwareConcurrency || 4;
-  if (window.innerWidth < 800 || cores <= 4) return 6000;
+  if (isPhone() || cores <= 4) return 6000;
   return 10000;
 }
 function agentCountForQuality() {
@@ -2143,7 +2263,7 @@ function monitorAutoQuality(now) {
   if (fps < 20 && idx > 0 && (renderer?.qualityLevel || 0) >= 2) {
     sessionStorage.setItem("hkpulse-auto-tier", String(QUALITY_TIERS[idx - 1]));
     window.location.reload();
-  } else if (fps > 55 && window.innerWidth >= 1280 && tier < 15000) {
+  } else if (fps > 55 && !isPhone() && window.innerWidth >= 1280 && tier < 15000) {
     sessionStorage.setItem("hkpulse-auto-tier", String(QUALITY_TIERS[idx + 1]));
     window.location.reload();
   }
@@ -2171,8 +2291,11 @@ async function boot() {
       console.info(`[HKPulseLive] open data: ${od.places} places, ${od.routes} routes, ${od.stops} stops`);
     }
     window.__hkpulseAudit = () => engine?.audit();
+    // A shared link must not force a 20k tier onto a phone.
+    const shareTier = [6000, 10000, 15000, 20000].includes(shareParams.tier)
+      ? (isPhone() ? Math.min(shareParams.tier, 10000) : shareParams.tier) : null;
     engine = new PulseEngine({ deferSpawn: true,
-      agentCount: [6000, 10000, 15000, 20000].includes(shareParams.tier) ? shareParams.tier : agentCountForQuality(),
+      agentCount: shareTier ?? agentCountForQuality(),
       seed: shareParams.seed ?? undefined });
     const total = engine.spawnCount();
     setLoadingProgress(35, `正在生成 ${total.toLocaleString()} 位模擬市民…`);
@@ -2196,6 +2319,9 @@ async function boot() {
     renderer = new PulseRenderer(engine);
     bindUi();
     try { initApp9({ engine: () => engine, renderer: () => renderer, lang: () => uiLang?.() || "zh-HK" }); } catch (e) { console.warn("app9", e); }
+    // initApp9 inserts the today bar into the grid, shrinking the
+    // stage: resync canvas + Leaflet size once.
+    renderer.resize(true);
     // Panel buttons work before the chunk arrives: first tap loads it.
     for (const id of ["btnMore", "btnExplore", "btnShare"]) {
       $(id)?.addEventListener("click", () => { loadPanels().catch(() => {}); }, { once: true });

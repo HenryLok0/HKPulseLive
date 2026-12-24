@@ -110,6 +110,7 @@ export function initApp9(ctx) {
   bar.id = "todayBar"; bar.className = "today-bar"; bar.setAttribute("aria-live", "polite");
   document.querySelector(".topbar")?.after(bar);
   const paintToday = () => {
+    if (document.hidden) return; // stats() is a full-population scan
     try { bar.textContent = todayLine(ctx.engine().stats(), $("weatherChip")?.textContent?.replace("天氣載入中", "") || "", lang()); } catch { /* engine warming up */ }
   };
   paintToday(); setInterval(paintToday, 60000);
@@ -221,20 +222,9 @@ export function initApp9(ctx) {
     }
   });
 
-  // 8. Draggable citizen sheet (touch, mobile widths)
-  const card = $("personCard");
-  if (card && "ontouchstart" in window) {
-    let startY = null, startH = 0;
-    card.addEventListener("touchstart", (e) => {
-      if (window.innerWidth > 800) return;
-      startY = e.touches[0].clientY; startH = card.getBoundingClientRect().height;
-    }, { passive: true });
-    card.addEventListener("touchmove", (e) => {
-      if (startY == null) return;
-      const dy = startY - e.touches[0].clientY;
-      card.style.maxHeight = `${Math.max(90, Math.min(window.innerHeight * 0.8, startH + dy))}px`;
-    }, { passive: true });
-    card.addEventListener("touchend", () => { startY = null; }, { passive: true });
-  }
+  // (Citizen-sheet dragging lives in app.js bindSheetDrag, which
+  // drives the actual bottom sheet; an earlier handler here targeted
+  // the hidden right-panel card and did nothing but add touch
+  // listeners, so it was removed.)
   return { runTour, showSources, shareImage, paintToday };
 }
