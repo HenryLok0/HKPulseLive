@@ -31,7 +31,7 @@ global.fetch = async (url) => {
   // Data URLs carry a ?v= cache-busting version; strip it for the local file.
   const file = path.resolve(root, String(url).split("?")[0]);
   const text = fs.readFileSync(file, "utf8");
-  return { json: () => Promise.resolve(JSON.parse(text)) };
+  return { ok: true, status: 200, json: () => Promise.resolve(JSON.parse(text)) };
 };
 global.document = {};
 
