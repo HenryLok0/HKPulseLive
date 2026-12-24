@@ -15,7 +15,7 @@ import {
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS, PHONE_DRAW_MS,
   PHONE_TICK_MS, TICK_MS,
-} from "../js/perf.js?v=20261224p";
+} from "../js/perf.js?v=20261224q";
 
 let failures = 0;
 const check = (cond, msg) => {
@@ -192,6 +192,23 @@ check(deviceClass({ width: 1920, height: 1080, coarse: true }) === "desktop", "l
 check(dprCap({ devicePixelRatio: 2, qualityLevel: 1, tablet: true }) === 1.25, "tablet DPR cap 1.25 at start level");
 check(TICK_MS.phone === 50 && TICK_MS.tablet === 34 && TICK_MS.desktop === 34, "per-class tick rates");
 check(DRAW_MS.phone === 34 && DRAW_MS.tablet === 34 && DRAW_MS.desktop === 0, "per-class draw rates");
+
+// Round 4 intermittent jank guards.
+{
+  const root2 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const engine = fs.readFileSync(path.join(root2, "js/engine.js"), "utf8");
+  const app = fs.readFileSync(path.join(root2, "js/app.js"), "utf8");
+  const plus = fs.readFileSync(path.join(root2, "js/plus.js"), "utf8");
+  const od = fs.readFileSync(path.join(root2, "js/opendata.js"), "utf8");
+  check(engine.includes("volatileKeys") && engine.includes("return changed"),
+    "setWorld change detection (no replan storm on live refresh)");
+  check(!app.includes("replanAll") && !plus.includes("replanAll"),
+    "no synchronous full-city replan from UI/live refresh");
+  check(engine.includes("planDeadline"), "tick planning time budget");
+  check(engine.includes("rebalanceFleetChunk") && engine.includes("_fleetQueue"),
+    "fleet rebalance spread across ticks");
+  check(od.includes("addPlaces([payload])"), "deferred places merge yields between payloads");
+}
 
 console.log(`\nPerf validation: ${failures} failure(s)`);
 if (failures) process.exit(1);
