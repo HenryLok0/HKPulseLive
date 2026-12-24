@@ -2,16 +2,16 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261224d";
+} from "./data.js?v=20261224e";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224d";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224d";
-import { PulseRenderer } from "./render.js?v=20261224d";
-import { loadLand } from "./land.js?v=20261224d";
-import { loadRoads } from "./roads.js?v=20261224d";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224d";
+} from "./apis.js?v=20261224e";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224e";
+import { PulseRenderer } from "./render.js?v=20261224e";
+import { loadLand } from "./land.js?v=20261224e";
+import { loadRoads } from "./roads.js?v=20261224e";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224e";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -20,8 +20,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224d"),
-      import("./plus.js?v=20261224d"),
+      import("./features.js?v=20261224e"),
+      import("./plus.js?v=20261224e"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -55,16 +55,17 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224d";
-import { relationBetween } from "./household.js?v=20261224d";
+} from "./details.js?v=20261224e";
+import { relationBetween } from "./household.js?v=20261224e";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224d";
+} from "./reliability.js?v=20261224e";
 
+import { initApp9, loadingWords } from "./app9.js?v=20261224e";
 const shareParams = parseShareParams();
 
 let engine;
@@ -2050,6 +2051,9 @@ function bindUi() {
 
 let last = performance.now();
 function loop(now) {
+  const cap = window.__hkpulseFpsCap || 0; // battery saver (app9)
+  if (cap && now - (window.__hkpulseLastFrame || 0) < 1000 / cap) { requestAnimationFrame(loop); return; }
+  window.__hkpulseLastFrame = now;
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   // Adaptive quality with hysteresis: marker budget, resolution and
@@ -2098,7 +2102,7 @@ function setLoadingProgress(pct, text) {
   $("loadingBar").style.width = `${clamped}%`;
   $("loadingPct").textContent = `${clamped}%`;
   $("loadingProgress").setAttribute("aria-valuenow", String(clamped));
-  if (text) $("loadingText").textContent = text;
+  if (text) $("loadingText").textContent = loadingWords(clamped, {}, uiLang?.() || "zh-HK");
 }
 
 function nextPaint() {
@@ -2191,6 +2195,7 @@ async function boot() {
     await nextPaint();
     renderer = new PulseRenderer(engine);
     bindUi();
+    try { initApp9({ engine: () => engine, renderer: () => renderer, lang: () => uiLang?.() || "zh-HK" }); } catch (e) { console.warn("app9", e); }
     // Panel buttons work before the chunk arrives: first tap loads it.
     for (const id of ["btnMore", "btnExplore", "btnShare"]) {
       $(id)?.addEventListener("click", () => { loadPanels().catch(() => {}); }, { once: true });
