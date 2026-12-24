@@ -1274,9 +1274,13 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
 .follow-short{display:none}
 .top-actions .follow-btn:disabled{opacity:.38;cursor:not-allowed}
 .top-actions .follow-btn:disabled:hover{background:transparent;color:var(--text)}
-@media (max-width:1100px){
+@media (max-width:1600px){
   .follow-full{display:none}
   .follow-short{display:inline}
+  .top-actions{flex:0 1 auto;min-width:0}
+  .top-actions button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .top-meta{min-width:0;overflow:hidden}
+  .top-meta .chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 @media (max-width:699px){
   .follow-group{flex:1.7 1 0;min-width:0;margin-right:0}

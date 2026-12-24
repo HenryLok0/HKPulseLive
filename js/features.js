@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225n";
-import { APP_VERSION } from "./reliability.js?v=20261225n";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225o";
+import { APP_VERSION } from "./reliability.js?v=20261225o";
 
 export { APP_VERSION };
 
@@ -53,7 +53,7 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261225n", date: "2026-12-24",
+    version: "20261225o", date: "2026-12-24",
     items: [
       "3D 街區遮擋半透明：車輛同市民俾建築物遮住嗰陣會變半透明虛線輪廓，唔再實色穿過大廈；睇得見嘅照常實色，選中目標遮住都會以虛線圈提示",
       "「隨機追蹤一位」同「取消追蹤」搬到頂欄搜尋左邊成組顯示，桌面、平板、手機都撳得到；未追蹤任何人嗰陣取消掣會停用，手機底部「跟一位市民」照常",

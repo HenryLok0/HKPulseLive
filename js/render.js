@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261225n";
-import { isLand } from "./land.js?v=20261225n";
-import { registry as openRegistry } from "./opendata.js?v=20261225n";
-import { tunnelAlignments } from "./roads.js?v=20261225n";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261225o";
+import { isLand } from "./land.js?v=20261225o";
+import { registry as openRegistry } from "./opendata.js?v=20261225o";
+import { tunnelAlignments } from "./roads.js?v=20261225o";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261225n";
+} from "./details.js?v=20261225o";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261225n";
+} from "./perf.js?v=20261225o";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
