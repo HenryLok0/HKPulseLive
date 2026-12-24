@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226b";
-import { APP_VERSION } from "./reliability.js?v=20261226b";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226c";
+import { APP_VERSION } from "./reliability.js?v=20261226c";
 
 export { APP_VERSION };
 
@@ -55,6 +55,12 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261226c", date: "2026-12-24",
+    items: [
+      "即日來回旅客參加活動散場之後會返口岸離境，唔再俾標示返「屋企」企喺口岸海面",
+    ],
+  },
   {
     version: "20261226b", date: "2026-12-24",
     items: [
