@@ -2,7 +2,7 @@
 
 ## Activity-by-hour calibration
 
-Activity shares are calibrated against target curves for all 15
+Activity shares are calibrated against target curves for all 17
 categories x 24 hours (weekday and weekend), derived from Hong Kong
 sleep surveys (late bedtimes: at 23:00 most adults are still awake at
 home; sleep peaks 03:00-05:00), Census/GHS labour structure, school
@@ -12,6 +12,28 @@ targets in `js/data.js` (`ACTIVITY_TARGETS`) are labelled estimates.
 `tests/validate-activity.mjs` asserts checkpoint hours
 (00/03/06/08/10/13/18/20/23) stay within tolerance bands. The
 calibration panel shows simulated vs target for the current hour.
+
+### Northbound day trips and outbound travel (modelled estimates)
+
+Two categories were added on 2026-12-24: 北上消費 (northbound
+mainland day trips) and 外遊 (multi-day outbound travel). Sources:
+Immigration Department border figures as reported in the press put
+Hong Kong resident northbound trips at about 95 million in 2024
+(about 260k per day as trips, including cross-border workers and
+students), with ordinary Saturdays around 360k-400k resident
+departures; resident air departures were about 11.7 million in
+2025. The modelled present-across-the-border share at midday is
+therefore lower than the raw trip rate: about 0.7% on a weekday,
+about 3.6% at weekends and higher on public holidays and over
+Christmas/New Year for northbound day trips (out in the morning via
+Lo Wu / Lok Ma Chau / Shenzhen Bay / Heung Yuen Wai / HZMB / West
+Kowloon, back in the evening), and about 2% of residents abroad on
+a typical day for outbound travel, higher in holiday seasons.
+These are labelled estimates, not measurements. Citizens in either
+state are anchored at the real crossing point and labelled as
+departed; outbound citizens are absent from the Hong Kong map but
+still count in the activity distribution. Household members share
+trip timing. Tourists never take either activity.
 
 ## Realistic fleet quantities, layered simulation
 
