@@ -436,7 +436,7 @@ const FESTIVAL_INFO = {
   christmas: {
     label: { "zh-HK": "聖誕燈飾人流", "zh-CN": "圣诞灯饰人流", en: "Christmas lights crowds" },
     place: { "zh-HK": "尖沙咀海旁聖誕燈飾", "zh-CN": "尖沙咀海旁圣诞灯饰", en: "Tsim Sha Tsui Christmas lights" },
-    lat: 22.2974, lng: 114.1722, share: 0.014, hours: [17, 24],
+    lat: 22.2948, lng: 114.1718, share: 0.014, hours: [17, 24],
   },
 };
 const dayMs = 86400000;

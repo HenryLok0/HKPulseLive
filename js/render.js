@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261225v";
-import { isLand } from "./land.js?v=20261225v";
-import { registry as openRegistry } from "./opendata.js?v=20261225v";
-import { tunnelAlignments } from "./roads.js?v=20261225v";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261225w";
+import { isLand } from "./land.js?v=20261225w";
+import { registry as openRegistry } from "./opendata.js?v=20261225w";
+import { tunnelAlignments } from "./roads.js?v=20261225w";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261225v";
+} from "./details.js?v=20261225w";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261225v";
+} from "./perf.js?v=20261225w";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -1518,7 +1518,7 @@ export class PulseRenderer {
         }
       }
     }
-    ctx.globalAlpha = 0.28;
+    ctx.globalAlpha = 0.45;
     ctx.beginPath();
     ctx.fillStyle = ACTIVITIES.sleep.color;
     for (const p of asleep) {
