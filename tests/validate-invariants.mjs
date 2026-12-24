@@ -348,9 +348,33 @@ function scan(label) {
       }
       if (s.kind === "ride" && s.serviceKey) {
         check(s.boardCanonical !== s.alightCanonical, `${label} #${a.id} board==alight (${s.serviceKey})`);
-        const vs = [...(engine.serviceVehicles.get(s.serviceKey) || [])];
+        // Both directions share one fleet: a vehicle finishing the
+        // reverse trip flips at the terminus into this direction,
+        // so on a sparse route this direction can legitimately
+        // have no vehicle en route at the scan instant (GMB 33:
+        // 1 vehicle/direction, 9 min run, 15 min headway) while
+        // the pair is fully served. The invariant is that the
+        // PAIR has vehicles and the board/alight stops sit on
+        // this route-direction in travel order -- checked against
+        // the registry stop list, not whichever vehicle happens
+        // to be running this way right now.
+        const [svcMode, svcIdx] = s.serviceKey.split(":");
+        const svcRoute = registry.routes[Number(svcIdx)];
+        const vs = svcRoute && svcRoute.mode === svcMode
+          ? engine.pairVehicles(svcRoute)
+          : [...(engine.serviceVehicles.get(s.serviceKey) || [])];
         check(vs.length > 0, `${label} #${a.id} no vehicle serves ${s.serviceKey}`);
-        if (vs.length) {
+        if (svcRoute && svcRoute.mode === svcMode) {
+          const bStop = registry.stops[svcRoute.stops[s.boardCanonical]];
+          const alStop = registry.stops[svcRoute.stops[s.alightCanonical]];
+          check(!!bStop && !!alStop, `${label} #${a.id} board/alight stop not on route ${s.serviceKey}`);
+          if (bStop && alStop) {
+            check(s.alightCanonical > s.boardCanonical,
+              `${label} #${a.id} wrong direction on ${s.serviceKey} (board ${s.boardCanonical} alight ${s.alightCanonical})`);
+            check(kmBetween(bStop, s.boardStop) < 0.05 && kmBetween(alStop, s.alightStop) < 0.05,
+              `${label} #${a.id} board/alight mismatch on ${s.serviceKey}`);
+          }
+        } else if (vs.length) {
           const v = vs[0];
           const b = v.stops.find((x) => x.canonicalIdx === s.boardCanonical);
           const al = v.stops.find((x) => x.canonicalIdx === s.alightCanonical);

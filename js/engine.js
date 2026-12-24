@@ -4232,32 +4232,100 @@ export class PulseEngine {
     return key;
   }
 
-  // Ferry pair helpers: both directions share one vessel fleet.
-  ferryPair(route) {
+  // Route-direction pair helpers: both directions of a route share
+  // ONE vehicle fleet. A vehicle finishing a trip flips at the
+  // terminus and departs back as the reverse-direction service, so
+  // the fleet total is the sum of the two direction targets and the
+  // split between directions drifts as vehicles flip. Managing each
+  // direction separately (the old behaviour) meant a sparse route
+  // (e.g. GMB 33: 9 min run, 15 min headway, 1 vehicle per
+  // direction) showed 0 vehicles one way and 2 the other after a
+  // flip, and rebalance/ensureService then spawned a replacement
+  // and retired the "excess" -- fleet churn for a normal timetable
+  // state. A direction with no vehicle en route right now is not
+  // unserved: its next departure is the pair vehicle flipping at
+  // the terminus, exactly like the real shuttle.
+  routePair(route) {
     const reverse = openRegistry.routes[route.reverseIdx];
-    return reverse && reverse !== route ? reverse : null;
+    // Only mutual pairs share a fleet; variant routes that pair
+    // asymmetrically (same termini, different stopping patterns)
+    // keep managing themselves.
+    if (!reverse || reverse === route || reverse.mode !== route.mode) return null;
+    // Ferries keep the original any-reverse pairing (their
+    // pairCount is already a whole-fleet size); other modes only
+    // share a fleet on a mutual pair.
+    if (route.mode !== "ferry" && reverse.reverseIdx !== route.idx) return null;
+    return reverse;
   }
 
-  ferryPairVehicles(route) {
+  pairVehicles(route) {
     const out = [];
-    for (const r of [route, this.ferryPair(route)]) {
+    for (const r of [route, this.routePair(route)]) {
       if (!r) continue;
-      for (const v of this.serviceVehicles.get(`ferry:${r.idx}:1`) || []) out.push(v);
+      for (const v of this.serviceVehicles.get(`${r.mode}:${r.idx}:1`) || []) out.push(v);
     }
     return out;
   }
 
-  // Spawn a ferry pair's whole fleet, alternating directions so
-  // vessels are spread over the round trip (a single vessel starts
-  // in one direction and flips at the terminus like the real boat).
-  spawnFerryPair(route, total, { atTerminus = false } = {}) {
-    const reverse = this.ferryPair(route);
-    const current = this.ferryPairVehicles(route).filter((v) => !v.retiring).length;
+  // Total fleet target for the pair at the current time. Ferries
+  // already plan pairCount as the whole-fleet size; other modes
+  // plan per direction, so the pair total is the sum.
+  pairFleetTarget(route) {
+    const reverse = this.routePair(route);
+    const plan = this.fleetPlan(route);
+    const revPlan = reverse ? this.fleetPlan(reverse) : null;
+    if (route.mode === "ferry") {
+      return {
+        plan, revPlan, reverse,
+        target: Math.max(
+          plan.inService ? plan.pairCount : 0,
+          revPlan?.inService ? revPlan.pairCount : 0,
+        ),
+      };
+    }
+    return {
+      plan, revPlan, reverse,
+      target: (plan.inService ? plan.count : 0)
+        + (revPlan?.inService ? revPlan.count : 0),
+    };
+  }
+
+  // Spawn `total` pair vehicles, filling the direction that is
+  // furthest below its own target first (ferries alternate, as a
+  // single vessel starts in one direction and flips).
+  spawnPairVehicles(route, total, { atTerminus = false, promote = false } = {}) {
+    const reverse = this.routePair(route);
+    if (route.mode === "ferry") {
+      const current = this.pairVehicles(route).filter((v) => !v.retiring).length;
+      for (let i = 0; i < total; i += 1) {
+        const dirRoute = reverse && (current + i) % 2 === 1 ? reverse : route;
+        this.spawnServiceVehicles(dirRoute, 1, { atTerminus });
+      }
+      return;
+    }
+    const { plan, revPlan } = this.pairFleetTarget(route);
+    const wanted = new Map([
+      [route, plan.inService ? plan.count : 0],
+      ...(reverse ? [[reverse, revPlan.inService ? revPlan.count : 0]] : []),
+    ]);
     for (let i = 0; i < total; i += 1) {
-      const dirRoute = reverse && (current + i) % 2 === 1 ? reverse : route;
-      this.spawnServiceVehicles(dirRoute, 1, { atTerminus });
+      let dirRoute = route;
+      let worst = -Infinity;
+      for (const [r, want] of wanted) {
+        const have = [...(this.serviceVehicles.get(`${r.mode}:${r.idx}:1`) || [])]
+          .filter((v) => !v.retiring).length;
+        if (want - have > worst) { worst = want - have; dirRoute = r; }
+      }
+      const lightweight = dirRoute.mode === "bus" || dirRoute.mode === "minibus";
+      this.spawnServiceVehicles(dirRoute, 1,
+        { lightweight: lightweight && !promote, atTerminus });
     }
   }
+
+  // Ferry pair helpers kept as thin aliases (callers/tests).
+  ferryPair(route) { return this.routePair(route); }
+  ferryPairVehicles(route) { return this.pairVehicles(route); }
+  spawnFerryPair(route, total, opts = {}) { this.spawnPairVehicles(route, total, opts); }
 
   ensureService(route, { promote = false } = {}) {
     const key = `${route.mode}:${route.idx}:1`;
@@ -4266,30 +4334,23 @@ export class PulseEngine {
       if (promote) this.promoteService(key);
       return key;
     }
-    if (route.mode === "ferry" && this.ferryPairVehicles(route).length) {
-      // The pair's vessel(s) are currently sailing the other
-      // direction; that IS this direction's service, arriving by
-      // flipping at the terminus. Do not spawn a second boat.
+    const { target, reverse } = this.pairFleetTarget(route);
+    const current = this.pairVehicles(route).filter((v) => !v.retiring).length;
+    if (target < 1) {
+      // Neither direction is in service at this hour. A pair
+      // vehicle still finishing its last trip counts as serving.
+      return current > 0 ? key : null;
+    }
+    if (current >= target) {
+      // The pair fleet is complete; this direction's next vehicle
+      // is currently running the reverse trip and flips at the
+      // terminus. Do not spawn a duplicate (the old per-direction
+      // check did, inflating sparse-route fleets after every flip).
+      if (promote && reverse) this.promoteService(`${reverse.mode}:${reverse.idx}:1`);
       return key;
     }
-    const plan = this.fleetPlan(route);
-    if (!plan.inService || (route.mode === "ferry" ? plan.pairCount < 1 : plan.count < 1)) {
-      // Ferry direction outside its own window but the reverse is
-      // in service (first/last asymmetry): spawn from the reverse.
-      const reverse = route.mode === "ferry" ? this.ferryPair(route) : null;
-      const revPlan = reverse ? this.fleetPlan(reverse) : null;
-      if (reverse && revPlan.inService && revPlan.pairCount >= 1) {
-        this.spawnFerryPair(reverse, revPlan.pairCount);
-        return key;
-      }
-      return null;
-    }
-    if (route.mode === "ferry") {
-      this.spawnFerryPair(route, plan.pairCount);
-      return key;
-    }
-    const lightweight = route.mode === "bus" || route.mode === "minibus";
-    this.spawnServiceVehicles(route, plan.count, { lightweight: lightweight && !promote });
+    this.spawnPairVehicles(route, target - current, { promote });
+    if (promote) this.promoteService(key);
     return key;
   }
 
@@ -4297,6 +4358,9 @@ export class PulseEngine {
   // after the peak, excess vehicles retire at the terminus (never
   // vanish mid-route, never with simulated passengers aboard); as
   // service builds up, new vehicles depart from the terminus.
+  // Managed per direction PAIR (see routePair): only the pair
+  // total is compared with the target, never the instantaneous
+  // split, which flips legitimately move around.
   rebalanceFleet() {
     this._fleetQueue = 0;
     while (this._fleetQueue != null) this.rebalanceFleetChunk(Infinity);
@@ -4309,44 +4373,17 @@ export class PulseEngine {
     const end = Math.min(routes.length, (this._fleetQueue || 0) + perTick);
     for (let ri = this._fleetQueue || 0; ri < end; ri += 1) {
       const route = routes[ri];
-      if (route.mode === "ferry") {
-        // One fleet for the direction pair, processed once (on the
-        // lower index; a self-paired route processes itself).
-        const reverse = this.ferryPair(route);
-        if (reverse && route.idx > reverse.idx) continue;
-        const plan = this.fleetPlan(route);
-        const revPlan = reverse ? this.fleetPlan(reverse) : null;
-        const target = Math.max(
-          plan.inService ? plan.pairCount : 0,
-          revPlan?.inService ? revPlan.pairCount : 0,
-        );
-        const vessels = this.ferryPairVehicles(route);
-        const current = vessels.filter((v) => !v.retiring).length;
-        if (target > current) {
-          this.spawnFerryPair(route, target - current, { atTerminus: current > 0 });
-        } else if (target < current) {
-          let excess = current - target;
-          for (const v of vessels.filter((x) => !x.retiring && x.passengers.size === 0)) {
-            if (excess <= 0) break;
-            v.retiring = true;
-            excess -= 1;
-          }
-        }
-        for (const v of vessels) v.headwayMins = plan.headway || v.headwayMins;
-        continue;
-      }
-      const key = `${route.mode}:${route.idx}:1`;
-      const set = this.serviceVehicles.get(key);
-      const current = set ? [...set].filter((v) => !v.retiring).length : 0;
-      const plan = this.fleetPlan(route);
-      const target = plan.inService ? plan.count : 0;
+      const reverse = this.routePair(route);
+      // One fleet for the pair, processed once on the lower index.
+      if (reverse && route.idx > reverse.idx) continue;
+      const { target, plan } = this.pairFleetTarget(route);
+      const vehicles = this.pairVehicles(route);
+      const current = vehicles.filter((v) => !v.retiring).length;
       if (target > current) {
-        const lightweight = route.mode === "bus" || route.mode === "minibus";
-        this.spawnServiceVehicles(route, target - current,
-          { lightweight, atTerminus: current > 0 });
-      } else if (target < current && set) {
+        this.spawnPairVehicles(route, target - current, { atTerminus: current > 0 });
+      } else if (target < current) {
         let excess = current - target;
-        const candidates = [...set]
+        const candidates = vehicles
           .filter((v) => !v.retiring && v.passengers.size === 0)
           .sort((a, b) => (b.lightweight - a.lightweight));
         for (const v of candidates) {
@@ -4355,7 +4392,7 @@ export class PulseEngine {
           excess -= 1;
         }
       }
-      if (set) for (const v of set) v.headwayMins = plan.headway || v.headwayMins;
+      for (const v of vehicles) v.headwayMins = plan.headway || v.headwayMins;
     }
     this._fleetQueue = end >= routes.length ? null : end;
   }
