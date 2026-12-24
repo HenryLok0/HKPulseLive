@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName } from "./data.js?v=20261225h";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName } from "./data.js?v=20261225n";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261225h";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225h";
-import { PulseRenderer } from "./render.js?v=20261225h";
-import { loadLand } from "./land.js?v=20261225h";
-import { loadRoads } from "./roads.js?v=20261225h";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225h";
+} from "./apis.js?v=20261225n";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225n";
+import { PulseRenderer } from "./render.js?v=20261225n";
+import { loadLand } from "./land.js?v=20261225n";
+import { loadRoads } from "./roads.js?v=20261225n";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225n";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261225h"),
-      import("./plus.js?v=20261225h"),
+      import("./features.js?v=20261225n"),
+      import("./plus.js?v=20261225n"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261225h";
-import { relationBetween } from "./household.js?v=20261225h";
+} from "./details.js?v=20261225n";
+import { relationBetween } from "./household.js?v=20261225n";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261225h";
+} from "./reliability.js?v=20261225n";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261225h";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261225h";
+import { initApp9, loadingWords } from "./app9.js?v=20261225n";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261225n";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -1176,6 +1176,7 @@ function updateStats() {
       btn.onclick = () => {
         const d = DISTRICTS.find((x) => x.id === btn.dataset.id);
         state.follow = null;
+        syncFollowButtons();
         $("followBanner").classList.add("hidden");
         renderer.flyToDistrict(d);
       };
@@ -1364,12 +1365,17 @@ function markEventStatus(ok, detail) {
 }
 
 let followGeneration = 0;
+function syncFollowButtons() {
+  const btn = $("btnUnfollow");
+  if (btn) btn.disabled = !state.follow;
+}
 async function followAgent(agent) {
   if (!agent) return;
   const generation = ++followGeneration;
   if (isMobile()) closePanels();
   // Single source of truth: follow + selected always move together.
   state.follow = agent;
+  syncFollowButtons();
   state.selected = agent;
   state.selectedVehicle = null;
   renderer.selectedVehicle = null;
@@ -2117,9 +2123,11 @@ function bindUi() {
   $("btnUnfollow").onclick = () => {
     followGeneration += 1;
     state.follow = null;
+    syncFollowButtons();
     $("followBanner").classList.add("hidden");
     renderer.exitFollow();
   };
+  syncFollowButtons();
   $("btnClearEvent").onclick = clearEvents;
   $("btnLeft").onclick = () => togglePanel("left");
   $("btnRight").onclick = () => togglePanel("right");

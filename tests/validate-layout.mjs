@@ -244,6 +244,34 @@ check(/followStyle\(this\.basemapMode\)/.test(renderJs),
 check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
   "3D ground tile failure swaps to fallback provider");
 
+/* ---- 3D occlusion ghosting guards ------------------------------- */
+{
+  const { buildingOccludes, ghostAlpha, occlusionBudget } =
+    await import("../js/render.js?v=20261225n").catch(() => ({}));
+  check(typeof buildingOccludes === "function", "occlusion helper exported");
+  if (buildingOccludes) {
+    check(buildingOccludes(400, 460) === true, "building in front occludes marker");
+    check(buildingOccludes(400, 320) === false, "tall building behind marker does not ghost it");
+    check(buildingOccludes(400, 402) === false, "building front edge at marker depth does not ghost");
+    check(ghostAlpha(false) === 1 && ghostAlpha(true) < 0.4 && ghostAlpha(true, true) > ghostAlpha(true),
+      "occluded ghost alpha, priority marker more visible");
+    const phone = occlusionBudget(true, false, 0);
+    const desktop = occlusionBudget(false, false, 0);
+    check(phone.maxChecks < desktop.maxChecks && phone.intervalMs > desktop.intervalMs,
+      "phone occlusion query budget smaller and slower than desktop");
+    check(occlusionBudget(true, false, 3).maxChecks < phone.maxChecks,
+      "degraded quality shrinks occlusion budget");
+  }
+  check(/queryRenderedFeatures\(\[pt\.x, pt\.y\]/.test(renderJs)
+    && renderJs.includes('layers: ["buildings-3d"]'),
+    "occlusion queries rendered buildings layer");
+  check(renderJs.includes("refreshOcclusion") && renderJs.includes("awakeGhost")
+    && renderJs.includes("frameStats.occluded"),
+    "vehicles and citizens ghost when occluded in 3D");
+  check(!/refreshOcclusion[\s\S]{0,200}requestAnimationFrame/.test(renderJs),
+    "occlusion refresh is throttled, not per frame");
+}
+
 /* ---- SEO guards: discoverability without trackers ---------------- */
 check(/<title>[^<]*香港即時地圖[^<]*<\/title>/.test(html), "title carries search intent (香港即時地圖)");
 check(/香港即時地圖同人口模擬/.test(html) && /Hong Kong live map and city simulation/.test(html),
@@ -264,7 +292,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225h").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225n").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -300,6 +328,16 @@ check(/\.top-actions \.settings-btn\{[^}]*min-width:44px;min-height:44px/.test(c
 check(featuresJs.includes('openSheet("settings")'), "settings button opens settings sheet");
 for (const id of ["featBasemap","featLang","featTier","featBalance","featBattery","featLowEnd","featSound","featFont","featRm","featReset"])
   check(featuresJs.includes(`id="${id}"`), `settings consolidates ${id}`);
+
+
+/* ---- follow group left of search ---------------------------------- */
+check(html.indexOf('class="follow-group"') > -1 && html.indexOf('class="follow-group"') < html.indexOf('id="btnSearch"'), "follow group sits left of search in top bar");
+check((html.match(/id="btnFollow"/g) || []).length === 1 && (html.match(/id="btnUnfollow"/g) || []).length === 1, "exactly one random-follow and one stop-following button");
+check(/id="btnUnfollow"[^>]*disabled/.test(html), "stop-following starts disabled when not tracking");
+check(/\.follow-group\{display:flex/.test(css) && /\.top-actions \.follow-btn\{[^}]*min-height:44px/.test(css), "follow group boxed, 44px targets");
+check(/@media \(max-width:699px\)[\s\S]*?\.follow-group\{flex:/.test(css), "follow group responsive on phone");
+check(featuresJs.includes('randomFollow: "隨機追蹤一位"') && featuresJs.includes('randomFollow: "随机追踪一位"') && featuresJs.includes('randomFollow: "Follow a random citizen"'), "follow labels trilingual");
+check(featuresJs.includes('unfollow: "取消追蹤"') && featuresJs.includes('unfollow: "取消追踪"') && featuresJs.includes('unfollow: "Stop following"'), "unfollow labels trilingual");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);

@@ -4,14 +4,14 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225h";
-import { APP_VERSION } from "./reliability.js?v=20261225h";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225n";
+import { APP_VERSION } from "./reliability.js?v=20261225n";
 
 export { APP_VERSION };
 
 const STR = {
   "zh-HK": {
-    more: "更多", share: "分享", search: "搜尋", cityData: "城市數據",
+    more: "更多", share: "分享", search: "搜尋", cityData: "城市數據", followGroup: "追蹤市民", randomFollow: "隨機追蹤一位", randomFollowShort: "隨機追蹤", unfollow: "取消追蹤", unfollowShort: "取消",
     liveInfo: "實時資訊", close: "關閉", calibration: "校準", freshness: "數據新鮮度",
     compare: "地區比較", scenario: "如果情境", replay: "時間回放", settings: "設定",
     changelog: "有咩新", copy: "複製", copied: "已複製", copyLink: "複製分享連結",
@@ -24,7 +24,7 @@ const STR = {
     citizenTier: "模擬市民數量", tierAuto: "自動（按裝置同流暢度）", balanced: "平衡顯示（市民按代表人口、車輛按載客量加權）", battery: "慳電模式（每秒 20 格，重新載入）", lowEnd: "低階裝置模式（減少市民同特效，重新載入）", sound: "環境聲", resetPrefs: "重設所有偏好", resetDone: "已重設，重新載入中…", reloadNote: "市民數量、慳電同低階模式改咗會重新載入，時間同視角會保留。",
   },
   "zh-CN": {
-    more: "更多", share: "分享", search: "搜索", cityData: "城市数据",
+    more: "更多", share: "分享", search: "搜索", cityData: "城市数据", followGroup: "追踪市民", randomFollow: "随机追踪一位", randomFollowShort: "随机追踪", unfollow: "取消追踪", unfollowShort: "取消",
     liveInfo: "实时信息", close: "关闭", calibration: "校准", freshness: "数据新鲜度",
     compare: "地区比较", scenario: "假设情景", replay: "时间回放", settings: "设置",
     changelog: "有什么新", copy: "复制", copied: "已复制", copyLink: "复制分享链接",
@@ -37,7 +37,7 @@ const STR = {
     citizenTier: "模拟市民数量", tierAuto: "自动（按设备和流畅度）", balanced: "平衡显示（市民按代表人口、车辆按载客量加权）", battery: "省电模式（每秒 20 格，重新载入）", lowEnd: "低阶设备模式（减少市民和特效，重新载入）", sound: "环境声", resetPrefs: "重设所有偏好", resetDone: "已重设，重新载入中…", reloadNote: "市民数量、省电和低阶模式更改后会重新载入，时间和视角会保留。",
   },
   en: {
-    more: "More", share: "Share", search: "Search", cityData: "City data",
+    more: "More", share: "Share", search: "Search", cityData: "City data", followGroup: "Follow a citizen", randomFollow: "Follow a random citizen", randomFollowShort: "Random", unfollow: "Stop following", unfollowShort: "Stop",
     liveInfo: "Live info", close: "Close", calibration: "Calibration", freshness: "Data freshness",
     compare: "Compare districts", scenario: "What-if", replay: "Time replay", settings: "Settings",
     changelog: "What's new", copy: "Copy", copied: "Copied", copyLink: "Copy share link",
@@ -52,6 +52,14 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261225n", date: "2026-12-24",
+    items: [
+      "3D 街區遮擋半透明：車輛同市民俾建築物遮住嗰陣會變半透明虛線輪廓，唔再實色穿過大廈；睇得見嘅照常實色，選中目標遮住都會以虛線圈提示",
+      "「隨機追蹤一位」同「取消追蹤」搬到頂欄搜尋左邊成組顯示，桌面、平板、手機都撳得到；未追蹤任何人嗰陣取消掣會停用，手機底部「跟一位市民」照常",
+      "西灣河–觀塘渡輪修正做一架船來回：真實班表每30分鐘一班、航程約15分鐘、兩邊開船時間相差15分鐘，本身就係單船調頭；之前停泊時間估太長，畫面出現兩架船同時喺海中心相遇",
+    ],
+  },
   {
     version: "20261225h", date: "2026-12-24",
     items: [

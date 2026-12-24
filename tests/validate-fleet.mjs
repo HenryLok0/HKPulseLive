@@ -7,9 +7,9 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadOpenData, registry } from "../js/opendata.js?v=20261225h";
-import { PulseEngine } from "../js/engine.js?v=20261225h";
-import { operatorLabel } from "../js/data.js?v=20261225h";
+import { loadOpenData, registry } from "../js/opendata.js?v=20261225n";
+import { PulseEngine } from "../js/engine.js?v=20261225n";
+import { operatorLabel } from "../js/data.js?v=20261225n";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.window = { innerWidth: 1280 };
@@ -142,6 +142,22 @@ for (const v of engine.vehicles) {
   const samPlan = engine.fleetPlan(samKa[0]);
   console.log(`Sai Wan Ho-Sam Ka Tsuen pairCount ${samPlan.pairCount} (cycle/headway)`);
   check(samPlan.pairCount === 1, `Sam Ka Tsuen should be single-vessel, got ${samPlan.pairCount}`);
+  // Sai Wan Ho-Kwun Tong is also a single-vessel shuttle: 15 min
+  // crossing, 30 min headway, departures offset by 15 min at each
+  // end (Kwun Tong :18/:48, Sai Wan Ho :03/:33). It must never
+  // show two boats meeting mid-harbour.
+  const swhKt = registry.routes.filter((r) => r.mode === "ferry" && /西灣河/.test(r.name) && /觀塘/.test(r.name));
+  check(swhKt.length === 2, `Sai Wan Ho-Kwun Tong directions ${swhKt.length}`);
+  for (const hour of [8, 13, 18]) {
+    at(hour);
+    const plan = engine.fleetPlan(swhKt[0]);
+    console.log(`Sai Wan Ho-Kwun Tong ${hour}:00 pairCount ${plan.pairCount} (run ${plan.oneWayMins}min headway ${plan.headway}min)`);
+    check(plan.pairCount === 1, `Sai Wan Ho-Kwun Tong ${hour}:00 should be single-vessel, got ${plan.pairCount}`);
+  }
+  at(13);
+  const swhVessels = engine.ferryPairVehicles(swhKt[0]).filter((v) => !v.retiring);
+  console.log(`Sai Wan Ho-Kwun Tong spawned vessels ${swhVessels.length}`);
+  check(swhVessels.length === 1, `Sai Wan Ho-Kwun Tong spawned ${swhVessels.length} vessels, expected 1`);
   let pairRoutes = 0; let singleVessel = 0; let ferryTotal = 0;
   const seenPairs = new Set();
   for (const r of registry.routes.filter((x) => x.mode === "ferry")) {

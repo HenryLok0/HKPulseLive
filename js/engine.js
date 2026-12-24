@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261225h";
+} from "./data.js?v=20261225n";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261225h";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225h";
+} from "./land.js?v=20261225n";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225n";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261225h";
+} from "./opendata.js?v=20261225n";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261225h";
+} from "./details.js?v=20261225n";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261225h";
+} from "./household.js?v=20261225n";
 
 function mulberry32(seed) {
   return function rand() {
@@ -4122,7 +4122,13 @@ export class PulseEngine {
       const avg = this.avgKmh(route.mode, null, stops[0], stops[stops.length - 1]);
       oneWayMins = (km / Math.max(6, avg)) * 60;
     }
-    const layoverMins = route.mode === "mtr" ? 4 : route.mode === "ferry" ? 8 : 5;
+    // Ferry turnaround is short (modelled estimate, 3 min): the
+    // published GTFS journey time already absorbs berthing slack.
+    // An 8 min layover doubled single-vessel shuttles whose
+    // timetable proves one boat (Sai Wan Ho-Kwun Tong: 15 min
+    // crossing, departures offset by exactly 15 min at each end,
+    // 30 min headway -> one vessel; 2*(15+8)/30 rounded to 2).
+    const layoverMins = route.mode === "mtr" ? 4 : route.mode === "ferry" ? 3 : 5;
     // Fleet builds up after first departure and winds down before
     // last arrival instead of appearing/disappearing all at once.
     let ramp = 1;
@@ -4133,7 +4139,7 @@ export class PulseEngine {
     // count is round-trip cycle / headway for the PAIR, not a
     // minimum of one per direction. Rounding per direction doubled
     // single-vessel routes (e.g. Sai Wan Ho–Sam Ka Tsuen: 10 min
-    // run + 8 layover = 36 min cycle, 30 min headway -> 1 vessel,
+    // run + 3 layover = 26 min cycle, 30 min headway -> 1 vessel,
     // not 1 each way). count stays the per-direction share so fleet
     // totals sum correctly; pairCount is the integer fleet size.
     const pairCount = route.mode === "ferry"
