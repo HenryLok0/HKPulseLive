@@ -130,7 +130,7 @@ export class PulseRenderer {
       // release; no fade/marker zoom animation competing for frames.
       zoomSnap: this._touchEarly ? 0.25 : 1,
       zoomDelta: this._touchEarly ? 0.5 : 1,
-      fadeAnimation: !this._touchEarly,
+      fadeAnimation: true, // tiles fade in instead of flashing/pop-in on zoom
       markerZoomAnimation: !this._touchEarly,
       zoomAnimationThreshold: 4,
       // Vector layers (MTR lines, district markers) on canvas on
@@ -170,9 +170,14 @@ export class PulseRenderer {
       maxZoom: 19,
       // Do not fetch/decode new tiles mid-pinch on touch devices:
       // existing tiles scale during the gesture, fresh on idle.
-      updateWhenZooming: !this._touchEarly,
+      // No tile fetch mid-zoom on any device: existing tiles scale
+      // during the gesture, fresh tiles fade in on idle (no flash).
+      updateWhenZooming: false,
       updateWhenIdle: true,
-      keepBuffer: this._touchEarly ? 1 : 2,
+      keepBuffer: 2,
+      // Esri dark-gray canvas tops out at z16: upscale beyond it
+      // instead of fetching (and flashing) missing tiles.
+      maxNativeZoom: this.basemapMode === "dark" ? 16 : 19,
     });
     this.light.on("tileerror", () => {
       this.tileErrors += 1;
@@ -199,6 +204,9 @@ export class PulseRenderer {
     this.light.addTo(this.map);
     this.basemapRef = null;
     if (this.basemapMode === "dark") this._addDarkRef();
+    // Idle-preload next-zoom tiles so pinch-in finds them cached
+    // instead of flashing blank/dark gaps while they load.
+    this.map.on("moveend zoomend", () => this._scheduleTilePreload());
     L.control.zoom({ position: "bottomright" }).addTo(this.map);
     // Phone basemap tint: a translucent navy layer between the tile
     // pane (z 200) and the vector overlay pane (z 400). See
@@ -556,6 +564,34 @@ export class PulseRenderer {
     this._basemapNoticeTimer = setTimeout(() => el.remove(), 8000);
   }
 
+  _scheduleTilePreload() {
+    clearTimeout(this._tilePreloadTimer);
+    this._tilePreloadTimer = setTimeout(() => {
+      const run = () => this._preloadAdjacentZoom();
+      if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 2000 });
+      else run();
+    }, 600);
+  }
+
+  _preloadAdjacentZoom() {
+    const z = Math.round(this.map.getZoom()) + 1;
+    const maxNative = this.light.options.maxNativeZoom ?? 19;
+    if (z > maxNative || this.basemapFallback) return;
+    const b = this.map.getBounds();
+    const n = 2 ** z;
+    const x0 = Math.floor(((b.getWest() + 180) / 360) * n);
+    const x1 = Math.floor(((b.getEast() + 180) / 360) * n);
+    const lat2y = (lat) => Math.floor(
+      ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * n);
+    const y0 = lat2y(b.getNorth()); const y1 = lat2y(b.getSouth());
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 24) return; // cap: viewport tiles only
+    const template = this._basemapUrls[this.basemapMode];
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const img = new Image();
+      img.src = template.replace("{z}", z).replace("{x}", x).replace("{y}", y);
+    }
+  }
+
   _setAttribution(text) {
     if (this._currentAttribution === text) return;
     this.map.attributionControl?.removeAttribution(this._currentAttribution);
@@ -566,7 +602,7 @@ export class PulseRenderer {
   _addDarkRef() {
     // Dark-gray reference layer carries the labels/roads detail.
     this.basemapRef = L.tileLayer(this._basemapUrls.darkRef,
-      { maxZoom: 19, updateWhenZooming: !this._touchEarly, updateWhenIdle: true, keepBuffer: this._touchEarly ? 1 : 2 });
+      { maxZoom: 19, maxNativeZoom: 16, updateWhenZooming: false, updateWhenIdle: true, keepBuffer: 2 });
     this.basemapRef.addTo(this.map);
   }
 
@@ -577,6 +613,7 @@ export class PulseRenderer {
     this.tileErrors = 0;
     const pane = this.map.getPane("tilePane");
     if (pane) pane.style.filter = "";
+    this.light.options.maxNativeZoom = this.basemapMode === "dark" ? 16 : 19;
     this.light.setUrl(this._basemapUrls[this.basemapMode]);
     this._setAttribution(this._basemapAttribution[this.basemapMode]);
     if (this.basemapRef) { this.map.removeLayer(this.basemapRef); this.basemapRef = null; }
