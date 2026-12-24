@@ -209,6 +209,17 @@ check(/setBasemapMode/.test(renderJs) && /featBasemap/.test(featuresJs),
 check(/basemapDark/.test(featuresJs) && /Dark \(black & white\)/.test(featuresJs),
   "basemap toggle trilingual");
 
+/* ---- 3D ground guards: ground plane always visible ------------- */
+check(/id: "ground-bg", type: "background"/.test(renderJs),
+  "3D style has always-visible background ground layer");
+check(renderJs.indexOf('"ground-bg"') < renderJs.indexOf('"buildings-3d"') &&
+      renderJs.indexOf('"ground-water"') < renderJs.indexOf('"ground-raster"'),
+  "3D layer order: background, vector water/land, raster, buildings");
+check(/followStyle\(this\.basemapMode\)/.test(renderJs),
+  "3D ground follows dark/colour basemap setting");
+check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
+  "3D ground tile failure swaps to fallback provider");
+
 /* ---- SEO guards: discoverability without trackers ---------------- */
 check(/<title>[^<]*香港即時地圖[^<]*<\/title>/.test(html), "title carries search intent (香港即時地圖)");
 check(/香港即時地圖同人口模擬/.test(html) && /Hong Kong live map and city simulation/.test(html),
@@ -229,7 +240,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225f").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261225g").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));

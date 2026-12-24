@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225f";
-import { APP_VERSION } from "./reliability.js?v=20261225f";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225g";
+import { APP_VERSION } from "./reliability.js?v=20261225g";
 
 export { APP_VERSION };
 
@@ -53,14 +53,20 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261225f", date: "2026-12-24",
+    version: "20261225g", date: "2026-12-24",
+    items: [
+      "3D 地面唔再消失：加咗永遠顯示嘅地面底層同海岸線，圖磚載入失敗會自動切換後備地圖，建築物唔會再浮喺黑畫面；3D 底圖跟返暗色／彩色設定",
+    ],
+  },
+  {
+    version: "20261225g", date: "2026-12-24",
     items: [
       "活動分佈「避風雨」改名「天氣影響」：分佈圖保持簡潔，市民卡會寫明具體原因，例如颱風留家、紅雨喺商場避雨、酷熱避暑",
       "市民卡加月入（模型估計）：按職銜用統計處 2025 年薪酬調查中位數校準，可按月入範圍篩選同搜尋，校準面板有中位數對照",
     ],
   },
   {
-    version: "20261225f", date: "2026-12-24",
+    version: "20261225g", date: "2026-12-24",
     items: [
       "真實感批次：口岸假日排隊節奏、港鐵繁忙方向更擠迫反方向更空、落雨酷熱寒冷改變市民去向、出糧前後消費節奏（估計）、完整校曆（暑假、農曆新年、復活節、考試季）、演唱會散場經車站一波波走、夜更交更時段集中、週末離島渡輪碼頭排隊",
       "加速唔再卡頓：10x／60x／10 分鐘每秒／1 小時每秒改做時間切片，市民重排同車輛更新分攤到每格畫面，面板刷新減頻，畫面保持順暢",
@@ -69,7 +75,7 @@ const CHANGELOG = [
     ],
   },
   {
-    version: "20261225f", date: "2026-12-24",
+    version: "20261225g", date: "2026-12-24",
     items: [
       "頂欄搜尋、城市數據、實時資訊、分享、探索、更多喺桌面、平板、手機全部顯示返，唔再俾大螢幕隱藏",
       "唔再自己重新載入：畫面慢嗰陣改做提示你選擇減少市民數量，唔會未經同意重新載入；更新版本、改畫質、慳電模式重新載入前會記住時間、視角同選中市民，返嚟唔使由頭嚟過",
