@@ -506,3 +506,193 @@ export function soloShare(activity, rest) {
   };
   return table[activity] ?? 0.8;
 }
+
+/* ---------------- city-life details batch 3 (13 items) ----------------
+ * All shares/timings are labelled model estimates from Hong Kong
+ * rhythms and public arrangements (EDB rainstorm class suspension,
+ * HKJC regular race days, HKO signals). Live signal state comes from
+ * world.liveWarnings when present; otherwise simulated. */
+const L3 = (zh, cn, en) => ({ "zh-HK": zh, "zh-CN": cn, en });
+
+// 1. Crowded MTR standing + seat yielding.
+export function mtrSeatNote(agent, loadRatio = 0, mode = "", lang = detLang()) {
+  if (agent.activity !== "commute" || !/mtr|lrt|港鐵|地鐵/i.test(String(mode))) return null;
+  if (agent.age >= 65 || agent.pregnant || agent.mobilityAid) {
+    return hash01(agent.id * 211) < 0.72
+      ? pick(L3("有人讓座俾佢", "有人让座给她／他", "Someone offered them a seat"), lang)
+      : pick(L3("企喺優先座旁邊等位", "站在优先座旁边等位", "Standing by the priority seats"), lang);
+  }
+  if (loadRatio > 0.75) return pick(L3("車廂逼滿，企到貼住車門", "车厢挤满，贴着车门站", "Packed carriage, standing by the doors"), lang);
+  if (loadRatio > 0.45) return pick(L3("企位為主，扶住扶手", "以站位为主，扶着扶手", "Standing, holding the rail"), lang);
+  return pick(L3("有位坐，碌住手機", "有座位，刷着手机", "Seated, scrolling their phone"), lang);
+}
+
+// 2. Cha chaan teng lunch: queue, table-sharing, order slang.
+const CCT_ORDERS = [
+  L3("凍檸茶走冰少甜", "冻柠茶去冰少甜", "Iced lemon tea, no ice, less sweet"),
+  L3("奶茶走糖", "奶茶不加糖", "Milk tea, no sugar"),
+  L3("常餐炒蛋多士烘底", "常餐炒蛋多士烘底", "Set meal, scrambled eggs, toast well done"),
+  L3("沙嗲牛麵加底", "沙嗲牛面加面底", "Satay beef noodles, extra noodles"),
+  L3("鴛鴦少奶", "鸳鸯少奶", "Yuenyeung, less milk"),
+  L3("菠蘿油凍啡走甜", "菠萝油冻啡不加糖", "Pineapple bun with butter, iced coffee no sugar"),
+];
+export function chaChaanNote(agent, hour = 12, lang = detLang()) {
+  if (agent.activity !== "meals") return null;
+  const lunch = hour >= 11.5 && hour < 14.5;
+  const tea = hour >= 14.5 && hour < 17.5;
+  if (!lunch && !tea && !(hour >= 7 && hour < 10.5)) return null;
+  const order = pick(CCT_ORDERS[Math.floor(hash01(agent.id * 223 + Math.floor(hour)) * CCT_ORDERS.length)], lang);
+  const sharing = lunch && hash01(agent.id * 227) < 0.55;
+  const queued = lunch && hash01(agent.id * 229) < 0.4;
+  const parts = [
+    queued ? pick(L3("門口排咗一陣隊", "门口排了一会儿队", "Queued at the door a while"), lang) : null,
+    sharing ? pick(L3("同人搭枱", "与人拼桌", "Sharing a table"), lang) : null,
+    `${pick(L3("落單", "下单", "Ordered"), lang)}：${order}`,
+  ].filter(Boolean);
+  return parts.join(" · ");
+}
+
+// 3. Wet-market pre-closing discount rush.
+export const marketDiscountHour = (hour) => hour >= 17.5 && hour < 19.5;
+export function marketNote(agent, hour = 12, lang = detLang()) {
+  if (!/街市/.test(String(agent.place || "")) || agent.activity !== "shop") return null;
+  if (marketDiscountHour(hour)) return pick(L3("趕收檔前減價，菜檔叫賣平賣", "赶收档前减价，菜档叫卖", "Pre-closing discounts, stalls calling out deals"), lang);
+  if (hour >= 6 && hour < 9) return pick(L3("晨早買餸，揀最新鮮嗰批", "清早买菜，挑最新鲜的", "Early shopping for the freshest batch"), lang);
+  return null;
+}
+
+// 4. Weekend hiking / camping by weather.
+export function hikingFlow(date, world = {}, lang = detLang()) {
+  const rest = [0, 6].includes(date.getDay()) || world.holiday;
+  const wet = (world.rainstorm || 0) >= 1 || (world.rainIntensity || 0) >= 20 || (world.typhoon || 0) >= 3;
+  const level = !rest ? 0.18 : wet ? 0.06 : world.hot ? 0.55 : 0.92;
+  const label = !rest
+    ? pick(L3("平日山徑清靜", "平日山径清静", "Trails quiet on weekdays"), lang)
+    : wet ? pick(L3("落雨，行山人流散晒", "下雨，行山人流散了", "Rain has emptied the trails"), lang)
+      : pick(L3("天氣好，山徑同露營地多人", "天气好，山径与露营地多人", "Fine weather, busy trails and campsites"), lang);
+  return { level, wet, rest: !!rest, label };
+}
+
+// 5. Exam season: DSE (Apr–early May) + school exams (Dec, Jun).
+export function examSeason(date, lang = detLang()) {
+  const m = date.getMonth() + 1; const d = date.getDate();
+  const dse = (m === 4) || (m === 5 && d <= 10);
+  const school = m === 12 || m === 6;
+  if (!dse && !school) return null;
+  return {
+    dse,
+    label: dse
+      ? pick(L3("文憑試期間，考生溫書衝刺", "文凭试期间，考生温习冲刺", "DSE period, candidates revising hard"), lang)
+      : pick(L3("學校考試季，學生溫書", "学校考试季，学生温习", "School exam season, students revising"), lang),
+    libraryLevel: dse ? 0.95 : 0.8,
+  };
+}
+export function libraryNote(agent, date, hour = 12, lang = detLang()) {
+  const ex = examSeason(date, lang);
+  if (!ex || !/圖書館|自修室/.test(String(agent.place || ""))) return null;
+  return hour >= 9 && hour < 22
+    ? pick(L3("自修室爆滿，要等位", "自修室爆满，要等位", "Study room full, waiting for a seat"), lang)
+    : ex.label;
+}
+
+// 6. Graded rainstorm response (EDB/HKO arrangements).
+export function rainstormResponse(level = 0, live = false, lang = detLang()) {
+  if (!level) return null;
+  const src = live
+    ? pick(L3("天文台現行警告", "天文台现行警告", "current HKO warning"), lang)
+    : pick(L3("模擬警告", "模拟警告", "simulated warning"), lang);
+  const body = level >= 3
+    ? pick(L3("黑色暴雨：停工停課，市民留喺室內", "黑色暴雨：停工停课，市民留在室内", "Black rainstorm: work and classes suspended, stay indoors"), lang)
+    : level === 2
+      ? pick(L3("紅色暴雨：學校停課，返工照常但行程延誤", "红色暴雨：学校停课，上班照常但行程延误", "Red rainstorm: classes suspended, work continues with delays"), lang)
+      : pick(L3("黃色暴雨：照常返工返學，留意水浸", "黄色暴雨：照常上班上学，留意水浸", "Amber rainstorm: normal work and school, watch for flooding"), lang);
+  return { level, live, text: `${body}（${src}）`, schoolsClosed: level >= 2, workSuspended: level >= 3 };
+}
+
+// 7. Pre-typhoon preparation.
+export function typhoonPrep(world = {}, hour = 12, lang = detLang()) {
+  const t = world.typhoon || 0;
+  if (t >= 8) return pick(L3("八號風球，窗貼膠紙，留喺室內", "八号风球，窗贴胶纸，留在室内", "Signal 8: windows taped, staying indoors"), lang);
+  if (t >= 1 && hour >= 12 && hour < 22) return pick(L3("風球懸掛，超市搶購物資，返屋企貼窗", "风球悬挂，超市抢购物资，回家贴窗", "Signal hoisted: supermarket rush, taping windows at home"), lang);
+  return null;
+}
+
+// 8. Horse racing: Wed night Happy Valley, Sun Sha Tin (regular
+// pattern; labelled representative — actual fixtures vary, summer
+// break roughly mid-Jul to early Sep).
+export function racingDay(date, lang = detLang()) {
+  const m = date.getMonth() + 1;
+  if ((m === 7 && date.getDate() > 16) || m === 8) return null;
+  const dow = date.getDay();
+  if (dow === 3) return { venue: "happyValley", lat: 22.2700, lng: 114.1820, hours: [18, 23.2],
+    label: pick(L3("跑馬地夜賽", "跑马地夜赛", "Happy Valley night racing"), lang),
+    place: pick(L3("跑馬地馬場", "跑马地马场", "Happy Valley Racecourse"), lang), capacity: 55000 };
+  if (dow === 0) return { venue: "shaTin", lat: 22.4003, lng: 114.2036, hours: [12, 18.2],
+    label: pick(L3("沙田日賽", "沙田日赛", "Sha Tin day racing"), lang),
+    place: pick(L3("沙田馬場", "沙田马场", "Sha Tin Racecourse"), lang), capacity: 80000 };
+  return null;
+}
+
+// 9. Concert/event egress dispersal (representative events only).
+export function egressNote(event, hour = 22, lang = detLang()) {
+  if (!event || hour < event.end || hour > event.end + 1.2) return null;
+  return {
+    venue: event.venue?.name || "",
+    capacity: event.venue?.capacity || event.attendance || 0,
+    text: pick(L3("散場疏散：的士站同巴士站排長龍，港鐵加開班次（模擬推算）",
+      "散场疏散：的士站与巴士站排长龙，港铁加开班次（模拟推算）",
+      "Egress dispersal: taxi and bus queues, extra trains (modelled)"), lang),
+  };
+}
+
+// 10. Dawn logistics / night refuse rounds.
+export function dawnLogistics(hour = 4, lang = detLang()) {
+  const items = [];
+  const add = (zh, cn, en) => items.push(pick(L3(zh, cn, en), lang));
+  if (hour >= 2 && hour < 6) add("批發市場貨車落貨", "批发市场货车卸货", "Wholesale market deliveries");
+  if (hour >= 3 && hour < 6.5) add("街市檔販入貨開檔", "街市档贩入货开档", "Market vendors stocking up");
+  if (hour >= 22 || hour < 5) add("垃圾車夜間收集路線", "垃圾车夜间收集路线", "Night refuse collection rounds");
+  if (hour >= 4 && hour < 7) add("清潔工人掃街洗地", "清洁工人扫街洗地", "Street cleansing under way");
+  return items;
+}
+
+// 12. Encounter moments (proximity supplied by caller from real
+// simulated positions; never invented meetings).
+export function encounterNote(agent, nearby = [], lang = detLang()) {
+  const kin = nearby.find((o) => o.householdId && o.householdId === agent.householdId && o.id !== agent.id);
+  if (kin) return pick(L3(`喺街撞到屋企人${kin.name}`, `在街上碰到家人${kin.name}`, `Bumped into family member ${kin.name}`), lang);
+  const mate = nearby.find((o) => o.workName && o.workName === agent.workName && Math.abs(o.age - agent.age) <= 2 && o.id !== agent.id);
+  if (mate && hash01(agent.id * 239 + mate.id) < 0.3) {
+    return pick(L3(`重遇舊同學${mate.name}`, `重遇旧同学${mate.name}`, `Ran into old classmate ${mate.name}`), lang);
+  }
+  return null;
+}
+
+// 13. City moments album (shareable vignettes by time/weather).
+export function cityMomentAlbum(date, world = {}, lang = detLang()) {
+  const h = date.getHours() + date.getMinutes() / 60;
+  const month = date.getMonth() + 1;
+  const sunset = [17.9, 18.2, 18.4, 18.6, 18.8, 19.0, 19.0, 18.8, 18.4, 18.1, 17.8, 17.7][month - 1];
+  const out = [];
+  const add = (id, zh, cn, en) => out.push({ id, label: pick(L3(zh, cn, en), lang) });
+  if (Math.abs(h - sunset) < 0.6 && !(world.rainstorm >= 1)) add("sunset", "維港日落", "维港日落", "Harbour sunset");
+  if (h >= 19.8 && h < 20.4) add("lights", "幻彩詠香江燈光騷", "幻彩咏香江灯光秀", "Symphony of Lights");
+  if ((world.rainIntensity || 0) > 0 && (world.rainstorm || 0) === 0) add("afterRain", "雨後街道反光", "雨后街道反光", "Wet streets after rain");
+  if (h >= 6 && h < 7.5) add("dawn", "清晨街市開檔", "清晨街市开档", "Dawn market opening");
+  if (h >= 21.5 || h < 0.5) add("neon", "霓虹夜色", "霓虹夜色", "Neon nightscape");
+  return out;
+}
+
+// Aggregator for the citizen card: most relevant note wins.
+export function citizenDetailNote(agent, ctx = {}, lang = detLang()) {
+  const { hour = 12, loadRatio = 0, mode = "", world = {}, date = new Date(), nearby = [], event = null } = ctx;
+  return mtrSeatNote(agent, loadRatio, mode, lang)
+    || encounterNote(agent, nearby, lang)
+    || chaChaanNote(agent, hour, lang)
+    || marketNote(agent, hour, lang)
+    || libraryNote(agent, date, hour, lang)
+    || (agent.activity === "shop" && typhoonPrep(world, hour, lang))
+    || (["home", "shelter"].includes(agent.activity) && (world.typhoon || 0) >= 1 && typhoonPrep(world, hour, lang))
+    || (event && agent.activity === "wait" && egressNote(event, hour, lang)?.text)
+    || null;
+}
