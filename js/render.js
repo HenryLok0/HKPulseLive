@@ -1,15 +1,16 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224i";
-import { isLand } from "./land.js?v=20261224i";
-import { tunnelAlignments } from "./roads.js?v=20261224i";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224k";
+import { isLand } from "./land.js?v=20261224k";
+import { tunnelAlignments } from "./roads.js?v=20261224k";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261224i";
+} from "./details.js?v=20261224k";
 import {
-  AdaptiveQuality, densityCells, dprCap, isPhoneLike, markerBudget, selectMarkers,
-} from "./perf.js?v=20261224i";
+  AdaptiveQuality, densityCells, dprCap, gestureBudget, gestureRedrawDue,
+  isPhoneLike, markerBudget, selectMarkers,
+} from "./perf.js?v=20261224k";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -112,11 +113,23 @@ export class PulseRenderer {
   constructor(engine) {
     this.engine = engine;
     this.stage = document.getElementById("stage");
+    this._phoneEarly = isPhoneLike({
+      width: window.innerWidth, height: window.innerHeight,
+      coarse: window.matchMedia?.("(pointer: coarse)").matches,
+    });
     this.map = L.map("map", {
       zoomControl: false,
       minZoom: 10,
       maxZoom: 18,
       attributionControl: true,
+      // Pinch zoom on phones: fractional snap so the gesture tracks
+      // fingers instead of fighting a 1-level snap animation after
+      // release; no fade/marker zoom animation competing for frames.
+      zoomSnap: this._phoneEarly ? 0.25 : 1,
+      zoomDelta: this._phoneEarly ? 0.5 : 1,
+      fadeAnimation: !this._phoneEarly,
+      markerZoomAnimation: !this._phoneEarly,
+      zoomAnimationThreshold: 4,
     }).setView([22.352, 114.145], 11);
 
     // Keyless basemap: OpenStreetMap standard tiles (darkened by CSS filter
@@ -129,6 +142,12 @@ export class PulseRenderer {
     this.light = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors",
       maxZoom: 19,
+      // Do not fetch/decode new tiles mid-pinch on phones: existing
+      // tiles scale during the gesture, fresh tiles load on idle.
+      // Smaller keepBuffer = fewer off-screen tiles to composite.
+      updateWhenZooming: !this._phoneEarly,
+      updateWhenIdle: true,
+      keepBuffer: this._phoneEarly ? 1 : 2,
     });
     this.light.on("tileerror", () => {
       this.tileErrors += 1;
@@ -212,6 +231,20 @@ export class PulseRenderer {
     // pan gesture never queues a full draw per move event. The heat
     // raster is screen-space, so a move invalidates it.
     this.map.on("move zoom resize", () => { this.heatDirty = true; this.scheduleDraw(); });
+    // Gesture mode: pinch/pan start-stop from Leaflet. While active
+    // on phones, draw() is throttled and lightweight (see perf.js).
+    this.gesturing = false;
+    const gestureOn = () => { this.gesturing = true; clearTimeout(this._gestureEndTimer); };
+    const gestureOff = () => {
+      clearTimeout(this._gestureEndTimer);
+      this._gestureEndTimer = setTimeout(() => {
+        this.gesturing = false;
+        this.heatDirty = true;
+        this.draw(); // first post-gesture frame is a full draw
+      }, 90);
+    };
+    this.map.on("zoomstart movestart", gestureOn);
+    this.map.on("zoomend moveend", gestureOff);
     this.updateHeat();
   }
 
@@ -343,13 +376,21 @@ export class PulseRenderer {
   }
 
   budget() {
-    return markerBudget({
+    const base = markerBudget({
       zoom: this.getZoom(),
       width: this.w || window.innerWidth,
       height: this.h || window.innerHeight,
       coarse: this.isPhone,
       qualityLevel: this.qualityLevel,
     });
+    return this.gesturing && this.isPhone ? gestureBudget(base) : base;
+  }
+
+  // True when the main loop should paint this frame. During a phone
+  // pinch/pan, cap overlay redraws at ~30fps so Leaflet's tile-pane
+  // transform gets the frame budget; sim tick continues regardless.
+  redrawDue(now = performance.now()) {
+    return gestureRedrawDue(this._lastDrawAt, now, this.gesturing && this.isPhone);
   }
 
   // Pre-rendered radial glow sprite per colour, reused every frame
@@ -383,7 +424,7 @@ export class PulseRenderer {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const dpr = dprCap({
       devicePixelRatio: window.devicePixelRatio || 1,
-      qualityLevel: this.qualityLevel, lowEnd: this.lowEnd,
+      qualityLevel: this.qualityLevel, lowEnd: this.lowEnd, phone: this.isPhone,
     });
     this.dpr = dpr;
     this.canvas.width = Math.floor(rect.width * dpr);
@@ -683,18 +724,22 @@ export class PulseRenderer {
   draw(dt = 0.016) {
     this._lastDrawAt = performance.now();
     const ctx = this.ctx;
+    const light = this.gesturing && this.isPhone;
     ctx.clearRect(0, 0, this.w, this.h);
-    if (this.showHeat) this.drawHeat();
+    // Gesture-light frame: citizens + vehicles + selection only.
+    // Heat raster, commute flows, tunnel labels, city-life glows and
+    // weather are decorative and return on the post-gesture frame.
+    if (this.showHeat && !light) this.drawHeat();
     if (this.follow3d && this.showMtr && !(this.map3d && this.map3d.getLayer("mtr-lines"))) this.drawMtrLines();
-    if (this.showFlowLines) this.drawCommuteFlows();
-    this.drawTunnelAlignments();
+    if (this.showFlowLines && !light) this.drawCommuteFlows();
+    if (!light) this.drawTunnelAlignments();
     this.drawHighlight();
     // Real simulated vehicles only; riders are inside them, not drawn twice.
     if (this.showTraffic) this.drawVehicles();
     this.drawAgents();
-    this.drawCityLife();
+    if (!light) this.drawCityLife();
     if (this.selectedVehicle) this.drawSelectedVehicle();
-    if (this.showRain) this.drawWeather(dt);
+    if (this.showRain && !light) this.drawWeather(dt);
     if (this.selected) this.drawSelected();
   }
 
@@ -974,7 +1019,11 @@ export class PulseRenderer {
     // only for citizens actually in or near the viewport.
     const candidates = [];
     let culled = 0;
+    const stride = this.gesturing && this.isPhone ? 2 : 1;
+    let scanIndex = 0;
     for (const a of this.engine.visibleAgents()) {
+      scanIndex += 1;
+      if (stride > 1 && scanIndex % stride && !priorityIds.has(a.id)) continue;
       if (a.segment && (a.segment.kind === "ride" || a.segment.kind === "drive")) continue;
       if (a.underground) continue; // pedestrian subway / underground segment
       if (this.follow3d && a.segment && a.segment.kind === "atPlace" && a !== this.selected) continue;
@@ -1061,7 +1110,7 @@ export class PulseRenderer {
       }
       ctx.fill();
     }
-    if (zoom >= 15 && !this.follow3d && this.qualityLevel < 3) {
+    if (zoom >= 15 && !this.follow3d && this.qualityLevel < 3 && !(this.gesturing && this.isPhone)) {
       // Clothing/carried cues at street zoom only, over the drawn
       // (already culled and budgeted) citizens. Capped for clarity.
       const hour = this.engine.simTime.getHours() + this.engine.simTime.getMinutes() / 60;
@@ -1225,7 +1274,11 @@ export class PulseRenderer {
       police: "square", ambulance: "square", bus: "circle", minibus: "circle",
     };
     const candidates = [];
+    const stride = this.gesturing && this.isPhone ? 2 : 1;
+    let scanIndex = 0;
     for (const vehicle of this.engine.visibleVehicles()) {
+      scanIndex += 1;
+      if (stride > 1 && scanIndex % stride && vehicle !== this.selectedVehicle) continue;
       if (vehicle.underground) continue;
       if (vehicle !== this.selectedVehicle && !this.inBounds(vehicle, bounds)) continue;
       const p = this.project(vehicle.lat, vehicle.lng);
@@ -1334,8 +1387,12 @@ export class PulseRenderer {
     // Strict culling + budget before any per-vehicle canvas work.
     const candidates = [];
     let promotions = 0;
-    const promotionCap = this.qualityLevel >= 2 ? 2 : 4;
+    const promotionCap = this.gesturing && this.isPhone ? 0 : this.qualityLevel >= 2 ? 2 : 4;
+    const stride = this.gesturing && this.isPhone ? 2 : 1;
+    let scanIndex = 0;
     for (const vehicle of this.engine.visibleVehicles()) {
+      scanIndex += 1;
+      if (stride > 1 && scanIndex % stride && vehicle !== this.selectedVehicle) continue;
       if (vehicle.underground) continue; // in a tunnel: never on the surface
       if (vehicle !== this.selectedVehicle && !this.inBounds(vehicle, bounds)) continue;
       if (vehicle.lightweight) {
@@ -1392,7 +1449,7 @@ export class PulseRenderer {
         ctx.fill();
       }
       ctx.restore();
-      if (zoom >= 15 && this.qualityLevel < 3
+      if (zoom >= 15 && this.qualityLevel < 3 && !(this.gesturing && this.isPhone)
         && ["bus", "minibus", "tram", "ferry", "mtr", "lrt"].includes(vehicle.kind)) {
         // Destination display at street zoom, collision-capped so
         // labels stay legible. Minibus gets a route-sign style plate.
@@ -1646,10 +1703,12 @@ export class PulseRenderer {
         if (this.clickHandler) this.clickHandler(e.lngLat.lat, e.lngLat.lng);
       });
       const holdOn = (e) => {
-        if (e.originalEvent) this.followHold = true;
+        if (e.originalEvent) { this.followHold = true; this.gesturing = true; }
       };
       const holdOff = () => {
         this.followHold = false;
+        clearTimeout(this._gestureEndTimer);
+        this._gestureEndTimer = setTimeout(() => { this.gesturing = false; this.draw(); }, 90);
       };
       this.map3d.on("dragstart", holdOn);
       this.map3d.on("rotatestart", holdOn);

@@ -43,8 +43,12 @@ export function markerBudget({ zoom = 11, width = 390, height, coarse, qualityLe
 // Render-resolution cap: canvas backing store never exceeds 2x, and
 // steps down under sustained load. DOM text/UI is not scaled, so it
 // stays crisp at every level.
-export function dprCap({ devicePixelRatio = 1, qualityLevel = 0, lowEnd = false } = {}) {
-  const caps = lowEnd ? [1.25, 1.1, 1, 1] : [2, 1.5, 1.25, 1];
+export function dprCap({ devicePixelRatio = 1, qualityLevel = 0, lowEnd = false, phone = false } = {}) {
+  // Phones cap lower: an iPhone at DPR 3 with a 1.5 cap still fills
+  // 2.25x the pixels of CSS size every frame, and pinch zoom scales
+  // that full-screen canvas continuously. 1.25 at the phone start
+  // level cuts fill ~30% vs 1.5; DOM text stays crisp regardless.
+  const caps = lowEnd ? [1.25, 1.1, 1, 1] : phone ? [1.5, 1.25, 1, 1] : [2, 1.5, 1.25, 1];
   const cap = caps[Math.min(3, Math.max(0, qualityLevel))];
   return Math.min(devicePixelRatio || 1, cap);
 }
@@ -186,4 +190,25 @@ export class AdaptiveQuality {
     }
     return this.level;
   }
+}
+
+// Pinch/pan gesture mode (phones): while fingers are moving the map,
+// a full scene redraw every rAF (scan + project ~13k citizens and
+// vehicles, city-life glows, labels, heat raster) competes with
+// Leaflet's own tile-pane transform and Safari drops frames -- the
+// gesture itself feels laggy even though idle FPS is fine. During a
+// gesture we redraw at ~30fps with ~1/3 marker budgets, stride-2
+// candidate scans and decorative layers skipped; the first frame
+// after gesture end is a full draw, so nothing stays degraded.
+export const GESTURE_BUDGET_FACTOR = 0.35;
+export const GESTURE_FRAME_MS = 33;
+export function gestureBudget(budget) {
+  return {
+    agents: Math.max(80, Math.round(budget.agents * GESTURE_BUDGET_FACTOR)),
+    vehicles: Math.max(60, Math.round(budget.vehicles * GESTURE_BUDGET_FACTOR)),
+  };
+}
+export function gestureRedrawDue(lastDrawAt, now, gesturing) {
+  if (!gesturing) return true;
+  return now - (lastDrawAt || 0) >= GESTURE_FRAME_MS;
 }

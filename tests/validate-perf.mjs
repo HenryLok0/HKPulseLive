@@ -11,8 +11,9 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import {
-  AdaptiveQuality, densityCells, dprCap, isPhoneLike, markerBudget, selectMarkers,
-} from "../js/perf.js?v=20261224i";
+  AdaptiveQuality, densityCells, dprCap, gestureBudget, gestureRedrawDue,
+  isPhoneLike, markerBudget, selectMarkers,
+} from "../js/perf.js?v=20261224k";
 
 let failures = 0;
 const check = (cond, msg) => {
@@ -130,6 +131,17 @@ check(landscapePhone.agents < phoneDistrict.agents,
     check(sw.includes(`./js/${mod}.js?v=`), `sw precaches ${mod}.js`);
   }
 }
+
+// Gesture mode: budgets shrink, redraw throttles to ~30fps only
+// while gesturing, phone DPR cap is lower than desktop.
+const gb = gestureBudget({ agents: 910, vehicles: 585 });
+check(gb.agents === 319 && gb.vehicles === 205, `gesture budget ~35% (${gb.agents}/${gb.vehicles})`);
+check(gestureBudget({ agents: 100, vehicles: 100 }).agents >= 80, "gesture budget floor");
+check(gestureRedrawDue(1000, 1016, true) === false, "gesture redraw throttled inside 33ms");
+check(gestureRedrawDue(1000, 1033, true) === true, "gesture redraw due at 33ms");
+check(gestureRedrawDue(1000, 1001, false) === true, "non-gesture redraw always due");
+check(dprCap({ devicePixelRatio: 3, qualityLevel: 1, phone: true }) === 1.25, "phone DPR cap 1.25 at start level");
+check(dprCap({ devicePixelRatio: 3, qualityLevel: 1 }) === 1.5, "desktop DPR cap unchanged");
 
 console.log(`\nPerf validation: ${failures} failure(s)`);
 if (failures) process.exit(1);
