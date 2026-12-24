@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225g";
-import { APP_VERSION } from "./reliability.js?v=20261225g";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225m";
+import { APP_VERSION } from "./reliability.js?v=20261225m";
 
 export { APP_VERSION };
 
@@ -52,6 +52,12 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261225m", date: "2026-12-24",
+    items: [
+      "西灣河–觀塘渡輪修正做一架船來回：真實班表每30分鐘一班、航程約15分鐘、兩邊開船時間相差15分鐘，本身就係單船調頭；之前停泊時間估太長，畫面出現兩架船同時喺海中心相遇",
+    ],
+  },
   {
     version: "20261225g", date: "2026-12-24",
     items: [
