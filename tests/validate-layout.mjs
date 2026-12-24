@@ -229,7 +229,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261224t").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261224u").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -244,6 +244,13 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
   check(renderSrc.includes("drawVehicleLabels"), "labels drawn with collision pass");
   check(!renderSrc.includes("_labelGrid"), "old label cell grid removed");
 }
+
+
+/* ---- professional design system guards --------------------------- */
+check(/--accent:#00e5c3/.test(css) && /--r-lg:20px/.test(css), "design tokens: one accent, radius scale");
+check(/\.top-actions\{[^}]*border-radius:var\(--r-md\)/.test(css), "top actions grouped as one control");
+check(/\.thumb-bar button:first-child\{background:var\(--accent\)/.test(css), "phone primary action highlighted");
+check(/button\.on,\.speed button\.on\{background:var\(--accent\)/.test(css), "active state accent, red reserved for live/alert");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);

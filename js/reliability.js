@@ -12,7 +12,7 @@
  * The user can view, copy, clear, or turn an entry into a GitHub
  * issue draft that they review before submitting. */
 
-export const APP_VERSION = "20261224t";
+export const APP_VERSION = "20261224u";
 export const ERROR_LOG_KEY = "hkpulse-errors";
 export const ERROR_LOG_MAX = 20;
 export const ONBOARDING_KEY = "hkpulse-onboarded";
