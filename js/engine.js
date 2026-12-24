@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224g";
+} from "./data.js?v=20261224h";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224g";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224g";
+} from "./land.js?v=20261224h";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224h";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224g";
+} from "./opendata.js?v=20261224h";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224g";
+} from "./details.js?v=20261224h";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224g";
+} from "./household.js?v=20261224h";
 
 function mulberry32(seed) {
   return function rand() {
@@ -2522,7 +2522,7 @@ export class PulseEngine {
     if (agent.hobby === "game") roll = Math.min(0.94, roll + 0.08);
     if (agent.hobby === "sport" && !indoorBias) roll = Math.max(0.08, roll - 0.06);
     if (agent.wealth === "high") roll = Math.max(0.08, roll - 0.04);
-    if (rest) roll = Math.max(0.05, roll - 0.1); // weekends: more out
+    if (rest) roll = Math.max(0.05, roll - (h >= 17 ? 0.16 : 0.1)); // weekends: more out, esp. evening
     if (xmasEve) roll = Math.max(0.05, roll - 0.08); // Christmas Eve: more out
     if (rest && h >= 9.5 && h < 19) {
       // Rest-day daytime: exercise peaks morning and late afternoon,
@@ -2551,7 +2551,14 @@ export class PulseEngine {
     if (roll < 0.78) {
       const dinnerStart = 19.45 + this.dayOffset(agent, 8, 3.4);
       const dinnerEnd = dinnerStart + 0.6 + this.dayOffset(agent, 18, 0.4);
-      if (h < dinnerStart) return this.eveningHome(agent, h);
+      if (h < dinnerStart) {
+        // Eating out tonight: many are already out (mall / street)
+        // in the hour before dinner instead of all waiting at home.
+        if (dinnerOut >= 0.52 && h >= dinnerStart - 1.2 && h >= 17.5) {
+          return this.spot(agent.mallPos, "shop", agent.mall);
+        }
+        return this.eveningHome(agent, h);
+      }
       if (h < dinnerEnd) {
         if (dinnerOut < (xmasEve ? 0.44 : 0.52)) return this.spot(agent.home, "meals", this.homeLabel(agent));
         const spot = dinnerOut < 0.8 ? agent.mall : agent.market;
@@ -3261,7 +3268,12 @@ export class PulseEngine {
     if (roll < choresP + (helper ? 0.08 : late ? 0.05 : 0.07)) {
       return this.spot(agent.home, "meals", this.homeLabel(agent));
     }
-    if (roll < choresP + (late ? 0.26 : 0.2)) {
+    // Rest-day evenings at home are more leisure (film, games,
+    // family) and less plain "home" than weekday evenings.
+    const dow = this.intentDate().getUTCDay();
+    const restEvening = (dow === 0 || dow === 6 || this.isPublicHoliday())
+      && h >= 17.5 && h < 23;
+    if (roll < choresP + (late ? 0.26 : 0.2) + (restEvening ? 0.05 : 0)) {
       return this.spot(agent.home, "leisure", this.homeLabel(agent));
     }
     return this.spot(agent.home, "home", this.homeLabel(agent));
