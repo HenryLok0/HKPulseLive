@@ -128,6 +128,35 @@ for (const file of ["index.html", ...fs.readdirSync(path.join(root, "js"))
     }
   });
 }
+
+/* MTR line labels: UI shows full line names, never raw codes. */
+{
+  const dataSrc = fs.readFileSync(path.join(root, "js/data.js"), "utf8");
+  const engineSrc = fs.readFileSync(path.join(root, "js/engine.js"), "utf8");
+  const appSrc = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
+  for (const name of ["港島綫", "荃灣綫", "觀塘綫", "東鐵綫", "Island Line", "港岛线"]) {
+    if (!dataSrc.includes(name)) { failures += 1; console.log(`LEFTOVER missing MTR line name ${name}`); }
+  }
+  if (!engineSrc.includes("mtrLineName(route.name)")) { failures += 1; console.log("LEFTOVER engine MTR routeLabel not using mtrLineName"); }
+  if (appSrc.includes("（${route.name}）")) { failures += 1; console.log("LEFTOVER app routeTitle shows raw MTR code"); }
+}
+/* Weather category: distribution label is 天氣影響 (trilingual), citizen
+   card/sub-activity carries the specific reason, old broad label gone. */
+{
+  const dataSrc = fs.readFileSync(path.join(root, "js/data.js"), "utf8");
+  const engineSrc = fs.readFileSync(path.join(root, "js/engine.js"), "utf8");
+  const appSrc = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
+  for (const name of ["天氣影響", "天气影响", "Weather-affected"]) {
+    if (!dataSrc.includes(name)) { failures += 1; console.log(`LEFTOVER missing weather label ${name}`); }
+  }
+  for (const reason of ["颱風留家", "紅雨，喺商場避雨", "酷熱避暑"]) {
+    if (!engineSrc.includes(reason)) { failures += 1; console.log(`LEFTOVER missing shelter reason ${reason}`); }
+  }
+  if (!appSrc.includes("weatherReason(agent)")) { failures += 1; console.log("LEFTOVER citizen card shelter reason not state-derived"); }
+  if (dataSrc.includes('label: "避風雨"') || engineSrc.includes("留喺室內避風雨") || appSrc.includes("室內避風避雨")) {
+    failures += 1; console.log("LEFTOVER old broad shelter label still in UI");
+  }
+}
 for (const [word, where] of found) console.log(`LEFTOVER ${word} — ${where}`);
 console.log(failures
   ? `validate-i18n: ${failures} leftover English words outside allowlist`

@@ -4,10 +4,14 @@ export const HK_POPULATION = 7530000;
 export const AGENT_COUNT_DESKTOP = 10000;
 export const AGENT_COUNT_MOBILE = 4200;
 
-// Exactly 15 top-level activity categories. Detail lives in each citizen's
+// 17 top-level activity categories. Detail lives in each citizen's
 // sub-activity (e.g. 屋企休息 -> 睇電視 / 碌手機 / 沖涼), not in more
 // distribution categories. Old lunch/eat merged into meals, panic into shop,
-// border/airport/event into outing.
+// border/airport/event into outing. Northbound day trips （北上消費） and
+// multi-day outbound travel （外遊） are their own categories (owner
+// decision 2026-12-24): a measurable slice of Hong Kong is across the
+// border or abroad on any given day, and hiding them inside home/leisure
+// overstated how many people are actually in the city.
 export const ACTIVITIES = {
   sleep: { label: "瞓覺", color: "#6b7c93", heat: 0.15 },
   home: { label: "屋企休息", color: "#8aa0b8", heat: 0.35 },
@@ -23,7 +27,11 @@ export const ACTIVITIES = {
   nightlife: { label: "夜生活", color: "#e879f9", heat: 0.9 },
   hospital: { label: "醫療", color: "#f87171", heat: 0.55 },
   outing: { label: "活動／出行", color: "#38bdf8", heat: 0.95 },
-  shelter: { label: "避風雨", color: "#94a3b8", heat: 0.5 },
+  // Weather-affected: distribution label only; citizen card/sub-activity
+  // carries the specific reason (typhoon at home, rain in a mall, heat).
+  shelter: { label: "天氣影響", labelCn: "天气影响", labelEn: "Weather-affected", color: "#94a3b8", heat: 0.5 },
+  northbound: { label: "北上消費", labelCn: "北上消费", labelEn: "Northbound day trip", color: "#f59e0b", heat: 0.85 },
+  outbound: { label: "外遊", labelCn: "外游", labelEn: "Travelling abroad", color: "#a78bfa", heat: 0.2 },
 };
 
 // Role weights roughly follow Hong Kong Census 2021 labour-force and age structure:
@@ -233,6 +241,79 @@ export function jobTitleLabel(job, lang = "zh-HK") {
   return lang === "en" ? job.labelEn : lang === "zh-CN" ? job.labelCn : job.label;
 }
 
+// Monthly income (modelled estimates, owner decision 2026-12-24).
+// Benchmarks: C&SD Annual Earnings and Hours Survey, May-Jun 2025 --
+// overall median monthly wage HK$21,200 (GHS median employment
+// earnings HK$22,300 in Q2 2025); managers/professionals/associate
+// professionals combined HK$32,700 in AEHS, split in GHS 2025 as
+// managers ~HK$48,000, professionals ~HK$46,000, associate
+// ~HK$27,000, clerical ~HK$19,500, services/sales ~HK$17,000,
+// craft ~HK$21,000; elementary HK$14,900 in AEHS; industry medians e.g. retail HK$15,000, food
+// and beverage HK$15,800, construction HK$26,300, land transport
+// HK$22,200, financing/insurance HK$34,000, education/public admin
+// (excl. Government) HK$34,100. That survey excludes government
+// employees and live-in domestic helpers, so civil-service and helper
+// figures are separate estimates (helper floor: Minimum Allowable
+// Wage HK$5,100/month for contracts from 30 Sep 2025, Labour Dept).
+// No official title-level wage table exists: per-title medians below
+// are derived estimates anchored to the group/industry medians above,
+// and each citizen varies around the title median (age curve from the
+// same survey: 15-24 HK$15,200, 25-34 HK$22,900, 35-44 HK$25,000,
+// 45-54 HK$21,500, 55+ HK$17,000). Students get allowance, retirees
+// pension/allowance, carers no personal income, tourists none -- all
+// labelled estimates, never presented as real earnings.
+export const INCOME_BENCHMARKS = {
+  overall: 22300,
+  byGroup: { managers: 48000, professionals: 46000, associate: 27000,
+    clerical: 19500, services: 17000, craft: 21000, operators: 24000,
+    elementary: 15500, other: 22300 },
+  source: "C&SD AEHS May-Jun 2025 + GHS 2025 median employment earnings by occupation",
+};
+export const JOB_INCOME_MEDIANS = { clerk: 17500, admin_officer: 24000, accounts_clerk: 18500, accountant: 38000, lawyer: 65000, hr_officer: 26000, marketing_officer: 27000, designer: 24000, journalist: 22000, secretary: 19000, customer_service: 19000, office_manager: 48000, bank_clerk: 23000, financial_adviser: 32000, insurance_agent: 26000, stockbroker: 38000, estate_agent: 24000, fund_manager: 75000, bank_manager: 55000, gov_clerk: 21000, police_officer: 30000, firefighter: 30000, immigration_officer: 34000, customs_officer: 28000, postman: 19000, librarian: 26000, housing_officer: 28000, social_worker: 32000, programmer: 30000, systems_analyst: 38000, network_engineer: 34000, data_analyst: 34000, it_support: 22000, product_manager: 55000, kindergarten_teacher: 24000, primary_teacher: 34000, secondary_teacher: 38000, lecturer: 55000, tutor: 20000, special_teacher: 36000, nurse: 38000, doctor: 90000, pharmacist: 45000, physiotherapist: 36000, ambulance_officer: 28000, dentist: 80000, chinese_medicine_practitioner: 32000, healthcare_assistant: 17000, shop_assistant: 16000, cashier: 14500, convenience_store_clerk: 15000, pharmacy_assistant: 17000, market_vendor: 22000, supermarket_staff: 15500, hairdresser: 20000, beautician: 19000, fitness_coach: 22000, retail_manager: 30000, waiter: 16000, chef: 22000, cha_chaan_teng_staff: 15500, barista: 16000, baker: 19000, bartender: 19000, housekeeper: 15000, restaurant_manager: 32000, construction_worker: 23000, electrician: 30000, plumber: 30000, bar_bender: 34000, scaffolder: 32000, renovation_worker: 30000, engineer: 45000, site_foreman: 38000, project_manager: 60000, truck_driver: 24000, bus_driver: 24000, taxi_driver: 22000, minibus_driver: 20000, train_driver: 32000, courier: 17500, warehouse_worker: 17000, seafarer: 28000, cabin_crew: 24000, food_delivery_rider: 18000, parcel_delivery_courier: 17500, ride_hailing_driver: 23000, cleaner: 14500, street_cleaner: 15000, dishwasher: 15000, refuse_collector: 19000, security_guard: 16500, building_caretaker: 16500, night_nurse: 42000, night_warehouse_worker: 19000, night_convenience_clerk: 16500, night_driver: 26000, night_cleaner: 15500 };
+export const ROLE_INCOME = {
+  primary: { median: 800, kind: "allowance" },
+  secondary: { median: 1500, kind: "allowance" },
+  university: { median: 3500, kind: "allowance" },
+  helper: { median: 5600, kind: "wage", floor: 5100 },
+  retiree: { median: 4500, kind: "pension" },
+  home: { median: 0, kind: "none" },
+  tourist: { median: 0, kind: "none" },
+};
+export const INCOME_BANDS = [
+  { id: "lt15", min: 0, max: 15000, label: "月入 HK$15,000 以下", labelCn: "月入 HK$15,000 以下", labelEn: "Under HK$15,000/mo" },
+  { id: "15to25", min: 15000, max: 25000, label: "月入 HK$15,000–25,000", labelCn: "月入 HK$15,000–25,000", labelEn: "HK$15,000–25,000/mo" },
+  { id: "25to40", min: 25000, max: 40000, label: "月入 HK$25,000–40,000", labelCn: "月入 HK$25,000–40,000", labelEn: "HK$25,000–40,000/mo" },
+  { id: "40to60", min: 40000, max: 60000, label: "月入 HK$40,000–60,000", labelCn: "月入 HK$40,000–60,000", labelEn: "HK$40,000–60,000/mo" },
+  { id: "60plus", min: 60000, max: Infinity, label: "月入 HK$60,000 以上", labelCn: "月入 HK$60,000 以上", labelEn: "HK$60,000+/mo" },
+];
+export function incomeBandOf(monthly) {
+  if (!monthly) return null;
+  return INCOME_BANDS.find((b) => monthly >= b.min && monthly < b.max)?.id || null;
+}
+// Deterministic per-citizen variation (hash of id, so the engine RNG
+// stream and every other calibrated draw stay untouched).
+export function incomeForCitizen({ id = 0, role = "", jobTitle = null, age = 35 } = {}) {
+  const spec = jobTitle && JOB_INCOME_MEDIANS[jobTitle]
+    ? { median: JOB_INCOME_MEDIANS[jobTitle], kind: "wage" }
+    : ROLE_INCOME[role];
+  if (!spec || !spec.median) return { monthly: 0, kind: "none", median: 0, band: null };
+  let h = (id * 2654435761) >>> 0;
+  const next = () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; };
+  const z = (next() + next() + next() + next() - 2) / 1.15; // ~normal
+  const ageFactor = spec.kind !== "wage" ? 1
+    : age < 25 ? 0.82 : age < 35 ? 0.97 : age < 45 ? 1.08 : age < 55 ? 1.02 : 0.88;
+  const sigma = spec.kind === "wage" ? 0.34 : 0.3;
+  let monthly = spec.median * ageFactor * Math.exp(sigma * z);
+  monthly = Math.min(spec.median * 2.8, Math.max(spec.median * 0.45, monthly));
+  if (spec.floor) monthly = Math.max(spec.floor, monthly);
+  monthly = Math.round(monthly / 100) * 100;
+  return { monthly, kind: spec.kind, median: spec.median, band: incomeBandOf(monthly) };
+}
+export function formatHKD(amount, lang = "zh-HK") {
+  const n = Math.round(amount || 0).toLocaleString(lang === "en" ? "en-HK" : lang);
+  return `HK$${n}`;
+}
+
 // Activity-by-hour calibration targets (% of population, rows = hour
 // 0..23, columns in ACTIVITY_ORDER). Derived transparently from Hong
 // Kong evidence — there is no official HK time-use table at this
@@ -249,65 +330,77 @@ export function jobTitleLabel(job, lang = "zh-HK") {
 //    last-train levels).
 //  - Meals/shop/leisure/nightlife: retail & catering trading hours,
 //    dinner 19:00-21:00 concentration, small Fri/Sat nightlife.
+//  - Northbound （北上消費） / outbound （外遊） (modelled estimates,
+//    owner decision 2026-12-24): Immigration Department figures via
+//    press reporting put Hong Kong resident northbound trips at
+//    ~95M in 2024 (~260k/day, ~3.5% of population as trips, incl.
+//    cross-border workers/students) with ordinary Saturdays at
+//    360k-400k departures (~5%); the leisure day-trip share present
+//    across the border at midday is modelled lower (~0.7% weekday,
+//    ~3.6% weekend, higher on public holidays). Resident air
+//    departures were ~11.7M in 2025; with multi-day trips that is
+//    roughly 2% of residents abroad on a typical day, higher over
+//    Christmas/New Year, Easter and summer. Existing curves are
+//    scaled down by the absent share so rows still sum to ~100.
 // tests/validate-activity.mjs asserts simulated shares stay within
 // tolerance bands of these curves at checkpoint hours.
 export const ACTIVITY_ORDER = [
   "sleep", "home", "meals", "chores", "work", "school", "commute",
   "wait", "shop", "exercise", "leisure", "nightlife", "hospital",
-  "outing", "shelter",
+  "outing", "shelter", "northbound", "outbound",
 ];
 export const ACTIVITY_TARGETS = {
   weekday: [
-    [52.0, 33.0, 1.8, 0.8, 2.2, 0.0, 1.6, 0.3, 0.5, 0.1, 5.2, 1.5, 0.2, 0.8, 0.0],
-    [74.0, 12.0, 1.2, 0.4, 2.3, 0.0, 1.6, 0.3, 0.4, 0.0, 4.2, 1.9, 0.2, 1.5, 0.0],
-    [85.0, 6.5, 0.7, 0.3, 2.1, 0.0, 0.9, 0.2, 0.2, 0.0, 2.3, 1.0, 0.2, 0.6, 0.0],
-    [92.5, 2.0, 0.4, 0.2, 2.0, 0.0, 0.6, 0.1, 0.1, 0.0, 0.7, 0.4, 0.2, 0.8, 0.0],
-    [92.0, 3.0, 0.5, 0.2, 2.1, 0.0, 0.8, 0.1, 0.1, 0.2, 0.6, 0.2, 0.2, 0.0, 0.0],
-    [87.9, 4.5, 0.9, 0.3, 2.5, 0.0, 1.7, 0.3, 0.4, 0.7, 0.5, 0.1, 0.2, 0.0, 0.0],
-    [84.0, 5.5, 1.6, 0.5, 2.6, 0.0, 2.2, 0.4, 0.6, 1.2, 1.0, 0.0, 0.2, 0.2, 0.0],
-    [39.8, 21.0, 6.3, 2.1, 5.2, 2.1, 11.5, 2.1, 1.7, 3.6, 2.5, 0.1, 0.3, 1.7, 0.0],
-    [12.0, 32.0, 6.5, 1.8, 9.0, 9.0, 15.0, 2.0, 2.8, 3.2, 3.4, 0.0, 0.5, 2.8, 0.0],
-    [7.5, 15.9, 5.3, 4.2, 31.7, 13.8, 4.2, 0.7, 6.3, 1.9, 4.8, 0.1, 1.1, 2.5, 0.0],
-    [4.1, 14.7, 3.7, 4.7, 35.7, 14.2, 2.1, 0.4, 7.9, 1.9, 5.8, 0.1, 1.5, 3.2, 0.0],
-    [3.2, 13.9, 5.3, 4.3, 36.4, 14.4, 2.4, 0.4, 7.5, 1.7, 5.9, 0.1, 1.3, 3.2, 0.0],
-    [3.2, 12.1, 17.6, 3.3, 28.6, 13.2, 3.3, 0.6, 6.6, 1.7, 5.5, 0.1, 0.9, 3.3, 0.0],
-    [4.3, 12.0, 19.6, 3.3, 26.1, 13.6, 3.3, 0.5, 6.0, 1.6, 5.4, 0.1, 0.9, 3.3, 0.0],
-    [5.4, 13.1, 4.4, 4.4, 36.0, 13.1, 2.6, 0.4, 7.1, 2.2, 6.6, 0.1, 1.3, 3.3, 0.0],
-    [5.0, 13.2, 3.8, 4.4, 36.3, 9.9, 4.4, 0.8, 7.1, 2.9, 7.1, 0.1, 1.3, 3.7, 0.0],
-    [3.9, 14.7, 4.5, 5.1, 32.7, 3.4, 10.1, 1.8, 6.8, 3.8, 7.9, 0.1, 1.1, 4.1, 0.0],
-    [3.0, 19.0, 6.0, 4.6, 29.0, 1.0, 9.5, 1.8, 4.5, 3.6, 8.7, 0.1, 0.9, 8.3, 0.0],
-    [2.0, 30.0, 11.0, 3.8, 18.5, 0.6, 9.5, 1.6, 4.5, 3.0, 9.0, 0.1, 0.6, 5.8, 0.0],
-    [2.5, 24.6, 20.9, 4.3, 8.6, 0.6, 7.4, 1.2, 8.6, 4.2, 11.1, 0.5, 0.6, 4.9, 0.0],
-    [2.7, 30.7, 15.3, 4.5, 6.4, 0.6, 5.1, 0.9, 10.2, 3.8, 12.8, 0.9, 0.5, 5.6, 0.0],
-    [4.8, 37.5, 9.4, 4.7, 5.4, 0.4, 4.0, 0.7, 9.4, 2.9, 13.4, 1.3, 0.5, 5.6, 0.0],
-    [12.7, 44.0, 5.2, 3.9, 4.4, 0.3, 3.4, 0.5, 5.8, 1.6, 11.0, 2.1, 0.4, 4.7, 0.0],
-    [28.0, 40.0, 3.5, 2.8, 2.4, 0.0, 1.8, 0.3, 1.6, 0.4, 13.0, 2.4, 0.3, 3.5, 0.0],
+    [50.9, 32.3, 1.8, 0.8, 2.2, 0.0, 1.6, 0.3, 0.5, 0.1, 5.1, 1.5, 0.2, 0.8, 0.0, 0.1, 2.0],
+    [72.5, 11.8, 1.2, 0.4, 2.3, 0.0, 1.6, 0.3, 0.4, 0.0, 4.1, 1.9, 0.2, 1.5, 0.0, 0.0, 2.0],
+    [83.3, 6.4, 0.7, 0.3, 2.1, 0.0, 0.9, 0.2, 0.2, 0.0, 2.3, 1.0, 0.2, 0.6, 0.0, 0.0, 2.0],
+    [90.6, 2.0, 0.4, 0.2, 2.0, 0.0, 0.6, 0.1, 0.1, 0.0, 0.7, 0.4, 0.2, 0.8, 0.0, 0.0, 2.0],
+    [90.2, 2.9, 0.5, 0.2, 2.1, 0.0, 0.8, 0.1, 0.1, 0.2, 0.6, 0.2, 0.2, 0.0, 0.0, 0.0, 2.0],
+    [86.1, 4.4, 0.9, 0.3, 2.5, 0.0, 1.7, 0.3, 0.4, 0.7, 0.5, 0.1, 0.2, 0.0, 0.0, 0.0, 2.0],
+    [82.3, 5.4, 1.6, 0.5, 2.5, 0.0, 2.2, 0.4, 0.6, 1.2, 1.0, 0.0, 0.2, 0.2, 0.0, 0.1, 2.0],
+    [38.9, 20.5, 6.2, 2.1, 5.1, 2.1, 11.2, 2.1, 1.7, 3.5, 2.4, 0.1, 0.3, 1.7, 0.0, 0.2, 2.0],
+    [11.7, 31.2, 6.3, 1.8, 8.8, 8.8, 14.6, 2.0, 2.7, 3.1, 3.3, 0.0, 0.5, 2.7, 0.0, 0.5, 2.0],
+    [7.3, 15.5, 5.2, 4.1, 30.9, 13.4, 4.1, 0.7, 6.1, 1.8, 4.7, 0.1, 1.1, 2.4, 0.0, 0.7, 2.0],
+    [4.0, 14.3, 3.6, 4.6, 34.7, 13.8, 2.0, 0.4, 7.7, 1.8, 5.6, 0.1, 1.5, 3.1, 0.0, 0.7, 2.0],
+    [3.1, 13.5, 5.2, 4.2, 35.4, 14.0, 2.3, 0.4, 7.3, 1.7, 5.7, 0.1, 1.3, 3.1, 0.0, 0.7, 2.0],
+    [3.1, 11.8, 17.1, 3.2, 27.8, 12.8, 3.2, 0.6, 6.4, 1.7, 5.4, 0.1, 0.9, 3.2, 0.0, 0.7, 2.0],
+    [4.2, 11.7, 19.1, 3.2, 25.4, 13.2, 3.2, 0.5, 5.8, 1.6, 5.3, 0.1, 0.9, 3.2, 0.0, 0.7, 2.0],
+    [5.3, 12.7, 4.3, 4.3, 35.0, 12.7, 2.5, 0.4, 6.9, 2.1, 6.4, 0.1, 1.3, 3.2, 0.0, 0.7, 2.0],
+    [4.9, 12.8, 3.7, 4.3, 35.3, 9.6, 4.3, 0.8, 6.9, 2.8, 6.9, 0.1, 1.3, 3.6, 0.0, 0.7, 2.0],
+    [3.8, 14.3, 4.4, 5.0, 31.8, 3.3, 9.8, 1.8, 6.6, 3.7, 7.7, 0.1, 1.1, 4.0, 0.0, 0.7, 2.0],
+    [2.9, 18.5, 5.8, 4.5, 28.3, 1.0, 9.3, 1.8, 4.4, 3.5, 8.5, 0.1, 0.9, 8.1, 0.0, 0.6, 2.0],
+    [2.0, 29.3, 10.7, 3.7, 18.0, 0.6, 9.3, 1.6, 4.4, 2.9, 8.8, 0.1, 0.6, 5.7, 0.0, 0.5, 2.0],
+    [2.4, 24.0, 20.4, 4.2, 8.4, 0.6, 7.2, 1.2, 8.4, 4.1, 10.8, 0.5, 0.6, 4.8, 0.0, 0.3, 2.0],
+    [2.6, 30.0, 15.0, 4.4, 6.3, 0.6, 5.0, 0.9, 10.0, 3.7, 12.5, 0.9, 0.5, 5.5, 0.0, 0.2, 2.0],
+    [4.7, 36.7, 9.2, 4.6, 5.3, 0.4, 3.9, 0.7, 9.2, 2.8, 13.1, 1.3, 0.5, 5.5, 0.0, 0.1, 2.0],
+    [12.4, 43.1, 5.1, 3.8, 4.3, 0.3, 3.3, 0.5, 5.7, 1.6, 10.8, 2.1, 0.4, 4.6, 0.0, 0.1, 2.0],
+    [27.4, 39.2, 3.4, 2.7, 2.4, 0.0, 1.8, 0.3, 1.6, 0.4, 12.7, 2.4, 0.3, 3.4, 0.0, 0.1, 2.0],
   ],
   weekend: [
-    [41.0, 42.0, 2.0, 1.4, 2.0, 0.0, 1.4, 0.3, 0.5, 0.1, 5.8, 2.8, 0.2, 0.5, 0.0],
-    [73.5, 11.6, 1.6, 0.5, 2.1, 0.0, 2.1, 0.4, 0.6, 0.0, 2.7, 3.6, 0.2, 1.1, 0.0],
-    [83.2, 7.3, 0.8, 0.3, 2.0, 0.0, 1.2, 0.2, 0.3, 0.0, 1.9, 2.1, 0.2, 0.5, 0.0],
-    [88.5, 5.1, 0.5, 0.2, 1.8, 0.0, 0.8, 0.1, 0.2, 0.0, 1.2, 1.0, 0.2, 0.4, 0.0],
-    [90.2, 4.1, 0.5, 0.2, 1.9, 0.0, 0.8, 0.1, 0.1, 0.1, 1.0, 0.5, 0.2, 0.3, 0.0],
-    [85.1, 6.1, 1.0, 0.4, 2.2, 0.0, 1.4, 0.3, 0.4, 0.7, 1.4, 0.2, 0.2, 0.6, 0.0],
-    [88.0, 4.0, 1.4, 0.5, 2.2, 0.0, 1.2, 0.3, 0.5, 0.8, 0.8, 0.0, 0.2, 0.1, 0.0],
-    [53.3, 19.1, 5.3, 1.9, 3.6, 0.1, 4.2, 0.7, 1.7, 4.2, 3.8, 0.1, 0.3, 1.7, 0.0],
-    [38.0, 28.0, 7.5, 2.6, 4.5, 0.1, 3.4, 0.7, 3.4, 4.2, 6.2, 0.0, 0.5, 0.9, 0.0],
-    [16.5, 26.1, 9.5, 4.3, 8.3, 0.4, 5.9, 1.2, 8.3, 4.3, 10.7, 0.1, 0.8, 3.6, 0.0],
-    [5.0, 32.0, 7.4, 3.4, 6.0, 0.3, 3.4, 0.7, 13.0, 4.4, 16.0, 0.1, 1.1, 7.2, 0.0],
-    [6.5, 22.6, 8.8, 5.0, 11.3, 0.5, 6.0, 1.1, 13.8, 4.0, 14.4, 0.1, 1.1, 4.8, 0.0],
-    [4.7, 19.5, 19.5, 4.3, 11.0, 0.5, 5.4, 1.0, 11.6, 3.4, 13.4, 0.1, 1.0, 4.6, 0.0],
-    [3.5, 27.0, 20.0, 3.6, 6.0, 0.3, 3.2, 0.7, 8.5, 3.6, 16.5, 0.1, 1.0, 6.0, 0.0],
-    [7.8, 22.0, 6.5, 5.2, 11.7, 0.5, 5.7, 1.0, 13.0, 4.4, 15.6, 0.1, 1.3, 5.2, 0.0],
-    [7.0, 21.8, 5.8, 5.1, 12.2, 0.5, 5.9, 1.0, 12.8, 5.1, 16.0, 0.1, 1.3, 5.4, 0.0],
-    [5.8, 22.9, 6.4, 5.3, 12.1, 0.4, 6.4, 1.1, 12.1, 5.8, 15.2, 0.1, 1.1, 5.3, 0.0],
-    [4.9, 23.8, 7.5, 5.3, 10.7, 0.3, 6.8, 1.3, 11.3, 6.0, 15.7, 0.1, 1.0, 5.3, 0.0],
-    [2.0, 32.0, 11.0, 3.6, 6.0, 0.2, 2.6, 0.6, 8.5, 6.5, 19.0, 0.3, 0.7, 7.0, 0.0],
-    [3.6, 23.6, 20.0, 4.1, 6.5, 0.2, 5.9, 1.1, 9.4, 4.7, 14.1, 0.7, 0.7, 5.4, 0.0],
-    [3.2, 27.3, 14.9, 4.3, 5.6, 0.2, 5.2, 0.9, 10.6, 4.2, 15.5, 1.5, 0.6, 6.0, 0.0],
-    [5.2, 33.5, 9.0, 4.5, 5.1, 0.1, 4.4, 0.8, 9.7, 3.3, 15.4, 2.6, 0.5, 5.9, 0.0],
-    [13.4, 39.2, 5.5, 3.7, 4.2, 0.1, 3.7, 0.6, 6.7, 1.7, 12.2, 3.7, 0.4, 4.9, 0.0],
-    [23.0, 46.0, 3.8, 3.4, 2.4, 0.0, 1.6, 0.3, 1.2, 0.4, 10.5, 3.6, 0.3, 3.5, 0.0],
+    [40.1, 41.1, 2.0, 1.4, 2.0, 0.0, 1.4, 0.3, 0.5, 0.1, 5.7, 2.7, 0.2, 0.5, 0.0, 0.1, 2.0],
+    [72.0, 11.4, 1.6, 0.5, 2.1, 0.0, 2.1, 0.4, 0.6, 0.0, 2.6, 3.5, 0.2, 1.1, 0.0, 0.1, 2.0],
+    [81.5, 7.2, 0.8, 0.3, 2.0, 0.0, 1.2, 0.2, 0.3, 0.0, 1.9, 2.1, 0.2, 0.5, 0.0, 0.0, 2.0],
+    [86.7, 5.0, 0.5, 0.2, 1.8, 0.0, 0.8, 0.1, 0.2, 0.0, 1.2, 1.0, 0.2, 0.4, 0.0, 0.0, 2.0],
+    [88.4, 4.0, 0.5, 0.2, 1.9, 0.0, 0.8, 0.1, 0.1, 0.1, 1.0, 0.5, 0.2, 0.3, 0.0, 0.0, 2.0],
+    [83.4, 6.0, 1.0, 0.4, 2.2, 0.0, 1.4, 0.3, 0.4, 0.7, 1.4, 0.2, 0.2, 0.6, 0.0, 0.0, 2.0],
+    [86.2, 3.9, 1.4, 0.5, 2.2, 0.0, 1.2, 0.3, 0.5, 0.8, 0.8, 0.0, 0.2, 0.1, 0.0, 0.1, 2.0],
+    [51.9, 18.6, 5.2, 1.9, 3.5, 0.1, 4.1, 0.7, 1.7, 4.1, 3.7, 0.1, 0.3, 1.7, 0.0, 0.6, 2.0],
+    [36.7, 27.0, 7.2, 2.5, 4.3, 0.1, 3.3, 0.7, 3.3, 4.1, 6.0, 0.0, 0.5, 0.9, 0.0, 1.4, 2.0],
+    [15.8, 25.0, 9.1, 4.1, 7.9, 0.4, 5.6, 1.1, 7.9, 4.1, 10.2, 0.1, 0.8, 3.4, 0.0, 2.4, 2.0],
+    [4.7, 30.3, 7.0, 3.2, 5.7, 0.3, 3.2, 0.7, 12.3, 4.2, 15.2, 0.1, 1.0, 6.8, 0.0, 3.2, 2.0],
+    [6.1, 21.4, 8.3, 4.7, 10.7, 0.5, 5.7, 1.0, 13.0, 3.8, 13.6, 0.1, 1.0, 4.5, 0.0, 3.5, 2.0],
+    [4.4, 18.4, 18.4, 4.1, 10.4, 0.5, 5.1, 0.9, 11.0, 3.2, 12.6, 0.1, 0.9, 4.3, 0.0, 3.6, 2.0],
+    [3.3, 25.5, 18.9, 3.4, 5.7, 0.3, 3.0, 0.7, 8.0, 3.4, 15.6, 0.1, 0.9, 5.7, 0.0, 3.6, 2.0],
+    [7.4, 20.8, 6.1, 4.9, 11.0, 0.5, 5.4, 0.9, 12.3, 4.2, 14.7, 0.1, 1.2, 4.9, 0.0, 3.6, 2.0],
+    [6.6, 20.6, 5.5, 4.8, 11.5, 0.5, 5.6, 0.9, 12.1, 4.8, 15.1, 0.1, 1.2, 5.1, 0.0, 3.6, 2.0],
+    [5.5, 21.6, 6.0, 5.0, 11.4, 0.4, 6.0, 1.0, 11.4, 5.5, 14.4, 0.1, 1.0, 5.0, 0.0, 3.5, 2.0],
+    [4.6, 22.5, 7.1, 5.0, 10.1, 0.3, 6.4, 1.2, 10.7, 5.7, 14.9, 0.1, 0.9, 5.0, 0.0, 3.3, 2.0],
+    [1.9, 30.4, 10.4, 3.4, 5.7, 0.2, 2.5, 0.6, 8.1, 6.2, 18.1, 0.3, 0.7, 6.6, 0.0, 3.0, 2.0],
+    [3.4, 22.5, 19.1, 3.9, 6.2, 0.2, 5.6, 1.0, 9.0, 4.5, 13.5, 0.7, 0.7, 5.2, 0.0, 2.6, 2.0],
+    [3.1, 26.2, 14.3, 4.1, 5.4, 0.2, 5.0, 0.9, 10.2, 4.0, 14.9, 1.4, 0.6, 5.8, 0.0, 2.0, 2.0],
+    [5.0, 32.4, 8.7, 4.3, 4.9, 0.1, 4.3, 0.8, 9.4, 3.2, 14.9, 2.5, 0.5, 5.7, 0.0, 1.4, 2.0],
+    [13.0, 38.1, 5.3, 3.6, 4.1, 0.1, 3.6, 0.6, 6.5, 1.7, 11.9, 3.6, 0.4, 4.8, 0.0, 0.8, 2.0],
+    [22.4, 44.9, 3.7, 3.3, 2.3, 0.0, 1.6, 0.3, 1.2, 0.4, 10.2, 3.5, 0.3, 3.4, 0.0, 0.4, 2.0],
   ],
 };
 
@@ -645,6 +738,9 @@ export const POIS = {
   loWu: { name: "羅湖", lat: 22.5283, lng: 114.1133 },
   lokMaChau: { name: "落馬洲", lat: 22.5147, lng: 114.0656 },
   szBay: { name: "深圳灣", lat: 22.5010, lng: 113.9440 },
+  heungYuenWai: { name: "香園圍", lat: 22.5530, lng: 114.1530 },
+  hzmb: { name: "港珠澳大橋香港口岸", lat: 22.3160, lng: 113.9480 },
+  westKowloon: { name: "西九龍站", lat: 22.3049, lng: 114.1668 },
   hku: { name: "香港大學", lat: 22.2830, lng: 114.1371 },
   cuhk: { name: "中文大學", lat: 22.4196, lng: 114.2068 },
   ust: { name: "科技大學", lat: 22.3364, lng: 114.2655 },
@@ -676,6 +772,26 @@ export const MTR_LINES = {
   SIL: { name: "南港島綫", color: "#BAC429", stations: ["ADM", "OCP", "WCH", "LET", "SOH"] },
   DRL: { name: "迪士尼綫", color: "#F173AC", stations: ["SUN", "DIS"] },
 };
+
+// Display names for MTR line codes: the UI never shows raw codes
+// (ISL/TWL/...) — Cantonese/Traditional, Simplified, English.
+export const MTR_LINE_NAMES = {
+  TWL: { "zh-HK": "荃灣綫", "zh-CN": "荃湾线", en: "Tsuen Wan Line" },
+  ISL: { "zh-HK": "港島綫", "zh-CN": "港岛线", en: "Island Line" },
+  KTL: { "zh-HK": "觀塘綫", "zh-CN": "观塘线", en: "Kwun Tong Line" },
+  TKL: { "zh-HK": "將軍澳綫", "zh-CN": "将军澳线", en: "Tseung Kwan O Line" },
+  EAL: { "zh-HK": "東鐵綫", "zh-CN": "东铁线", en: "East Rail Line" },
+  TML: { "zh-HK": "屯馬綫", "zh-CN": "屯马线", en: "Tuen Ma Line" },
+  TCL: { "zh-HK": "東涌綫", "zh-CN": "东涌线", en: "Tung Chung Line" },
+  AEL: { "zh-HK": "機場快綫", "zh-CN": "机场快线", en: "Airport Express" },
+  SIL: { "zh-HK": "南港島綫", "zh-CN": "南港岛线", en: "South Island Line" },
+  DRL: { "zh-HK": "迪士尼綫", "zh-CN": "迪士尼线", en: "Disneyland Resort Line" },
+};
+export function mtrLineName(code, lang = "zh-HK") {
+  const entry = MTR_LINE_NAMES[code];
+  if (!entry) return code;
+  return entry[lang] || entry["zh-HK"];
+}
 
 export const STATIONS = {
   CEN: { name: "中環", lat: 22.2819, lng: 114.1582 },
@@ -1231,17 +1347,17 @@ export const ATTRACTIONS = [
 // data/events-manifest.json). Representative templates only — no
 // fabricated named concerts/artists.
 export const EVENT_VENUES = [
-  { id: "kaiTakStadium", name: "啟德體育園主場館", lat: 22.3225, lng: 114.2035, capacity: 50000 },
-  { id: "kaiTakArena", name: "啟德體藝館", lat: 22.3250, lng: 114.2000, capacity: 10000 },
-  { id: "coliseum", name: "香港體育館（紅館）", lat: 22.3015, lng: 114.1820, capacity: 12500 },
-  { id: "awe", name: "亞洲國際博覽館", lat: 22.3215, lng: 113.9410, capacity: 14000 },
-  { id: "hkcec", name: "香港會議展覽中心", lat: 22.2830, lng: 114.1730, capacity: 8000 },
-  { id: "hkStadium", name: "香港大球場", lat: 22.2725, lng: 114.1885, capacity: 40000 },
-  { id: "qeStadium", name: "伊利沙伯體育館", lat: 22.2745, lng: 114.1805, capacity: 3500 },
-  { id: "westK", name: "西九文化區", lat: 22.3030, lng: 114.1600, capacity: 10000 },
-  { id: "centralHarbourfront", name: "中環海濱活動空間", lat: 22.2865, lng: 114.1625, capacity: 30000 },
-  { id: "happyValley", name: "跑馬地馬場", lat: 22.2695, lng: 114.1815, capacity: 55000 },
-  { id: "shaTinRace", name: "沙田馬場", lat: 22.4006, lng: 114.2035, capacity: 80000 },
-  { id: "harbour", name: "維多利亞港海旁", lat: 22.2948, lng: 114.1718, capacity: 300000 },
-  { id: "victoriaPark", name: "維多利亞公園", lat: 22.2820, lng: 114.1885, capacity: 30000 },
+  { id: "kaiTakStadium", name: "啟德體育園主場館", lat: 22.3225, lng: 114.2035, capacity: 50000, station: "啟德站" },
+  { id: "kaiTakArena", name: "啟德體藝館", lat: 22.3250, lng: 114.2000, capacity: 10000, station: "啟德站" },
+  { id: "coliseum", name: "香港體育館（紅館）", lat: 22.3015, lng: 114.1820, capacity: 12500, station: "紅磡站" },
+  { id: "awe", name: "亞洲國際博覽館", lat: 22.3215, lng: 113.9410, capacity: 14000, station: "博覽館站" },
+  { id: "hkcec", name: "香港會議展覽中心", lat: 22.2830, lng: 114.1730, capacity: 8000, station: "會展站" },
+  { id: "hkStadium", name: "香港大球場", lat: 22.2725, lng: 114.1885, capacity: 40000, station: "銅鑼灣站" },
+  { id: "qeStadium", name: "伊利沙伯體育館", lat: 22.2745, lng: 114.1805, capacity: 3500, station: "灣仔站" },
+  { id: "westK", name: "西九文化區", lat: 22.3030, lng: 114.1600, capacity: 10000, station: "九龍站" },
+  { id: "centralHarbourfront", name: "中環海濱活動空間", lat: 22.2865, lng: 114.1625, capacity: 30000, station: "中環站" },
+  { id: "happyValley", name: "跑馬地馬場", lat: 22.2695, lng: 114.1815, capacity: 55000, station: "銅鑼灣站" },
+  { id: "shaTinRace", name: "沙田馬場", lat: 22.4006, lng: 114.2035, capacity: 80000, station: "馬場站" },
+  { id: "harbour", name: "維多利亞港海旁", lat: 22.2948, lng: 114.1718, capacity: 300000, station: "尖沙咀站" },
+  { id: "victoriaPark", name: "維多利亞公園", lat: 22.2820, lng: 114.1885, capacity: 30000, station: "天后站" },
 ];

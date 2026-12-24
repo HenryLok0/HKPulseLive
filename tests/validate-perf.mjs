@@ -15,7 +15,7 @@ import {
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS, PHONE_DRAW_MS,
   PHONE_TICK_MS, TICK_MS,
-} from "../js/perf.js?v=20261224v";
+} from "../js/perf.js?v=20261225f";
 
 let failures = 0;
 const check = (cond, msg) => {
@@ -208,6 +208,21 @@ check(DRAW_MS.phone === 34 && DRAW_MS.tablet === 34 && DRAW_MS.desktop === 0, "p
   check(engine.includes("rebalanceFleetChunk") && engine.includes("_fleetQueue"),
     "fleet rebalance spread across ticks");
   check(od.includes("addPlaces([payload])"), "deferred places merge yields between payloads");
+}
+
+// Fast-forward lag guards: high speed must stay time-sliced.
+{
+  const root3 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const engine = fs.readFileSync(path.join(root3, "js/engine.js"), "utf8");
+  const app = fs.readFileSync(path.join(root3, "js/app.js"), "utf8");
+  check(engine.includes("speed >= 600") && engine.includes("deadline") && engine.includes("snapped"),
+    "600x/3600x snap planning time-sliced, not whole population per tick");
+  check(!engine.includes("dtSim > 20 || !vehicle.serviceKey"),
+    "large dt does not promote every scheduled vehicle to every-call");
+  check(engine.includes("guard = dt > 60 ? 4"),
+    "vehicle substeps capped at fast-forward");
+  check(app.includes("engine.speed >= 600 ? 4"),
+    "panel/stats refresh throttled at fast-forward");
 }
 
 console.log(`\nPerf validation: ${failures} failure(s)`);

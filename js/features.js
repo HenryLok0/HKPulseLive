@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224v";
-import { APP_VERSION } from "./reliability.js?v=20261224v";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225f";
+import { APP_VERSION } from "./reliability.js?v=20261225f";
 
 export { APP_VERSION };
 
@@ -21,6 +21,7 @@ const STR = {
     earlier: "今日朝早繁忙時間", tomorrow: "聽日同一時間", weekend: "嚟緊週末", holiday: "下一個公眾假期",
     districtA: "地區 A", districtB: "地區 B", whatsNew: "有咩新",
     updateReady: "有新版本，撳呢度更新", scenarioBanner: "模擬情境進行中", github: "GitHub 項目",
+    citizenTier: "模擬市民數量", tierAuto: "自動（按裝置同流暢度）", balanced: "平衡顯示（市民按代表人口、車輛按載客量加權）", battery: "慳電模式（每秒 20 格，重新載入）", lowEnd: "低階裝置模式（減少市民同特效，重新載入）", sound: "環境聲", resetPrefs: "重設所有偏好", resetDone: "已重設，重新載入中…", reloadNote: "市民數量、慳電同低階模式改咗會重新載入，時間同視角會保留。",
   },
   "zh-CN": {
     more: "更多", share: "分享", search: "搜索", cityData: "城市数据",
@@ -33,6 +34,7 @@ const STR = {
     earlier: "今天早上繁忙时间", tomorrow: "明天同一时间", weekend: "即将到来的周末", holiday: "下一个公众假期",
     districtA: "地区 A", districtB: "地区 B", whatsNew: "有什么新",
     updateReady: "有新版本，点这里更新", scenarioBanner: "模拟情景进行中", github: "GitHub 项目",
+    citizenTier: "模拟市民数量", tierAuto: "自动（按设备和流畅度）", balanced: "平衡显示（市民按代表人口、车辆按载客量加权）", battery: "省电模式（每秒 20 格，重新载入）", lowEnd: "低阶设备模式（减少市民和特效，重新载入）", sound: "环境声", resetPrefs: "重设所有偏好", resetDone: "已重设，重新载入中…", reloadNote: "市民数量、省电和低阶模式更改后会重新载入，时间和视角会保留。",
   },
   en: {
     more: "More", share: "Share", search: "Search", cityData: "City data",
@@ -45,14 +47,33 @@ const STR = {
     earlier: "This morning's rush hour", tomorrow: "Tomorrow, same time", weekend: "Coming weekend", holiday: "Next public holiday",
     districtA: "District A", districtB: "District B", whatsNew: "What's new",
     updateReady: "Update available — tap to refresh", scenarioBanner: "Simulated scenario active", github: "GitHub repository",
+    citizenTier: "Simulated citizens", tierAuto: "Auto (by device and smoothness)", balanced: "Balanced display (citizens by represented population, vehicles by passengers)", battery: "Battery saver (20 fps, reloads)", lowEnd: "Low-end device mode (fewer citizens/effects, reloads)", sound: "Ambient sound", resetPrefs: "Reset all preferences", resetDone: "Reset — reloading…", reloadNote: "Citizen count, battery saver and low-end changes reload the page; time and view are kept.",
   },
 };
 
 const CHANGELOG = [
   {
-    version: "20261224v", date: "2026-12-24",
+    version: "20261225f", date: "2026-12-24",
     items: [
-      "全裝置介面統一設計：桌面、平板、手機同一套顏色、圓角同層次，頂欄同速度控制改成分組控制，手機底部改浮動操作欄並突出主要動作；港鐵跟真實軌道、標籤防重疊、渡輪單船來回修正一併包含；車輛更新更快更順",
+      "活動分佈「避風雨」改名「天氣影響」：分佈圖保持簡潔，市民卡會寫明具體原因，例如颱風留家、紅雨喺商場避雨、酷熱避暑",
+      "市民卡加月入（模型估計）：按職銜用統計處 2025 年薪酬調查中位數校準，可按月入範圍篩選同搜尋，校準面板有中位數對照",
+    ],
+  },
+  {
+    version: "20261225f", date: "2026-12-24",
+    items: [
+      "真實感批次：口岸假日排隊節奏、港鐵繁忙方向更擠迫反方向更空、落雨酷熱寒冷改變市民去向、出糧前後消費節奏（估計）、完整校曆（暑假、農曆新年、復活節、考試季）、演唱會散場經車站一波波走、夜更交更時段集中、週末離島渡輪碼頭排隊",
+      "加速唔再卡頓：10x／60x／10 分鐘每秒／1 小時每秒改做時間切片，市民重排同車輛更新分攤到每格畫面，面板刷新減頻，畫面保持順暢",
+      "活動分佈加兩類：北上消費（週末假期經羅湖、落馬洲、深圳灣等口岸即日來回，夜晚返港）同外遊（多日不在港）；比例按口岸同外遊統計校準，標明模型估計，唔喺香港嘅市民唔會畫喺地圖扮喺香港",
+      "右上角加設定按鈕：底圖、語言、市民數量、平衡顯示、慳電、低階模式、環境聲、字體同無障礙設定集中一處，另有重設所有偏好；「更多 → 設定」同原有控制照常同步",
+    ],
+  },
+  {
+    version: "20261225f", date: "2026-12-24",
+    items: [
+      "頂欄搜尋、城市數據、實時資訊、分享、探索、更多喺桌面、平板、手機全部顯示返，唔再俾大螢幕隱藏",
+      "唔再自己重新載入：畫面慢嗰陣改做提示你選擇減少市民數量，唔會未經同意重新載入；更新版本、改畫質、慳電模式重新載入前會記住時間、視角同選中市民，返嚟唔使由頭嚟過",
+      "全裝置介面統一設計：桌面、平板、手機同一套顏色、圓角同層次，頂欄同速度控制改成分組控制，手機底部改浮動操作欄並突出主要動作；港鐵跟真實軌道、標籤防重疊、渡輪單船來回修正一併包含；車輛更新更快更順；移除選中市民嘅粉紅色同行連線，畫面更乾淨，追蹤同市民卡不變；港鐵站擁擠圓圈縮細同淡啲；港鐵綫名用全名（港島綫、荃灣綫等），唔再顯示 ISL 等代號",
     ],
   },
   {
@@ -284,6 +305,11 @@ function renderCalibration(body) {
   const jobs = e.jobStats ? e.jobStats() : { employed: 0, byTitle: {}, byRole: {}, byGroup: {}, byIndustry: {} };
   const groupRows = OCCUPATION_GROUPS.map((g) =>
     calibRow(g.label, pct(jobs.byGroup[g.id] || 0, jobs.employed || 1), g.sharePct, "%", 6, "統計處 2025")).join("");
+  const incomeRows = OCCUPATION_GROUPS.map((g) => {
+    const sim = jobs.incomeByGroup?.[g.id] || 0;
+    const bench = INCOME_BENCHMARKS.byGroup[g.id];
+    return sim ? `<tr><td>${esc(g.label)}</td><td>HK$${sim.toLocaleString()}</td><td>HK$${bench.toLocaleString()}</td><td>${sim >= bench ? "+" : ""}${(sim - bench).toLocaleString()}</td><td class="hint">模型估計</td></tr>` : "";
+  }).join("");
   const roleRows = ROLES.filter((r) => jobs.byRole[r.id]).map((r) => {
     const titles = JOB_TITLES.filter((j) => j.role === r.id);
     const top = titles.map((j) => [j.label, jobs.byTitle[j.id] || 0])
@@ -347,6 +373,15 @@ function renderCalibration(body) {
     模擬市民入面在職約 ${jobs.employed.toLocaleString()} 人（家務助理計入非技術工人）。</p>
     <table class="calib"><thead><tr><th>職業大類</th><th>模擬</th><th>基準</th><th>偏差</th><th></th></tr></thead>
     <tbody>${groupRows}</tbody></table>
+    <h3>月入中位數（模型估計，統計處 2025 對照）</h3>
+    <p class="hint">基準係統計處《2025 年收入及工時按年統計調查》（2025 年 5–6 月，月薪中位數 HK$21,200）
+    同綜合住戶統計 2025 年就業收入中位數（全港約 HK$${INCOME_BENCHMARKS.overall.toLocaleString()}），模擬在職市民（唔計家務助理）
+    月入中位數約 HK$${(jobs.incomeMedian || 0).toLocaleString()}。該調查唔包括政府僱員同留宿家務助理；
+    冇官方逐職銜薪酬表，所以每種職銜中位數係按職業大類／行業中位數推導嘅估計，
+    個別市民再按年齡同個人差異浮動。學生係零用／兼職、退休係退休金／津貼、
+    家庭照顧者冇個人收入、旅客唔計本地收入，全部標明模型估計。</p>
+    <table class="calib"><thead><tr><th>職業大類</th><th>模擬月入中位數</th><th>統計處基準</th><th>偏差</th><th></th></tr></thead>
+    <tbody>${incomeRows}</tbody></table>
     <table class="calib"><thead><tr><th>母角色</th><th>模擬人數</th><th>職銜種類</th><th>最多三種</th></tr></thead>
     <tbody>${roleRows}</tbody></table>
     <h3>十八區人口分佈（普查／區議會分區人口）</h3>
@@ -516,28 +551,71 @@ function renderReplay(body) {
 
 /* ---------- 7. Settings / language / a11y ---------- */
 function renderSettings(body) {
+  const tier = localStorage.getItem("hkpulse-quality") || "auto";
+  const balanced = $("togBalance") ? $("togBalance").checked : true;
+  const battery = localStorage.getItem("hkpulse-battery-saver") === "1";
+  const lowEnd = localStorage.getItem("hkpulse-lowend") === "1";
+  const sound = !!ctx.state?.().soundOn;
   body.innerHTML = `
     <label>${t("language")}<select id="featLang">
       <option value="zh-HK">繁體中文（廣東話）</option>
       <option value="zh-CN">简体中文</option>
       <option value="en">English</option></select></label>
+    <label>${t("basemap")}<select id="featBasemap">
+      <option value="dark">${t("basemapDark")}</option><option value="colour">${t("basemapColour")}</option></select></label>
+    <label>${t("citizenTier")}<select id="featTier">
+      <option value="auto">${t("tierAuto")}</option>
+      <option value="4000">4,000</option><option value="6000">6,000</option>
+      <option value="10000">10,000</option><option value="15000">15,000</option>
+      <option value="20000">20,000</option></select></label>
+    <label class="feat-check"><input type="checkbox" id="featBalance" ${balanced ? "checked" : ""}> ${t("balanced")}</label>
+    <label class="feat-check"><input type="checkbox" id="featBattery" ${battery ? "checked" : ""}> ${t("battery")}</label>
+    <label class="feat-check"><input type="checkbox" id="featLowEnd" ${lowEnd ? "checked" : ""}> ${t("lowEnd")}</label>
+    <label class="feat-check"><input type="checkbox" id="featSound" ${sound ? "checked" : ""}> ${t("sound")}</label>
     <label>${t("fontSize")}<select id="featFont">
       <option value="normal">${t("normal")}</option><option value="large">${t("large")}</option>
       <option value="xlarge">${t("xlarge")}</option></select></label>
-    <label>${t("basemap")}<select id="featBasemap">
-      <option value="dark">${t("basemapDark")}</option><option value="colour">${t("basemapColour")}</option></select></label>
     <label class="feat-check"><input type="checkbox" id="featCb" ${localStorage.getItem("hkpulse-cb") === "1" ? "checked" : ""}> ${t("colourBlind")}</label>
     <label class="feat-check"><input type="checkbox" id="featRm" ${localStorage.getItem("hkpulse-rm") === "1" ? "checked" : ""}> ${t("reducedMotion")}</label>
+    <p class="hint">${t("reloadNote")}</p>
+    <div class="row-btns"><button type="button" id="featReset">${t("resetPrefs")}</button></div>
     <p class="hint">地點、路線同市民名保持官方／原名；動態內容（市民卡等）以廣東話為主。
     鍵盤：<kbd>/</kbd> 搜尋、<kbd>Space</kbd> 暫停、<kbd>f</kbd> 隨機追蹤、<kbd>m</kbd> 更多、<kbd>Esc</kbd> 關閉。</p>`;
   $("featLang").value = lang;
   $("featFont").value = localStorage.getItem("hkpulse-font") || "normal";
   $("featBasemap").value = localStorage.getItem("hkpulse-basemap") === "colour" ? "colour" : "dark";
+  $("featTier").value = tier;
   $("featBasemap").onchange = (e) => { ctx.renderer()?.setBasemapMode?.(e.target.value); };
   $("featLang").onchange = (e) => { lang = e.target.value; applyLanguage(); renderTab(); };
   $("featFont").onchange = (e) => { localStorage.setItem("hkpulse-font", e.target.value); applyA11y(); };
   $("featCb").onchange = (e) => { localStorage.setItem("hkpulse-cb", e.target.checked ? "1" : "0"); applyA11y(); };
   $("featRm").onchange = (e) => { localStorage.setItem("hkpulse-rm", e.target.checked ? "1" : "0"); applyA11y(); };
+  $("featTier").onchange = (e) => {
+    const q = $("qualitySelect");
+    if (q) { q.value = e.target.value; q.dispatchEvent(new Event("change")); }
+    else { localStorage.setItem("hkpulse-quality", e.target.value); window.__hkpulseSaveResume?.(); location.reload(); }
+  };
+  $("featBalance").onchange = (e) => {
+    const tog = $("togBalance");
+    if (tog) { tog.checked = e.target.checked; tog.dispatchEvent(new Event("change")); }
+    else if (ctx.renderer()) ctx.renderer().balanceMode = e.target.checked;
+  };
+  $("featBattery").onchange = (e) => {
+    if (e.target.checked) { localStorage.setItem("hkpulse-battery-saver", "1"); localStorage.setItem("hkpulse-lowend", "1"); }
+    else { localStorage.removeItem("hkpulse-battery-saver"); localStorage.removeItem("hkpulse-lowend"); }
+    window.__hkpulseSaveResume?.(); location.reload();
+  };
+  $("featLowEnd").onchange = (e) => {
+    if (e.target.checked) { localStorage.setItem("hkpulse-lowend", "1"); localStorage.setItem("hkpulse-tier", "6000"); }
+    else { localStorage.removeItem("hkpulse-lowend"); localStorage.removeItem("hkpulse-battery-saver"); }
+    window.__hkpulseSaveResume?.(); location.reload();
+  };
+  $("featSound").onchange = () => { $("btnSound")?.click(); };
+  $("featReset").onclick = (e) => {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("hkpulse-")) localStorage.removeItem(k);
+    e.target.textContent = t("resetDone");
+    window.__hkpulseSaveResume?.(); location.reload();
+  };
 }
 
 /* ---------- 8. Changelog ---------- */
@@ -573,7 +651,7 @@ function registerServiceWorker() {
         if (sw.state === "installed" && navigator.serviceWorker.controller) {
           const toast = $("updateToast");
           toast.classList.remove("hidden");
-          toast.onclick = () => { window.__hkpulseUpdateAccepted = true; sw.postMessage({ type: "SKIP_WAITING" }); };
+          toast.onclick = () => { window.__hkpulseSaveResume?.(); window.__hkpulseUpdateAccepted = true; sw.postMessage({ type: "SKIP_WAITING" }); };
         }
       });
     });
@@ -595,6 +673,7 @@ export function initFeatures(context) {
   document.querySelectorAll("[data-feat-tab]").forEach((b) =>
     b.onclick = () => { activeTab = b.dataset.featTab; renderTab(); });
   $("btnMore")?.addEventListener("click", () => openSheet("calibration"));
+  $("btnSettings")?.addEventListener("click", () => openSheet("settings"));
   $("btnShare")?.addEventListener("click", async (ev) => {
     const url = shareUrl();
     if (navigator.share) { navigator.share({ title: "HK Pulse Live", url }).catch(() => {}); return; }

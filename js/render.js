@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224v";
-import { isLand } from "./land.js?v=20261224v";
-import { registry as openRegistry } from "./opendata.js?v=20261224v";
-import { tunnelAlignments } from "./roads.js?v=20261224v";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261225f";
+import { isLand } from "./land.js?v=20261225f";
+import { registry as openRegistry } from "./opendata.js?v=20261225f";
+import { tunnelAlignments } from "./roads.js?v=20261225f";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261224v";
+} from "./details.js?v=20261225f";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261224v";
+} from "./perf.js?v=20261225f";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -1157,9 +1157,9 @@ export class PulseRenderer {
       const p = this.project(st.lat, st.lng);
       if (p.x < -30 || p.y < -30 || p.x > this.w + 30 || p.y > this.h + 30) continue;
       ctx.beginPath();
-      ctx.strokeStyle = crowd.level > 0.8 ? "rgba(255,59,78,0.85)" : "rgba(255,176,32,0.8)";
-      ctx.lineWidth = 2.4;
-      ctx.arc(p.x, p.y, 7 + crowd.level * 7, 0, Math.PI * 2);
+      ctx.strokeStyle = crowd.level > 0.8 ? "rgba(255,59,78,0.55)" : "rgba(255,176,32,0.5)";
+      ctx.lineWidth = 1.4;
+      ctx.arc(p.x, p.y, 4 + crowd.level * 3, 0, Math.PI * 2);
       ctx.stroke();
     }
     if (zoom < 15) return;
@@ -1357,21 +1357,6 @@ export class PulseRenderer {
         if (carried) {
           ctx.fillStyle = "rgba(255,209,102,0.95)";
           ctx.fillRect(c.x + 3, c.y + 1, 3, 3);
-        }
-      }
-      // Companion link for the selected citizen.
-      if (this.selected?.companionId) {
-        const other = this.engine.companionOf?.(this.selected);
-        if (other && !other.underground) {
-          const a = this.project(this.selected.lat, this.selected.lng);
-          const b = this.project(other.lat, other.lng);
-          ctx.beginPath();
-          ctx.strokeStyle = "rgba(244,114,182,0.75)";
-          ctx.setLineDash([4, 4]);
-          ctx.lineWidth = 1.8;
-          ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-          ctx.setLineDash([]);
         }
       }
     }
