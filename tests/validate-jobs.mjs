@@ -7,6 +7,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { loadOpenData, registry } from "../js/opendata.js?v=20261224p";
+import { loadLand } from "../js/land.js?v=20261224p";
 import { PulseEngine } from "../js/engine.js?v=20261224p";
 import {
   INDUSTRIES, JOB_TITLES, JOB_TITLES_BY_ROLE, OCCUPATION_GROUPS, ROLES, WORKPLACE_TYPES,
@@ -47,6 +48,7 @@ for (const [role, titles] of Object.entries(JOB_TITLES_BY_ROLE)) {
 }
 console.log(`titles=${JOB_TITLES.length} roles=${Object.keys(JOB_TITLES_BY_ROLE).length}`);
 
+await loadLand(); // land mask first: spawn anchor searches need it (see households)
 await loadOpenData();
 check(registry.places.length > 50000, `places ${registry.places.length}`);
 

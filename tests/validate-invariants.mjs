@@ -187,7 +187,20 @@ const agentCount = Number(process.env.INVARIANT_AGENTS || 10000);
 // taxis appeared in some runs only). INVARIANT_SEED lets nightly /
 // manual runs sweep other populations deliberately.
 const invariantSeed = Number(process.env.INVARIANT_SEED || 42);
-const engine = new PulseEngine({ seed: invariantSeed, agentCount });
+// Spawn directly at the first checkpoint hour: spawning at wall-clock
+// now and then jumpTo() the checkpoint replanned the whole population
+// twice for the same assertions (~12s of a 60s local 2,000-agent run).
+const ALL_HOURS = [8, 12.5, 18, 23];
+const shardHour = process.env.INVARIANT_HOUR ? Number(process.env.INVARIANT_HOUR) : null;
+const hours = shardHour === null ? ALL_HOURS : ALL_HOURS.filter((h) => h === shardHour);
+check(hours.length > 0, `INVARIANT_HOUR=${process.env.INVARIANT_HOUR} not in ${ALL_HOURS}`);
+const engine = new PulseEngine({ seed: invariantSeed, agentCount, deferSpawn: true });
+{
+  const when = new Date(engine.simTime);
+  when.setHours(Math.floor(hours[0]), Math.round((hours[0] % 1) * 60), 0, 0);
+  engine.simTime = when;
+  engine.spawn();
+}
 console.log(`Invariant seed: ${invariantSeed}`);
 const spawnMs = performance.now() - spawnStart;
 console.log(`Agents: ${engine.agents.length}, vehicles: ${engine.vehicles.length}, spawn+plan: ${spawnMs.toFixed(0)} ms`);
@@ -347,25 +360,25 @@ function scan(label) {
 // jumpTo() replans the whole population (~as expensive as spawning),
 // so occupancy is recorded inside this loop -- a second loop that
 // jumped again per hour doubled the suite's cost for a log line.
-const ALL_HOURS = [8, 12.5, 18, 23];
-const shardHour = process.env.INVARIANT_HOUR ? Number(process.env.INVARIANT_HOUR) : null;
-const hours = shardHour === null ? ALL_HOURS : ALL_HOURS.filter((h) => h === shardHour);
-check(hours.length > 0, `INVARIANT_HOUR=${process.env.INVARIANT_HOUR} not in ${ALL_HOURS}`);
+let firstHour = true;
 for (const hour of hours) {
-  const when = new Date(engine.simTime);
-  when.setHours(Math.floor(hour), Math.round((hour % 1) * 60), 0, 0);
-  const jumpStart = performance.now();
-  engine.jumpTo(when);
-  console.log(`${hour}:00 jumpTo+replan: ${(performance.now() - jumpStart).toFixed(0)} ms`);
+  if (!firstHour) {
+    const when = new Date(engine.simTime);
+    when.setHours(Math.floor(hour), Math.round((hour % 1) * 60), 0, 0);
+    const jumpStart = performance.now();
+    engine.jumpTo(when);
+    console.log(`${hour}:00 jumpTo+replan: ${(performance.now() - jumpStart).toFixed(0)} ms`);
+  }
+  firstHour = false;
   console.log(`Occupancy ${hour}:00 ${JSON.stringify(engine.occupancyStats())}`);
   scan(`${hour}:00 snap`);
   engine.setSpeed(60);
   const tickStart = performance.now();
-  // Same 30 simulated minutes in 10 coarser steps: movement/segment
+  // Same 30 simulated minutes in 5 coarser steps: movement/segment
   // progression is dt-based, and the scan+audit afterwards check the
   // same end state. Fewer steps = fewer frame-budgeted replans
   // (260/tick) and move() passes over the whole population.
-  for (let i = 0; i < 10; i += 1) engine.tick(3); // 30 sim-minutes
+  for (let i = 0; i < 5; i += 1) engine.tick(6); // 30 sim-minutes
   const tickMs = performance.now() - tickStart;
   console.log(`${hour}:00 tick 30 sim-min: ${tickMs.toFixed(0)} ms, vehicles ${engine.vehicles.length}`);
   scan(`${hour}:30 ticked`);
