@@ -2,16 +2,16 @@
 
 import {
   ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261224o";
+} from "./data.js?v=20261224p";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224o";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224o";
-import { PulseRenderer } from "./render.js?v=20261224o";
-import { loadLand } from "./land.js?v=20261224o";
-import { loadRoads } from "./roads.js?v=20261224o";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224o";
+} from "./apis.js?v=20261224p";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224p";
+import { PulseRenderer } from "./render.js?v=20261224p";
+import { loadLand } from "./land.js?v=20261224p";
+import { loadRoads } from "./roads.js?v=20261224p";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224p";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -20,8 +20,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224o"),
-      import("./plus.js?v=20261224o"),
+      import("./features.js?v=20261224p"),
+      import("./plus.js?v=20261224p"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -55,27 +55,35 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224o";
-import { relationBetween } from "./household.js?v=20261224o";
+} from "./details.js?v=20261224p";
+import { relationBetween } from "./household.js?v=20261224p";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224o";
+} from "./reliability.js?v=20261224p";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261224o";
-import { isPhoneLike } from "./perf.js?v=20261224o";
+import { initApp9, loadingWords } from "./app9.js?v=20261224p";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261224p";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
-function isPhone() {
-  return isPhoneLike({
-    width: window.innerWidth, height: window.innerHeight,
-    coarse: window.matchMedia?.("(pointer: coarse)").matches,
-  });
+let _deviceCache = null;
+function device() {
+  // Cached: matchMedia + layout reads every frame were measurable
+  // in the main loop; device class does not change mid-session.
+  if (_deviceCache === null) {
+    _deviceCache = deviceClass({
+      width: window.innerWidth, height: window.innerHeight,
+      coarse: window.matchMedia?.("(pointer: coarse)").matches,
+    });
+  }
+  return _deviceCache;
 }
+function isPhone() { return device() === "phone"; }
+function isTablet() { return device() === "tablet"; }
 const shareParams = parseShareParams();
 
 let engine;
@@ -2185,7 +2193,21 @@ function loop(now) {
   // effects step down under sustained load and recover after
   // sustained headroom. Manual citizen-count tier is not changed.
   renderer.sampleFrame(dt);
-  engine.tick(dt);
+  // Phone: simulation tick decoupled from display rate -- 20Hz with
+  // accumulated dt (same simulated movement, a third of the tick
+  // cost). During a gesture the tick also pauses its heavy part:
+  // citizens/vehicles freezing for the <1s of a pinch is invisible,
+  // and Leaflet's transform gets the whole frame budget.
+  {
+    state._tickAcc = (state._tickAcc || 0) + dt;
+    const tickMs = TICK_MS[device()] || 34;
+    if (now - (state._lastTickAt || 0) >= tickMs
+      && !(renderer.gesturing && device() !== "desktop")) {
+      state._lastTickAt = now;
+      engine.tick(Math.min(0.1, state._tickAcc));
+      state._tickAcc = 0;
+    }
+  }
   // Basemap lighting bucket only needs checking when the simulated
   // minute changes (setBasemapForHour also caches by bucket).
   const simMinute = Math.floor(engine.simTime.getTime() / 60000);
@@ -2193,20 +2215,19 @@ function loop(now) {
     state._basemapMinute = simMinute;
     renderer.setBasemapForHour(engine.simTime.getHours() + engine.simTime.getMinutes() / 60);
   }
-  // During a phone pinch/pan the overlay redraws at ~30fps with a
-  // lightweight scene (renderer.redrawDue); the sim tick above and
-  // Leaflet's own gesture transform keep full frame rate.
+  // Phone: overlay redraw ~30fps idle, frozen (CSS transform) during
+  // pinch/pan, repainted once on gesture end (renderer.redrawDue).
   if (renderer.redrawDue(now)) renderer.draw(dt);
   if (state.follow) renderer.follow(state.follow);
   state.heatTick += dt;
   state.uiTick += dt;
   state.statsTick = (state.statsTick || 0) + dt;
-  const heatInterval = renderer.qualityLevel >= 2 ? 1.8 : 0.9;
+  const heatInterval = isPhone() ? 2.5 : renderer.qualityLevel >= 2 ? 1.8 : 0.9;
   if (state.heatTick > heatInterval) {
     renderer.updateHeat();
     state.heatTick = 0;
   }
-  if (state.uiTick > 0.5) {
+  if (state.uiTick > (isPhone() ? 1 : 0.5)) {
     $("clockChip").textContent = `${formatClock(engine.simTime)}${engine.speed > 1 ? ` · ${engine.speed}x` : ""}`;
     $("moodChip").textContent = moodText();
     const news = simNews();
@@ -2221,9 +2242,8 @@ function loop(now) {
     engine.priorityAgentIds = renderer.priorityAgentIds();
     state.uiTick = 0;
   }
-  // Panel numbers refresh every 3 seconds, not twice a second, to
-  // avoid layout thrash on phones.
-  if (state.statsTick > 3) {
+  // Panel numbers refresh every 3 seconds (6 on phones).
+  if (state.statsTick > (isPhone() ? 6 : 3)) {
     updateStats();
     state.statsTick = 0;
   }
@@ -2243,24 +2263,30 @@ function nextPaint() {
   return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
-const QUALITY_TIERS = [6000, 10000, 15000, 20000];
+const QUALITY_TIERS = [4000, 6000, 10000, 15000, 20000];
 function qualitySetting() {
   return localStorage.getItem("hkpulse-quality") || "auto";
 }
 function autoTier() {
   const stored = Number(sessionStorage.getItem("hkpulse-auto-tier"));
   if (QUALITY_TIERS.includes(stored)) {
-    return isPhone() ? Math.min(stored, 10000) : stored;
+    return isPhone() ? Math.min(stored, 6000)
+      : isTablet() ? Math.min(stored, 10000) : stored;
   }
   const cores = navigator.hardwareConcurrency || 4;
-  if (isPhone() || cores <= 4) return 6000;
+  // Phone default 4,000 citizens (each represents ~1,883 people;
+  // the legend and calibration panel state the ratio). 6,000 still
+  // lagged on iPhone 17 Safari; manual tier choice is respected.
+  if (isPhone()) return 4000;
+  if (isTablet()) return 6000;
+  if (cores <= 4) return 6000;
   return 10000;
 }
 function agentCountForQuality() {
   const q = qualitySetting();
   if (q !== "auto") return Number(q); // manual tier override respected
   try {
-    if (localStorage.getItem("hkpulse-lowend") === "1") return 6000;
+    if (localStorage.getItem("hkpulse-lowend") === "1") return 4000;
   } catch { /* ignore */ }
   return autoTier();
 }
@@ -2308,9 +2334,10 @@ async function boot() {
     }
     window.__hkpulseAudit = () => engine?.audit();
     // A shared link must not force a 20k tier onto a phone.
-    const shareTier = [6000, 10000, 15000, 20000].includes(shareParams.tier)
-      ? (isPhone() ? Math.min(shareParams.tier, 10000) : shareParams.tier) : null;
-    engine = new PulseEngine({ deferSpawn: true,
+    const shareTier = [4000, 6000, 10000, 15000, 20000].includes(shareParams.tier)
+      ? (isPhone() ? Math.min(shareParams.tier, 6000)
+        : isTablet() ? Math.min(shareParams.tier, 10000) : shareParams.tier) : null;
+    engine = new PulseEngine({ deferSpawn: true, mobilePerf: device() !== "desktop",
       agentCount: shareTier ?? agentCountForQuality(),
       seed: shareParams.seed ?? undefined });
     const total = engine.spawnCount();
@@ -2343,7 +2370,14 @@ async function boot() {
       $(id)?.addEventListener("click", () => { loadPanels().catch(() => {}); }, { once: true });
     }
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
-    idle(() => { loadPanels().catch(() => {}); }, { timeout: 6000 });
+    // Phone: panels chunk waits for background spawn to finish --
+    // parsing ~150KB of panel JS while citizens are still spawning
+    // was part of the laggy first seconds. Tap-to-load still works.
+    if (isPhone()) {
+      spawnDone.then(() => idle(() => { loadPanels().catch(() => {}); }, { timeout: 8000 })).catch(() => {});
+    } else {
+      idle(() => { loadPanels().catch(() => {}); }, { timeout: 6000 });
+    }
     // Shareable link: restore time, view, selection/follow, scenario.
     if (shareParams.time) {
       const when = new Date(shareParams.time);
@@ -2381,7 +2415,7 @@ async function boot() {
     $("loadingOverlay").classList.add("hidden");
     requestAnimationFrame(loop);
     // First-use intro only; returning users are never blocked.
-    setTimeout(maybeShowOnboarding, 600);
+    setTimeout(maybeShowOnboarding, isPhone() ? 4000 : 600); // phone: after first-seconds spawn
     spawnDone.then(() => {
       $("ticker").textContent = `載入完成：${engine.agents.length.toLocaleString()} 位模擬市民。`;
       updateStats();

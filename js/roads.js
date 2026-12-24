@@ -11,6 +11,18 @@
 let GRAPH = null;
 const nearestCache = new Map();
 const routeCache = new Map();
+// Phone: A* failure retries (160k-expansion near-optimal searches)
+// are the single-plan spikes that freeze startup/tick on Safari.
+// Cap retry work on phones; a rare failed route falls back as
+// before (hidden on water / taxi), desktop keeps full retries.
+let routeRetryCap = 160000;
+let routeCandidateCap = 1200;
+export function setRouteRetryCap(cap) {
+  routeRetryCap = cap;
+  // Component-retry candidate pairs are O(n^2): 1200x1200 pairs to
+  // sort was a >1s single-plan spike. Phones search fewer snaps.
+  routeCandidateCap = cap < 160000 ? 120 : 1200;
+}
 
 // Spatial grid over road nodes so nearestNode() does not linear-scan every
 // node for every route (initial planning routes thousands of citizens).
@@ -202,7 +214,7 @@ export function loadRoads(onProgress = () => {}) {
     const bandOrder = [3, 4, 2, 5, 1, 6];
     const partsByBand = new Array(7);
     roadsPromise = Promise.all(bandOrder.map(async (i, rank) => {
-      const res = await fetch(`data/hk-roads-${i}.json?v=20261224o`,
+      const res = await fetch(`data/hk-roads-${i}.json?v=20261224p`,
         { priority: rank < 3 ? "high" : "low" });
       if (!res.ok) throw new Error(`data/hk-roads-${i}.json ${res.status}`);
       const part = decodeRoadsPart(await res.json());
@@ -304,6 +316,10 @@ function nearestNode(point, mode = "vehicle") {
         break;
       }
     }
+  }
+  if (nearestCache.size > 8000) {
+    let evict = 2000;
+    for (const k of nearestCache.keys()) { nearestCache.delete(k); if (--evict <= 0) break; }
   }
   nearestCache.set(key, best);
   return best;
@@ -498,8 +514,8 @@ export function routeOnRoads(from, to, mode = "vehicle") {
     // connected network near the facility instead.
     const compId = mode === "walk" ? compIdPed : compIdVeh;
     if (compId) {
-      const starts = nearestNodes(from, mode, 1200);
-      const goals = nearestNodes(to, mode, 1200);
+      const starts = nearestNodes(from, mode, routeCandidateCap);
+      const goals = nearestNodes(to, mode, routeCandidateCap);
       const pairs = [];
       for (const a of starts) for (const b of goals) {
         if (compId[a] !== compId[b] || compId[a] < 0) continue;
@@ -511,7 +527,7 @@ export function routeOnRoads(from, to, mode = "vehicle") {
         // Facility-to-city routes are long; the default expansion
         // cap can exhaust before reaching the goal even on the
         // connected network, so retry near-optimal with a big cap.
-        mid = astar(a, b, mode) || astar(a, b, mode, 160000, 1.5);
+        mid = astar(a, b, mode) || astar(a, b, mode, routeRetryCap, 1.5);
         if (mid) { usedStart = a; usedGoal = b; break; }
       }
     }
@@ -520,8 +536,8 @@ export function routeOnRoads(from, to, mode = "vehicle") {
   // exhaust the default expansion cap and fell back to a straight
   // chord across hills and sea. Retry near-optimal with a cap that
   // covers the whole vehicle graph; this only runs on failure.
-  if (!mid) mid = astar(start, goal, mode, 160000, 1.5);
-  if (!mid && mode === "walk") mid = astar(start, goal, mode, 60000, 1.2);
+  if (!mid) mid = astar(start, goal, mode, routeRetryCap, 1.5);
+  if (!mid && mode === "walk") mid = astar(start, goal, mode, Math.min(60000, routeRetryCap), 1.2);
   mid = mid || []; // retry harder before any straight fallback
   // Vehicle paths start/end at the snapped road nodes, not at the
   // exact place point: a place >440 m from the nearest vehicle road
@@ -533,7 +549,12 @@ export function routeOnRoads(from, to, mode = "vehicle") {
     : [{ lat: GRAPH.nodes[usedStart][0], lng: GRAPH.nodes[usedStart][1] }, ...mid,
        { lat: GRAPH.nodes[usedGoal][0], lng: GRAPH.nodes[usedGoal][1] }];
   if (mode === "walk") path = pavementOffset(path);
-  if (routeCache.size > 6000) routeCache.clear();
+  // Partial eviction: clearing all 6,000 routes at once made the
+  // next minutes re-run A* for everything (GC + CPU spike).
+  if (routeCache.size > 6000) {
+    let evict = 1500;
+    for (const k of routeCache.keys()) { routeCache.delete(k); if (--evict <= 0) break; }
+  }
   routeCache.set(key, path);
   return path.map((p) => ({ ...p }));
 }

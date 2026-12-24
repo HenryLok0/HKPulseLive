@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224o";
+} from "./data.js?v=20261224p";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224o";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224o";
+} from "./land.js?v=20261224p";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224p";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224o";
+} from "./opendata.js?v=20261224p";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224o";
+} from "./details.js?v=20261224p";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224o";
+} from "./household.js?v=20261224p";
 
 function mulberry32(seed) {
   return function rand() {
@@ -68,6 +68,20 @@ function pathCumKm(path) {
   for (let i = 1; i < path.length; i += 1) cum.push(cum[i - 1] + kmBetween(path[i - 1], path[i]));
   return cum;
 }
+// First stop beyond a distance (stops are sorted by distKm).
+// Binary search: advance/sync ran a linear stops.find per vehicle
+// per tick over ~1,600 advancing vehicles.
+function nextStopAfter(stops, distKm) {
+  let lo = 0;
+  let hi = stops.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (stops[mid].distKm > distKm) hi = mid;
+    else lo = mid + 1;
+  }
+  return stops[lo] || null;
+}
+
 function pointAtKm(path, cum, km) {
   if (!path.length) return { lat: 0, lng: 0 };
   if (path.length === 1) return { lat: path[0].lat, lng: path[0].lng, segKm: 0, flags: path[0].flags || 0, underground: false, heading: 0 };
@@ -338,6 +352,11 @@ export class PulseEngine {
       closedTunnels: [],
     };
     this.filter = null;
+    // Phone performance mode (app sets it; tests/desktop leave it
+    // off): coarser time-slicing of citizens/vehicles and a smaller
+    // per-tick replan budget. Same simulation, less work per frame.
+    this.mobilePerf = Boolean(options.mobilePerf);
+    if (this.mobilePerf) setRouteRetryCap(30000);
     this.jobFilter = null; // occupation-group id or job-title id
     this.vehicles = [];
     this.vehicleMap = new Map();
@@ -1095,6 +1114,27 @@ export class PulseEngine {
     if (replan) this.replanAll(true);
   }
 
+  applyRepresentedWeights() {
+    const byDistrict = {};
+    for (const agent of this.agents) byDistrict[agent.districtId] = (byDistrict[agent.districtId] || 0) + 1;
+    for (const agent of this.agents) {
+      const pop = (DISTRICTS.find((d) => d.id === agent.districtId)?.pop || 300) * 1000;
+      agent.represents = Math.max(400, Math.round(pop / byDistrict[agent.districtId]));
+    }
+  }
+
+  // finishSpawn(false) with a yield between stages and a chunked
+  // fleet build, for the progressive loading path.
+  async finishSpawnStaged(yieldFrame) {
+    this.formHouseholds();
+    await yieldFrame();
+    this.formCompanions();
+    await yieldFrame();
+    this.applyRepresentedWeights();
+    await yieldFrame();
+    await this.initVehiclesChunked(yieldFrame);
+  }
+
   spawn() {
     const count = this.spawnCount();
     this.agents = [];
@@ -1111,16 +1151,16 @@ export class PulseEngine {
     // soon as it is planned; the rest grows in background slices.
     // Households/companions form within each batch; represented
     // population weights are recomputed when growth completes.
-    const firstBatch = Math.min(count, 2000);
+    const firstBatch = Math.min(count, this.mobilePerf ? 1200 : 2000);
     // Time-sliced batches: work for ~12 ms, then yield a frame so the
     // progress bar paints. Fast devices finish in far fewer frames than a
     // fixed batch size, slow devices still stay responsive.
     const runSliced = async (total, work, report) => {
       let i = 0;
       while (i < total) {
-        const deadline = performance.now() + 12;
+        const deadline = performance.now() + (this.mobilePerf ? 6 : 12);
         while (i < total) {
-          const stop = Math.min(total, i + 32);
+          const stop = Math.min(total, i + (this.mobilePerf ? 4 : 32)); // one plan can spike; check deadline often
           for (; i < stop; i += 1) work(i);
           if (performance.now() >= deadline) break;
         }
@@ -1140,7 +1180,13 @@ export class PulseEngine {
         (frac) => onProgress(base + frac * span));
     };
     await createRange(0, firstBatch, 0, 0.6 * firstBatch / count);
-    this.finishSpawn(false);
+    // Staged finish with yields: households/companions/fleet used to
+    // run as one synchronous block (initVehicles alone walks all
+    // 3,697 route-directions), freezing the loading screen -- and on
+    // phones the first seconds after it -- in one long task.
+    await this.finishSpawnStaged(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
     await planRange(0, firstBatch, 0.6 * firstBatch / count,
       0.3 * firstBatch / count + 0.1);
     onProgress(Math.min(0.92, 0.1 + 0.82 * firstBatch / count));
@@ -1397,13 +1443,13 @@ export class PulseEngine {
       if (this.vehicles.length) this.rebalanceFleet();
     }
     this.updateVehicles(step);
-    const budget = Math.min(n, this.speed > 20 ? 260 : 90); // frame-budgeted replanning
+    const budget = Math.min(n, this.speed > 20 ? (this.mobilePerf ? 90 : 260) : (this.mobilePerf ? 20 : 90)); // frame-budgeted replanning
     // Time-sliced movement: citizens advance in rotating slices with
     // accumulated dt (same total simulated movement, a fraction of
     // the per-frame cost), so pan/zoom/tap never waits on a full
     // population tick. Priority citizens (selected/followed/
     // household, set by the UI) and fast-forward move every frame.
-    const slices = this.speed > 20 ? 1 : n > 12000 ? 3 : 2;
+    const slices = this.speed > 20 ? 1 : this.mobilePerf ? 4 : n > 12000 ? 3 : 2;
     const slice = this._frame % slices;
     const priority = this.priorityAgentIds;
     let planned = 0;
@@ -3519,8 +3565,7 @@ export class PulseEngine {
       && !isLand(vehicle.lat, vehicle.lng)) {
       vehicle.underground = true;
     }
-    let next = null;
-    for (const st of vehicle.stops) { if (st.distKm > vehicle.distKm + 0.02) { next = st; break; } }
+    const next = nextStopAfter(vehicle.stops, vehicle.distKm + 0.02);
     vehicle.nextStopName = vehicle.atStop ? vehicle.atStop.name : (next ? next.name : vehicle.destName);
     vehicle.etaMins = vehicle.speedKmh > 1 && next
       ? Math.max(1, Math.round(((next.distKm - vehicle.distKm) / vehicle.speedKmh) * 60))
@@ -3967,14 +4012,40 @@ export class PulseEngine {
     return byKind;
   }
 
+  // Chunked fleet build for progressive loading: route-directions
+  // in slices with a yield between, then taxis/street/emergency.
+  async initVehiclesChunked(yieldFrame) {
+    if (this._vehiclesReady || !openRegistry.routes.length) {
+      this.initVehicles();
+      return;
+    }
+    this._vehiclesReady = true;
+    const routes = openRegistry.routes;
+    for (let i = 0; i < routes.length; i += 1) {
+      this.ensureService(routes[i]);
+      if (i % 160 === 159) await yieldFrame();
+    }
+    await yieldFrame();
+    this.initVehiclesTail();
+  }
+
   initVehicles() {
-    if (this.vehicles.length) return;
+    if (this._vehiclesReady) return;
+    this._vehiclesReady = true;
     if (openRegistry.routes.length) {
       // Every real route-direction at its realistic fleet size
       // (cycle time / headway for the current period). Rail, ferry
       // and tram spawn on full geometry; bus/minibus spawn
       // lightweight and promote to road geometry on demand.
       for (const route of openRegistry.routes) this.ensureService(route);
+      this.initVehiclesTail();
+      return;
+    }
+    this.initVehiclesFallback();
+  }
+
+  initVehiclesTail() {
+    {
       // Purposeful vacant taxis cruising between stands/hotspots,
       // scaled by time of day (full taxi fleet ~18k; this is the
       // individually simulated cruising subset, the rest is in the
@@ -4003,8 +4074,10 @@ export class PulseEngine {
       }
       this.spawnStreetLifeVehicles();
       this.spawnEmergencyVehicles();
-      return;
     }
+  }
+
+  initVehiclesFallback() {
     const hour = hourFloat(this.simTime);
     const peak = (hour >= 7.3 && hour < 9.6) || (hour >= 17 && hour < 19.6);
     const spawnService = ({ kind, routeId, operator, routeLabel, fromName, toName, path, stopNames, headway, color, dwellSec, terminusDwellSec }) => {
@@ -4380,7 +4453,8 @@ export class PulseEngine {
     // schedule mathematics, a sixth of the per-frame cost, and no
     // per-passenger work. Large time jumps advance everything.
     this._vehicleFrame = (this._vehicleFrame || 0) + 1;
-    const bucket = this._vehicleFrame % 6;
+    const buckets = this.mobilePerf ? 12 : 6;
+    const bucket = this._vehicleFrame % buckets;
     const advance = (vehicle, dt) => {
       let remaining = dt;
       while (remaining > 0) {
@@ -4389,7 +4463,11 @@ export class PulseEngine {
         this.advanceVehicle(vehicle, step);
       }
     };
-    for (const vehicle of [...this.vehicles]) {
+    // Backwards iteration: flipService may splice the current
+    // vehicle out; no per-frame copy of a ~5-7k array.
+    for (let vi = this.vehicles.length - 1; vi >= 0; vi -= 1) {
+      const vehicle = this.vehicles[vi];
+      if (!vehicle) continue;
       const priority = !vehicle.lightweight || vehicle.passengers.size > 0
         || vehicle.emergency || dtSim > 20;
       if (priority) {
@@ -4397,7 +4475,7 @@ export class PulseEngine {
         vehicle._pendingDt = 0;
       } else {
         vehicle._pendingDt = (vehicle._pendingDt || 0) + dtSim;
-        if (vehicle.id % 6 === bucket) {
+        if (vehicle.id % buckets === bucket) {
           advance(vehicle, vehicle._pendingDt);
           vehicle._pendingDt = 0;
         }
@@ -4452,7 +4530,7 @@ export class PulseEngine {
     vehicle.speedKmh += Math.max(-accel * dtSim, Math.min(accel * dtSim, delta));
     vehicle.speedKmh = Math.max(0, vehicle.speedKmh);
     const advanceKm = (vehicle.speedKmh / 3600) * dtSim;
-    const nextStop = vehicle.stops.find((st) => st.distKm > vehicle.distKm + 0.005);
+    const nextStop = nextStopAfter(vehicle.stops, vehicle.distKm + 0.005);
     vehicle.distKm += advanceKm;
     if (nextStop && vehicle.distKm >= nextStop.distKm) {
       vehicle.distKm = nextStop.distKm;

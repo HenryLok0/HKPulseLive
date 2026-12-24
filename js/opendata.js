@@ -12,9 +12,9 @@
  * standing at home or on a hillside.
  */
 
-import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261224o";
+import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261224p";
 
-const VERSION = "20261224o";
+const VERSION = "20261224p";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -629,7 +629,10 @@ export function planTransit(from, dest, { modes = null, maxWalkKm = 1.1 } = {}) 
   const cacheKey = `${from.lat.toFixed(3)},${from.lng.toFixed(3)}>${dest.lat.toFixed(3)},${dest.lng.toFixed(3)}|${(modes || []).join(",")}`;
   if (planCache.has(cacheKey)) return planCache.get(cacheKey);
   const result = planTransitUncached(from, dest, { modes, maxWalkKm });
-  if (planCache.size > 4000) planCache.clear();
+  if (planCache.size > 4000) {
+    let evict = 1000;
+    for (const k of planCache.keys()) { planCache.delete(k); if (--evict <= 0) break; }
+  }
   planCache.set(cacheKey, result);
   return result;
 }
