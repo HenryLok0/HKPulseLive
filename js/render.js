@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261225y";
-import { isLand } from "./land.js?v=20261225y";
-import { registry as openRegistry } from "./opendata.js?v=20261225y";
-import { tunnelAlignments } from "./roads.js?v=20261225y";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261225z";
+import { isLand } from "./land.js?v=20261225z";
+import { registry as openRegistry } from "./opendata.js?v=20261225z";
+import { tunnelAlignments } from "./roads.js?v=20261225z";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
-  queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261225y";
+  queueLength, seaWeather, stationCrowding,
+} from "./details.js?v=20261225z";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261225y";
+} from "./perf.js?v=20261225z";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -1136,39 +1136,13 @@ export class PulseRenderer {
       this.drawGlow(p.x, p.y, r, color, alpha);
     };
     if (night || dusk) {
-      // Neon/signage glow in nightlife & commercial districts; window
-      // lights coming on at dusk across residential districts.
+      // Neon/signage glow in nightlife & commercial districts.
       const neon = [[22.3193,114.1694,"rgba(244,114,182,0.55)"],[22.2974,114.1722,"rgba(56,189,248,0.5)"],
         [22.2808,114.1556,"rgba(232,121,249,0.55)"],[22.2804,114.1840,"rgba(251,191,36,0.5)"],
         [22.2819,114.1582,"rgba(125,211,252,0.45)"]];
       for (const [lat, lng, c] of neon) glow(lat, lng, zoom >= 13 ? 90 : 46, c, night ? 0.5 : 0.3);
       if (zoom >= 12) {
-        // Window lights follow occupancy: sampled sleep/home shares
-        // decide how many residential windows are lit; office floors
-        // darken after work hours. Cached per simulated minute.
-        const minuteKey = Math.floor(engine.simTime.getTime() / 60000);
-        if (this._occMinute !== minuteKey) {
-          this._occMinute = minuteKey;
-          let sleep = 0; let home = 0; let n = 0;
-          for (const a of engine.agents) {
-            n += 1;
-            if (a.activity === "sleep") sleep += 1;
-            else if (["home", "chores", "meals"].includes(a.activity)) home += 1;
-            if (n >= 2000) break;
-          }
-          this._occ = { sleep: n ? sleep / n : 0.3, home: n ? home / n : 0.4 };
-        }
-        const lit = windowLitShare(h, this._occ.sleep, this._occ.home);
         const officeLit = officeLitShare(h, engine.simTime.getDay() === 0 || engine.simTime.getDay() === 6);
-        ctx.fillStyle = "rgba(253,224,71,0.75)";
-        for (let i = 0; i < (this.qualityLevel >= 2 ? 110 : 260); i += 1) {
-          if ((i % 100) / 100 > lit) continue;
-          const lat = 22.24 + ((i * 7919) % 1000) / 1000 * 0.16;
-          const lng = 114.08 + ((i * 104729) % 1000) / 1000 * 0.17;
-          const p = this.project(lat, lng);
-          if (p.x < 0 || p.y < 0 || p.x > this.w || p.y > this.h) continue;
-          ctx.fillRect(p.x, p.y, 2, 2);
-        }
         // Office towers (Central/Admiralty/Wan Chai): lit floors fade.
         ctx.fillStyle = "rgba(186,230,253,0.8)";
         for (let i = 0; i < (this.qualityLevel >= 2 ? 40 : 90); i += 1) {
