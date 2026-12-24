@@ -6,12 +6,12 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadOpenData, registry } from "../js/opendata.js?v=20261224w";
-import { loadLand } from "../js/land.js?v=20261224w";
-import { PulseEngine } from "../js/engine.js?v=20261224w";
+import { loadOpenData, registry } from "../js/opendata.js?v=20261224x";
+import { loadLand } from "../js/land.js?v=20261224x";
+import { PulseEngine } from "../js/engine.js?v=20261224x";
 import {
   INDUSTRIES, JOB_TITLES, JOB_TITLES_BY_ROLE, OCCUPATION_GROUPS, ROLES, WORKPLACE_TYPES,
-} from "../js/data.js?v=20261224w";
+} from "../js/data.js?v=20261224x";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.window = { innerWidth: 1280 };

@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224w";
-import { APP_VERSION } from "./reliability.js?v=20261224w";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224x";
+import { APP_VERSION } from "./reliability.js?v=20261224x";
 
 export { APP_VERSION };
 
@@ -50,9 +50,9 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261224w", date: "2026-12-24",
+    version: "20261224x", date: "2026-12-24",
     items: [
-      "全裝置介面統一設計：桌面、平板、手機同一套顏色、圓角同層次，頂欄同速度控制改成分組控制，手機底部改浮動操作欄並突出主要動作；港鐵跟真實軌道、標籤防重疊、渡輪單船來回修正一併包含；車輛更新更快更順；移除選中市民嘅粉紅色同行連線，畫面更乾淨，追蹤同市民卡不變；港鐵站擁擠圓圈縮細同淡啲",
+      "全裝置介面統一設計：桌面、平板、手機同一套顏色、圓角同層次，頂欄同速度控制改成分組控制，手機底部改浮動操作欄並突出主要動作；港鐵跟真實軌道、標籤防重疊、渡輪單船來回修正一併包含；車輛更新更快更順；移除選中市民嘅粉紅色同行連線，畫面更乾淨，追蹤同市民卡不變；港鐵站擁擠圓圈縮細同淡啲；港鐵綫名用全名（港島綫、荃灣綫等），唔再顯示 ISL 等代號",
     ],
   },
   {

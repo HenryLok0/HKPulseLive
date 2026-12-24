@@ -1,17 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel,
-} from "./data.js?v=20261224w";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel, mtrLineName } from "./data.js?v=20261224x";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224w";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224w";
-import { PulseRenderer } from "./render.js?v=20261224w";
-import { loadLand } from "./land.js?v=20261224w";
-import { loadRoads } from "./roads.js?v=20261224w";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224w";
+} from "./apis.js?v=20261224x";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224x";
+import { PulseRenderer } from "./render.js?v=20261224x";
+import { loadLand } from "./land.js?v=20261224x";
+import { loadRoads } from "./roads.js?v=20261224x";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224x";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -20,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224w"),
-      import("./plus.js?v=20261224w"),
+      import("./features.js?v=20261224x"),
+      import("./plus.js?v=20261224x"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -55,18 +54,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224w";
-import { relationBetween } from "./household.js?v=20261224w";
+} from "./details.js?v=20261224x";
+import { relationBetween } from "./household.js?v=20261224x";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224w";
+} from "./reliability.js?v=20261224x";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261224w";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261224w";
+import { initApp9, loadingWords } from "./app9.js?v=20261224x";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261224x";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -1422,15 +1421,11 @@ function searchAgents(query) {
 // loaded registry (no extra download); input is debounced and every
 // group is capped so typing stays smooth on phone.
 const MODE_LABEL = { mtr: "港鐵", lrt: "輕鐵", bus: "巴士", minibus: "小巴", ferry: "渡輪", tram: "電車" };
-const MTR_LINE_ZH = {
-  AEL: "機場快綫", DRL: "迪士尼綫", EAL: "東鐵綫", ISL: "港島綫", KTL: "觀塘綫",
-  SIL: "南港島綫", TCL: "東涌綫", TKL: "將軍澳綫", TML: "屯馬綫", TWL: "荃灣綫",
-};
 let searchTimer = null;
 const recentSearches = [];
 
 function routeTitle(route) {
-  if (route.mode === "mtr") return `${MTR_LINE_ZH[route.name] || route.longName || route.name}（${route.name}）`;
+  if (route.mode === "mtr") return mtrLineName(route.name, uiLang());
   if (route.mode === "lrt") return `輕鐵 ${route.name} 線`;
   if (route.mode === "ferry" || route.mode === "tram") return route.name;
   return `${operatorLabel(route.operator)} ${route.name}`.trim();

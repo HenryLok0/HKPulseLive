@@ -6,25 +6,25 @@ import {
   CAPACITY_BY_TYPE, CAPACITY_DEFINITION, HEADWAY_MINS, OPERATOR_COLORS, REAL_VEHICLE_CAPACITY, SPEED_KMH, TAXI_STANDS, TERMINI, VEHICLE_CAPACITY,
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
-  ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224w";
+  ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
+} from "./data.js?v=20261224x";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224w";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224w";
+} from "./land.js?v=20261224x";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224x";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224w";
+} from "./opendata.js?v=20261224x";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224w";
+} from "./details.js?v=20261224x";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224w";
+} from "./household.js?v=20261224x";
 
 function mulberry32(seed) {
   return function rand() {
@@ -3938,8 +3938,8 @@ export class PulseEngine {
       const slot = existing + i;
       this.makeVehicle({
         kind: route.mode, routeId: route.id, routeIdx: route.idx, operator: route.operator,
-        routeLabel: route.mode === "mtr" || route.mode === "lrt"
-          ? route.name : `${operatorLabel(route.operator)} ${route.name}`.trim(),
+        routeLabel: route.mode === "mtr" ? mtrLineName(route.name)
+          : route.mode === "lrt" ? route.name : `${operatorLabel(route.operator)} ${route.name}`.trim(),
         fromName: route.from, toName: route.to,
         path, stops, dirSign: 1,
         // Even headway spacing along the route (schedule phase), with
@@ -4749,8 +4749,8 @@ export class PulseEngine {
       const reverse = openRegistry.routes[reverseIdx];
       if (reverse) {
         vehicle.routeId = reverse.id;
-        vehicle.routeLabel = reverse.mode === "mtr" || reverse.mode === "lrt"
-          ? reverse.name : `${operatorLabel(reverse.operator)} ${reverse.name}`.trim();
+        vehicle.routeLabel = reverse.mode === "mtr" ? mtrLineName(reverse.name)
+          : reverse.mode === "lrt" ? reverse.name : `${operatorLabel(reverse.operator)} ${reverse.name}`.trim();
       }
       vehicle.serviceKey = `${kind}:${reverseIdx}:1`;
     } else {
