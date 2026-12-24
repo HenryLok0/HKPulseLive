@@ -6,12 +6,12 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadOpenData, registry } from "../js/opendata.js?v=20261225c";
-import { loadLand } from "../js/land.js?v=20261225c";
-import { PulseEngine } from "../js/engine.js?v=20261225c";
+import { loadOpenData, registry } from "../js/opendata.js?v=20261225d";
+import { loadLand } from "../js/land.js?v=20261225d";
+import { PulseEngine } from "../js/engine.js?v=20261225d";
 import {
-  INDUSTRIES, JOB_TITLES, JOB_TITLES_BY_ROLE, OCCUPATION_GROUPS, ROLES, WORKPLACE_TYPES,
-} from "../js/data.js?v=20261225c";
+  INCOME_BANDS, INCOME_BENCHMARKS, INDUSTRIES, JOB_INCOME_MEDIANS, JOB_TITLES, JOB_TITLES_BY_ROLE, OCCUPATION_GROUPS, ROLES, WORKPLACE_TYPES,
+} from "../js/data.js?v=20261225d";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.window = { innerWidth: 1280 };
@@ -92,5 +92,26 @@ console.log("group shares sim/bench:", OCCUPATION_GROUPS
 const examples = engine.agents.filter((a) => a.jobTitle).slice(0, 5)
   .map((a) => `${a.jobLabel} · ${a.work.name}`);
 console.log("examples:", examples.join(" | "));
+// Income: every title has a median, citizens vary around it, helper
+// floor respected, students/retirees allowance/pension, carers and
+// tourists no local income, overall median near C&SD benchmark.
+for (const job of JOB_TITLES) check(JOB_INCOME_MEDIANS[job.id] > 0, `${job.id} income median missing`);
+check(INCOME_BANDS.length === 5, "income bands");
+const wage = engine.agents.filter((a) => a.jobTitle);
+check(wage.every((a) => a.incomeMonthly > 0 && a.incomeKind === "wage" && a.incomeBand), "wage income present");
+check(new Set(wage.map((a) => a.incomeMonthly)).size > 100, "individual income variation");
+const helpersAll = engine.agents.filter((a) => a.role === "helper");
+check(helpersAll.every((a) => a.incomeMonthly >= 5100), "helper MAW floor");
+check(engine.agents.filter((a) => ["primary","secondary","university"].includes(a.role))
+  .every((a) => a.incomeKind === "allowance" && a.incomeMonthly > 0), "student allowance");
+check(engine.agents.filter((a) => a.role === "retiree")
+  .every((a) => a.incomeKind === "pension" && a.incomeMonthly > 0), "retiree pension");
+check(engine.agents.filter((a) => ["home","tourist"].includes(a.role))
+  .every((a) => a.incomeMonthly === 0 && a.incomeKind === "none"), "carer/tourist no local income");
+console.log(`income median sim=${stats.incomeMedian} bench=${INCOME_BENCHMARKS.overall} byGroup=${JSON.stringify(stats.incomeByGroup)}`);
+check(Math.abs(stats.incomeMedian - INCOME_BENCHMARKS.overall) <= 4500,
+  `income median ${stats.incomeMedian} vs benchmark ${INCOME_BENCHMARKS.overall}`);
+const nurseMedian = stats.incomeByGroup.professionals || 0;
+check(nurseMedian > (stats.incomeByGroup.elementary || 0), "professional median above elementary");
 console.log(failures ? `validate-jobs: ${failures} FAILURES` : "validate-jobs: PASS");
 process.exit(failures ? 1 : 0);

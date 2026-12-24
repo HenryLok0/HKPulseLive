@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225c";
-import { APP_VERSION } from "./reliability.js?v=20261225c";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225d";
+import { APP_VERSION } from "./reliability.js?v=20261225d";
 
 export { APP_VERSION };
 
@@ -52,6 +52,12 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261225d", date: "2026-12-24",
+    items: [
+      "市民卡加月入（模型估計）：按職銜用統計處 2025 年薪酬調查職業大類／行業中位數校準，個別市民有年齡同個人差異；學生零用、退休金／津貼、家庭照顧者冇個人收入、旅客唔計本地收入；可按月入範圍篩選同搜尋，校準面板有中位數對照",
+    ],
+  },
   {
     version: "20261225c", date: "2026-12-24",
     items: [
@@ -298,6 +304,11 @@ function renderCalibration(body) {
   const jobs = e.jobStats ? e.jobStats() : { employed: 0, byTitle: {}, byRole: {}, byGroup: {}, byIndustry: {} };
   const groupRows = OCCUPATION_GROUPS.map((g) =>
     calibRow(g.label, pct(jobs.byGroup[g.id] || 0, jobs.employed || 1), g.sharePct, "%", 6, "統計處 2025")).join("");
+  const incomeRows = OCCUPATION_GROUPS.map((g) => {
+    const sim = jobs.incomeByGroup?.[g.id] || 0;
+    const bench = INCOME_BENCHMARKS.byGroup[g.id];
+    return sim ? `<tr><td>${esc(g.label)}</td><td>HK$${sim.toLocaleString()}</td><td>HK$${bench.toLocaleString()}</td><td>${sim >= bench ? "+" : ""}${(sim - bench).toLocaleString()}</td><td class="hint">模型估計</td></tr>` : "";
+  }).join("");
   const roleRows = ROLES.filter((r) => jobs.byRole[r.id]).map((r) => {
     const titles = JOB_TITLES.filter((j) => j.role === r.id);
     const top = titles.map((j) => [j.label, jobs.byTitle[j.id] || 0])
@@ -361,6 +372,15 @@ function renderCalibration(body) {
     模擬市民入面在職約 ${jobs.employed.toLocaleString()} 人（家務助理計入非技術工人）。</p>
     <table class="calib"><thead><tr><th>職業大類</th><th>模擬</th><th>基準</th><th>偏差</th><th></th></tr></thead>
     <tbody>${groupRows}</tbody></table>
+    <h3>月入中位數（模型估計，統計處 2025 對照）</h3>
+    <p class="hint">基準係統計處《2025 年收入及工時按年統計調查》（2025 年 5–6 月，月薪中位數 HK$21,200）
+    同綜合住戶統計 2025 年就業收入中位數（全港約 HK$${INCOME_BENCHMARKS.overall.toLocaleString()}），模擬在職市民（唔計家務助理）
+    月入中位數約 HK$${(jobs.incomeMedian || 0).toLocaleString()}。該調查唔包括政府僱員同留宿家務助理；
+    冇官方逐職銜薪酬表，所以每種職銜中位數係按職業大類／行業中位數推導嘅估計，
+    個別市民再按年齡同個人差異浮動。學生係零用／兼職、退休係退休金／津貼、
+    家庭照顧者冇個人收入、旅客唔計本地收入，全部標明模型估計。</p>
+    <table class="calib"><thead><tr><th>職業大類</th><th>模擬月入中位數</th><th>統計處基準</th><th>偏差</th><th></th></tr></thead>
+    <tbody>${incomeRows}</tbody></table>
     <table class="calib"><thead><tr><th>母角色</th><th>模擬人數</th><th>職銜種類</th><th>最多三種</th></tr></thead>
     <tbody>${roleRows}</tbody></table>
     <h3>十八區人口分佈（普查／區議會分區人口）</h3>

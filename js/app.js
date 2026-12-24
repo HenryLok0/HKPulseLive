@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel, mtrLineName } from "./data.js?v=20261225c";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName } from "./data.js?v=20261225d";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261225c";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225c";
-import { PulseRenderer } from "./render.js?v=20261225c";
-import { loadLand } from "./land.js?v=20261225c";
-import { loadRoads } from "./roads.js?v=20261225c";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225c";
+} from "./apis.js?v=20261225d";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225d";
+import { PulseRenderer } from "./render.js?v=20261225d";
+import { loadLand } from "./land.js?v=20261225d";
+import { loadRoads } from "./roads.js?v=20261225d";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225d";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261225c"),
-      import("./plus.js?v=20261225c"),
+      import("./features.js?v=20261225d"),
+      import("./plus.js?v=20261225d"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261225c";
-import { relationBetween } from "./household.js?v=20261225c";
+} from "./details.js?v=20261225d";
+import { relationBetween } from "./household.js?v=20261225d";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261225c";
+} from "./reliability.js?v=20261225d";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261225c";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261225c";
+import { initApp9, loadingWords } from "./app9.js?v=20261225d";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261225d";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -218,6 +218,13 @@ function renderFilters() {
     + OCCUPATION_GROUPS.map((g) => `<option value="${g.id}">${g.label}</option>`).join("");
   jobSel.addEventListener("change", () => { engine.jobFilter = jobSel.value || null; });
   box.appendChild(jobSel);
+  const incomeSel = document.createElement("select");
+  incomeSel.id = "incomeFilter";
+  incomeSel.setAttribute("aria-label", "按月入範圍篩選地圖（模型估計）");
+  incomeSel.innerHTML = `<option value="">全部月入</option>`
+    + INCOME_BANDS.map((b) => `<option value="${b.id}">${b.label}</option>`).join("");
+  incomeSel.addEventListener("change", () => { engine.incomeFilter = incomeSel.value || null; });
+  box.appendChild(incomeSel);
   const all = document.createElement("button");
   all.type = "button";
   all.textContent = "全部活動";
@@ -453,6 +460,18 @@ function dutyFact(agent) {
   if (["retiree", "home", "helper"].includes(agent.role)) return ["日常", "多數留喺屋企附近"];
   // Specific job title + real workplace, e.g. 護士 · 瑪麗醫院.
   return ["職業", `${agent.jobLabel || agent.roleLabel} · ${agent.work.name}`];
+}
+
+function incomeFact(agent) {
+  const lang = uiLang();
+  const L = {
+    "zh-HK": { wage: "月入（模型估計）", allowance: "每月零用／兼職（模型估計）", pension: "每月退休金／津貼（模型估計）", none: "月入", noIncome: "冇個人收入", tourist: "旅客，唔計本地收入", per: "／月" },
+    "zh-CN": { wage: "月入（模型估计）", allowance: "每月零用／兼职（模型估计）", pension: "每月退休金／津贴（模型估计）", none: "月入", noIncome: "没有个人收入", tourist: "旅客，不计本地收入", per: "／月" },
+    en: { wage: "Monthly income (modelled estimate)", allowance: "Monthly allowance/part-time (modelled estimate)", pension: "Monthly pension/allowance (modelled estimate)", none: "Monthly income", noIncome: "No personal income", tourist: "Visitor — no local income", per: "/month" },
+  }[lang] || {};
+  if (agent.role === "tourist") return [L.none, L.tourist];
+  if (!agent.incomeMonthly) return [L.none, L.noIncome];
+  return [L[agent.incomeKind] || L.wage, `${formatHKD(agent.incomeMonthly, lang)}${L.per}`];
 }
 
 function commuteText(place, goingTo) {
@@ -719,6 +738,7 @@ function showPerson(agent) {
       : planText(agent, agent.nextActivity, agent.nextPlace, agent.nextWhen, "暫時未有下一步"));
   const laterLine = planText(agent, agent.laterActivity, agent.laterPlace, agent.laterWhen, "之後暫時未有新安排");
   const [dutyName, dutyValue] = dutyFact(agent);
+  const [incomeName, incomeValue] = incomeFact(agent);
   const homeName = agent.role === "tourist" ? "住宿" : "屋企";
   const places = cardPlaces(agent);
   const transport = transportLabel(agent);
@@ -814,6 +834,7 @@ function showPerson(agent) {
     <div class="facts">
       <div><span>${homeName}</span><span class="hl-place">${escapeHtml(stayLabel(agent))}</span></div>
       ${agent.role === "tourist" ? touristFacts(agent) : `<div><span>${dutyName}</span><span class="hl-place">${escapeHtml(dutyValue)}</span></div>`}
+      <div><span>${escapeHtml(incomeName)}</span><span>${escapeHtml(incomeValue)}</span></div>
       <div><span>家庭</span><span>${escapeHtml(householdLine)}</span></div>
       <div><span>生活習慣</span><span>${escapeHtml(traitLine(agent))} · ${escapeHtml(engine.ritualFor(agent))}</span></div>
       ${habitsLine ? `<div><span>個人習慣</span><span>${escapeHtml(habitsLine)}</span></div>` : ""}
@@ -1412,7 +1433,8 @@ function searchAgents(query) {
   if (!q) return [];
   const hits = [];
   for (const a of engine.agents) {
-    const hay = `${a.name}|${a.homeName}|${a.roleLabel}|${a.jobLabel || ""}|${a.jobLabelCn || ""}|${a.jobLabelEn || ""}|${a.district}|${a.place}|${a.work.name}`.toLowerCase();
+    const band = INCOME_BANDS.find((b) => b.id === a.incomeBand);
+    const hay = `${a.name}|${a.homeName}|${a.roleLabel}|${a.jobLabel || ""}|${a.jobLabelCn || ""}|${a.jobLabelEn || ""}|${a.district}|${a.place}|${a.work.name}|${band ? `${band.label}|${band.labelCn}|${band.labelEn}` : ""}|${a.incomeMonthly || ""}`.toLowerCase();
     if (hay.includes(q)) hits.push(a);
     if (hits.length >= 40) break;
   }
@@ -1520,7 +1542,7 @@ function searchAll(query) {
   if (people.length) {
     groups.push({ label: "模擬市民", items: people.slice(0, 8).map((agent) => ({
       kind: "person", agent, title: agent.name,
-      sub: `${agent.jobLabel || agent.roleLabel} · ${agent.age} 歲 · ${agent.work?.name || agent.homeName} · ${activityLabel(agent.activity)}`,
+      sub: `${agent.jobLabel || agent.roleLabel} · ${agent.age} 歲 · ${agent.work?.name || agent.homeName} · ${activityLabel(agent.activity)}${agent.incomeMonthly ? ` · 月入約 ${formatHKD(agent.incomeMonthly)}（模型估計）` : ""}`,
     })) });
   }
   // Events / venues today.

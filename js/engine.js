@@ -6,25 +6,25 @@ import {
   CAPACITY_BY_TYPE, CAPACITY_DEFINITION, HEADWAY_MINS, OPERATOR_COLORS, REAL_VEHICLE_CAPACITY, SPEED_KMH, TAXI_STANDS, TERMINI, VEHICLE_CAPACITY,
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
-  ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261225c";
+  ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel,
+} from "./data.js?v=20261225d";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261225c";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225c";
+} from "./land.js?v=20261225d";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225d";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261225c";
+} from "./opendata.js?v=20261225d";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261225c";
+} from "./details.js?v=20261225d";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261225c";
+} from "./household.js?v=20261225d";
 
 function mulberry32(seed) {
   return function rand() {
@@ -461,6 +461,8 @@ export class PulseEngine {
       industry: job?.industry || null,
       jobSchedule: job?.schedule || null,
       jobPattern: job?.pattern || null,
+      ...(() => { const inc = incomeForCitizen({ id: i + 1, role: role.id, jobTitle: job?.id || null, age });
+        return { incomeMonthly: inc.monthly, incomeKind: inc.kind, incomeMedian: inc.median, incomeBand: inc.band }; })(),
       district: district.name,
       districtId: district.id,
       homeName,
@@ -6029,6 +6031,7 @@ export class PulseEngine {
     // show their crossing-point anchor when explicitly filtered.
     if (this.filter !== "outbound") pool = pool.filter((a) => a.activity !== "outbound");
     if (this.filter) pool = pool.filter((a) => a.activity === this.filter);
+    if (this.incomeFilter) pool = pool.filter((a) => a.incomeBand === this.incomeFilter);
     if (this.jobFilter) {
       pool = pool.filter((a) => a.occupationGroup === this.jobFilter
         || a.jobTitle === this.jobFilter || a.role === this.jobFilter);
@@ -6057,7 +6060,14 @@ export class PulseEngine {
       byGroup[a.occupationGroup] = (byGroup[a.occupationGroup] || 0) + 1;
       byIndustry[a.industry] = (byIndustry[a.industry] || 0) + 1;
     }
-    return { employed, byTitle, byRole, byGroup, byIndustry };
+    const median = (xs) => { if (!xs.length) return 0; const s = [...xs].sort((a, b) => a - b);
+      return s[Math.floor(s.length / 2)]; };
+    const wageAgents = this.agents.filter((a) => a.jobTitle && a.incomeMonthly);
+    const incomeByGroup = {};
+    for (const a of wageAgents) (incomeByGroup[a.occupationGroup] ||= []).push(a.incomeMonthly);
+    for (const k of Object.keys(incomeByGroup)) incomeByGroup[k] = median(incomeByGroup[k]);
+    return { employed, byTitle, byRole, byGroup, byIndustry,
+      incomeMedian: median(wageAgents.map((a) => a.incomeMonthly)), incomeByGroup };
   }
 
   stats() {
