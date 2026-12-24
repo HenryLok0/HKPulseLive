@@ -173,7 +173,7 @@ function buildLandGrid() {
 }
 
 export async function loadLand() {
-  const geo = await fetch("data/hk-districts.geojson?v=20261224q").then((r) => r.json());
+  const geo = await fetch("data/hk-districts.geojson?v=20261224r").then((r) => r.json());
   FEATURES = (geo.features || []).map((f) => ({ ...f, _bbox: geomBBox(f.geometry) }));
   landCache.clear();
   landGrid = FEATURES.length ? buildLandGrid() : null;

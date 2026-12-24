@@ -195,6 +195,20 @@ check(!/sharePercent \/ maxShare/.test(embedJs), "embed bars not normalised to l
 check(/refs\.score\.textContent = `指數/.test(appJs),
   "district heat labelled as index, not %");
 
+
+/* ---- basemap guards: native dark default, colour toggle -------- */
+const renderJs = fs.readFileSync(new URL("../js/render.js", import.meta.url), "utf8");
+const featuresJs = fs.readFileSync(new URL("../js/features.js", import.meta.url), "utf8");
+check(/hkpulse-basemap.*=== "colour" \? "colour" : "dark"/.test(renderJs),
+  "basemap defaults to native dark on all devices");
+check(/World_Dark_Gray_Base/.test(renderJs) && /World_Dark_Gray_Reference/.test(renderJs),
+  "dark basemap uses Esri dark gray base + reference");
+check(!/saturate\(0\.65\)/.test(renderJs), "no desktop tile filter chain");
+check(/setBasemapMode/.test(renderJs) && /featBasemap/.test(featuresJs),
+  "colour basemap toggle in settings");
+check(/basemapDark/.test(featuresJs) && /Dark \(black & white\)/.test(featuresJs),
+  "basemap toggle trilingual");
+
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
 if (failures > 0) process.exit(1);
