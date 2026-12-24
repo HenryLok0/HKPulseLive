@@ -8,11 +8,11 @@
  * anomaly detection, personalised commute, TV mode, widget equivalent,
  * community corrections, research export, low-end mode, governance.
  * Cantonese UI; modelled/estimated values are labelled as such. */
-import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261224t";
-import { nearestPlaces } from "./opendata.js?v=20261224t";
-import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261224t";
-import { pickSurname, relationBetween } from "./household.js?v=20261224t";
-import { drawShareCard } from "./reliability.js?v=20261224t";
+import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261224y";
+import { nearestPlaces } from "./opendata.js?v=20261224y";
+import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261224y";
+import { pickSurname, relationBetween } from "./household.js?v=20261224y";
+import { drawShareCard } from "./reliability.js?v=20261224y";
 
 let ctx = null;
 const $ = (id) => document.getElementById(id);
@@ -802,7 +802,7 @@ function renderTools(body) {
   $("lowEndToggle").onclick = () => {
     if (lowEnd) { localStorage.removeItem("hkpulse-lowend"); }
     else { localStorage.setItem("hkpulse-lowend", "1"); localStorage.setItem("hkpulse-tier", "6000"); }
-    location.reload();
+    window.__hkpulseSaveResume?.(); location.reload();
   };
   // Performance snapshot: agent/vehicle counts + a short FPS sample.
   let frames = 0; const t0 = performance.now();

@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224t";
-import { APP_VERSION } from "./reliability.js?v=20261224t";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224y";
+import { APP_VERSION } from "./reliability.js?v=20261224y";
 
 export { APP_VERSION };
 
@@ -50,9 +50,11 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261224t", date: "2026-12-24",
+    version: "20261224y", date: "2026-12-24",
     items: [
-      "港鐵／輕鐵線改用真實軌道走向繪畫，列車車身沿軌道彎位行，唔再偏離路軌；放大標籤加數量上限同防重疊，唔再成版字；渡輪按來回班次計船數，單船來回路線只顯示一架船",
+      "頂欄搜尋、城市數據、實時資訊、分享、探索、更多喺桌面、平板、手機全部顯示返，唔再俾大螢幕隱藏",
+      "唔再自己重新載入：畫面慢嗰陣改做提示你選擇減少市民數量，唔會未經同意重新載入；更新版本、改畫質、慳電模式重新載入前會記住時間、視角同選中市民，返嚟唔使由頭嚟過",
+      "全裝置介面統一設計：桌面、平板、手機同一套顏色、圓角同層次，頂欄同速度控制改成分組控制，手機底部改浮動操作欄並突出主要動作；港鐵跟真實軌道、標籤防重疊、渡輪單船來回修正一併包含；車輛更新更快更順；移除選中市民嘅粉紅色同行連線，畫面更乾淨，追蹤同市民卡不變；港鐵站擁擠圓圈縮細同淡啲；港鐵綫名用全名（港島綫、荃灣綫等），唔再顯示 ISL 等代號",
     ],
   },
   {
@@ -573,7 +575,7 @@ function registerServiceWorker() {
         if (sw.state === "installed" && navigator.serviceWorker.controller) {
           const toast = $("updateToast");
           toast.classList.remove("hidden");
-          toast.onclick = () => { window.__hkpulseUpdateAccepted = true; sw.postMessage({ type: "SKIP_WAITING" }); };
+          toast.onclick = () => { window.__hkpulseSaveResume?.(); window.__hkpulseUpdateAccepted = true; sw.postMessage({ type: "SKIP_WAITING" }); };
         }
       });
     });
