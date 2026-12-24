@@ -23,8 +23,8 @@ export const TOUR_STEPS = [
 ];
 
 const L = {
-  random: { "zh-HK": "🎲 跟一位市民", "zh-CN": "🎲 跟一位市民", en: "🎲 Follow a citizen" },
-  shareImg: { "zh-HK": "🖼 分享圖", "zh-CN": "🖼 分享图", en: "🖼 Share image" },
+  random: { "zh-HK": "跟一位市民", "zh-CN": "跟一位市民", en: "Follow a citizen" },
+  shareImg: { "zh-HK": "分享圖", "zh-CN": "分享图", en: "Share image" },
   sources: { "zh-HK": "數據來源", "zh-CN": "数据来源", en: "Data sources" },
   battery: { "zh-HK": "慳電", "zh-CN": "省电", en: "Battery saver" },
   tour: { "zh-HK": "導覽", "zh-CN": "导览", en: "Tour" },

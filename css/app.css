@@ -1088,3 +1088,122 @@ body.battery-saver .pulse-dot{animation:none}
   .person-sheet{max-height:100dvh}
   .panel{padding-top:52px}
 }
+
+/* ===== Professional design system (all devices) =====
+   One visual language for desktop, iPad and phone: restrained dark
+   surfaces, one accent (cyan), red reserved for live/alert, 4pt spacing,
+   three radii, one shadow family, tabular numerals. Layout structure is
+   unchanged; this layer unifies hierarchy and component styling. */
+:root{
+  --bg:#070b14; --surface:#0b1220; --surface-2:#101a2e; --surface-3:#16233c;
+  --line:rgba(148,176,216,.14); --line-strong:rgba(148,176,216,.26);
+  --text:#eef3fb; --muted:#a7b4c9; --faint:#7e8da6;
+  --accent:#00e5c3; --accent-ink:#04241e; --accent-soft:rgba(0,229,195,.12);
+  --red:#ff3b4e; --gold:#ffcc66;
+  --r-sm:10px; --r-md:14px; --r-lg:20px;
+  --shadow:0 16px 48px rgba(0,0,0,.42);
+  --shadow-sm:0 6px 20px rgba(0,0,0,.32);
+}
+body{font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:rgba(0,229,195,.28)}
+button,.ghost{border-radius:var(--r-sm);border-color:var(--line);background:rgba(255,255,255,.035);font-weight:500;transition:background .15s ease,border-color .15s ease,transform .1s ease}
+button:hover{border-color:var(--line-strong);background:rgba(255,255,255,.06)}
+button:active{transform:scale(.98)}
+button.on,.speed button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Top bar: quiet surface, brand first, actions grouped as one control. */
+.topbar{background:var(--surface);border-bottom:1px solid var(--line);gap:12px}
+.brand h1{font-size:15px;font-weight:700;letter-spacing:.01em}
+.brand small{color:var(--faint);font-size:11.5px}
+.pulse-dot{width:10px;height:10px;flex:0 0 auto}
+.chip{font-size:11.5px;padding:5px 10px;background:var(--surface-2);border-color:var(--line);color:var(--muted);font-variant-numeric:tabular-nums}
+.chip.warn{color:var(--gold)}
+.top-actions{gap:2px;padding:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md)}
+.top-actions button{border:0;background:transparent;border-radius:var(--r-sm);padding:7px 11px;font-size:12.5px;color:var(--muted)}
+.top-actions button:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.top-actions button.on{background:var(--accent-soft);color:var(--accent)}
+.today-bar{background:var(--surface);border-bottom:1px solid var(--line);color:var(--muted);font-size:12.5px;padding:6px 16px;font-variant-numeric:tabular-nums}
+
+/* Panels: section rhythm, muted headings, card surfaces. */
+.panel{background:var(--surface);padding:18px 16px}
+.panel h2{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--faint);margin:0 0 10px}
+.panel section{margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.panel section:last-child{border-bottom:0}
+.stat-grid div{background:var(--surface-2);border-color:var(--line);border-radius:var(--r-md);padding:10px 12px}
+.stat-grid b{font-size:19px;font-variant-numeric:tabular-nums}
+.person{background:var(--surface-2);border-color:var(--line);border-radius:var(--r-md);padding:14px}
+.person .now-block{background:var(--accent-soft);border-color:rgba(0,229,195,.22);border-radius:var(--r-md)}
+.live-item{border-bottom-color:var(--line)}
+.toggles label{color:var(--muted)}
+input[type="checkbox"]{accent-color:var(--accent)}
+select,input[type="search"],input[type="text"],textarea{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);color:var(--text)}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+
+/* Map chrome: glass controls, one legend pill, quiet attribution. */
+.leaflet-bar{border:1px solid var(--line)!important;border-radius:var(--r-md)!important;overflow:hidden;box-shadow:var(--shadow-sm)}
+.leaflet-bar a{background:rgba(11,18,32,.92)!important;color:var(--text)!important;border-bottom:1px solid var(--line)!important}
+.leaflet-bar a:last-child{border-bottom:0!important}
+.leaflet-control-attribution{font-size:10px!important;padding:2px 6px!important;border-radius:8px 0 0 0}
+.legend{gap:2px;padding:5px;background:rgba(9,14,26,.86);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow-sm);backdrop-filter:blur(10px)}
+.legend span{background:transparent;border:0;padding:3px 7px;color:var(--muted)}
+.follow-banner{background:rgba(9,14,26,.92);border-color:rgba(0,229,195,.4);color:var(--text);box-shadow:var(--shadow-sm);font-weight:600}
+
+/* Dock: speed as segmented control, ticker secondary. */
+.dock{background:var(--surface);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+.speed{gap:2px;padding:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);width:fit-content;max-width:100%}
+.speed button{border:0;background:transparent;border-radius:var(--r-sm);color:var(--muted);font-variant-numeric:tabular-nums}
+.speed button:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.speed button.on{background:var(--accent);color:var(--accent-ink)}
+.filters button{border-radius:999px}
+.filters button.on{background:var(--accent-soft);border-color:rgba(0,229,195,.4);color:var(--accent)}
+.ticker{color:var(--faint)}
+
+/* Sheets & dialogs share surface/radius/shadow. */
+.person-sheet,.about-card,.sources-card,.feat-card,.onboarding-card{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow)}
+.about-card,.sources-card,.feat-card{border-radius:var(--r-lg)}
+.search-head input{background:var(--surface);border-radius:var(--r-md);box-shadow:var(--shadow-sm)}
+.search-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
+.search-item:hover{border-color:var(--line-strong)}
+.feat-tabs button{border-radius:999px}
+.feat-tabs button.on{background:var(--accent-soft);border-color:rgba(0,229,195,.4);color:var(--accent)}
+.member-btn{border-radius:999px;background:var(--surface-2)}
+.loading-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:28px 24px;box-shadow:var(--shadow)}
+.loading-bar{height:5px;border-radius:99px}
+.loading-bar i{background:var(--accent)}
+.loading-pct{font-size:22px;color:var(--text);margin-top:14px}
+.scenario-banner{background:#7c2d12;box-shadow:var(--shadow-sm)}
+
+/* Phone: floating thumb bar, one primary action, calmer chrome. */
+@media (max-width:699px){
+  .topbar{background:var(--surface)}
+  .top-actions{padding:3px;border-radius:var(--r-md)}
+  .top-actions button{flex:1 1 0;min-height:40px;padding:8px 2px;font-size:12.5px;border-radius:var(--r-sm)}
+  .today-bar{text-align:left;padding:6px 12px}
+  .legend{border-radius:999px}
+  .dock{background:transparent;border-top:0;padding:4px 10px 6px}
+  .speed{width:100%}
+  .speed button{flex:1 1 auto;min-height:40px;padding:8px 6px;font-size:12px;white-space:nowrap}
+  .thumb-bar{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));gap:4px;padding:6px;background:rgba(11,18,32,.94);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+  .thumb-bar button{border:0;background:transparent;border-radius:16px;min-height:50px;font-size:12px;color:var(--muted);font-weight:600}
+  .thumb-bar button:first-child{background:var(--accent);color:var(--accent-ink);flex:1.35}
+  .thumb-bar button:active{background:rgba(255,255,255,.07)}
+  .thumb-bar button:first-child:active{background:var(--accent)}
+  #app{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .panel,.person-sheet{border-radius:24px 24px 0 0}
+  .panel h2{font-size:11px}
+  .row-btns>*{border-radius:var(--r-md)}
+  .member-btn{border-radius:var(--r-md);background:var(--surface-2)}
+  .about-card,.sources-card{border-radius:24px 24px 0 0}
+  .search-item{border-radius:var(--r-md)}
+}
+/* Phone landscape + iPad: same system, compact chrome. */
+@media (max-height:500px) and (max-width:1023px) and (orientation:landscape){
+  .topbar{background:var(--surface)}
+  .dock{background:transparent;border-top:0}
+  .panel,.person-sheet{border-radius:0}
+}
+@media (min-width:700px) and (max-width:1279px){
+  .panel{border-radius:var(--r-lg);box-shadow:var(--shadow)}
+  .person-sheet{border-radius:var(--r-lg)}
+}
