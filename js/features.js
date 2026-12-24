@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224n";
-import { APP_VERSION } from "./reliability.js?v=20261224n";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261224o";
+import { APP_VERSION } from "./reliability.js?v=20261224o";
 
 export { APP_VERSION };
 
@@ -50,7 +50,7 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261224n", date: "2026-12-24",
+    version: "20261224o", date: "2026-12-24",
     items: [
       "即日來回旅客未入境／已離境時唔再標示瞓覺，改為出行狀態；過夜旅客夜生活同深夜瞓覺維持不變",
     ],

@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224n";
+} from "./data.js?v=20261224o";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224n";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224n";
+} from "./land.js?v=20261224o";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad } from "./roads.js?v=20261224o";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224n";
+} from "./opendata.js?v=20261224o";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224n";
+} from "./details.js?v=20261224o";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224n";
+} from "./household.js?v=20261224o";
 
 function mulberry32(seed) {
   return function rand() {
