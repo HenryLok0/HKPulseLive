@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel, mtrLineName } from "./data.js?v=20261224z";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, OCCUPATION_GROUPS, operatorLabel, mtrLineName } from "./data.js?v=20261225c";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261224z";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261224z";
-import { PulseRenderer } from "./render.js?v=20261224z";
-import { loadLand } from "./land.js?v=20261224z";
-import { loadRoads } from "./roads.js?v=20261224z";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261224z";
+} from "./apis.js?v=20261225c";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225c";
+import { PulseRenderer } from "./render.js?v=20261225c";
+import { loadLand } from "./land.js?v=20261225c";
+import { loadRoads } from "./roads.js?v=20261225c";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225c";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261224z"),
-      import("./plus.js?v=20261224z"),
+      import("./features.js?v=20261225c"),
+      import("./plus.js?v=20261225c"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261224z";
-import { relationBetween } from "./household.js?v=20261224z";
+} from "./details.js?v=20261225c";
+import { relationBetween } from "./household.js?v=20261225c";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261224z";
+} from "./reliability.js?v=20261225c";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261224z";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261224z";
+import { initApp9, loadingWords } from "./app9.js?v=20261225c";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261225c";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -2224,12 +2224,15 @@ function loop(now) {
   state.heatTick += dt;
   state.uiTick += dt;
   state.statsTick = (state.statsTick || 0) + dt;
-  const heatInterval = isPhone() ? 2.5 : renderer.qualityLevel >= 2 ? 1.8 : 0.9;
+  // Fast-forward: panels/heat/stats refresh less often (numbers
+  // change every simulated minute anyway); clock stays current.
+  const fast = engine.speed >= 600 ? 4 : engine.speed > 20 ? 2 : 1;
+  const heatInterval = (isPhone() ? 2.5 : renderer.qualityLevel >= 2 ? 1.8 : 0.9) * fast;
   if (state.heatTick > heatInterval) {
     renderer.updateHeat();
     state.heatTick = 0;
   }
-  if (state.uiTick > (isPhone() ? 1 : 0.5)) {
+  if (state.uiTick > (isPhone() ? 1 : 0.5) * fast) {
     $("clockChip").textContent = `${formatClock(engine.simTime)}${engine.speed > 1 ? ` · ${engine.speed}x` : ""}`;
     $("moodChip").textContent = moodText();
     const news = simNews();
@@ -2245,7 +2248,7 @@ function loop(now) {
     state.uiTick = 0;
   }
   // Panel numbers refresh every 3 seconds (6 on phones).
-  if (state.statsTick > (isPhone() ? 6 : 3)) {
+  if (state.statsTick > (isPhone() ? 6 : 3) * fast) {
     updateStats();
     state.statsTick = 0;
   }
