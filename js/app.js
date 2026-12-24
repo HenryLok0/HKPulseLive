@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName } from "./data.js?v=20261225t";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261225v";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261225t";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225t";
-import { PulseRenderer } from "./render.js?v=20261225t";
-import { loadLand } from "./land.js?v=20261225t";
-import { loadRoads } from "./roads.js?v=20261225t";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225t";
+} from "./apis.js?v=20261225v";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225v";
+import { PulseRenderer } from "./render.js?v=20261225v";
+import { loadLand } from "./land.js?v=20261225v";
+import { loadRoads } from "./roads.js?v=20261225v";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225v";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261225t"),
-      import("./plus.js?v=20261225t"),
+      import("./features.js?v=20261225v"),
+      import("./plus.js?v=20261225v"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261225t";
-import { relationBetween } from "./household.js?v=20261225t";
+} from "./details.js?v=20261225v";
+import { relationBetween } from "./household.js?v=20261225v";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261225t";
+} from "./reliability.js?v=20261225v";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261225t";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261225t";
+import { initApp9, loadingWords } from "./app9.js?v=20261225v";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261225v";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -577,7 +577,7 @@ function nowTextBase(agent) {
   const place = agent.place || agent.homeName || agent.district;
   const hour = engine.simTime.getHours() + engine.simTime.getMinutes() / 60;
   const seg = agent.segment || {};
-  if (seg.kind === "walkToStop") return `步行去車站，準備去${agent.goingTo || place}`;
+  if (seg.kind === "walkToStop") return walkToStopLabel(seg.nextLeg, agent.goingTo || place, uiLang());
   if (seg.kind === "walkToDest") return `落咗車，步行去${agent.goingTo || place}`;
   if (seg.kind === "walk") return `步行前往${agent.goingTo || place}（${Math.round(agent.currentKmh || 0)} 公里／小時）`;
   if (agent.activity === "sleep") return `喺${stayLabel(agent)}瞓緊覺`;
@@ -1031,6 +1031,13 @@ function dayRowText(agent, row) {
   if (activity === "school") return isStudent ? `喺${place}上堂` : `喺${place}返學`;
   if (activity === "commute" || activity === "wait") {
     const p = String(place);
+    // Current story row: if right now walking to a stop, name the
+    // transport being caught (state-derived next leg).
+    const segNow = agent.segment || {};
+    const nowMins2 = engine.simTime.getHours() * 60 + engine.simTime.getMinutes();
+    if (segNow.kind === "walkToStop" && segNow.nextLeg && Math.abs(mins - nowMins2) <= 15) {
+      return walkToStopLabel(segNow.nextLeg, agent.goingTo || p, uiLang());
+    }
     if (p.includes("返學")) return `出門去${agent.work.name}返學`;
     if (p.includes("返夜")) return `出門去${agent.work.name}返夜更`;
     if (p.includes("返工")) return `出門去${agent.work.name}返工`;

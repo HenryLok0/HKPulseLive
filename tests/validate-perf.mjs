@@ -15,7 +15,7 @@ import {
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS, PHONE_DRAW_MS,
   PHONE_TICK_MS, TICK_MS,
-} from "../js/perf.js?v=20261225t";
+} from "../js/perf.js?v=20261225v";
 
 let failures = 0;
 const check = (cond, msg) => {
@@ -227,7 +227,7 @@ check(DRAW_MS.phone === 34 && DRAW_MS.tablet === 34 && DRAW_MS.desktop === 0, "p
 
 // 3D occlusion ghosting budget: building queries throttled + capped.
 {
-  const { occlusionBudget } = await import("../js/render.js?v=20261225t").catch(() => ({}));
+  const { occlusionBudget } = await import("../js/render.js?v=20261225v").catch(() => ({}));
   check(typeof occlusionBudget === "function", "occlusion budget exported");
   if (occlusionBudget) {
     const phone = occlusionBudget(true, false, 0);
