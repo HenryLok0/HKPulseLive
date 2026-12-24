@@ -175,6 +175,15 @@ check(/#demoBox a\s*\{[^}]*min-height:\s*44px/.test(css), "demo links >= 44px to
 warn(/\.member-btn[^}]*min-height:\s*44px/.test(css) || /button[^}]*min-height:\s*44px/.test(css),
   "household member buttons >= 44px on coarse pointers");
 
+/* ---- mobile UI/UX overhaul guards ------------------------------- */
+check(/\.top-actions button\{flex:1 1 0/.test(css), "phone top actions share width, none cut off");
+check(/\.today-bar\{[^}]*text-overflow:ellipsis/.test(css), "today line truncates instead of overflowing");
+check(/\.follow-banner\{left:8px;right:8px/.test(css), "follow banner spans stage with margins");
+check(/\.search-head input\{font-size:16px/.test(css), "search input 16px (no iOS focus zoom)");
+check(/\.member-btn\{width:100%/.test(css), "household chips full-width wrap on phone");
+check(/\.row-btns>\*\{flex:1 1 calc\(50%/.test(css), "citizen card buttons wrap two per row");
+check(/\.dock \.filters,\.dock \.ticker\{display:none\}/.test(css), "phone dock slimmed to speed row");
+
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
 if (failures > 0) process.exit(1);

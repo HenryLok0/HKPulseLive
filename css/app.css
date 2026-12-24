@@ -973,3 +973,115 @@ body.battery-saver .pulse-dot{animation:none}
 @media (max-width:800px){
   #app{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
 }
+
+/* ===== Mobile UI/UX overhaul (phone-first, desktop unchanged) =====
+   Audit fixes: top bar overflow, today-line / follow-banner spill,
+   three stacked bottom bars, citizen-card button + chip wrapping,
+   iOS input zoom, panel/table overflow, contrast and hierarchy. */
+@media (max-width:699px){
+  :root{--muted:#aeb9cc}
+  body{font-size:15px}
+  /* Top bar: brand + clock on row 1, actions as one even row below.
+     Nothing is cut off; GitHub stays in About on phone. */
+  .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand clock" "actions actions";row-gap:6px;column-gap:8px;padding:calc(6px + env(safe-area-inset-top)) 10px 8px;min-height:0}
+  .brand{grid-area:brand;min-width:0}
+  .brand h1{font-size:15px;letter-spacing:.02em}
+  .top-meta{grid-area:clock;flex:none;overflow:visible}
+  .top-meta .chip{font-size:11px;padding:4px 8px}
+  .top-meta .chip:nth-child(n+2){display:none}
+  .top-actions{grid-area:actions;display:flex;gap:6px;margin:0;min-width:0}
+  .top-actions button{flex:1 1 0;min-width:0;min-height:44px;padding:8px 2px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:12px}
+  .top-actions .github-link{display:none}
+  /* Today line: one readable line, never spills off-screen. */
+  .today-bar{padding:5px 12px;font-size:12.5px;line-height:1.45;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Follow banner spans the stage with margins instead of centring off-edge. */
+  .follow-banner{left:8px;right:8px;top:8px;transform:none;max-width:none;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:7px 10px}
+  /* Legend: single scrollable row above the dock. */
+  .legend{left:8px;right:8px;bottom:8px;max-width:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .legend::-webkit-scrollbar{display:none}
+  .legend span{flex:0 0 auto;font-size:11px;padding:4px 8px}
+  .legend span:nth-child(n+7){display:inline-block}
+  /* Dock: speed only on phone (filters/ticker move out of the way);
+     thumb bar below stays the primary one-handed control. */
+  .dock{padding:4px 8px}
+  .dock .filters,.dock .ticker{display:none}
+  .speed{gap:6px}
+  .speed button{min-height:44px;padding:8px 12px;font-size:12.5px;border-radius:12px}
+  .thumb-bar{gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  .thumb-bar button{min-width:0;min-height:52px;padding:6px 2px;font-size:12.5px;line-height:1.25;white-space:normal;overflow:hidden;text-overflow:ellipsis}
+  /* Citizen card */
+  .person-sheet{border-radius:20px 20px 0 0}
+  .person-sheet .sheet-head{padding:10px 12px}
+  .person-sheet .sheet-title{padding-right:76px;flex-wrap:wrap;row-gap:2px}
+  .person-sheet .sheet-title b{font-size:17px}
+  .person-sheet .sheet-title small{font-size:12px;white-space:normal}
+  .person-sheet .sheet-close{top:12px;right:12px;min-width:64px;min-height:44px;padding:8px 12px;font-size:13px;border-radius:12px}
+  .person-sheet .sheet-body{padding:12px 14px calc(16px + env(safe-area-inset-bottom));font-size:14px;line-height:1.6}
+  .person{font-size:14px;padding:12px}
+  .person .now-block b{font-size:16px}
+  .row-btns{flex-wrap:wrap}
+  .row-btns>*{flex:1 1 calc(50% - 4px);min-width:0;min-height:48px;padding:10px 8px;font-size:13.5px;text-align:center;white-space:normal;line-height:1.3}
+  .member-list{flex-direction:column;align-items:stretch;gap:8px;font-size:13px}
+  .member-btn{width:100%;min-height:48px;padding:10px 12px;border-radius:14px;font-size:13.5px;line-height:1.5;white-space:normal;overflow-wrap:anywhere;text-align:left}
+  .dayplan{font-size:13px}
+  .dayplan li{grid-template-columns:48px minmax(0,1fr);padding:6px}
+  .person .facts{font-size:13px}
+  .person .facts div{gap:12px}
+  .person .facts span:last-child{overflow-wrap:anywhere}
+  /* Panels (city data / live info / explore / calibration) */
+  .panel{padding:30px 16px calc(20px + env(safe-area-inset-bottom));font-size:14px}
+  .panel h2{font-size:13px;margin-bottom:10px}
+  .panel-close{top:14px;right:12px;min-width:64px;min-height:44px;padding:8px 12px;font-size:13px;border-radius:12px}
+  .panel section:first-of-type{margin-top:22px}
+  .disclaimer,.hint{font-size:13px;line-height:1.6}
+  .stat-grid b{font-size:19px}
+  .stat-grid span{font-size:12px}
+  .bar-row{min-height:44px;font-size:13px}
+  .live-list{font-size:13px}
+  .live-item{padding:8px 0}
+  .live-item b{flex:0 0 38%;overflow-wrap:anywhere}
+  .live-item span{overflow-wrap:anywhere}
+  .event-grid button{min-height:48px;font-size:13px}
+  .toggles{font-size:14px}
+  .feat-card{max-height:92dvh}
+  .feat-head{padding:12px}
+  .feat-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .feat-tabs::-webkit-scrollbar{display:none}
+  .feat-tabs button{flex:0 0 auto;min-height:44px}
+  .feat-body{padding:16px;font-size:14px}
+  .feat-body table.calib{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.calib{min-width:520px}
+  /* Search: 16px input stops iOS Safari auto-zoom on focus. */
+  .search-sheet{padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+  .search-head input{font-size:16px;min-height:52px;border-radius:14px}
+  .search-head button{min-width:64px;min-height:52px;border-radius:14px}
+  .search-results{max-height:calc(100dvh - 110px)}
+  .search-item{min-height:56px;padding:11px 12px}
+  .search-item b{font-size:15px;overflow-wrap:anywhere}
+  .search-item small{font-size:12.5px;line-height:1.45}
+  /* Sheets/dialogs become bottom sheets with safe areas. */
+  .about-sheet,.sources-dialog{padding:0;align-items:flex-end}
+  .about-card,.sources-card{width:100%;max-width:none;max-height:90dvh;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));font-size:14px}
+  .about-close{min-width:64px;min-height:44px}
+  .onboarding{padding:0;place-items:end stretch}
+  .onboarding-card{width:100%;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+  .tour-overlay{left:10px;right:10px;bottom:calc(150px + env(safe-area-inset-bottom));transform:none;max-width:none;padding:16px}
+  .tour-bar{left:10px;right:10px;transform:none;max-width:none;bottom:calc(150px + env(safe-area-inset-bottom))}
+  .scenario-banner{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));max-width:calc(100% - 20px);white-space:normal}
+  .loading-box{width:min(320px,86vw)}
+  .loading-box p{font-size:14px;line-height:1.6}
+  .loading-retry{min-height:48px;padding:10px 22px}
+}
+/* Phone landscape: keep map dominant, chrome slim, card at right. */
+@media (max-height:500px) and (max-width:1023px) and (orientation:landscape){
+  .topbar{display:flex;min-height:48px;padding:4px 10px;gap:8px}
+  .today-bar{display:none}
+  .top-actions{margin-left:auto}
+  .top-actions button{min-height:44px}
+  .top-actions .github-link{display:none}
+  .thumb-bar{display:none}
+  #app{padding-bottom:0}
+  .dock .filters,.dock .ticker{display:none}
+  .person-sheet{max-height:100dvh}
+  .panel{padding-top:52px}
+}

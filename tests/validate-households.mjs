@@ -12,12 +12,12 @@
  * Run: node tests/validate-households.mjs
  */
 
-import { PulseEngine } from "../js/engine.js?v=20261224h";
+import { PulseEngine } from "../js/engine.js?v=20261224i";
 import {
   HOUSEHOLD_MODEL, RELATION_LABELS, SAME_SURNAME_RATE,
   relationIdBetween, relationLabel,
-} from "../js/household.js?v=20261224h";
-import { SURNAMES } from "../js/data.js?v=20261224h";
+} from "../js/household.js?v=20261224i";
+import { SURNAMES } from "../js/data.js?v=20261224i";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
