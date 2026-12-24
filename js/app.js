@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName } from "./data.js?v=20261225s";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName } from "./data.js?v=20261225t";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261225s";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225s";
-import { PulseRenderer } from "./render.js?v=20261225s";
-import { loadLand } from "./land.js?v=20261225s";
-import { loadRoads } from "./roads.js?v=20261225s";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225s";
+} from "./apis.js?v=20261225t";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261225t";
+import { PulseRenderer } from "./render.js?v=20261225t";
+import { loadLand } from "./land.js?v=20261225t";
+import { loadRoads } from "./roads.js?v=20261225t";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261225t";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261225s"),
-      import("./plus.js?v=20261225s"),
+      import("./features.js?v=20261225t"),
+      import("./plus.js?v=20261225t"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261225s";
-import { relationBetween } from "./household.js?v=20261225s";
+} from "./details.js?v=20261225t";
+import { relationBetween } from "./household.js?v=20261225t";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261225s";
+} from "./reliability.js?v=20261225t";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261225s";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261225s";
+import { initApp9, loadingWords } from "./app9.js?v=20261225t";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261225t";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -227,6 +227,7 @@ function renderFilters() {
   box.appendChild(incomeSel);
   const all = document.createElement("button");
   all.type = "button";
+  all.dataset.activity = "";
   all.textContent = "全部活動";
   all.className = "on";
   all.addEventListener("click", () => setFilter(null, all));
@@ -234,9 +235,29 @@ function renderFilters() {
   for (const [id, meta] of Object.entries(ACTIVITIES)) {
     const btn = document.createElement("button");
     btn.type = "button";
+    btn.dataset.activity = id;
     btn.textContent = meta.label;
     btn.addEventListener("click", () => setFilter(id, btn));
     box.appendChild(btn);
+  }
+}
+
+// Activity filter chips for categories currently at 0% are hidden
+// (owner 2026-12-24); they reappear as soon as the share rises above
+// zero. The selected category stays visible even at 0% so the active
+// filter is never trapped off-screen -- tapping it (or 全部活動)
+// clears it. Labels come from ACTIVITIES, so all three languages
+// follow automatically; hiding adds no new strings.
+function syncActivityFilterChips(counts = null) {
+  if (!engine?.agents?.length) return;
+  if (!counts) {
+    counts = {};
+    for (const a of engine.agents) counts[a.activity] = (counts[a.activity] || 0) + 1;
+  }
+  for (const btn of $("activityFilters").querySelectorAll("button[data-activity]")) {
+    const id = btn.dataset.activity;
+    if (!id) { btn.hidden = false; continue; }
+    btn.hidden = !(counts[id] > 0) && engine.filter !== id;
   }
 }
 
@@ -1099,8 +1120,12 @@ function updateStats() {
   // on open, so numbers are never stale when actually seen.
   if (window.innerWidth < 1024
     && !$("leftPanel").classList.contains("open")
-    && !$("rightPanel").classList.contains("open")) return;
+    && !$("rightPanel").classList.contains("open")) {
+    syncActivityFilterChips(); // dock chips stay visible on phones
+    return;
+  }
   const s = engine.stats();
+  syncActivityFilterChips(s.counts);
   $("statPeople").textContent = fmtPeople(s.people);
   $("statOut").textContent = fmtPeople(s.out);
   $("statCommute").textContent = fmtPeople(s.commute);
@@ -1158,10 +1183,12 @@ function updateStats() {
       ? `約${Math.round(estPeople / 10000)}萬` : `約${estPeople.toLocaleString()}人`;
     barsEl.appendChild(row.li); // re-append in sorted order
   }
-  const zeroLabels = entries.filter(([, n]) => n === 0).map(([id]) => ACTIVITIES[id].label);
+  // Zero-share categories are not listed anywhere (owner 2026-12-24):
+  // their bars are already omitted above and their filter chips are
+  // hidden by syncActivityFilterChips.
   const zeroEl = $("activityZero");
-  zeroEl.hidden = zeroLabels.length === 0;
-  zeroEl.textContent = zeroLabels.length ? `${zeroLabels.join("、")}：暫時 0%` : "";
+  zeroEl.hidden = true;
+  zeroEl.textContent = "";
 
   const dmax = Math.max(...Object.values(s.district), 1);
   const list = $("districtList");
