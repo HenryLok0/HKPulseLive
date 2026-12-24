@@ -1,16 +1,16 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224k";
-import { isLand } from "./land.js?v=20261224k";
-import { tunnelAlignments } from "./roads.js?v=20261224k";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261224l";
+import { isLand } from "./land.js?v=20261224l";
+import { tunnelAlignments } from "./roads.js?v=20261224l";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261224k";
+} from "./details.js?v=20261224l";
 import {
   AdaptiveQuality, densityCells, dprCap, gestureBudget, gestureRedrawDue,
   isPhoneLike, markerBudget, selectMarkers,
-} from "./perf.js?v=20261224k";
+} from "./perf.js?v=20261224l";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
