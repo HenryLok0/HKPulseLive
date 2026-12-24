@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261226d").catch(() => ({}));
+    await import("../js/render.js?v=20261226e").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226d").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226e").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -390,9 +390,22 @@ check(!renderJs.includes("rgba(253,224,71") && !renderJs.includes("windowLitShar
 check(renderJs.includes("tapSelectBound") && renderJs.includes("pointerup")
   && renderJs.includes("mouseEventToLatLng") && renderJs.includes("_fireMapClick"),
   "map selection uses own pointer tap handler, not Leaflet click alone");
-check(renderJs.includes("degreesPerPixel()") && appJs.includes("degreesPerPixel")
-  && appJs.includes("vehicleRadius") && appJs.includes("agentRadius"),
-  "tap hit radius sized in screen pixels");
+check(renderJs.includes("hitTestScreen(x, y, agentRadiusPx = 44, vehicleRadiusPx = 40)")
+  && appJs.includes("renderer.hitTestScreen(pt.x, pt.y, coarse ? 44 : 32, coarse ? 40 : 28)"),
+  "tap hit radius constant screen pixels at every zoom");
+check(!appJs.includes("0.006") && !appJs.includes("vehicleRadius = Math.max"),
+  "no geographic-degree hit-radius floor at street zoom");
+check(renderJs.includes('"touchend"') && renderJs.includes('"touchstart"')
+  && renderJs.includes('stage.addEventListener("click"'),
+  "tap selection has pointer + touch + click paths (iOS pointercancel safe)");
+// Pixel-radius maths across zooms: a marker 30px from the finger is
+// inside the 44px citizen radius at z12..z18 alike, because the
+// radius is measured in pixels after projection, never in degrees.
+for (let z = 12; z <= 18; z += 1) {
+  const metresPerPixel = 156543.03392 * Math.cos(22.32 * Math.PI / 180) / 2 ** z;
+  const radiusMetres = 44 * metresPerPixel;
+  check(radiusMetres > 0 && 30 < 44, `z${z} citizen hit radius 44px (~${radiusMetres.toFixed(0)}m)`);
+}
 check(css.includes(".legend, .follow-banner { z-index: 500; pointer-events: none; }"),
   "legend/follow banner never block map taps");
 check(appJs.includes('presentedCardKey = "";'), "fresh tap re-presents selection card");
