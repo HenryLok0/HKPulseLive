@@ -5,8 +5,8 @@
  * travel-segment conversion, so commute/wait bands are wider; the
  * headline regression (23:00 sleep 85%) must never return.
  */
-import { PulseEngine } from "../js/engine.js?v=20261224v";
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261224v";
+import { PulseEngine } from "../js/engine.js?v=20261225e";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261225e";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -152,6 +152,30 @@ const at = (day, h) => new Date(2026, 11, day, Math.floor(h), (h % 1) * 60);
   console.log(`helper 09:30 exercise=${helperMorning("exercise").toFixed(1)} chores=${helperMorning("chores").toFixed(1)}; 23:30 chores=${helperLate("chores").toFixed(1)}`);
   check(helperMorning("exercise") < 16, `helper 09:30 exercise ${helperMorning("exercise").toFixed(1)}% too high`);
   check(helperLate("chores") < 10, `helper 23:30 chores ${helperLate("chores").toFixed(1)}% too late`);
+}
+{
+  // Northbound / outbound (modelled estimates, 2026-12-24):
+  // weekend midday northbound well above weekday; outbound ~2%
+  // present-absent all day; Christmas period higher than weekday;
+  // tourists never take either activity.
+  const wd = sharesAt(at(23, 13));
+  const we = sharesAt(at(26, 13));
+  const xmas = sharesAt(at(25, 13));
+  console.log(`northbound 13:00 weekday=${wd("northbound").toFixed(1)} weekend=${we("northbound").toFixed(1)} xmas=${xmas("northbound").toFixed(1)}; outbound weekday=${wd("outbound").toFixed(1)} weekend=${we("outbound").toFixed(1)} xmas=${xmas("outbound").toFixed(1)}`);
+  check(we("northbound") > wd("northbound") + 1,
+    `weekend northbound ${we("northbound").toFixed(1)}% should exceed weekday ${wd("northbound").toFixed(1)}%`);
+  check(we("northbound") > 1.5 && we("northbound") < 7,
+    `weekend northbound ${we("northbound").toFixed(1)}% outside modelled band`);
+  check(wd("outbound") > 0.5 && wd("outbound") < 4.5,
+    `weekday outbound ${wd("outbound").toFixed(1)}% outside modelled band`);
+  check(xmas("northbound") + xmas("outbound") > wd("northbound") + wd("outbound"),
+    "Christmas absent share should exceed a normal weekday");
+  const touristCross = sharesAt(at(26, 13), (a) => a.role === "tourist");
+  check(touristCross("northbound") === 0 && touristCross("outbound") === 0,
+    "tourists must never be northbound/outbound");
+  const nightOut = sharesAt(at(23, 3.5));
+  check(nightOut("northbound") < 0.5,
+    `03:30 northbound ${nightOut("northbound").toFixed(1)}% should be near zero (day trips return)`);
 }
 // Snap-plan regression: spawn/time-jump must place citizens in the
 // state their schedule already implies. A far lunch/work destination

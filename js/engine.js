@@ -6,25 +6,25 @@ import {
   CAPACITY_BY_TYPE, CAPACITY_DEFINITION, HEADWAY_MINS, OPERATOR_COLORS, REAL_VEHICLE_CAPACITY, SPEED_KMH, TAXI_STANDS, TERMINI, VEHICLE_CAPACITY,
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
-  ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, TOURIST_MARKETS, WORKPLACE_TYPES, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261224v";
+  ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel,
+} from "./data.js?v=20261225e";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261224v";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261224v";
+} from "./land.js?v=20261225e";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225e";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261224v";
+} from "./opendata.js?v=20261225e";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261224v";
+} from "./details.js?v=20261225e";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261224v";
+} from "./household.js?v=20261225e";
 
 function mulberry32(seed) {
   return function rand() {
@@ -461,6 +461,8 @@ export class PulseEngine {
       industry: job?.industry || null,
       jobSchedule: job?.schedule || null,
       jobPattern: job?.pattern || null,
+      ...(() => { const inc = incomeForCitizen({ id: i + 1, role: role.id, jobTitle: job?.id || null, age });
+        return { incomeMonthly: inc.monthly, incomeKind: inc.kind, incomeMedian: inc.median, incomeBand: inc.band }; })(),
       district: district.name,
       districtId: district.id,
       homeName,
@@ -1266,6 +1268,8 @@ export class PulseEngine {
   // Labels are then derived from state, so mismatch cannot be generated.
   enforceCompatibility(agent, intent) {
     if (!intent || intent.activity === "commute" || intent.activity === "wait") return intent;
+    // Absent states are anchored at the crossing point by design.
+    if (intent.activity === "northbound" || intent.activity === "outbound") return intent;
     const activity = intent.activity;
     if (["sleep", "home", "chores"].includes(activity)) {
       if (agent.role === "tourist" && intent.placeType === "hotel") return intent;
@@ -1335,7 +1339,7 @@ export class PulseEngine {
         // Coarse land mask misclassifies ~6k real coastal buildings, so
         // water is only a violation when the citizen is also far from
         // their labelled place anchor (the sea-cloud failure mode).
-        if (!["beach", "pier"].includes(agent.placeType) && !isLand(agent.lat, agent.lng)) {
+        if (!["beach", "pier", "border", "absent"].includes(agent.placeType) && !isLand(agent.lat, agent.lng)) {
           const anchorPlace = agent.placeId ? placeById(agent.placeId) : null;
           const anchors = [anchorPlace, agent.home, agent.work, agent.mallPos, agent.marketPos, agent.parkPos].filter(Boolean);
           const nearest = Math.min(...anchors.map((pt) => kmBetween(agent, pt)));
@@ -1447,13 +1451,36 @@ export class PulseEngine {
     this.simTime = new Date(this.simTime.getTime() + step * 1000);
     const n = this.agents.length;
     if (this.speed >= 600) {
-      // Large clock jumps cannot be walked in real time, so snap everyone
-      // to the new slot; vehicles keep running their services.
-      this.updateVehicles(Math.min(step, 3600));
-      for (const agent of this.agents) {
-        if (agent._planSlot !== this.planSlot(agent) || agent._planWorld !== (this._worldVersion || 0)) this.plan(agent, true);
-        this.recordHistory(agent);
+      // Large clock jumps cannot be walked in real time, so snap
+      // citizens to the new slot -- but time-sliced: replanning the
+      // whole population in one tick was a 100ms+ long task every
+      // 15 simulated minutes (every ~0.4s real at 3600x). Priority
+      // citizens snap first; the rest catch up over the next ticks
+      // within a few ms each. Intermediate states are skipped, the
+      // destination slot is identical.
+      const fleetBucket = Math.floor(this.simTime.getTime() / 900000);
+      if (this._fleetBucket !== fleetBucket) {
+        this._fleetBucket = fleetBucket;
+        if (this.vehicles.length) this._fleetQueue = 0;
       }
+      if (this._fleetQueue != null) this.rebalanceFleetChunk();
+      this.updateVehicles(Math.min(step, 3600));
+      const deadline = performance.now() + (this.mobilePerf ? 3 : 6);
+      const priority = this.priorityAgentIds;
+      let snapped = 0;
+      for (let i = 0; i < n; i += 1) {
+        const agent = this.agents[(this.planCursor + i) % n];
+        const stale = agent._planSlot !== this.planSlot(agent)
+          || agent._planWorld !== (this._worldVersion || 0);
+        if (!stale) continue;
+        if (!priority?.has(agent.id) && snapped > 0 && performance.now() >= deadline) break;
+        this.plan(agent, true);
+        snapped += 1;
+        if (priority?.has(agent.id) || (agent.id + (this._frame = (this._frame || 0) + 1)) % 24 === 0) {
+          this.recordHistory(agent);
+        }
+      }
+      this.planCursor = (this.planCursor + Math.max(snapped, 32)) % Math.max(1, n);
       return;
     }
     this._frame = (this._frame || 0) + 1;
@@ -1477,14 +1504,16 @@ export class PulseEngine {
     // the per-frame cost), so pan/zoom/tap never waits on a full
     // population tick. Priority citizens (selected/followed/
     // household, set by the UI) and fast-forward move every frame.
-    const slices = this.speed > 20 ? 1 : this.mobilePerf ? 4 : n > 12000 ? 3 : 2;
+    // Fast-forward keeps slices too: accumulated dt gives identical
+    // movement, moving everyone every tick at 60x was pure lag.
+    const slices = this.speed > 20 ? 2 : this.mobilePerf ? 4 : n > 12000 ? 3 : 2;
     const slice = this._frame % slices;
     const priority = this.priorityAgentIds;
     let planned = 0;
     for (let i = 0; i < n; i += 1) {
       const agent = this.agents[(this.planCursor + i) % n];
       if ((agent._planSlot !== this.planSlot(agent) || agent._planWorld !== (this._worldVersion || 0)) && planned < budget
-        && (planned % 4 !== 3 || performance.now() < planDeadline)) {
+        && (planned === 0 || performance.now() < planDeadline)) {
         this.plan(agent, false);
         planned += 1;
       }
@@ -1929,7 +1958,6 @@ export class PulseEngine {
     if (settled.activity === "meals" && (month === 12 || month === 1) && h >= 18 && roll < 0.25) return "打邊爐";
     if (settled.activity === "shop" && date >= 28 && roll < 0.2) return "出糧購物";
     if (settled.activity === "leisure" && this.world.hot && roll < 0.3) return "商場涼冷氣";
-    if (settled.activity === "shelter" && this.world.rainstorm >= 1) return "簷篷下避雨";
     if (settled.activity === "hospital" && h >= 12 && h < 14) return "探病時間";
     if (settled.activity === "leisure" && h >= 18 && roll < 0.15) return "同朋友食飯";
     if (settled.activity === "meals" && weekend && h >= 18 && roll < 0.12) return "飲宴／聚餐";
@@ -1990,8 +2018,23 @@ export class PulseEngine {
           return weekend ? "北上消費" : "過關";
         }
         return pick(["睇活動", "出遊", "聚會", "義工服務", "睇樓"]);
-      case "shelter":
-        return "留喺室內避風雨";
+      case "shelter": {
+        // Specific reason from world state + where they actually are.
+        const place = String(settled.place || "");
+        const inMall = /商場|廣場|中心/.test(place) && !atHome;
+        if (this.world.typhoon >= 8) return atHome ? "颱風留家" : "颱風下留喺室內";
+        if (this.world.rainstorm >= 3) return atHome ? "黑雨留家" : "黑雨下留喺室內";
+        if (this.world.rainstorm === 2) return inMall ? "紅雨，喺商場避雨" : "紅雨避雨";
+        if (this.world.rainstorm >= 1) return inMall ? "喺商場避雨" : "簷篷下避雨";
+        if (this.world.hot) return inMall ? "酷熱，喺商場避暑" : "酷熱避暑";
+        if (this.world.cold) return "寒冷，留喺室內";
+        if (this.world.typhoon >= 1) return "颱風訊號下留喺室內";
+        return "留喺室內等天氣好轉";
+      }
+      case "northbound":
+        return pick(["深圳食飯購物", "北上飲茶", "深圳商場行街", "北上探親", "深圳按摩／剪頭髮"]);
+      case "outbound":
+        return pick(["外遊中", "旅行中", "外地探親", "出國公幹／旅行"]);
       default:
         return ACTIVITIES[settled.activity]?.label || "";
     }
@@ -2034,6 +2077,11 @@ export class PulseEngine {
       // Red rainstorm: EDB suspends classes; students stay home.
       return { ...home, activity: this.isSleepTime(agent, h, rest, 8) ? "sleep" : "home", place: `${agent.homeName}室內（停課）` };
     }
+    // Across-the-border states override the Hong Kong routine:
+    // multi-day outbound travel first, then northbound day trips.
+    // Citizens only -- tourists are already visitors here.
+    const crossBorder = this.crossBorderIntent(agent, date, h, rest);
+    if (crossBorder) return crossBorder;
     const base = this.roleIntent(agent, h, rest, w);
     const intent = this.maybeFamily(agent, h, rest)
       || this.maybeEvent(agent, h, rest, base)
@@ -2041,9 +2089,118 @@ export class PulseEngine {
       || this.maybeHabit(agent, date, h, rest, base)
       || this.maybeNightLife(agent, h, base)
       || this.maybeCityLife(agent, date, h, rest, base)
+      || this.maybeRealism(agent, date, h, rest, base)
       || this.maybeErrand(agent, h, rest, base)
       || base;
     return this.maybeCompanion(agent, date, h, rest, intent);
+  }
+
+  // Northbound day trips （北上消費） and multi-day outbound travel
+  // （外遊）, modelled estimates calibrated to border/outbound
+  // statistics (see ACTIVITY_TARGETS comment in data.js). Position
+  // and label agree by anchoring at the real crossing point and
+  // labelling the citizen as departed -- never a fake Shenzhen or
+  // overseas position presented as Hong Kong. Household members
+  // share the trip roll/timing so families travel together.
+  crossBorderIntent(agent, date, h, rest) {
+    if (agent.role === "tourist") return null;
+    const key = agent.householdId || agent.id;
+    const day = this._intentDay ?? 0;
+    const kh = (salt) => this.hash(key * 3.17 + salt * 131.7 + day * 7.31);
+    const month = date.getMonth() + 1;
+    const dom = date.getDate();
+    const xmasNy = (month === 12 && dom >= 24) || (month === 1 && dom <= 2);
+    const summer = month === 7 || month === 8;
+    const holiday = this.isPublicHoliday() || xmasNy;
+
+    // --- Outbound multi-day travel （外遊） ---
+    // A stable trip cycle per household: a 2-4 day trip inside a
+    // ~150-day cycle is ~2% of residents abroad on a typical day
+    // (resident air departures ~11.7M in 2025). Holiday seasons add
+    // a coherent 5-day-block cohort on top.
+    if (agent.role !== "helper") {
+      const cycle = 150;
+      const start = this.hash(key * 5.31 + 4242) * cycle;
+      const dur = 2 + Math.floor(this.hash(key * 7.77 + 4243) * 3);
+      const pos = ((day % cycle) + cycle) % cycle;
+      const inCycleTrip = pos >= start && pos < start + dur;
+      const block = Math.floor(day / 5);
+      const seasonExtra = xmasNy ? 0.022 : summer ? 0.012 : holiday ? 0.01 : 0;
+      const inSeasonTrip = seasonExtra > 0
+        && this.hash(key * 9.13 + block * 17.7 + 4244) < seasonExtra;
+      if (inCycleTrip || inSeasonTrip) {
+        const anchor = kh(4301) < 0.78 ? POIS.airport
+          : kh(4301) < 0.9 ? POIS.hzmb : POIS.westKowloon;
+        return {
+          lat: anchor.lat, lng: anchor.lng, activity: "outbound",
+          place: `${anchor.name}出發・外遊中（唔喺香港）`,
+          placeType: "absent",
+        };
+      }
+    }
+
+    // --- Northbound day trip （北上消費） ---
+    const dow = date.getDay();
+    let share = dow === 6 ? 0.045 : dow === 0 ? 0.038 : 0.016;
+    if (holiday) share = Math.max(share, 0.055);
+    if (xmasNy) share = Math.max(share, 0.05);
+    // Weekday eligibility: people at work/school mostly cannot go;
+    // retirees, home-makers and students on break can. Weekend
+    // shift workers (retail/catering/medical/night) go less.
+    let elig = 1;
+    if (!rest && !holiday) {
+      elig = ["retiree", "home", "university"].includes(agent.role) ? 1
+        : agent.role === "helper" || agent.role === "primary" || agent.role === "secondary" ? 0
+        : 0.22;
+    } else if (["retail", "catering", "medical", "night", "security"].includes(agent.role)) {
+      elig = 0.5;
+    }
+    if (agent.role === "helper" && dow !== 0 && !holiday) elig = 0;
+    if (elig <= 0 || kh(4401) >= share * elig) return null;
+    const borders = [
+      [POIS.loWu, 0.32], [POIS.lokMaChau, 0.59], [POIS.szBay, 0.77],
+      [POIS.heungYuenWai, 0.89], [POIS.hzmb, 0.95], [POIS.westKowloon, 1],
+    ];
+    const roll = kh(4402);
+    const border = borders.find(([, cum]) => roll < cum)[0];
+    const departHome = (rest || holiday ? 7.8 : 8.4) + kh(4403) * 2.6;
+    const crossAt = departHome + 0.9;
+    const returnStart = 18.0 + kh(4404) * 3.6;
+    const homeAt = returnStart + 1.1;
+    if (h < departHome) {
+      return this.spot(agent.home,
+        this.isSleepTime(agent, h, rest, departHome - 0.6) ? "sleep" : "home",
+        this.homeLabel(agent));
+    }
+    if (h < crossAt) {
+      // Border flow rhythm (modelled estimate): Saturday/holiday
+      // mornings and Sunday/holiday evenings queue at the control
+      // points; weekday crossings are comparatively smooth.
+      const queueOut = (rest || holiday) && h >= 8.5 && h < 11.5;
+      const trip = this.commuteSpot(agent, border,
+        queueOut ? `${border.name}過關排隊（北上人潮）` : `北上途中（往${border.name}）`);
+      trip.arriveActivity = "northbound";
+      trip.arrivePlace = `${border.name}過關・北上消費（已離港）`;
+      trip.arrivePlaceType = "border";
+      return trip;
+    }
+    if (h < returnStart) {
+      return {
+        lat: border.lat, lng: border.lng, activity: "northbound",
+        place: `${border.name}過關・北上消費（已離港）`,
+        placeType: "border",
+      };
+    }
+    if (h < homeAt) {
+      const queueBack = (rest || holiday) && h >= 18.5 && h < 21.5;
+      const trip = this.commuteSpot(agent, agent.home,
+        queueBack ? `${border.name}返港過關排隊` : `北上返港途中（經${border.name}）`);
+      trip.arriveActivity = "home";
+      trip.arrivePlace = this.homeLabel(agent);
+      trip.arrivePlaceType = "home";
+      return trip;
+    }
+    return this.spot(agent.home, h >= 23.2 ? "sleep" : "home", this.homeLabel(agent));
   }
 
   maybeFestival(agent, date, h, base) {
@@ -2193,6 +2350,72 @@ export class PulseEngine {
     return null;
   }
 
+  // Realism batch (owner-approved 2026-12-24, labelled estimates):
+  // weather behaviour, payday consumption cycle, weekend island
+  // ferry queues. Only replaces idle/leisure time, never
+  // work/school/sleep, and shares are small so activity targets hold.
+  maybeRealism(agent, date, h, rest, base) {
+    if (!base || ["sleep", "work", "school", "shelter", "commute", "wait"].includes(base.activity)) return null;
+    const w = this.world;
+    const idle = ["home", "chores", "leisure", "exercise", "shop", "outing"].includes(base.activity);
+    if (!idle) return null;
+
+    // Weekend island ferry queues: Saturday/Sunday mornings queue
+    // at Central piers for Cheung Chau / Lamma / Mui Wo; Sunday
+    // evening return queues at the island piers. Full ferries
+    // leave people waiting for the next sailing.
+    const dow = date.getDay();
+    if ((dow === 6 || dow === 0) && agent.role !== "tourist" && h >= 8.5 && h < 11.5
+      && this.dayHash(agent, 980) < 0.012) {
+      const dest = ["長洲", "南丫島", "梅窩"][Math.floor(this.dayHash(agent, 981) * 3)];
+      return this.spot(this.nudge(agent, 22.2866, 114.15, 0.004, 98),
+        "wait", `中環碼頭排隊上船（往${dest}，假日人潮）`);
+    }
+    if (dow === 0 && agent.role !== "tourist" && h >= 16.5 && h < 19.5
+      && this.dayHash(agent, 982) < 0.01) {
+      const from = ["長洲碼頭", "榕樹灣碼頭", "梅窩碼頭"][Math.floor(this.dayHash(agent, 983) * 3)];
+      const coords = { "長洲碼頭": [22.2085, 114.0278], "榕樹灣碼頭": [22.2262, 114.1112], "梅窩碼頭": [22.2653, 113.9968] }[from];
+      return this.spot(this.nudge(agent, coords[0], coords[1], 0.004, 99),
+        "wait", `${from}排隊返中環（假日人潮）`);
+    }
+
+    // Weather behaviour: rain empties parks/streets into malls and
+    // home; heat pushes people to air-conditioned malls; cold
+    // snaps mean hotpot and staying in. Rainstorm/typhoon extremes
+    // are handled earlier in rawIntent.
+    const raining = w.rainstorm >= 1 || (w.rainIntensity || 0) > 0.3;
+    if (raining && ["exercise", "outing"].includes(base.activity)
+      && this.dayHash(agent, 984) < 0.55) {
+      return this.dayHash(agent, 985) < 0.5
+        ? this.spot(agent.mallPos, "leisure", `${agent.mall}避雨行街`)
+        : this.spot(agent.home, "home", this.homeLabel(agent));
+    }
+    if (w.hot && h >= 11 && h < 17 && ["exercise", "outing", "leisure"].includes(base.activity)
+      && base.place !== agent.mall && this.dayHash(agent, 986) < 0.3) {
+      return this.spot(agent.mallPos, "leisure", `${agent.mall}涼冷氣`);
+    }
+    if (w.cold && h >= 17.5 && h < 21.5 && ["leisure", "outing", "exercise"].includes(base.activity)
+      && this.dayHash(agent, 987) < 0.3) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 97),
+        "meals", `${agent.homeName}打邊爐（天冷）`);
+    }
+
+    // Payday consumption cycle (labelled estimate): most salaries
+    // land late-month; shopping/dining out lifts around month-end
+    // and the first days, and dips mid-month. Small share of idle
+    // time only -- this is a rhythm, not a spending claim.
+    const dom = date.getDate();
+    const paydayWindow = dom >= 28 || dom <= 5;
+    if (paydayWindow && agent.age >= 18 && ["home", "chores"].includes(base.activity)
+      && h >= 17.5 && h < 21.5 && this.dayHash(agent, 988) < 0.06) {
+      return this.dayHash(agent, 989) < 0.55
+        ? this.spot(agent.mallPos, "shop", `${agent.mall}出糧購物`)
+        : this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 96),
+          "meals", `${agent.homeName}出糧食好啲`);
+    }
+    return null;
+  }
+
   maybeErrand(agent, h, rest, base) {
     // Small daily errands add variety, but only replace idle time at home.
     if (!base || !["home", "chores", "meals", "leisure", "shop", "exercise"].includes(base.activity)) return null;
@@ -2306,13 +2529,23 @@ export class PulseEngine {
     return HOLIDAYS.has(ymd);
   }
 
-  // Christmas school break (approx. 24 Dec-1 Jan; exact dates vary by
-  // school). Students follow a rest-day rhythm; tutoring/library
-  // evening school does not run for primary/secondary pupils.
+  // School calendar (approximate Hong Kong school year; exact dates
+  // vary by school, labelled estimate): Christmas break 24 Dec-1
+  // Jan, Lunar New Year break around the public holidays, Easter
+  // break, summer holiday mid-Jul to end-Aug. Students follow a
+  // rest-day rhythm; exam seasons (Dec/Jun school exams, Apr-early
+  // May DSE) are handled by examSeason() in details.js.
   isSchoolBreak() {
     const d = this.intentDate();
-    return (d.getUTCMonth() === 11 && d.getUTCDate() >= 24)
-      || (d.getUTCMonth() === 0 && d.getUTCDate() === 1);
+    const m = d.getUTCMonth() + 1;
+    const dom = d.getUTCDate();
+    if ((m === 12 && dom >= 24) || (m === 1 && dom === 1)) return true;
+    if ((m === 7 && dom >= 15) || m === 8) return true; // summer
+    // Lunar New Year / Easter breaks hug the public holidays:
+    // a public holiday in Feb or early Apr implies the school
+    // break week around it.
+    if (this.isPublicHoliday() && (m === 2 || m === 4)) return true;
+    return false;
   }
 
   // Per-person evening home-by time (bell-shaped, sd ~0.8h) replacing
@@ -2383,6 +2616,28 @@ export class PulseEngine {
       if (this.dayHash(agent, 61 + ev.venue.capacity % 97) >= share * attendeeBias) continue;
       const phase = h < ev.start ? "入場" : h <= ev.end ? "" : "散場";
       const spread = phase ? 0.012 : 0.005; // inside venue footprint during event
+      if (phase === "散場") {
+        // Egress wave (modelled estimate): the crowd does not
+        // teleport home; it walks to the nearest station in waves
+        // over ~45 minutes, queues, then rides. Wave timing is
+        // per-person so the station surge builds and clears.
+        const wave = this.dayHash(agent, 970 + ev.venue.capacity % 89) * 0.75;
+        const sinceEnd = h - ev.end;
+        const station = ev.venue.station || ev.venue.name;
+        if (sinceEnd < wave) {
+          return this.spot(this.nudge(agent, ev.venue.lat, ev.venue.lng, 0.01, 56),
+            "outing", `${ev.venue.name}散場人潮`);
+        }
+        if (sinceEnd < wave + 0.35) {
+          return this.spot(this.nudge(agent, ev.venue.lat, ev.venue.lng, 0.014, 57),
+            "wait", `${station}散場排隊入閘`);
+        }
+        const trip = this.commuteSpot(agent, agent.home, `${station}散場返屋企途中`);
+        trip.arriveActivity = "home";
+        trip.arrivePlace = this.homeLabel(agent);
+        trip.arrivePlaceType = "home";
+        return trip;
+      }
       return this.spot(this.nudge(agent, ev.venue.lat, ev.venue.lng, spread, 56),
         "outing", `${ev.venue.name}${ev.label}${phase}`);
     }
@@ -2825,8 +3080,19 @@ export class PulseEngine {
   }
 
   nightIntent(agent, h) {
-    const wake = 18.55 + agent.wakeBias * 0.4 + this.dayOffset(agent, 18, 0.9);
-    const shiftEnd = 6.1 + this.dayOffset(agent, 967, 1.2);
+    // Handover peaks (modelled estimate): hospital / airport /
+    // container terminal / security night shifts hand over in
+    // clusters around 07:00, 19:00 and 23:00, so their commutes
+    // bunch instead of spreading evenly. Workplace type decides.
+    const handoverSite = ["hospital", "airport", "warehouse", "security", "transport_hub"]
+      .includes(agent.workPlaceType)
+      || /護士|保安|機場|碼頭|倉/.test(agent.jobLabel || "");
+    const wake = handoverSite
+      ? 18.2 + this.dayOffset(agent, 18, 0.55)
+      : 18.55 + agent.wakeBias * 0.4 + this.dayOffset(agent, 18, 0.9);
+    const shiftEnd = handoverSite
+      ? 6.85 + this.dayOffset(agent, 967, 0.55)
+      : 6.1 + this.dayOffset(agent, 967, 1.2);
     const toWork = this.commuteHours(agent, agent.home, agent.work);
     const toHome = this.commuteHours(agent, agent.work, agent.home);
     if (h >= shiftEnd + toHome && h < wake) return this.spot(agent.home, "sleep", this.homeLabel(agent));
@@ -3168,6 +3434,7 @@ export class PulseEngine {
   }
 
   onLand(intent, agent) {
+    if (intent.activity === "northbound" || intent.activity === "outbound") return intent;
     // Sleep / home intents must be residential (or valid activity land for tourists);
     // everything else just needs valid land.
     const predicate = ["sleep", "home", "chores"].includes(intent.activity)
@@ -3520,8 +3787,15 @@ export class PulseEngine {
     const h = hourFloat(this.simTime);
     const cbd = /中環|金鐘|灣仔|銅鑼灣|尖沙咀|旺角|觀塘|鰂魚涌|九龍灣/.test(vehicle.destName || "");
     let direction = 1;
-    if (h >= 6.5 && h < 9.5) direction = cbd ? 1.18 : 0.58;
-    else if (h >= 17 && h < 19.5) direction = cbd ? 0.62 : 1.15;
+    // Directional crowding (modelled estimate): peak flow is
+    // strongly one-way -- into the CBD/employment centres in the
+    // morning, out in the evening; counter-peak trains are much
+    // emptier. Rail asymmetry is sharper than road because the
+    // peak direction is captive to the line.
+    const rail = vehicle.kind === "mtr" || vehicle.kind === "lrt";
+    if (h >= 6.5 && h < 9.5) direction = cbd ? (rail ? 1.32 : 1.18) : (rail ? 0.42 : 0.58);
+    else if (h >= 17 && h < 19.5) direction = cbd ? (rail ? 0.48 : 0.62) : (rail ? 1.28 : 1.15);
+    else if (rail && (h >= 12 && h < 14)) direction = cbd ? 1.08 : 0.9;
     const routeFactor = 0.55 + this.hash(vehicle.id * 3 + (vehicle.routeLabel || "").length * 17) * 0.75;
     const headwayFactor = Math.min(1.25, Math.max(0.6, 9 / Math.max(2, vehicle.headwayMins || 9)));
     const load = cap * this.demandFactor(vehicle.kind) * profile * direction * routeFactor * headwayFactor * 1.55;
@@ -3938,8 +4212,8 @@ export class PulseEngine {
       const slot = existing + i;
       this.makeVehicle({
         kind: route.mode, routeId: route.id, routeIdx: route.idx, operator: route.operator,
-        routeLabel: route.mode === "mtr" || route.mode === "lrt"
-          ? route.name : `${operatorLabel(route.operator)} ${route.name}`.trim(),
+        routeLabel: route.mode === "mtr" ? mtrLineName(route.name)
+          : route.mode === "lrt" ? route.name : `${operatorLabel(route.operator)} ${route.name}`.trim(),
         fromName: route.from, toName: route.to,
         path, stops, dirSign: 1,
         // Even headway spacing along the route (schedule phase), with
@@ -4030,7 +4304,7 @@ export class PulseEngine {
 
   rebalanceFleetChunk(limit = null) {
     if (!openRegistry.routes.length) { this._fleetQueue = null; return; }
-    const perTick = limit ?? (this.mobilePerf ? 350 : 900);
+    const perTick = limit ?? (this.speed >= 60 ? 200 : this.mobilePerf ? 350 : 900);
     const routes = openRegistry.routes;
     const end = Math.min(routes.length, (this._fleetQueue || 0) + perTick);
     for (let ri = this._fleetQueue || 0; ri < end; ri += 1) {
@@ -4583,8 +4857,15 @@ export class PulseEngine {
     const bucket = this._vehicleFrame % buckets;
     const advance = (vehicle, dt) => {
       let remaining = dt;
-      while (remaining > 0) {
-        const step = Math.min(remaining, 30);
+      // At fast-forward a vehicle would otherwise iterate stop by
+      // stop through minutes of simulated time in one tick. Cap
+      // substeps; excess simulated dt for that tick is skipped
+      // (position stays on route geometry, schedule catches up
+      // over following ticks) instead of freezing the frame.
+      let guard = dt > 60 ? 4 : 1000;
+      while (remaining > 0 && guard > 0) {
+        guard -= 1;
+        const step = Math.min(remaining, dt > 60 ? 60 : 30);
         remaining -= step;
         this.advanceVehicle(vehicle, step);
       }
@@ -4600,8 +4881,11 @@ export class PulseEngine {
       // accumulated dt, far less per-call work. Anything carrying
       // a simulated passenger, emergency units, non-service
       // vehicles and large time jumps advance every call.
+      // Large dt (fast-forward) no longer promotes every scheduled
+      // vehicle to every-call: bucketing with accumulated dt is
+      // what keeps 600x/3600x frames bounded.
       const priority = vehicle.passengers.size > 0
-        || vehicle.emergency || dtSim > 20 || !vehicle.serviceKey;
+        || vehicle.emergency || !vehicle.serviceKey;
       if (priority) {
         advance(vehicle, dtSim + (vehicle._pendingDt || 0));
         vehicle._pendingDt = 0;
@@ -4749,8 +5033,8 @@ export class PulseEngine {
       const reverse = openRegistry.routes[reverseIdx];
       if (reverse) {
         vehicle.routeId = reverse.id;
-        vehicle.routeLabel = reverse.mode === "mtr" || reverse.mode === "lrt"
-          ? reverse.name : `${operatorLabel(reverse.operator)} ${reverse.name}`.trim();
+        vehicle.routeLabel = reverse.mode === "mtr" ? mtrLineName(reverse.name)
+          : reverse.mode === "lrt" ? reverse.name : `${operatorLabel(reverse.operator)} ${reverse.name}`.trim();
       }
       vehicle.serviceKey = `${kind}:${reverseIdx}:1`;
     } else {
@@ -5752,7 +6036,12 @@ export class PulseEngine {
 
   visibleAgents() {
     let pool = this.agents;
+    // Citizens abroad are absent from the Hong Kong map (they still
+    // count in the activity distribution and citizen card); only
+    // show their crossing-point anchor when explicitly filtered.
+    if (this.filter !== "outbound") pool = pool.filter((a) => a.activity !== "outbound");
     if (this.filter) pool = pool.filter((a) => a.activity === this.filter);
+        if (this.incomeFilter) pool = pool.filter((a) => a.incomeBand === this.incomeFilter);
     if (this.jobFilter) {
       pool = pool.filter((a) => a.occupationGroup === this.jobFilter
         || a.jobTitle === this.jobFilter || a.role === this.jobFilter);
@@ -5781,7 +6070,14 @@ export class PulseEngine {
       byGroup[a.occupationGroup] = (byGroup[a.occupationGroup] || 0) + 1;
       byIndustry[a.industry] = (byIndustry[a.industry] || 0) + 1;
     }
-    return { employed, byTitle, byRole, byGroup, byIndustry };
+    const median = (xs) => { if (!xs.length) return 0; const s = [...xs].sort((a, b) => a - b);
+      return s[Math.floor(s.length / 2)]; };
+    const wageAgents = this.agents.filter((a) => a.jobTitle && a.incomeMonthly);
+    const incomeByGroup = {};
+    for (const a of wageAgents) (incomeByGroup[a.occupationGroup] ||= []).push(a.incomeMonthly);
+    for (const k of Object.keys(incomeByGroup)) incomeByGroup[k] = median(incomeByGroup[k]);
+    return { employed, byTitle, byRole, byGroup, byIndustry,
+      incomeMedian: median(wageAgents.map((a) => a.incomeMonthly)), incomeByGroup };
   }
 
   stats() {
@@ -5803,7 +6099,8 @@ export class PulseEngine {
         a._districtCell = cell;
         a._districtId = nearestDistrict(a.lat, a.lng).id;
       }
-      district[a._districtId] += ["sleep", "home", "chores"].includes(a.activity) ? 0.3 : 1;
+      district[a._districtId] += ["northbound", "outbound"].includes(a.activity) ? 0
+        : ["sleep", "home", "chores"].includes(a.activity) ? 0.3 : 1;
       const atHome = ["sleep", "home", "chores", "shelter"].includes(a.activity)
         || ((a.activity === "meals" || a.activity === "work") && String(a.place).includes("屋企"));
       if (atHome) homeBound += 1;

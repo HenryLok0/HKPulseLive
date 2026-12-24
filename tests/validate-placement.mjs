@@ -13,9 +13,9 @@ import { fileURLToPath } from "url";
 // Without the query they would be separate copies and loadLand()/loadRoads()
 // here would not populate the engine's mask/graph. Keep in sync with the
 // version bump described in README.
-import { loadLand, isSleepOk, isActivityOk, isLand } from "../js/land.js?v=20261224v";
-import { loadRoads } from "../js/roads.js?v=20261224v";
-import { PulseEngine, hkNow } from "../js/engine.js?v=20261224v";
+import { loadLand, isSleepOk, isActivityOk, isLand } from "../js/land.js?v=20261225e";
+import { loadRoads } from "../js/roads.js?v=20261225e";
+import { PulseEngine, hkNow } from "../js/engine.js?v=20261225e";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -165,6 +165,20 @@ for (let i = 0; i < engine.agents.length; i += 1) {
       && intent.lat === arrival.lat && intent.lng === arrival.lng
       && /未入境|已離境/.test(intent.place || "");
     if (absentAnchor) continue;
+
+    // Citizens northbound / travelling abroad are absent from Hong
+    // Kong: anchored exactly at a border/airport crossing point and
+    // labelled 已離港 / 唔喺香港. Some anchors (Shenzhen Bay) sit on
+    // water in the land mask. Narrow exemption like the same-day
+    // tourist one: citizen, northbound/outbound activity, departed
+    // label. Tourists must never take these activities.
+    if (a.role === "tourist" && (intent.activity === "northbound" || intent.activity === "outbound")) {
+      report(a.id, "tourist_cross_border_activity", intent.lat, intent.lng, intent.activity, intent.place);
+    }
+    const citizenAbsent = a.role !== "tourist"
+      && (intent.activity === "northbound" || intent.activity === "outbound")
+      && /已離港|唔喺香港/.test(intent.place || "");
+    if (citizenAbsent) continue;
 
     if (!land(intent.lat, intent.lng)) {
       report(a.id, "intent_not_land", intent.lat, intent.lng, intent.activity, intent.place);

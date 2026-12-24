@@ -2,7 +2,7 @@
 
 ## Activity-by-hour calibration
 
-Activity shares are calibrated against target curves for all 15
+Activity shares are calibrated against target curves for all 17
 categories x 24 hours (weekday and weekend), derived from Hong Kong
 sleep surveys (late bedtimes: at 23:00 most adults are still awake at
 home; sleep peaks 03:00-05:00), Census/GHS labour structure, school
@@ -12,6 +12,28 @@ targets in `js/data.js` (`ACTIVITY_TARGETS`) are labelled estimates.
 `tests/validate-activity.mjs` asserts checkpoint hours
 (00/03/06/08/10/13/18/20/23) stay within tolerance bands. The
 calibration panel shows simulated vs target for the current hour.
+
+### Northbound day trips and outbound travel (modelled estimates)
+
+Two categories were added on 2026-12-24: 北上消費 (northbound
+mainland day trips) and 外遊 (multi-day outbound travel). Sources:
+Immigration Department border figures as reported in the press put
+Hong Kong resident northbound trips at about 95 million in 2024
+(about 260k per day as trips, including cross-border workers and
+students), with ordinary Saturdays around 360k-400k resident
+departures; resident air departures were about 11.7 million in
+2025. The modelled present-across-the-border share at midday is
+therefore lower than the raw trip rate: about 0.7% on a weekday,
+about 3.6% at weekends and higher on public holidays and over
+Christmas/New Year for northbound day trips (out in the morning via
+Lo Wu / Lok Ma Chau / Shenzhen Bay / Heung Yuen Wai / HZMB / West
+Kowloon, back in the evening), and about 2% of residents abroad on
+a typical day for outbound travel, higher in holiday seasons.
+These are labelled estimates, not measurements. Citizens in either
+state are anchored at the real crossing point and labelled as
+departed; outbound citizens are absent from the Hong Kong map but
+still count in the activity distribution. Household members share
+trip timing. Tourists never take either activity.
 
 ## Realistic fleet quantities, layered simulation
 
@@ -59,3 +81,34 @@ route numbers, and API in the developer-docs link).
 `tests/validate-i18n.mjs` scans for leftover English outside the
 allowlist.
 
+## Monthly income (modelled estimates)
+
+Citizen monthly income is a labelled modelled estimate, not real
+earnings. Benchmarks are the Census and Statistics Department Annual
+Earnings and Hours Survey, May-June 2025: overall median monthly wage
+HK$21,200 (General Household Survey median employment earnings
+HK$22,300 in Q2 2025, used as the overall benchmark); AEHS combined
+managers/professionals/associate professionals HK$32,700, split in
+GHS 2025 occupation medians as managers about HK$48,000,
+professionals about HK$46,000, associate professionals about
+HK$27,000, clerical support about HK$19,500, services and sales
+about HK$17,000 and craft about HK$21,000; elementary occupations
+HK$14,900 in AEHS;
+industry medians include retail HK$15,000, food and beverage
+HK$15,800, construction HK$26,300, land transport HK$22,200,
+financing/insurance HK$34,000 and education/public administration
+(excluding Government) HK$34,100. That survey excludes government
+employees and live-in domestic helpers. No official title-level wage
+table is published, so each of the 98 job-title medians in
+`JOB_INCOME_MEDIANS` (js/data.js) is a derived estimate anchored to
+its occupation-group and industry medians, and each citizen varies
+around the title median with an age curve from the same survey
+(15-24 HK$15,200; 25-34 HK$22,900; 35-44 HK$25,000; 45-54 HK$21,500;
+55+ HK$17,000). Foreign domestic helpers use a HK$5,600 median above
+the HK$5,100 Minimum Allowable Wage floor (Labour Department,
+contracts from 30 Sep 2025). Students show allowance/part-time,
+retirees pension/allowance, household carers no personal income and
+tourists no local income. The calibration panel compares simulated
+medians by occupation group against the survey benchmarks;
+`tests/validate-jobs.mjs` guards title coverage, the helper floor and
+the overall median.
