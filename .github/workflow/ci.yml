@@ -1,0 +1,141 @@
+# CI for HK Pulse Live (static site, no build step, no dependencies).
+#
+# Jobs:
+#   checks      - BLOCKING: syntax check every JS/MJS file, geometry
+#                 regressions, responsive layout assertions.
+#   invariants  - full simulation invariant suite. It spawns the full
+#                 citizen population and has no reduced-scale mode, so it
+#                 runs as its own job with a generous timeout instead of
+#                 slowing down (or flaking) the fast checks. It still
+#                 reports pass/fail on the PR; it is not continue-on-error.
+#   screenshots - best-effort responsive screenshot QA. Installing a
+#                 browser toolchain is heavy, so this job is
+#                 continue-on-error and uploads whatever it captured
+#                 (scripts/qa-screenshots.mjs prints SKIP and exits 0
+#                 when no driver/browser is available).
+#
+# Making any of these *required* before merge is a repository setting,
+# not something a workflow file can enforce: repo owner, see
+# Settings -> Branches -> Branch protection rules -> Require status
+# checks to pass, and select "checks" (and "invariants" if desired).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks (syntax, geometry, layout)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Syntax-check all JavaScript
+        run: |
+          set -euo pipefail
+          for f in js/*.js tests/*.mjs scripts/*.mjs; do
+            echo "node --check $f"
+            node --check "$f"
+          done
+
+      - name: Geometry regressions (tunnels, rail/road geometry)
+        run: node tests/validate-geometry.mjs
+
+      - name: Responsive layout assertions
+        run: node tests/validate-layout.mjs
+
+      - name: Cantonese UI English sweep
+        run: node tests/validate-i18n.mjs
+
+      - name: Household naming and relations
+        run: node tests/validate-households.mjs
+
+      - name: Mobile performance budgets
+        run: node tests/validate-perf.mjs
+
+      - name: Reliability, accessibility and security checks
+        run: |
+          node tests/validate-reliability.mjs
+          node tests/validate-security.mjs
+
+  invariants:
+    name: invariants (full simulation suite)
+    runs-on: ubuntu-latest
+    # Full-population suite with no bounded mode; give it room rather
+    # than shrinking coverage. A timeout here is a failure to
+    # investigate, not a pass.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Placement validation
+        run: node tests/validate-placement.mjs
+
+      - name: Simulation invariants
+        run: node tests/validate-invariants.mjs
+
+      - name: Activity, details, jobs and fleet calibration
+        run: |
+          node tests/validate-activity.mjs
+          node tests/validate-details.mjs
+          node tests/validate-jobs.mjs
+          node tests/validate-fleet.mjs
+          node tests/validate-loading.mjs
+
+  screenshots:
+    name: screenshots (responsive QA, best effort)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      # puppeteer-core is a QA-only tool, never a site dependency, so it
+      # is installed ad hoc with --no-save. The ubuntu runner image
+      # already ships google-chrome; qa-screenshots.mjs auto-detects it
+      # (or honours CHROME_PATH). If the install or browser is missing,
+      # the script prints SKIP and exits 0.
+      - name: Install screenshot driver (best effort)
+        continue-on-error: true
+        run: npm install --no-save --no-package-lock puppeteer-core
+
+      - name: Capture responsive screenshots
+        run: node scripts/qa-screenshots.mjs
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: qa-screenshots
+          path: qa-screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
