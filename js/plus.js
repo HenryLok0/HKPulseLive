@@ -8,11 +8,11 @@
  * anomaly detection, personalised commute, TV mode, widget equivalent,
  * community corrections, research export, low-end mode, governance.
  * Cantonese UI; modelled/estimated values are labelled as such. */
-import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261225h";
-import { nearestPlaces } from "./opendata.js?v=20261225h";
-import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261225h";
-import { pickSurname, relationBetween } from "./household.js?v=20261225h";
-import { drawShareCard } from "./reliability.js?v=20261225h";
+import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261225p";
+import { nearestPlaces } from "./opendata.js?v=20261225p";
+import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261225p";
+import { pickSurname, relationBetween } from "./household.js?v=20261225p";
+import { drawShareCard } from "./reliability.js?v=20261225p";
 
 let ctx = null;
 const $ = (id) => document.getElementById(id);

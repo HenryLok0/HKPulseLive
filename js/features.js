@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225h";
-import { APP_VERSION } from "./reliability.js?v=20261225h";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261225p";
+import { APP_VERSION } from "./reliability.js?v=20261225p";
 
 export { APP_VERSION };
 
@@ -53,7 +53,14 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261225h", date: "2026-12-24",
+    version: "20261225p", date: "2026-12-24",
+    items: [
+      "市民步行去車站會寫明搭咩交通：市民卡、地圖標籤同今日故事顯示「步行去銅鑼灣站，搭港鐵港島綫」或者「步行去巴士站，搭巴士 1A」，按實際下一程路線推導，三語顯示",
+      "路線正確性審計：新增不變量測試驗證每程上落站喺路線上面、方向正確、轉車連續、步行段去到正確車站，唔會搭錯方向去錯地方",
+    ],
+  },
+  {
+    version: "20261225p", date: "2026-12-24",
     items: [
       "市民卡介面重整：姓名同身份層次更清楚，狀態標籤最多三個，而家做緊咩分行顯示，跟住／之後變時間軸；住屋同工作、收入同家庭、生活習慣、屋企人、今日故事分組可摺疊，標籤同內容分欄唔再黐埋；屋企人每人一行連關係標籤，撳即跳轉；追蹤係主要按鈕，收藏同回報改圖示掣。手機底部卡唔再重複姓名，先睇摘要、撳開先睇詳情，操作掣固定喺底部隨時撳到",
     ],

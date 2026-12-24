@@ -1,18 +1,18 @@
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths } from "./data.js?v=20261225h";
-import { isLand } from "./land.js?v=20261225h";
-import { registry as openRegistry } from "./opendata.js?v=20261225h";
-import { tunnelAlignments } from "./roads.js?v=20261225h";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261225p";
+import { isLand } from "./land.js?v=20261225p";
+import { registry as openRegistry } from "./opendata.js?v=20261225p";
+import { tunnelAlignments } from "./roads.js?v=20261225p";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding, windowLitShare,
-} from "./details.js?v=20261225h";
+} from "./details.js?v=20261225p";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261225h";
+} from "./perf.js?v=20261225p";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -1992,6 +1992,23 @@ export class PulseRenderer {
     ctx.strokeStyle = "#00e5c3";
     ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
     ctx.stroke();
+    // Map label: a selected citizen walking to a stop says which
+    // transport they are walking to catch (state-derived next leg).
+    const seg = this.selected.segment || {};
+    if (seg.kind === "walkToStop" && seg.nextLeg) {
+      let lang = "zh-HK";
+      try { lang = localStorage.getItem("hkpulse-lang") || lang; } catch { /* ignore */ }
+      const label = walkToStopLabel(seg.nextLeg, this.selected.goingTo || "", lang);
+      ctx.font = "12px sans-serif";
+      const w = ctx.measureText(label).width + 14;
+      const x = Math.max(4, Math.min(p.x - w / 2, (this.canvas?.width || w) - w - 4));
+      const y = Math.max(22, p.y - 34);
+      ctx.fillStyle = "rgba(10,18,32,0.88)";
+      ctx.beginPath(); ctx.roundRect(x, y - 14, w, 20, 6); ctx.fill();
+      ctx.fillStyle = "#e8f4ff"; ctx.textAlign = "center";
+      ctx.fillText(label, x + w / 2, y);
+      ctx.textAlign = "left";
+    }
   }
 
   flyToDistrict(district) {

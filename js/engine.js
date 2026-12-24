@@ -6,25 +6,25 @@ import {
   CAPACITY_BY_TYPE, CAPACITY_DEFINITION, HEADWAY_MINS, OPERATOR_COLORS, REAL_VEHICLE_CAPACITY, SPEED_KMH, TAXI_STANDS, TERMINI, VEHICLE_CAPACITY,
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
-  ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel,
-} from "./data.js?v=20261225h";
+  ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
+} from "./data.js?v=20261225p";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261225h";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225h";
+} from "./land.js?v=20261225p";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261225p";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261225h";
+} from "./opendata.js?v=20261225p";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261225h";
+} from "./details.js?v=20261225p";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261225h";
+} from "./household.js?v=20261225p";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1865,7 +1865,7 @@ export class PulseEngine {
     } else {
       this.releaseVehicle(agent);
       const origin = snap ? this.tripOrigin(agent, settled, destPoint) : { lat: agent.lat, lng: agent.lng };
-      const segments = this.buildTripSegments(agent, origin, destPoint);
+      const segments = this.annotateWalkLegs(this.buildTripSegments(agent, origin, destPoint));
       agent.tripKey = tripKey;
       agent.arriveActivity = settled.activity;
       agent.arrivePlace = settled.place;
@@ -5111,6 +5111,27 @@ export class PulseEngine {
 
   // Build explicit trip segments: walk -> wait -> ride -> walk, each with
   // its own mode, so labels always match where the citizen actually is.
+  // Annotate each walk-to-stop segment with the actual next ride leg
+  // (mode, route, operator, board/alight stop names) so labels can say
+  // exactly which transport the citizen is walking to catch, and so
+  // tests can verify the walk really ends at that service's stop.
+  annotateWalkLegs(segments) {
+    for (let i = 0; i < segments.length; i += 1) {
+      const seg = segments[i];
+      if (seg.kind !== "walkToStop") continue;
+      const ride = segments.slice(i + 1).find((s) => s.kind === "ride" || s.kind === "drive");
+      if (!ride) continue;
+      seg.nextLeg = {
+        mode: ride.mode,
+        routeName: ride.routeName || ride.lineName || "",
+        operator: ride.operator || "",
+        boardName: ride.boardStop?.name || "",
+        alightName: ride.alightStop?.name || "",
+      };
+    }
+    return segments;
+  }
+
   buildTripSegments(agent, from, dest) {
     let mode = this.plannedMode(agent, from, dest);
     const km = kmBetween(from, dest);
@@ -5181,6 +5202,7 @@ export class PulseEngine {
       }
       segments.push({
         kind: mode === "car" ? "drive" : "ride", mode, path, cum, totalKm,
+        routeName: mode === "taxi" ? "的士" : "私家車", boardStop: pickup, alightStop: drop,
         estMins: Math.max(2, (totalKm / this.avgKmh(mode, agent, from, dest)) * 60),
       });
       finishWalk(drop);
@@ -5271,7 +5293,7 @@ export class PulseEngine {
       agent.taxiFare = `約 HK$${Math.max(27, Math.round(27 + totalKm * 9.5))}`;
       segments.push({ kind: "wait", mode: "taxi", stop: pickup, estMins: 4 });
       segments.push({
-        kind: "ride", mode: "taxi", path, cum, totalKm,
+        kind: "ride", mode: "taxi", path, cum, totalKm, routeName: "的士", boardStop: pickup, alightStop: drop,
         estMins: Math.max(2, (totalKm / this.avgKmh("taxi", agent, from, dest)) * 60),
       });
       finishWalk(drop);
@@ -5291,7 +5313,7 @@ export class PulseEngine {
         if (kmBetween(from, a) > 0.08) segments.push(walkSeg(from, a, "walkToStop"));
         segments.push({ kind: "wait", mode: "ferry", stop: a, estMins: Math.min(route?.every || 20, 30) / 2 });
         segments.push({
-          kind: "ride", mode: "ferry", serviceKey: `ferry:${route?.id}:${dirSign}`,
+          kind: "ride", mode: "ferry", routeName: ferry.operator || "", operator: ferry.operator || "", serviceKey: `ferry:${route?.id}:${dirSign}`,
           boardStop: a, alightStop: b, boardCanonical: dirSign === 1 ? 0 : 1, alightCanonical: dirSign === 1 ? 1 : 0,
           estMins: Math.max(5, (kmBetween(a, b) / this.avgKmh("ferry", agent, a, b)) * 60),
         });
@@ -5321,7 +5343,7 @@ export class PulseEngine {
             segments.push({ kind: "wait", mode, stop: board, estMins: (HEADWAY_MINS[mode] || 9) / 2 });
             const rideKm = Math.abs(alight.distKm - board.distKm) || km;
             segments.push({
-              kind: "ride", mode, serviceKey: `${mode}:${route.id}:${dirSign}`,
+              kind: "ride", mode, routeName: route.id, operator: route.operator || "", serviceKey: `${mode}:${route.id}:${dirSign}`,
               boardStop: board, alightStop: alight,
               boardCanonical: board.canonicalIdx, alightCanonical: alight.canonicalIdx,
               estMins: Math.max(3, (rideKm / this.avgKmh(mode, agent, from, dest)) * 60),
@@ -5350,7 +5372,7 @@ export class PulseEngine {
           if (kmBetween(from, stops[bi]) > 0.08) segments.push(walkSeg(from, stops[bi], "walkToStop"));
           segments.push({ kind: "wait", mode: "lrt", stop: stops[bi], estMins: HEADWAY_MINS.lrt / 2 });
           segments.push({
-            kind: "ride", mode: "lrt", serviceKey: `lrt:${line.id}:${dirSign}`,
+            kind: "ride", mode: "lrt", routeName: line.id, serviceKey: `lrt:${line.id}:${dirSign}`,
             boardStop: stops[bi], alightStop: stops[ai], boardCanonical: bi, alightCanonical: ai,
             estMins: Math.max(3, (kmBetween(stops[bi], stops[ai]) / this.avgKmh("lrt", agent, from, dest)) * 60),
           });
@@ -5951,7 +5973,7 @@ export class PulseEngine {
     if (agent.activity !== "commute" && agent.activity !== "wait") return "";
     const seg = agent.segment || {};
     const dest0 = agent.goingTo || agent.arrivePlace || "目的地";
-    if (seg.kind === "walkToStop") return `步行去車站，準備去${dest0}`;
+    if (seg.kind === "walkToStop") return walkToStopLabel(seg.nextLeg, dest0, "zh-HK");
     if (seg.kind === "walkToDest") return `落咗車，步行去${dest0}`;
     if (seg.kind === "wait") return `等緊車，目的地係${dest0}`;
     const dest = agent.goingTo || agent.arrivePlace || "目的地";

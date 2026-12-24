@@ -793,6 +793,43 @@ export function mtrLineName(code, lang = "zh-HK") {
   return entry[lang] || entry["zh-HK"];
 }
 
+// "Walking to the station to catch X" label, derived from the actual
+// next trip leg (mode/route/board stop), never guessed from the
+// citizen's overall mode. nextLeg: {mode, routeName, operator,
+// boardName, alightName} as annotated on walkToStop segments.
+export function walkToStopLabel(nextLeg, dest, lang = "zh-HK") {
+  const L = {
+    "zh-HK": { walk: "步行去", station: "車站", stop: "巴士站", minibusStop: "小巴站", tramStop: "電車站", pier: "碼頭", pickup: "上車點", catch: "搭", heading: "準備去", mtr: "港鐵", lrt: "輕鐵", bus: "巴士", minibus: "小巴", tram: "電車", ferry: "渡輪", taxi: "的士", car: "私家車", line: "綫" },
+    "zh-CN": { walk: "步行去", station: "车站", stop: "巴士站", minibusStop: "小巴站", tramStop: "电车站", pier: "码头", pickup: "上车点", catch: "搭", heading: "准备去", mtr: "港铁", lrt: "轻铁", bus: "巴士", minibus: "小巴", tram: "电车", ferry: "渡轮", taxi: "的士", car: "私家车", line: "线" },
+    en: { walk: "Walking to ", station: " station", stop: " bus stop", minibusStop: " minibus stop", tramStop: " tram stop", pier: " pier", pickup: "the pickup point", catch: "to catch ", heading: "heading to ", mtr: "MTR", lrt: "Light Rail", bus: "bus", minibus: "minibus", tram: "tram", ferry: "ferry", taxi: "a taxi", car: "the car", line: "" },
+  }[lang] || {};
+  if (!nextLeg || !nextLeg.mode) {
+    return lang === "en" ? `Walking to the stop, heading to ${dest}` : `${L.walk}${L.station}，${L.heading}${dest}`;
+  }
+  const mode = nextLeg.mode;
+  const board = nextLeg.boardName || "";
+  let service = "";
+  if (mode === "mtr") service = lang === "en" ? `${L.mtr} ${mtrLineName(nextLeg.routeName, lang)}` : `${L.mtr}${mtrLineName(nextLeg.routeName, lang)}`;
+  else if (mode === "lrt") service = `${L.lrt} ${nextLeg.routeName || ""}${lang === "en" ? "" : L.line}`.trim();
+  else if (mode === "bus") service = `${nextLeg.operator || L.bus} ${nextLeg.routeName || ""}`.trim();
+  else if (mode === "minibus") service = `${L.minibus} ${nextLeg.routeName || ""}`.trim();
+  else if (mode === "tram") service = `${L.tram}${nextLeg.routeName ? ` ${nextLeg.routeName}` : ""}`;
+  else if (mode === "ferry") service = `${L.ferry}${nextLeg.routeName ? `（${nextLeg.routeName}）` : ""}`;
+  else if (mode === "taxi") service = L.taxi;
+  else if (mode === "car") service = L.car;
+  else service = nextLeg.routeName || mode;
+  const placeWord = mode === "mtr" || mode === "lrt" ? L.station
+    : mode === "bus" ? L.stop : mode === "minibus" ? L.minibusStop
+    : mode === "tram" ? L.tramStop : mode === "ferry" ? L.pier : L.pickup;
+  if (lang === "en") {
+    const where = board ? `${board}${mode === "taxi" || mode === "car" ? "" : placeWord}` : placeWord.trim();
+    return `${L.walk}${where} ${L.catch}${service}, ${L.heading}${dest}`;
+  }
+  const suffix = /(站|碼頭|码头)$/.test(board) ? "" : placeWord;
+  const where = board ? `${board}${mode === "taxi" || mode === "car" ? L.pickup : suffix}` : placeWord;
+  return `${L.walk}${where}，${L.catch}${service}，${L.heading}${dest}`;
+}
+
 export const STATIONS = {
   CEN: { name: "中環", lat: 22.2819, lng: 114.1582 },
   ADM: { name: "金鐘", lat: 22.2793, lng: 114.1647 },
