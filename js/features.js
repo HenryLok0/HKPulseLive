@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226h";
-import { APP_VERSION } from "./reliability.js?v=20261226h";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226i";
+import { APP_VERSION } from "./reliability.js?v=20261226i";
 
 export { APP_VERSION };
 
@@ -55,6 +55,12 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261226i", date: "2026-12-25",
+    items: [
+      "活動分佈副標題簡化做模擬時間同全港代表人數，數字每 5 秒即時更新",
+    ],
+  },
   {
     version: "20261226h", date: "2026-12-25",
     items: [
