@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226p";
-import { APP_VERSION, uiLang } from "./reliability.js?v=20261226p";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226q";
+import { APP_VERSION, uiLang } from "./reliability.js?v=20261226q";
 
 export { APP_VERSION };
 
@@ -55,8 +55,11 @@ const STR = {
 };
 
 const CHANGELOG = [
-  { version: "20261226p", date: "2026-12-25", items: [
+  { version: "20261226q", date: "2026-12-25", items: [
     "城市活力一批：市民撞到鄰居、同事、同學會打招呼傾偈（跟真實模擬位置）；街市朝早、茶餐廳午市排隊跟時段；放學去補習社、家長校門接放學；廟街夜市宵夜、凌晨批發落貨同麵包工場；除夕維港倒數人潮；落雨酷熱即時轉室內。全部標明模型估計",
+  ] },
+  { version: "20261226p", date: "2026-12-25", items: [
+    "開放數據三批一齊加：路面車速偵測器、降雨預報（格點未開放跨來源讀取時改顯示分區雨量並講明）、持牌食肆真名抽樣、食環署設施、單車徑同行山徑、機場上一日航班、潮汐站同泳灘水質、臨時停水分區；連同已有嘅特別交通消息、停車場空位、交通快拍同道路工程，全部喺即時城市圖層撳開先載入，失敗唔影響地圖，來源同抽樣／歷史性質逐層標明",
   ] },
   {
     version: "20261226o", date: "2026-12-25",

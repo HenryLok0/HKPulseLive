@@ -53,13 +53,13 @@ async function fetchWithTimeout(url, timeoutMs = TIMEOUT_MS) {
   }
 }
 
-async function getJson(url) {
-  const res = await fetchWithTimeout(url);
+async function getJson(url, timeoutMs) {
+  const res = await fetchWithTimeout(url, timeoutMs);
   return res.json();
 }
 
-async function getText(url) {
-  const res = await fetchWithTimeout(url);
+async function getText(url, timeoutMs) {
+  const res = await fetchWithTimeout(url, timeoutMs);
   return res.text();
 }
 
@@ -896,6 +896,346 @@ async function fetchBorders() {
   });
 }
 
+
+/* --- open-data batches 1-3 (2026-12-25) ---
+ * Batch 1: detector traffic speed, gridded rainfall nowcast
+ * (district rainfall fallback: the HKO gridded CSV sends no CORS
+ * header, so browsers cannot read it directly — stated in the note,
+ * never dressed up as gridded data). Special traffic news, car-park
+ * vacancy and traffic snapshots already ship above.
+ * Batch 2: FEHD licensed restaurants, cycle tracks/parking, hiking
+ * trails, FEHD facilities — via CSDI ArcGIS REST (CORS-enabled,
+ * paged/sampled for performance; display counts are sampled).
+ * Batch 3: airport flights (historical previous-day API only),
+ * tide stations + beach water quality, temporary water suspension
+ * districts, roadworks (already above).
+ * All DATA.GOV.HK terms: free use with source attribution. */
+
+function csdiQueryUrl(id, layer, count, offset = 0) {
+  const q = new URLSearchParams({
+    where: "1=1", outFields: "*", returnGeometry: "true",
+    resultRecordCount: String(count), resultOffset: String(offset),
+    f: "geojson",
+  });
+  return `https://portal.csdi.gov.hk/server/rest/services/common/${id}/FeatureServer/${layer}/query?${q}`;
+}
+
+function featureCoord(geom) {
+  if (!geom) return null;
+  const c = geom.coordinates;
+  if (geom.type === "Point" && Array.isArray(c)) return [num(c[1]), num(c[0])];
+  let ring = null;
+  if (geom.type === "LineString") ring = c;
+  else if (geom.type === "MultiLineString") ring = c?.[0];
+  else if (geom.type === "Polygon") ring = c?.[0];
+  else if (geom.type === "MultiPolygon") ring = c?.[0]?.[0];
+  if (!Array.isArray(ring) || !ring.length) return null;
+  const mid = ring[Math.floor(ring.length / 2)];
+  return Array.isArray(mid) ? [num(mid[1]), num(mid[0])] : null;
+}
+
+function sampleEven(arr, cap) {
+  if (arr.length <= cap) return arr;
+  const out = [];
+  const step = arr.length / cap;
+  for (let i = 0; i < cap; i++) out.push(arr[Math.floor(i * step)]);
+  return out;
+}
+
+async function fetchCsdiFeatures(id, layer, count, offset = 0) {
+  const data = await getJson(csdiQueryUrl(id, layer, count, offset), 15000);
+  return Array.isArray(data?.features) ? data.features : [];
+}
+
+const prop = (p, keys) => {
+  for (const k of keys) if (str(p?.[k])) return str(p[k]);
+  return "";
+};
+
+async function fetchTrafficSpeed() {
+  try {
+    const [locCsv, speedXml] = await Promise.all([
+      getText("https://static.data.gov.hk/td/traffic-data-strategic-major-roads/info/traffic_speed_volume_occ_info.csv", 15000),
+      getText("https://resource.data.one.gov.hk/td/traffic-detectors/rawSpeedVol-all.xml", 15000),
+    ]);
+    const loc = new Map();
+    for (const line of locCsv.split(/\r?\n/).slice(1)) {
+      const f = line.split(",");
+      if (f.length < 9) continue;
+      loc.set(str(f[0]), { road: str(f[3]) || str(f[2]), lat: num(f[7]), lng: num(f[8]) });
+    }
+    const speeds = [];
+    for (const m of speedXml.matchAll(/<detector>([\s\S]*?)<\/detector>/g)) {
+      const id = xmlTag(m[1], ["detector_id"]);
+      const laneSpeeds = [...m[1].matchAll(/<speed>([\d.]+)<\/speed>/g)]
+        .map((s) => num(s[1])).filter((v) => v != null && v > 0);
+      const at = loc.get(id);
+      if (!at || !laneSpeeds.length || !inHongKong(at.lat, at.lng)) continue;
+      const avg = laneSpeeds.reduce((a, b) => a + b, 0) / laneSpeeds.length;
+      speeds.push({ lat: at.lat, lng: at.lng, label: at.road || id,
+        detail: `偵測器平均車速約 ${Math.round(avg)} 公里／小時`, value: Math.round(avg) });
+    }
+    if (!speeds.length) throw new Error("empty");
+    speeds.sort((a, b) => a.value - b.value);
+    const mean = Math.round(speeds.reduce((a, s) => a + s.value, 0) / speeds.length);
+    mark("路面車速", true, `${speeds.length} 個偵測器`);
+    return layerResult({
+      points: speeds.slice(0, 300),
+      items: [{ label: "全港偵測器平均車速", detail: `約 ${mean} 公里／小時（${speeds.length} 個偵測器）` },
+        ...speeds.slice(0, 9).map((s) => ({ label: s.label, detail: s.detail }))],
+      note: "真實資料 · 運輸署主要道路交通偵測器（約每分鐘更新；地圖顯示最慢 300 處）",
+    });
+  } catch {
+    mark("路面車速", false, "未能連接");
+    return layerResult({ note: "未能取得路面車速資料" });
+  }
+}
+
+const DISTRICT_CENTRES = {
+  "中西區": [22.285, 114.144], "灣仔": [22.277, 114.173], "東區": [22.282, 114.22],
+  "南區": [22.247, 114.159], "油尖旺": [22.319, 114.169], "深水埗": [22.331, 114.162],
+  "九龍城": [22.328, 114.191], "黃大仙": [22.342, 114.193], "觀塘": [22.313, 114.226],
+  "葵青": [22.357, 114.13], "荃灣": [22.371, 114.114], "屯門": [22.391, 113.977],
+  "元朗": [22.445, 114.022], "北區": [22.497, 114.128], "大埔": [22.451, 114.164],
+  "沙田": [22.383, 114.185], "西貢": [22.382, 114.273], "離島區": [22.26, 113.95],
+};
+
+async function fetchRainfall() {
+  // Preferred: HKO gridded nowcast CSV (2-hour, half-hourly, 12-min
+  // updates). It sends no CORS header today, so most browsers block
+  // it; we then fall back to district rainfall and say so.
+  try {
+    const csv = await getText(
+      "https://data.weather.gov.hk/weatherAPI/hko_data/F3/Gridded_rainfall_nowcast_tc.csv", 15000);
+    const points = [];
+    for (const line of csv.split(/\r?\n/).slice(1)) {
+      const f = line.split(",");
+      const lat = num(f[2]); const lng = num(f[3]); const mm = num(f[4]);
+      if (mm > 0 && inHongKong(lat, lng)) {
+        points.push({ lat, lng, label: "格點降雨預報",
+          detail: `未來半小時累計雨量約 ${mm} 毫米`, value: mm });
+      }
+    }
+    mark("格點降雨", true, `${points.length} 個有雨格點`);
+    return layerResult({
+      points: sampleEven(points.sort((a, b) => b.value - a.value), 300),
+      items: [{ label: "有雨格點", detail: `${points.length} 個（未來半小時）` }],
+      note: "真實資料 · 天文台格點降雨臨近預報（每 12 分鐘更新）",
+    });
+  } catch { /* fall through to district rainfall */ }
+  try {
+    const data = await getJson(
+      "https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=tc");
+    const rows = data?.rainfall?.data || [];
+    const points = [];
+    for (const row of rows) {
+      const at = DISTRICT_CENTRES[str(row.place)];
+      if (!at) continue;
+      points.push({ lat: at[0], lng: at[1], label: `${str(row.place)}雨量`,
+        detail: `過去一小時最高雨量 ${num(row.max) ?? 0} 毫米`, value: num(row.max) ?? 0 });
+    }
+    if (!points.length) throw new Error("empty");
+    mark("格點降雨", true, "分區雨量後備");
+    return layerResult({
+      points,
+      items: points.map((p) => ({ label: p.label, detail: p.detail })),
+      note: "真實資料 · 天文台分區過去一小時雨量（格點預報數據檔未開放跨來源讀取，瀏覽器未能直接取得，改顯示分區雨量，唔扮格點）",
+    });
+  } catch {
+    mark("格點降雨", false, "未能連接");
+    return layerResult({ note: "未能取得降雨資料" });
+  }
+}
+
+async function fetchLicensedRestaurants() {
+  try {
+    const offsets = [0, 3000, 6000, 9000, 12000, 15000];
+    const batches = await Promise.all(offsets.map((o) =>
+      fetchCsdiFeatures("fehd_rcd_1630036390312_58893", 0, 200, o).catch(() => [])));
+    const points = [];
+    for (const f of batches.flat()) {
+      const at = featureCoord(f.geometry);
+      const p = f.properties || {};
+      if (!at || !inHongKong(at[0], at[1])) continue;
+      points.push({ lat: at[0], lng: at[1],
+        label: prop(p, ["NSEARCH03_TC", "NSEARCH03_EN"]) || "持牌食肆",
+        detail: [prop(p, ["NAME_TC"]), prop(p, ["ADDRESS_TC"]), prop(p, ["SEARCH01_TC"])]
+          .filter(Boolean).join(" · "), value: null });
+    }
+    if (!points.length) throw new Error("empty");
+    mark("持牌食肆", true, `抽樣 ${points.length} 間`);
+    return layerResult({
+      points: sampleEven(points, 600),
+      items: sampleEven(points, 10).map((p) => ({ label: p.label, detail: p.detail })),
+      note: "真實資料 · 食環署持牌食肆（每日更新；全港約一萬七千間，地圖抽樣顯示，唔係全部）",
+    });
+  } catch {
+    mark("持牌食肆", false, "未能連接");
+    return layerResult({ note: "未能取得持牌食肆資料" });
+  }
+}
+
+async function fetchFehdFacilities() {
+  try {
+    const features = await fetchCsdiFeatures("fehd_rcd_1629969687926_30590", 0, 2000);
+    const points = [];
+    for (const f of features) {
+      const at = featureCoord(f.geometry);
+      const p = f.properties || {};
+      if (!at || !inHongKong(at[0], at[1])) continue;
+      points.push({ lat: at[0], lng: at[1],
+        label: prop(p, ["NAME_TC", "NAME_EN"]) || "食環署設施",
+        detail: [prop(p, ["SEARCH02_TC"]), prop(p, ["ADDRESS_TC"]), prop(p, ["NSEARCH04_TC"])]
+          .filter(Boolean).join(" · "), value: null });
+    }
+    if (!points.length) throw new Error("empty");
+    mark("食環署設施", true, `${points.length} 處`);
+    return layerResult({
+      points: sampleEven(points, 600),
+      items: sampleEven(points, 10).map((p) => ({ label: p.label, detail: p.detail })),
+      note: "真實資料 · 食環署設施及服務位置（公廁、街市、垃圾收集站等；地圖抽樣顯示）",
+    });
+  } catch {
+    mark("食環署設施", false, "未能連接");
+    return layerResult({ note: "未能取得食環署設施資料" });
+  }
+}
+
+async function fetchCycleHiking() {
+  const points = [];
+  const items = [];
+  try {
+    const [tracks, parking, trails] = await Promise.all([
+      fetchCsdiFeatures("td_rcd_1629267205229_68005", 2, 500).catch(() => []),
+      fetchCsdiFeatures("td_rcd_1629267205229_68005", 0, 500).catch(() => []),
+      fetchCsdiFeatures("afcd_rcd_1665568199103_4360", 0, 300).catch(() => []),
+    ]);
+    for (const f of sampleEven(tracks, 250)) {
+      const at = featureCoord(f.geometry);
+      if (at && inHongKong(at[0], at[1])) points.push({ lat: at[0], lng: at[1],
+        label: "單車徑", detail: "運輸署單車徑（路段中點）", value: null });
+    }
+    for (const f of sampleEven(parking, 250)) {
+      const at = featureCoord(f.geometry);
+      const spaces = num(f.properties?.PARKING_SPACE);
+      if (at && inHongKong(at[0], at[1])) points.push({ lat: at[0], lng: at[1],
+        label: "單車泊位", detail: spaces ? `約 ${spaces} 個泊位` : "單車泊位", value: spaces });
+    }
+    for (const f of trails) {
+      const at = featureCoord(f.geometry);
+      const p = f.properties || {};
+      const name = prop(p, ["TRAIL_NAME_TC", "TRAIL_NAME_EN"]) || "行山徑";
+      const detail = [prop(p, ["TYPE_TC"]), prop(p, ["STARTpt_TC"]) && prop(p, ["FINISHpt_TC"])
+        ? `${prop(p, ["STARTpt_TC"])} → ${prop(p, ["FINISHpt_TC"])}` : "",
+        prop(p, ["DIFFICULTY_TC"])].filter(Boolean).join(" · ");
+      if (at && inHongKong(at[0], at[1])) points.push({ lat: at[0], lng: at[1],
+        label: name, detail, value: null });
+      if (items.length < 10) items.push({ label: name, detail });
+    }
+    if (!points.length) throw new Error("empty");
+    mark("單車徑／行山徑", true, `${points.length} 處`);
+    return layerResult({ points, items,
+      note: "真實資料 · 運輸署單車徑及泊位、漁護署郊野公園行山徑（路段以中點標示，抽樣顯示）" });
+  } catch {
+    mark("單車徑／行山徑", false, "未能連接");
+    return layerResult({ note: "未能取得單車徑／行山徑資料" });
+  }
+}
+
+async function fetchFlights() {
+  const airport = { lat: 22.308, lng: 113.9185, label: "香港國際機場",
+    detail: "機場管理局航班資料（歷史，上一日）", value: null };
+  try {
+    const d = new Date(Date.now() - 24 * 3600 * 1000);
+    const date = d.toISOString().slice(0, 10);
+    const [arr, dep] = await Promise.all([
+      getJson(`https://www.hongkongairport.com/flightinfo-rest/rest/flights/past?date=${date}&lang=tc&cargo=false&arrival=true`, 12000),
+      getJson(`https://www.hongkongairport.com/flightinfo-rest/rest/flights/past?date=${date}&lang=tc&cargo=false&arrival=false`, 12000),
+    ]);
+    const list = (x) => Array.isArray(x) ? x : (x?.flights || x?.data || []);
+    const a = list(arr); const b = list(dep);
+    if (!a.length && !b.length) throw new Error("empty");
+    mark("機場航班", true, `到達 ${a.length}／出發 ${b.length}`);
+    return layerResult({ points: [airport],
+      items: [{ label: `${date} 航班`, detail: `到達 ${a.length} 班 · 出發 ${b.length} 班（歷史數據，唔係即時）` }],
+      note: "真實資料 · 機場管理局航班（開放數據只提供上一日歷史，唔係即時航班）" });
+  } catch {
+    mark("機場航班", false, "未能取得歷史航班");
+    return layerResult({ points: [airport],
+      items: [{ label: "香港國際機場航班", detail: "開放數據只提供上一日歷史航班，今次未能取得；唔用估計扮即時" }],
+      note: "機場位置為真實地點；航班開放數據為上一日歷史，今次未能取得" });
+  }
+}
+
+async function fetchTideBeach() {
+  const points = [];
+  const items = [];
+  let tideOk = false;
+  try {
+    const csv = await getText("https://data.weather.gov.hk/weatherAPI/hko_data/tide/ALL_tc.csv", 12000);
+    const heights = new Map();
+    for (const line of csv.split(/\r?\n/).slice(1)) {
+      const f = line.split(",");
+      if (f.length >= 4 && num(f[3]) != null) heights.set(str(f[0]), `${str(f[2])} 水位 ${str(f[3])} 米`);
+    }
+    const stations = await fetchCsdiFeatures("hko_rcd_1634874483073_96594", 0, 50);
+    for (const f of stations) {
+      const at = featureCoord(f.geometry);
+      const name = prop(f.properties, ["TideStation_uc", "TideStation_en"]);
+      if (!at || !inHongKong(at[0], at[1])) continue;
+      const detail = heights.get(name) || "潮汐站（水位未能取得）";
+      if (heights.has(name)) tideOk = true;
+      points.push({ lat: at[0], lng: at[1], label: `${name}潮汐站`, detail, value: null });
+    }
+  } catch { /* beach below may still work */ }
+  try {
+    const beaches = await fetchCsdiFeatures("epd_rcd_1631501467099_56497", 0, 100);
+    for (const f of beaches) {
+      const at = featureCoord(f.geometry);
+      const p = f.properties || {};
+      const name = prop(p, ["Beach_TC", "Beach"]) || "泳灘";
+      const grade = prop(p, ["Beach_Gradings_TC", "Beach_Gradings"]);
+      if (!at || !inHongKong(at[0], at[1])) continue;
+      points.push({ lat: at[0], lng: at[1], label: name,
+        detail: `泳灘水質${grade || "未提供"}`, value: num((grade.match(/\d/) || [])[0]) });
+      if (items.length < 10) items.push({ label: name, detail: `水質${grade}` });
+    }
+  } catch { /* keep tide points */ }
+  if (!points.length) {
+    mark("潮汐／泳灘水質", false, "未能連接");
+    return layerResult({ note: "未能取得潮汐／泳灘水質資料" });
+  }
+  mark("潮汐／泳灘水質", true, `${points.length} 處`);
+  return layerResult({ points, items,
+    note: tideOk
+      ? "真實資料 · 天文台最新潮汐水位（每 5 分鐘）及環保署泳灘水質等級"
+      : "真實資料 · 環保署泳灘水質等級；潮汐站位置為真實地點，水位數據檔未開放跨來源讀取，今次未能取得水位" });
+}
+
+async function fetchWaterSuspension() {
+  try {
+    const features = await fetchCsdiFeatures("wsd_rcd_1696485865245_52313", 0, 30);
+    const points = [];
+    for (const f of features) {
+      const at = featureCoord(f.geometry);
+      const p = f.properties || {};
+      const name = prop(p, ["DISTRICT_CHINESE", "DISTRICT"]) || "地區";
+      if (!at || !inHongKong(at[0], at[1])) continue;
+      points.push({ lat: at[0], lng: at[1], label: `${name}停水通知`,
+        detail: "水務署臨時停水通知（按區數據檔）", value: null });
+    }
+    if (!points.length) throw new Error("empty");
+    mark("臨時停水", true, `${points.length} 區`);
+    return layerResult({ points,
+      items: [{ label: "臨時停水通知", detail: "水務署按區發布數據檔（每 5 分鐘更新）；個別地址以水務署公布為準" }],
+      note: "真實資料 · 水務署臨時停水通知分區（個別受影響地址見水務署數據檔，唔喺地圖逐幢標示）" });
+  } catch {
+    mark("臨時停水", false, "未能連接");
+    return layerResult({ note: "未能取得臨時停水資料" });
+  }
+}
+
+
 /* --- model / estimated layers (curated district points) --- */
 
 function modelLayer(id, note, rows) {
@@ -1122,6 +1462,46 @@ export const LIVE_LAYERS = [
     updatedNote: "實時輪候時間（未能取得時只顯示口岸位置）",
     kind: "points",
     fetch: cachedLayer("border-waiting", 60 * 1000, fetchBorders),
+  },
+  {
+    id: "traffic-speed", label: "路面車速（偵測器）", source: "運輸署主要道路交通數據",
+    updatedNote: "約每分鐘更新", kind: "points",
+    fetch: cachedLayer("traffic-speed", 120 * 1000, fetchTrafficSpeed),
+  },
+  {
+    id: "rainfall-nowcast", label: "降雨（格點預報／分區雨量）", source: "香港天文台",
+    updatedNote: "格點每 12 分鐘／分區每小時", kind: "points",
+    fetch: cachedLayer("rainfall-nowcast", 300 * 1000, fetchRainfall),
+  },
+  {
+    id: "licensed-restaurants", label: "持牌食肆（抽樣）", source: "食環署（空間數據平台）",
+    updatedNote: "每日更新，地圖抽樣顯示", kind: "points",
+    fetch: cachedLayer("licensed-restaurants", 3600 * 1000, fetchLicensedRestaurants),
+  },
+  {
+    id: "fehd-facilities", label: "食環署設施", source: "食環署（空間數據平台）",
+    updatedNote: "設施位置，地圖抽樣顯示", kind: "points",
+    fetch: cachedLayer("fehd-facilities", 3600 * 1000, fetchFehdFacilities),
+  },
+  {
+    id: "cycle-hiking", label: "單車徑／行山徑", source: "運輸署／漁護署（空間數據平台）",
+    updatedNote: "半年更新（單車）", kind: "points",
+    fetch: cachedLayer("cycle-hiking", 3600 * 1000, fetchCycleHiking),
+  },
+  {
+    id: "flights", label: "機場航班（上一日歷史）", source: "機場管理局",
+    updatedNote: "每日，上一日歷史", kind: "points",
+    fetch: cachedLayer("flights", 3600 * 1000, fetchFlights),
+  },
+  {
+    id: "tide-beach", label: "潮汐／泳灘水質", source: "天文台／環保署",
+    updatedNote: "潮汐每 5 分鐘；泳灘水質定期", kind: "points",
+    fetch: cachedLayer("tide-beach", 300 * 1000, fetchTideBeach),
+  },
+  {
+    id: "water-suspension", label: "臨時停水（分區）", source: "水務署（空間數據平台）",
+    updatedNote: "每 5 分鐘（按區數據檔）", kind: "points",
+    fetch: cachedLayer("water-suspension", 300 * 1000, fetchWaterSuspension),
   },
   {
     id: "noise",
