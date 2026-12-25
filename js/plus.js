@@ -8,11 +8,11 @@
  * anomaly detection, personalised commute, TV mode, widget equivalent,
  * community corrections, research export, low-end mode, governance.
  * Cantonese UI; modelled/estimated values are labelled as such. */
-import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261226n";
-import { nearestPlaces } from "./opendata.js?v=20261226n";
-import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261226n";
-import { pickSurname, relationBetween } from "./household.js?v=20261226n";
-import { drawShareCard } from "./reliability.js?v=20261226n";
+import { fetchEtaForStop, LIVE_LAYERS, getLiveStatus } from "./liveplus.js?v=20261226o";
+import { nearestPlaces } from "./opendata.js?v=20261226o";
+import { STATIONS, LIVE_FEEDS } from "./data.js?v=20261226o";
+import { pickSurname, relationBetween } from "./household.js?v=20261226o";
+import { drawShareCard, uiLang } from "./reliability.js?v=20261226o";
 
 let ctx = null;
 const $ = (id) => document.getElementById(id);
@@ -194,7 +194,7 @@ const TV_MODE = { bus: ["巴士", "巴士", "Bus"], minibus: ["小巴", "小巴"
   lrt: ["輕鐵", "轻铁", "Light Rail"], tram: ["電車", "电车", "Tram"], ferry: ["渡輪", "渡轮", "Ferry"],
   taxi: ["的士", "的士", "Taxi"], car: ["私家車", "私家车", "Car"] };
 let tvState = null;
-const tvLang = () => { const l = localStorage.getItem("hkpulse-lang"); return TV_TEXT[l] ? l : "zh-HK"; };
+const tvLang = () => uiLang();
 const tvT = () => TV_TEXT[tvLang()];
 function tvShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function tvPick(list, recent, keyOf) {

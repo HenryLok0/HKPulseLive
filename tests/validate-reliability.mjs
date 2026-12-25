@@ -13,12 +13,12 @@ import path from "path";
 import { fileURLToPath } from "url";
 import {
   APP_VERSION, DEMO_SCENARIOS, ERROR_LOG_MAX, FAQ_ITEMS,
-  appendErrorLog, contrastRatio, correctionDraft, demoScenarioUrl,
+  appendErrorLog, contrastRatio, correctionDraft, demoScenarioUrl, detectBrowserLang,
   drawShareCard, faqText, isIosSafari, makeErrorEntry,
   markOnboardingDone, minPaletteDistance, onboardingStepText,
   readErrorLog, sanitiseErrorText, shouldOfferInstall,
   shouldShowOnboarding,
-} from "../js/reliability.js?v=20261226n";
+} from "../js/reliability.js?v=20261226o";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
@@ -37,6 +37,23 @@ const fakeStorage = () => {
     removeItem: (k) => map.delete(k),
   };
 };
+
+/* Browser language: first visit auto-detects, manual choice stored. */
+check(detectBrowserLang(["zh-Hant-HK"]) === "zh-HK", "browser zh-Hant-HK -> traditional");
+check(detectBrowserLang(["zh-TW"]) === "zh-HK", "browser zh-TW -> traditional");
+check(detectBrowserLang(["zh-Hans-CN"]) === "zh-CN", "browser zh-Hans-CN -> simplified");
+check(detectBrowserLang(["zh-CN"]) === "zh-CN", "browser zh-CN -> simplified");
+check(detectBrowserLang(["en-GB"]) === "en", "browser en-GB -> English");
+check(detectBrowserLang(["fr-FR", "en-US"]) === "en", "browser list falls through to supported");
+check(detectBrowserLang(["fr-FR"]) === "zh-HK", "unsupported browser language defaults traditional");
+check(detectBrowserLang([]) === "zh-HK", "no browser language defaults traditional");
+{
+  const relSrc = read("js/reliability.js");
+  const featSrc = read("js/features.js");
+  check(relSrc.indexOf('localStorage.getItem("hkpulse-lang")') < relSrc.indexOf("detectBrowserLang(nav"), "stored manual language wins over browser");
+  check(featSrc.includes("applyLanguage(true)"), "manual language switch persists");
+  check(!featSrc.includes('let lang = localStorage.getItem("hkpulse-lang")'), "initial language uses shared uiLang detection");
+}
 
 /* Onboarding: 3 steps, trilingual, shown once, replayable by clearing. */
 const storage = fakeStorage();

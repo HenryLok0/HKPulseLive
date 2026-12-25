@@ -12,7 +12,7 @@
  * The user can view, copy, clear, or turn an entry into a GitHub
  * issue draft that they review before submitting. */
 
-export const APP_VERSION = "20261226n";
+export const APP_VERSION = "20261226o";
 export const ERROR_LOG_KEY = "hkpulse-errors";
 export const ERROR_LOG_MAX = 20;
 export const ONBOARDING_KEY = "hkpulse-onboarded";
@@ -21,11 +21,30 @@ export const REPO_URL = "https://github.com/HenryLok0/HKPulseLive";
 export const SITE_URL = "https://hkpulselive.henrylok.me/";
 
 const LANGS = ["zh-HK", "zh-CN", "en"];
+/* First visit follows the browser language list; a manual switch is
+ * stored in localStorage and always wins over the browser setting.
+ * The auto-detected language itself is never stored, so changing the
+ * browser language later still takes effect until the user picks one. */
+export function detectBrowserLang(languages) {
+  for (const raw of languages || []) {
+    const tag = String(raw || "").toLowerCase();
+    if (tag === "en" || tag.startsWith("en-")) return "en";
+    if (tag === "zh" || tag.startsWith("zh-")) {
+      if (tag.includes("hans") || /-(cn|sg|my)(-|$)/.test(tag)) return "zh-CN";
+      return "zh-HK"; // zh-Hant / zh-HK / zh-TW / zh-MO / bare zh
+    }
+  }
+  return "zh-HK";
+}
 export function uiLang() {
   try {
-    const lang = localStorage.getItem("hkpulse-lang");
-    return LANGS.includes(lang) ? lang : "zh-HK";
-  } catch { return "zh-HK"; }
+    const session = globalThis.__hkpulseLang;
+    if (LANGS.includes(session)) return session;
+    const stored = localStorage.getItem("hkpulse-lang");
+    if (LANGS.includes(stored)) return stored;
+  } catch { /* storage unavailable: fall through to browser language */ }
+  const nav = globalThis.navigator;
+  return detectBrowserLang(nav?.languages?.length ? nav.languages : [nav?.language]);
 }
 const pick = (entry, lang) => entry[lang] || entry["zh-HK"];
 
