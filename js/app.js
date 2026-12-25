@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226m";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226n";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226m";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226m";
-import { PulseRenderer } from "./render.js?v=20261226m";
-import { loadLand } from "./land.js?v=20261226m";
-import { loadRoads } from "./roads.js?v=20261226m";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226m";
+} from "./apis.js?v=20261226n";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226n";
+import { PulseRenderer } from "./render.js?v=20261226n";
+import { loadLand } from "./land.js?v=20261226n";
+import { loadRoads } from "./roads.js?v=20261226n";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226n";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226m"),
-      import("./plus.js?v=20261226m"),
+      import("./features.js?v=20261226n"),
+      import("./plus.js?v=20261226n"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226m";
-import { relationBetween } from "./household.js?v=20261226m";
+} from "./details.js?v=20261226n";
+import { relationBetween } from "./household.js?v=20261226n";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226m";
+} from "./reliability.js?v=20261226n";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226m";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226m";
+import { initApp9, loadingWords } from "./app9.js?v=20261226n";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226n";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -1128,7 +1128,19 @@ function updateStats() {
   // visible distribution froze at spawn-time values while clicking a
   // category (which calls updateStats directly) showed live numbers.
   if (!engine?.agents?.length) return;
-  const s = engine.stats();
+  // Distribution calculated once at entry (representative first batch)
+  // and held while background citizens load, so bars do not jump as
+  // batches land; live 5s refresh resumes when spawn completes.
+  let s = state.spawnStatsSnapshot || engine.stats();
+  if (!state.spawnStatsSnapshot && state.statsBlendFrom) {
+    const t = Math.min(1, (Date.now() - state.statsBlendAt) / 30000);
+    if (t >= 1) state.statsBlendFrom = null;
+    else {
+      const from = state.statsBlendFrom; const counts = {};
+      for (const k of Object.keys(s.counts)) counts[k] = (from.counts[k]||0)*(1-t) + s.counts[k]*t;
+      s = { ...s, counts, agentCount: from.agentCount*(1-t) + s.agentCount*t };
+    }
+  }
   syncActivityFilterChips(s.counts);
   $("statPeople").textContent = fmtPeople(s.people);
   $("statOut").textContent = fmtPeople(s.out);
@@ -1404,19 +1416,6 @@ function markEventStatus(ok, detail) {
 }
 
 let followGeneration = 0;
-const FOLLOW_VIEW_KEY = "hkpulse-follow-view";
-function followViewMode() {
-  try { return localStorage.getItem(FOLLOW_VIEW_KEY) === "2d" ? "2d" : "3d"; }
-  catch { return "3d"; }
-}
-function syncViewModeButton() {
-  const btn = $("btnViewMode");
-  if (!btn) return;
-  const mode = followViewMode();
-  $("viewModeLabel").textContent = mode.toUpperCase();
-  btn.setAttribute("aria-pressed", mode === "3d" ? "true" : "false");
-  btn.classList.toggle("on", mode === "3d");
-}
 function syncFollowButtons() {
   const btn = $("btnUnfollow");
   const highlighted = Boolean(renderer?.highlight);
@@ -1431,6 +1430,19 @@ function clearSearchHighlight() {
   renderer.clearHighlight();
   syncFollowButtons();
 }
+const FOLLOW_VIEW_KEY = "hkpulse-follow-view";
+function followViewMode() {
+  try { return localStorage.getItem(FOLLOW_VIEW_KEY) === "2d" ? "2d" : "3d"; }
+  catch { return "3d"; }
+}
+function syncViewModeButton() {
+  const btn = $("btnViewMode");
+  if (!btn) return;
+  const mode = followViewMode();
+  $("viewModeLabel").textContent = mode.toUpperCase();
+  btn.setAttribute("aria-pressed", mode === "3d" ? "true" : "false");
+  btn.classList.toggle("on", mode === "3d");
+}
 async function followAgent(agent) {
   if (!agent) return;
   const generation = ++followGeneration;
@@ -1444,7 +1456,6 @@ async function followAgent(agent) {
   showPerson(agent);
   $("followBanner").classList.remove("hidden");
   if (followViewMode() === "2d") {
-    // 2D preference: stay on the flat map, never enter the 3D street view.
     renderer.exitFollow();
     renderer.map.setView([agent.lat, agent.lng], Math.max(renderer.map.getZoom(), 15));
     $("followBanner").textContent = `追蹤緊 ${agent.name} · 平面地圖 · ${nowText(agent)}`;
@@ -2201,6 +2212,13 @@ function bindUi() {
     clearEvents();
     for (const b of document.querySelectorAll(".speed [data-speed]")) b.classList.toggle("on", b.dataset.speed === "1");
   };
+  $("btnViewMode").onclick = () => {
+    const next = followViewMode() === "3d" ? "2d" : "3d";
+    try { localStorage.setItem(FOLLOW_VIEW_KEY, next); } catch { /* private mode */ }
+    syncViewModeButton();
+    if (state.follow) followAgent(state.follow);
+  };
+  syncViewModeButton();
   $("btnFollow").onclick = () => {
     if (state.cinema) {
       clearInterval(state.cinema);
@@ -2212,13 +2230,6 @@ function bindUi() {
     for (let i = 0; i < 8 && current && next === current; i += 1) next = engine.randomAgent();
     followAgent(next);
   };
-  $("btnViewMode").onclick = () => {
-    const next = followViewMode() === "3d" ? "2d" : "3d";
-    try { localStorage.setItem(FOLLOW_VIEW_KEY, next); } catch { /* private mode */ }
-    syncViewModeButton();
-    if (state.follow) followAgent(state.follow);
-  };
-  syncViewModeButton();
   $("timeSlider").oninput = (e) => jumpTimeline(Number(e.target.value));
   $("timeSlider").onchange = (e) => jumpTimeline(Number(e.target.value));
   $("btnReport").onclick = showDailyReport;
@@ -2503,19 +2514,56 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-function setLoadingProgress(pct, text) {
+const LOAD_STAGES = {
+  data: ["載入地圖、道路同公開數據", "载入地图、道路和公开数据", "Loading map, roads and open data"],
+  create: ["生成首批市民（住邊、做咩工）", "生成首批市民（住哪、做什么工作）", "Creating first citizens (homes and jobs)"],
+  households: ["組成住戶同家人關係", "组成住户和家人关系", "Forming households and families"],
+  vehicles: ["按班次安排巴士、港鐵同渡輪", "按班次安排巴士、地铁和渡轮", "Scheduling buses, MTR and ferries"],
+  plan: ["安排首批市民今日行程", "安排首批市民今日行程", "Planning first citizens' day"],
+  interactive: ["地圖可以用，背景繼續生成市民", "地图可用，后台继续生成市民", "Map ready; citizens continue in background"],
+  "background-create": ["背景生成其餘市民", "后台生成其余市民", "Creating remaining citizens in background"],
+  "background-households": ["背景組成其餘住戶", "后台组成其余住户", "Forming remaining households"],
+  "background-plan": ["背景安排其餘市民行程", "后台安排其余市民行程", "Planning remaining citizens' day"],
+  places: ["背景補齊其餘地點資料", "后台补齐其余地点资料", "Loading remaining places in background"],
+  ui: ["準備介面", "准备界面", "Preparing interface"],
+  done: ["載入完成", "载入完成", "Ready"],
+  meanwhile: ["期間可以照用張地圖", "期间可以照用地图", "You can use the map meanwhile"],
+};
+function loadStageText(stage, done, total) {
+  const lang = uiLang?.() || "zh-HK";
+  const row = LOAD_STAGES[stage] || LOAD_STAGES.data;
+  const label = lang === "en" ? row[2] : lang === "zh-CN" ? row[1] : row[0];
+  const detail = total ? `${done.toLocaleString()} / ${total.toLocaleString()}` : "";
+  return { label, detail };
+}
+function setBgProgress(frac, stage, done, total) {
+  const box = $("bgProgress"); if (!box) return;
+  const pct = Math.max(0, Math.min(100, Math.round(frac * 100)));
+  const { label, detail } = loadStageText(stage, done, total);
+  box.hidden = false;
+  $("bgProgressText").textContent = label;
+  $("bgProgressPct").textContent = `${pct}%`;
+  $("bgProgressBar").style.width = `${pct}%`;
+  const meanwhile = loadStageText("meanwhile").label;
+  $("bgProgressDetail").textContent = detail ? `${detail} · ${meanwhile}` : meanwhile;
+  if (stage === "done") setTimeout(() => { box.hidden = true; }, 2500);
+}
+function setLoadingProgress(pct, text, stage, done, total) {
   const clamped = Math.max(0, Math.min(100, Math.round(pct)));
   $("loadingBar").style.width = `${clamped}%`;
   $("loadingPct").textContent = `${clamped}%`;
   $("loadingProgress").setAttribute("aria-valuenow", String(clamped));
-  if (text) $("loadingText").textContent = loadingWords(clamped, {}, uiLang?.() || "zh-HK");
+  if (stage) {
+    const { label, detail } = loadStageText(stage, done, total);
+    $("loadingText").textContent = detail ? `${label}（${detail}）…` : `${label}…`;
+  } else if (text) $("loadingText").textContent = text;
 }
 
 function nextPaint() {
   return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
-const QUALITY_TIERS = [4000, 6000, 10000, 15000, 20000];
+const QUALITY_TIERS = [3000, 4000, 5000, 6000, 8000, 10000, 12000, 15000, 20000];
 const MIN_CITIZENS = 3000; // custom counts: minimum 3,000, no maximum
 function validCitizenCount(v) {
   const n = Math.floor(Number(v));
@@ -2534,23 +2582,25 @@ function qualitySetting() {
 function autoTier() {
   const stored = Number(sessionStorage.getItem("hkpulse-auto-tier"));
   if (QUALITY_TIERS.includes(stored)) {
-    return isPhone() ? Math.min(stored, 6000)
-      : isTablet() ? Math.min(stored, 10000) : stored;
+    return isPhone() ? Math.min(stored, 5000)
+      : isTablet() ? Math.min(stored, 8000) : stored;
   }
   const cores = navigator.hardwareConcurrency || 4;
   // Phone default 4,000 citizens (each represents ~1,883 people;
   // the legend and calibration panel state the ratio). 6,000 still
   // lagged on iPhone 17 Safari; manual tier choice is respected.
-  if (isPhone()) return 4000;
-  if (isTablet()) return 6000;
-  if (cores <= 4) return 6000;
-  return 10000;
+  // Phone fewer by default for fast entry; desktop more (owner
+  // 2026-12-25 approved all loading-speed options).
+  if (isPhone()) return 3000;
+  if (isTablet()) return 5000;
+  if (cores <= 4) return 8000;
+  return 12000;
 }
 function agentCountForQuality() {
   const q = qualitySetting();
   if (q !== "auto") return validCitizenCount(q) ?? autoTier(); // manual/custom count respected, min 3,000, no max
   try {
-    if (localStorage.getItem("hkpulse-lowend") === "1") return 4000;
+    if (localStorage.getItem("hkpulse-lowend") === "1") return 3000;
   } catch { /* ignore */ }
   return autoTier();
 }
@@ -2609,12 +2659,16 @@ async function boot() {
     await nextPaint();
     let landP = 0; let roadsP = 0; let odP = 0;
     const paintMapStage = () => setLoadingProgress(
-      landP * 10 + roadsP * 12 + odP * 13, "正在載入香港地圖、道路同公開數據…");
+      landP * 10 + roadsP * 12 + odP * 13, null, "data",
+      Math.round((landP + roadsP + odP) / 3 * 100), 100);
     await Promise.all([
       loadLand().then(() => { landP = 1; paintMapStage(); }),
       loadRoads((f) => { roadsP = f; paintMapStage(); }),
       // Core open data (spawn-ready); unnamed buildings merge in background.
-      loadOpenData((f, phase) => { if (phase === "core") { odP = f; paintMapStage(); } }),
+      loadOpenData((f, phase) => {
+        if (phase === "core") { odP = f; paintMapStage(); }
+        else if (phase === "deferred") setBgProgress(f, f >= 1 ? "done" : "places", Math.round(f*3), 3);
+      }),
     ]);
     const od = transitStats();
     if (od.places || od.routes) {
@@ -2625,31 +2679,43 @@ async function boot() {
     // not force a huge tier onto a phone/tablet that did not choose it.
     const shareCount = validCitizenCount(shareParams.tier);
     const shareTier = shareCount
-      ? (isPhone() ? Math.min(shareCount, 6000)
-        : isTablet() ? Math.min(shareCount, 10000) : shareCount) : null;
+      ? (isPhone() ? Math.min(shareCount, 5000)
+        : isTablet() ? Math.min(shareCount, 8000) : shareCount) : null;
     engine = new PulseEngine({ deferSpawn: true, mobilePerf: device() !== "desktop",
+      firstBatch: isPhone() ? 600 : isTablet() ? 900 : 2000,
       agentCount: shareTier ?? agentCountForQuality(),
       seed: shareParams.seed ?? undefined });
+    // Map first: basemap tiles load/show while citizens generate;
+    // overlay shrinks to a corner card instead of covering the city.
+    try {
+      renderer = new PulseRenderer(engine);
+      $("loadingOverlay").classList.add("map-visible");
+    } catch (e) { console.warn("early map", e); renderer = null; }
     const total = engine.spawnCount();
-    setLoadingProgress(35, `正在生成 ${total.toLocaleString()} 位模擬市民…`);
+    setLoadingProgress(35, null, "create", 0, total);
     await nextPaint();
     // Progressive: first citizen batch renders and the city becomes
     // interactive; remaining citizens grow in the background with
     // honest progress in the ticker until the full tier is present.
     let interactiveResolve;
     const interactive = new Promise((resolve) => { interactiveResolve = resolve; });
-    const spawnDone = engine.spawnChunked((frac) => {
+    const spawnDone = engine.spawnChunked((frac, stage, done) => {
       const pct = 35 + frac * 50;
       if ($("loadingOverlay").classList.contains("hidden")) {
-        if (frac < 1) $("ticker").textContent = `市民生成中 ${Math.round(frac * 100)}%（${engine.agents.length.toLocaleString()} / ${total.toLocaleString()}）…`;
+        if (frac < 1) setBgProgress(frac, stage, done, total);
       } else {
-        setLoadingProgress(pct, `正在生成 ${total.toLocaleString()} 位模擬市民…`);
+        setLoadingProgress(pct, null, stage, done, total);
       }
-    }, () => interactiveResolve());
+    }, () => {
+      // Snapshot the entry distribution from the representative first
+      // batch before background batches can move it.
+      try { state.spawnStatsSnapshot = engine.stats(); } catch { /* live fallback */ }
+      interactiveResolve();
+    });
     await Promise.race([interactive, spawnDone]);
-    setLoadingProgress(85, "正在準備介面…");
+    setLoadingProgress(85, null, "ui");
     await nextPaint();
-    renderer = new PulseRenderer(engine);
+    if (!renderer) renderer = new PulseRenderer(engine);
     bindUi();
     try { initApp9({ engine: () => engine, renderer: () => renderer, lang: () => uiLang?.() || "zh-HK" }); } catch (e) { console.warn("app9", e); }
     // initApp9 inserts the today bar into the grid, shrinking the
@@ -2694,9 +2760,11 @@ async function boot() {
     }
     renderFavList();
     updateStats();
-    refreshSlow();
-    refreshFast();
-    refreshEvents();
+    // Live API panels are not needed for first paint; on phone/iPad
+    // they competed with background spawn for CPU/network at entry.
+    const startLive = () => { refreshSlow(); refreshFast(); refreshEvents(); };
+    if (device() === "desktop") startLive();
+    else spawnDone.then(() => idle(startLive, { timeout: 6000 })).catch(startLive);
     // Independent wall-clock stats timer: even if rAF is throttled,
     // paused by gestures, or the tab was backgrounded, visible panel
     // numbers stay live; returning to the tab refreshes immediately.
@@ -2712,7 +2780,11 @@ async function boot() {
     requestAnimationFrame(loop);
     // First-use intro only; returning users are never blocked.
     setTimeout(maybeShowOnboarding, isPhone() ? 4000 : 600); // phone: after first-seconds spawn
+    if (engine.agents.length < total) setBgProgress(engine.agents.length / total, "background-create", engine.agents.length, total);
     spawnDone.then(() => {
+      state.statsBlendFrom = state.spawnStatsSnapshot; state.statsBlendAt = Date.now();
+      state.spawnStatsSnapshot = null; // resume live 5s, blended over 30s
+      setBgProgress(1, "done", engine.agents.length, total);
       $("ticker").textContent = `載入完成：${engine.agents.length.toLocaleString()} 位模擬市民。`;
       updateStats();
     }).catch(() => {});

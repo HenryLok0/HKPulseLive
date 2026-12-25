@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226m";
+} from "./data.js?v=20261226n";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226m";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226m";
+} from "./land.js?v=20261226n";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226n";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, isSpecialPlace, placeOpenAt, typesForActivity,
-} from "./opendata.js?v=20261226m";
+} from "./opendata.js?v=20261226n";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226m";
+} from "./details.js?v=20261226n";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226m";
+} from "./household.js?v=20261226n";
 
 function mulberry32(seed) {
   return function rand() {
@@ -360,6 +360,7 @@ export class PulseEngine {
     // off): coarser time-slicing of citizens/vehicles and a smaller
     // per-tick replan budget. Same simulation, less work per frame.
     this.mobilePerf = Boolean(options.mobilePerf);
+    this.firstBatchSize = options.firstBatch || null;
     if (this.mobilePerf) setRouteRetryCap(30000);
     this.jobFilter = null; // occupation-group id or job-title id
     this.vehicles = [];
@@ -1160,49 +1161,61 @@ export class PulseEngine {
     // soon as it is planned; the rest grows in background slices.
     // Households/companions form within each batch; represented
     // population weights are recomputed when growth completes.
-    const firstBatch = Math.min(count, this.mobilePerf ? 1200 : 2000);
+    const firstBatch = Math.min(count, this.firstBatchSize || (this.mobilePerf ? 900 : 2000));
+    // Stratified spawn order (golden-ratio stride, coprime with count):
+    // the first interactive batch is a representative slice of the whole
+    // population (roles/districts/ages), so the activity distribution
+    // calculated at entry already matches the completed city instead of
+    // jumping as background batches land (owner 2026-12-25).
+    let stride = Math.max(1, Math.round(count * 0.6180339887));
+    const gcd=(a,b)=>b?gcd(b,a%b):a;
+    while (gcd(stride,count)!==1) stride+=1;
+    const order = Array.from({length:count},(_,i)=>(i*stride)%count);
+    this.spawnOrder = order;
     // Time-sliced batches: work for ~12 ms, then yield a frame so the
     // progress bar paints. Fast devices finish in far fewer frames than a
     // fixed batch size, slow devices still stay responsive.
     const runSliced = async (total, work, report) => {
       let i = 0;
       while (i < total) {
-        const deadline = performance.now() + (this.mobilePerf ? 6 : 12);
+        const deadline = performance.now() + (this.mobilePerf ? 9 : 12);
         while (i < total) {
-          const stop = Math.min(total, i + (this.mobilePerf ? 4 : 32)); // one plan can spike; check deadline often
+          const stop = Math.min(total, i + (this.mobilePerf ? 8 : 32)); // one plan can spike; check deadline often
           for (; i < stop; i += 1) work(i);
           if (performance.now() >= deadline) break;
         }
         report(i / total);
         if (i < total) {
           // Let the progress bar paint before the next slice.
-          await new Promise((resolve) => requestAnimationFrame(resolve));
+          await new Promise((resolve) => (globalThis.requestAnimationFrame || ((fn)=>setTimeout(fn,0)))(resolve));
         }
       }
     };
-    const createRange = async (from, to, base, span) => {
-      await runSliced(to - from, (j) => this.agents.push(this.createAgent(from + j)),
-        (frac) => onProgress(base + frac * span));
+    const createRange = async (from, to, base, span, stage) => {
+      await runSliced(to - from, (j) => this.agents.push(this.createAgent(order[from + j])),
+        (frac) => onProgress(base + frac * span, stage, this.agents.length, count));
     };
-    const planRange = async (from, to, base, span) => {
+    const planRange = async (from, to, base, span, stage) => {
       await runSliced(to - from, (j) => this.plan(this.agents[from + j], true),
-        (frac) => onProgress(base + frac * span));
+        (frac) => onProgress(base + frac * span, stage, from + Math.round(frac*(to-from)), count));
     };
-    await createRange(0, firstBatch, 0, 0.6 * firstBatch / count);
+    await createRange(0, firstBatch, 0, 0.6 * firstBatch / count, "create");
     // Staged finish with yields: households/companions/fleet used to
     // run as one synchronous block (initVehicles alone walks all
     // 3,697 route-directions), freezing the loading screen -- and on
     // phones the first seconds after it -- in one long task.
+    onProgress(0.6 * firstBatch / count, "households", firstBatch, count);
     await this.finishSpawnStaged(async () => {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      onProgress(0.6 * firstBatch / count, "vehicles", firstBatch, count);
+      await new Promise((resolve) => (globalThis.requestAnimationFrame || ((fn)=>setTimeout(fn,0)))(resolve));
     });
     await planRange(0, firstBatch, 0.6 * firstBatch / count,
-      0.3 * firstBatch / count + 0.1);
-    onProgress(Math.min(0.92, 0.1 + 0.82 * firstBatch / count));
+      0.3 * firstBatch / count + 0.1, "plan");
+    onProgress(Math.min(0.92, 0.1 + 0.82 * firstBatch / count), "interactive", firstBatch, count);
     if (onInteractive && firstBatch < count) onInteractive(firstBatch, count);
     if (firstBatch < count) {
       await createRange(firstBatch, count,
-        0.1 + 0.82 * firstBatch / count, 0.5 * (1 - firstBatch / count));
+        0.1 + 0.82 * firstBatch / count, 0.5 * (1 - firstBatch / count), "background-create");
       const fresh = this.agents.slice(firstBatch);
       this.formHouseholds(fresh);
       this.formCompanions(fresh);
@@ -1212,10 +1225,11 @@ export class PulseEngine {
         const pop = (DISTRICTS.find((d) => d.id === agent.districtId)?.pop || 300) * 1000;
         agent.represents = Math.max(400, Math.round(pop / byDistrict[agent.districtId]));
       }
+      onProgress(0.6 + 0.32 * firstBatch / count, "background-households", count, count);
       await planRange(firstBatch, count, 0.6 + 0.32 * firstBatch / count,
-        0.4 * (1 - firstBatch / count));
+        0.4 * (1 - firstBatch / count), "background-plan");
     }
-    onProgress(1);
+    onProgress(1, "done", count, count);
     return count;
   }
 

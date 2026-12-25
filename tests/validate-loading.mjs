@@ -9,8 +9,8 @@ import fs from "fs";
 import path from "path";
 import zlib from "zlib";
 import { fileURLToPath } from "url";
-import { decodeRoadsPart, buildAdjacency, setRoadsGraph, routeOnRoads } from "../js/roads.js?v=20261226m";
-import { loadOpenData, registry } from "../js/opendata.js?v=20261226m";
+import { decodeRoadsPart, buildAdjacency, setRoadsGraph, routeOnRoads } from "../js/roads.js?v=20261226n";
+import { loadOpenData, registry } from "../js/opendata.js?v=20261226n";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.window = { innerWidth: 1280 };
@@ -95,6 +95,22 @@ check(new Set(preloads).size === preloads.length, "duplicate preload links");
 const app = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
 check(app.includes('import("./features.js'), "features dynamic import");
 check(app.includes("onInteractive") || app.includes("interactiveResolve"), "progressive spawn wiring");
+// Detailed background progress + stable entry distribution (2026-12-25).
+check(html.includes('id="bgProgress"') && app.includes("setBgProgress"), "bottom-left background progress detail");
+for (const stage of ["background-create","background-plan","places","households","vehicles"])
+  check(app.includes(stage), `loading stage label ${stage}`);
+check(app.includes("spawnStatsSnapshot"), "activity distribution snapshot at entry");
+const engineSrc = fs.readFileSync(path.join(root, "js/engine.js"), "utf8");
+check(engineSrc.includes("spawnOrder") && engineSrc.includes("0.6180339887"), "stratified representative first batch");
+check(engineSrc.includes("firstBatchSize"), "smaller mobile first batch for faster entry");
+check(app.includes("isPhone() ? 600 : isTablet() ? 900 : 2000"), "progressive first batch by device");
+check(app.includes("map-visible") && app.includes("new PulseRenderer(engine)"), "map shows before citizens finish");
+check(app.includes("if (isPhone()) return 3000") && app.includes("return 12000"), "phone fewer / desktop more defaults");
+const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+check(sw.includes("DATA_CACHE") && sw.includes("ignoreSearch"), "data cache survives version bumps for instant revisit");
+const headers = fs.readFileSync(path.join(root, "_headers"), "utf8");
+check(headers.includes("immutable"), "versioned assets immutable cache (Cloudflare brotli)");
+check(app.includes("spawnDone.then(() => idle(startLive"), "live API panels deferred on phone/iPad entry");
 
 console.log(failures ? `validate-loading: ${failures} FAILURES` : "validate-loading: PASS");
 process.exit(failures ? 1 : 0);

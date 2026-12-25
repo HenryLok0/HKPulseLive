@@ -36,8 +36,9 @@
  * Bump VERSION together with every ?v= in index.html/js (see README).
  */
 
-const VERSION = "20261226m";
+const VERSION = "20261226n";
 const CACHE = `HKPULSE-v${VERSION}`;
+const DATA_CACHE = "HKPULSE-data-v1"; // data survives code version bumps: revisit instant
 
 const SHELL = [
   "./",
@@ -80,7 +81,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
     await Promise.all(names
-      .filter((name) => name !== CACHE)
+      .filter((name) => name !== CACHE && name !== DATA_CACHE)
       .map((name) => caches.delete(name)));
     if (self.registration.navigationPreload) {
       try { await self.registration.navigationPreload.enable(); } catch { /* optional */ }
@@ -98,9 +99,9 @@ self.addEventListener("message", (event) => {
   }
 });
 
-async function cacheFirst(request) {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(request);
+async function cacheFirst(request, cacheName = CACHE, ignoreSearch = false) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request, { ignoreSearch });
   if (hit) return hit;
   const res = await fetch(request);
   if (res.ok) cache.put(request, res.clone());
@@ -173,7 +174,7 @@ self.addEventListener("fetch", (event) => {
     // cache-first instead of revalidating ~27MB in the background on
     // every visit. Unversioned data stays stale-while-revalidate.
     event.respondWith(url.searchParams.has("v")
-      ? cacheFirst(request)
+      ? cacheFirst(request, DATA_CACHE, true)
       : staleWhileRevalidate(request, event));
     return;
   }

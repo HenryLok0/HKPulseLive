@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226m";
-import { APP_VERSION } from "./reliability.js?v=20261226m";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226n";
+import { APP_VERSION } from "./reliability.js?v=20261226n";
 
 export { APP_VERSION };
 
@@ -55,6 +55,11 @@ const STR = {
 };
 
 const CHANGELOG = [
+  { version: "20261226n", date: "2026-12-25", items: [
+    "載入進度講清楚做緊咩：左下角顯示生成市民、組成住戶、安排交通班次、規劃行程、背景補齊地點等階段同數量，唔再得一個百分比",
+    "活動分佈一入場就計好兼穩定：首批市民係全港代表性抽樣，背景生成期間分佈唔再跳嚟跳去，完成後恢復每 5 秒即時更新",
+    "手機同平板入場快啲：地圖先出、首批市民減細（手機 600／平板 900）背景補齊，即時數據面板延遲載入；手機預設 3,000 位、平板 5,000、桌面 12,000；數據快取跨版本保留，回訪即開",
+  ] },
   {
     version: "20261226m", date: "2026-12-25",
     items: [
