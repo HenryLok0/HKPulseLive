@@ -1411,6 +1411,15 @@ export const EVENT_VENUES = [
 // Canonical key is the written-Cantonese label; zh-CN/en shown on
 // the citizen card and live list. Unmapped labels fall back to zh-HK.
 export const SUB_ACTION_LABELS = {
+  "上補習班": ["上补习班", "at tutoring class"], "做補習功課": ["做补习功课", "doing tutoring homework"],
+  "等家長接放學": ["等家长接放学", "waiting to be picked up"], "校門等小朋友放學": ["校门等小朋友放学", "waiting at the school gate"],
+  "行夜市": ["逛夜市", "browsing the night market"], "排隊買串燒": ["排队买串烧", "queuing for skewers"],
+  "食宵夜小食": ["吃宵夜小食", "having supper snacks"], "睇檔口熱鬧": ["看档口热闹", "watching the stalls"],
+  "等除夕倒數": ["等除夕倒数", "waiting for the countdown"], "影維港夜景": ["拍维港夜景", "photographing the harbour night view"],
+  "同朋友等煙花": ["和朋友等烟花", "waiting for fireworks with friends"], "凌晨落貨": ["凌晨卸货", "dawn deliveries"],
+  "開檔準備": ["开档准备", "setting up the stall"], "搬食材入街市": ["搬食材入街市", "carrying produce into the market"],
+  "街市排隊買餸": ["街市排队买菜", "queuing at the wet market"], "茶餐廳排隊等位": ["茶餐厅排队等位", "queuing for a cha chaan teng seat"],
+  "落雨轉去室內避雨": ["下雨转去室内避雨", "heading indoors from the rain"],
   "等車": ["等车", "waiting for transport"], "排隊等車": ["排队等车", "queueing for transport"],
   "睇班次顯示屏": ["看班次显示屏", "checking the departure board"], "碌手機等車": ["刷手机等车", "on their phone waiting"],
   "企喺站牌隔籬等車": ["站在站牌旁等车", "waiting by the stop sign"], "乘車中": ["乘车中", "on board"],
