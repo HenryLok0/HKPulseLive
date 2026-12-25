@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261226f";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261226g";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226f";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226f";
-import { PulseRenderer } from "./render.js?v=20261226f";
-import { loadLand } from "./land.js?v=20261226f";
-import { loadRoads } from "./roads.js?v=20261226f";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226f";
+} from "./apis.js?v=20261226g";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226g";
+import { PulseRenderer } from "./render.js?v=20261226g";
+import { loadLand } from "./land.js?v=20261226g";
+import { loadRoads } from "./roads.js?v=20261226g";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226g";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226f"),
-      import("./plus.js?v=20261226f"),
+      import("./features.js?v=20261226g"),
+      import("./plus.js?v=20261226g"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226f";
-import { relationBetween } from "./household.js?v=20261226f";
+} from "./details.js?v=20261226g";
+import { relationBetween } from "./household.js?v=20261226g";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226f";
+} from "./reliability.js?v=20261226g";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226f";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226f";
+import { initApp9, loadingWords } from "./app9.js?v=20261226g";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226g";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -1121,16 +1121,13 @@ function dayPlanHtml(agent) {
 const activityBarRows = new Map();
 const districtBtns = new Map();
 function updateStats() {
-  // On narrow screens both panels are off-canvas unless opened:
-  // computing stats (full-population scan) and rebuilding bars for
-  // invisible DOM every 3s is wasted phone CPU. togglePanel refreshes
-  // on open, so numbers are never stale when actually seen.
-  if (window.innerWidth < 1024
-    && !$("leftPanel").classList.contains("open")
-    && !$("rightPanel").classList.contains("open")) {
-    syncActivityFilterChips(); // dock chips stay visible on phones
-    return;
-  }
+  // Always refresh from live engine state (owner 2026-12-25: panel
+  // numbers went stale and only updated on click). The narrow-screen
+  // early return assumed panels were off-canvas unless .open, but
+  // tablet/desktop layouts show the panel without that class, so the
+  // visible distribution froze at spawn-time values while clicking a
+  // category (which calls updateStats directly) showed live numbers.
+  if (!engine?.agents?.length) return;
   const s = engine.stats();
   syncActivityFilterChips(s.counts);
   $("statPeople").textContent = fmtPeople(s.people);
@@ -1144,7 +1141,10 @@ function updateStats() {
   // instead of innerHTML rebuild + handler rebinding every refresh.
   const entries = Object.entries(s.counts).sort((a, b) => b[1] - a[1]);
   const timeText = engine.simTime.toLocaleTimeString("zh-HK", { hour: "2-digit", minute: "2-digit", hour12: false });
-  $("activityContext").textContent = `模擬時間 ${timeText} · 代表約${Math.round(s.people / 10000)}萬人 · 撳一類篩選地圖`;
+  // One denominator always: whole represented population. Filtering
+  // the map never changes these shares, and the label says so, so
+  // clicked and unclicked views can never disagree.
+  $("activityContext").textContent = `模擬時間 ${timeText} · 全港代表約${Math.round(s.people / 10000)}萬人 · 百分比以全港為分母${engine.filter ? "（篩選唔影響分佈）" : ""} · 撳一類篩選地圖`;
   const barsEl = $("activityBars");
   for (const [id, n] of entries) {
     let row = activityBarRows.get(id);
@@ -2437,10 +2437,13 @@ function loop(now) {
     engine.priorityAgentIds = renderer.priorityAgentIds();
     state.uiTick = 0;
   }
-  // Panel numbers refresh every 3 seconds (6 on phones).
-  if (state.statsTick > (isPhone() ? 6 : 3) * fast) {
+  // Panel numbers refresh on wall-clock time, not accumulated frame
+  // dt: dt is capped per frame, so under low fps / battery-saver caps
+  // / backgrounding the old accumulator stretched 3s into minutes and
+  // the activity distribution froze until a click forced a refresh.
+  if (now - (state._lastStatsAt || 0) > (isPhone() ? 3000 : 2000) * fast) {
+    state._lastStatsAt = now;
     updateStats();
-    state.statsTick = 0;
   }
   monitorAutoQuality(now);
   requestAnimationFrame(loop);
@@ -2626,6 +2629,12 @@ async function boot() {
     refreshSlow();
     refreshFast();
     refreshEvents();
+    // Independent wall-clock stats timer: even if rAF is throttled,
+    // paused by gestures, or the tab was backgrounded, visible panel
+    // numbers stay live; returning to the tab refreshes immediately.
+    setInterval(() => { if (!document.hidden) updateStats(); }, isPhone() ? 3000 : 2000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) updateStats(); });
+    window.addEventListener("focus", () => updateStats());
     setInterval(refreshSlow, 90000);
     setInterval(refreshFast, 25000);
     $("clockChip").textContent = formatClock(hkNow());

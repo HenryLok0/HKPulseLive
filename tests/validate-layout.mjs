@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261226f").catch(() => ({}));
+    await import("../js/render.js?v=20261226g").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226f").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226g").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -361,9 +361,16 @@ check(renderJs.includes("ResizeObserver") && renderJs.includes("_stageObserver")
 /* ---- zero-share activity filter chips hidden ----------------------- */
 check(appJs.includes("syncActivityFilterChips") && appJs.includes("btn.dataset.activity = id"), "activity chips carry category id for zero-share hiding");
 check(/btn\.hidden = !\(counts\[id\] > 0\) && engine\.filter !== id/.test(appJs), "zero-share chips hidden, selected category stays visible");
-check(appJs.includes("syncActivityFilterChips(s.counts)") && appJs.includes("syncActivityFilterChips(); // dock chips"), "chips re-sync on stats refresh incl. phone panels closed");
+check(appJs.includes("syncActivityFilterChips(s.counts)"), "chips re-sync on every live stats refresh");
 check(/\.filters button\[hidden\] \{ display: none; \}/.test(css), "hidden filter chips not rendered");
 check(!appJs.includes("暫時 0%"), "zero-share footnote no longer shown");
+/* ---- activity distribution live refresh (2026-12-25) -------------- */
+check(appJs.includes("Independent wall-clock stats timer"), "stats refresh on wall-clock timer, not frame dt");
+check(appJs.includes("state._lastStatsAt"), "loop stats refresh uses wall-clock timestamp");
+check(!appJs.includes("statsTick >"), "no accumulated-dt stats refresh that freezes under low fps");
+check(appJs.includes("visibilitychange"), "returning to tab refreshes stats immediately");
+check(appJs.includes("百分比以全港為分母"), "activity shares labelled with whole-population denominator");
+check(appJs.includes("篩選唔影響分佈"), "filter state labelled as not changing distribution");
 
 /* ---- layer chooser -------------------------------------------------- */
 check(html.includes('id="btnLayers"') && html.includes('id="layerMenu"'), "top-bar layer button + popover present");
