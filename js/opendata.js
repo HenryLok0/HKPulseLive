@@ -12,9 +12,9 @@
  * standing at home or on a hillside.
  */
 
-import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261226w";
+import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261226x";
 
-const VERSION = "20261226w";
+const VERSION = "20261226x";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -198,7 +198,7 @@ export function decodePlacesPayload(payload) {
   return payload;
 }
 
-function indexPlaces(payloads, reset) {
+function indexPlaces(payloads, reset, collector = null) {
   if (reset) {
     registry.places = [];
     registry.byId = new Map();
@@ -242,6 +242,17 @@ function indexPlaces(payloads, reset) {
       }
     }
   }
+  if (collector) {
+    collector.touchedCells.push(...touchedCells);
+    for (const t of touchedTypes) collector.touchedTypes.add(t);
+    for (const d of touchedDistricts) collector.touchedDistricts.add(d);
+    return added;
+  }
+  finalizePlaceIndex({ touchedCells, touchedTypes, touchedDistricts });
+  return added;
+}
+
+function finalizePlaceIndex({ touchedCells, touchedTypes, touchedDistricts }) {
   // Picking grid: keep the highest-capacity places per type per ~1 km
   // cell (weighted picks favour them anyway). The full registry above
   // retains every place; this only bounds candidate scanning so spawn
@@ -279,7 +290,6 @@ function indexPlaces(payloads, reset) {
     }
     list._totalWeight = acc;
   }
-  return added;
 }
 
 export function setPlaces(payloads) {
@@ -291,6 +301,33 @@ export function setPlaces(payloads) {
 // background parts). Returns how many new places were added.
 export function addPlaces(payloads) {
   return indexPlaces(payloads, false);
+}
+
+// Deferred merge in bounded record chunks. One payload is ~22k
+// records; indexing it (plus cumulative-weight recompute over whole
+// type lists) in one task landed a few seconds after opening --
+// exactly when background citizen generation was running -- and
+// could stop the map. Chunk records, yield between chunks, and
+// finalise weights once at the end.
+export async function addPlacesChunked(payload, {
+  chunkSize = 1500,
+  yieldFn = () => new Promise((resolve) => setTimeout(resolve, 0)),
+} = {}) {
+  if (!payload) return 0;
+  decodePlacesPayload(payload);
+  const list = payload.records || payload.places || payload;
+  if (!Array.isArray(list)) return 0;
+  const collector = {
+    touchedCells: [], touchedTypes: new Set(), touchedDistricts: new Set(),
+  };
+  let added = 0;
+  for (let start = 0; start < list.length; start += chunkSize) {
+    const slice = { ...payload, records: list.slice(start, start + chunkSize), _decoded: true };
+    added += indexPlaces([slice], false, collector);
+    await yieldFn();
+  }
+  finalizePlaceIndex(collector);
+  return added;
 }
 
 export function setTransit(payload) {
@@ -501,8 +538,7 @@ export function loadDeferredOpenData(onProgress = () => {}) {
         // Merge one payload at a time with a yield between, so the
         // ~45k unnamed buildings never index in one long task.
         for (const payload of payloads) {
-          addPlaces([payload]);
-          await new Promise((resolve) => setTimeout(resolve, 0));
+          await addPlacesChunked(payload);
         }
       })
       .catch(() => { /* fetchFiles already fails soft per file */ })

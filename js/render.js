@@ -1,19 +1,19 @@
-import { uiLang } from "./reliability.js?v=20261226w";
+import { uiLang } from "./reliability.js?v=20261226x";
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226w";
-import { isLand } from "./land.js?v=20261226w";
-import { registry as openRegistry } from "./opendata.js?v=20261226w";
-import { tunnelAlignments } from "./roads.js?v=20261226w";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226x";
+import { isLand } from "./land.js?v=20261226x";
+import { registry as openRegistry } from "./opendata.js?v=20261226x";
+import { tunnelAlignments } from "./roads.js?v=20261226x";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding,
-} from "./details.js?v=20261226w";
+} from "./details.js?v=20261226x";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261226w";
+} from "./perf.js?v=20261226x";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -390,9 +390,22 @@ export class PulseRenderer {
       const was = this.gesturing;
       this.gesturing = true;
       clearTimeout(this._gestureEndTimer);
+      // Watchdog: a missed moveend/zoomend (interrupted gesture,
+      // browser quirk) must never leave the overlay frozen while
+      // the clock keeps running. Any real gesture refreshes this
+      // via move events below; 2.5s of silence force-clears it.
+      clearTimeout(this._gestureWatchdog);
+      this._gestureWatchdog = setTimeout(() => {
+        if (!this.gesturing) return;
+        this.gesturing = false;
+        this.unfreezeOverlay();
+        this.heatDirty = true;
+        this.draw();
+      }, 2500);
       if (!was && this.isTouch && !this.follow3d) this.freezeOverlay();
     };
     const gestureOff = () => {
+      clearTimeout(this._gestureWatchdog);
       clearTimeout(this._gestureEndTimer);
       this._gestureEndTimer = setTimeout(() => {
         this.gesturing = false;
@@ -548,14 +561,29 @@ export class PulseRenderer {
   // True when the main loop should paint this frame. During a phone
   // pinch/pan, cap overlay redraws at ~30fps so Leaflet's tile-pane
   // transform gets the frame budget; sim tick continues regardless.
-  redrawDue(now = performance.now()) {
-    // Gesture: overlay frozen, no redraw at all until gesture end.
+  // Shared frame pressure from the app loop governor. Keyed to the
+  // TARGET population and background-spawn state, not only citizens
+  // created so far: at 8,720/25,000 the old current-count checks
+  // left desktop redrawing every rAF with stride 1.
+  setFramePressure(level, { background = false, targetAgents = 0, speed = 1 } = {}) {
+    this.framePressure = Math.max(0, Math.min(3, Math.floor(level) || 0));
+    this.frameBackground = !!background;
+    this.frameTargetAgents = targetAgents || this.engine.targetAgentCount
+      || this.engine.agents.length;
+    this.frameSpeed = speed;
+  }
+
+  heavyScene() {
+    return this.framePressure >= 1
+      || (this.frameTargetAgents || this.engine.targetAgentCount || 0) > 20000
+      || (this.frameBackground && (this.frameTargetAgents || 0) > 12000)
+      || (this.frameSpeed || 1) >= 600;
+  }
+
+  redrawDue(now = performance.now(), drawMsOverride = null) {
     if (this.gesturing && this.isTouch) return false;
-    // Phone/tablet idle: ~30fps redraw (dots move metres/sec at 1x).
-    // Desktop above 20k citizens also caps at ~30fps: full-scene
-    // redraw every rAF plus background spawn starved input at 25k.
-    const drawMs = (DRAW_MS[this.device] || 0)
-      || (this.engine.agents.length > 20000 ? 34 : 0);
+    const drawMs = drawMsOverride
+      ?? Math.max(DRAW_MS[this.device] || 0, this.heavyScene() ? 34 : 0);
     if (drawMs) return frameDue(this._lastDrawAt, now, drawMs);
     return gestureRedrawDue(this._lastDrawAt, now, false);
   }
@@ -630,6 +658,15 @@ export class PulseRenderer {
       devicePixelRatio: window.devicePixelRatio || 1,
       qualityLevel: this.qualityLevel, lowEnd: this.lowEnd, phone: this.isPhone, tablet: this.isTablet,
     });
+    // Same-size guard: reallocating the backing store clears the
+    // canvas, and panel/dock ResizeObserver churn plus adaptive
+    // quality changes used to trigger it repeatedly, leaving a
+    // blank/frozen-looking map while timers kept running.
+    if (!force && Math.abs(rect.width - (this.w || 0)) <= 1
+      && Math.abs(rect.height - (this.h || 0)) <= 1 && dpr === this.dpr) return;
+    if (force && Math.abs(rect.width - (this.w || 0)) <= 1
+      && Math.abs(rect.height - (this.h || 0)) <= 1 && dpr === this.dpr
+      && this.canvas.width > 0) return;
     this.dpr = dpr;
     this.canvas.width = Math.floor(rect.width * dpr);
     this.canvas.height = Math.floor(rect.height * dpr);
@@ -1084,7 +1121,8 @@ export class PulseRenderer {
     } else this._heatDens.fill(0);
     const dens = this._heatDens;
     const bounds = this.viewBounds(0.02);
-    const heatStride = this.engine.agents.length > 20000 ? 3 : 1;
+    const heatStride = (this.framePressure || 0) >= 2 ? 6
+      : (this.frameTargetAgents || this.engine.targetAgentCount || 0) > 20000 ? 3 : 1;
     let heatIndex = 0;
     for (const a of this.engine.agents) {
       heatIndex += 1;
@@ -1225,12 +1263,13 @@ export class PulseRenderer {
     // repaint hundreds of sprites/particles every frame for ambience
     // while citizens/vehicles are the actual simulation. Desktop
     // keeps them; toggles still work there.
-    const decor = !light && !this.isPhone;
-    const decorFull = decor && !this.isTablet;
-    if (this.showHeat && !light) this.drawHeat();
+    const pressured = (this.framePressure || 0) >= 2 || this.heavyScene();
+    const decor = !light && !this.isPhone && !pressured;
+    const decorFull = decor && !this.isTablet && (this.framePressure || 0) < 1;
+    if (this.showHeat && !light && (this.framePressure || 0) < 3) this.drawHeat();
     if (this.follow3d && this.showMtr && !(this.map3d && this.map3d.getLayer("mtr-lines"))) this.drawMtrLines();
     if (this.showFlowLines && decorFull) this.drawCommuteFlows();
-    if (!light && !(this.isPhone && this.getZoom() < 13)) this.drawTunnelAlignments();
+    if (!light && !pressured && !(this.isPhone && this.getZoom() < 13)) this.drawTunnelAlignments();
     this.drawHighlight();
     // Real simulated vehicles only; riders are inside them, not drawn twice.
     if (this.showTraffic) this.drawVehicles();
@@ -1494,8 +1533,13 @@ export class PulseRenderer {
     // plus background spawn/tick saturated the main thread. Density
     // rendering samples one in three and scales its weight back up;
     // priority citizens always draw. District/street zoom keeps all.
+    const targetAgents = this.frameTargetAgents || this.engine.targetAgentCount
+      || this.engine.agents.length;
     const stride = this.gesturing && this.isPhone ? 2
-      : zoom < 12 && this.engine.agents.length > 20000 ? 3 : 1;
+      : (this.framePressure || 0) >= 3 ? 6
+      : (this.framePressure || 0) >= 2 ? 4
+      : zoom < 12 && targetAgents > 20000 ? 3
+      : zoom < 12 && this.heavyScene() ? 2 : 1;
     let scanIndex = 0;
     for (const a of this.engine.agents) {
       scanIndex += 1;
@@ -1777,7 +1821,10 @@ export class PulseRenderer {
       police: "square", ambulance: "square", bus: "circle", minibus: "circle",
     };
     const candidates = [];
-    const stride = this.gesturing && this.isPhone ? 2 : 1;
+    const stride = this.gesturing && this.isPhone ? 2
+      : (this.framePressure || 0) >= 3 ? 4
+      : (this.framePressure || 0) >= 2 ? 3
+      : this.heavyScene() ? 2 : 1;
     let scanIndex = 0;
     for (const vehicle of this.engine.visibleVehicles()) {
       scanIndex += 1;
@@ -1938,8 +1985,11 @@ export class PulseRenderer {
     // Strict culling + budget before any per-vehicle canvas work.
     const candidates = [];
     let promotions = 0;
-    const promotionCap = this.gesturing && this.isPhone ? 0 : this.qualityLevel >= 2 ? 2 : 4;
-    const stride = this.gesturing && this.isPhone ? 2 : 1;
+    const promotionCap = this.gesturing && this.isPhone ? 0
+      : (this.framePressure || 0) >= 2 ? 0
+      : this.qualityLevel >= 2 ? 2 : 4;
+    const stride = this.gesturing && this.isPhone ? 2
+      : (this.framePressure || 0) >= 2 ? 2 : 1;
     let scanIndex = 0;
     for (const vehicle of this.engine.visibleVehicles()) {
       scanIndex += 1;

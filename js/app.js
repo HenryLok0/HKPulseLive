@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226w";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226x";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226w";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226w";
-import { PulseRenderer } from "./render.js?v=20261226w";
-import { loadLand } from "./land.js?v=20261226w";
-import { loadRoads } from "./roads.js?v=20261226w";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226w";
+} from "./apis.js?v=20261226x";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226x";
+import { PulseRenderer } from "./render.js?v=20261226x";
+import { loadLand } from "./land.js?v=20261226x";
+import { loadRoads } from "./roads.js?v=20261226x";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226x";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226w"),
-      import("./plus.js?v=20261226w"),
+      import("./features.js?v=20261226x"),
+      import("./plus.js?v=20261226x"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   emotionState, habitLabel, innerVoice, liveliness, relationshipWeb, shopRhythmAt, spendingRhythm,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226w";
-import { relationBetween } from "./household.js?v=20261226w";
+} from "./details.js?v=20261226x";
+import { relationBetween } from "./household.js?v=20261226x";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226w";
+} from "./reliability.js?v=20261226x";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226w";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226w";
+import { initApp9, loadingWords } from "./app9.js?v=20261226x";
+import { deviceClass, FrameGovernor, TICK_MS } from "./perf.js?v=20261226x";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -2492,80 +2492,112 @@ function bindUi() {
 }
 
 let last = performance.now();
-function loop(now) {
-  const cap = window.__hkpulseFpsCap || 0; // battery saver (app9)
-  if (cap && now - (window.__hkpulseLastFrame || 0) < 1000 / cap) { requestAnimationFrame(loop); return; }
-  window.__hkpulseLastFrame = now;
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
-  // Adaptive quality with hysteresis: marker budget, resolution and
-  // effects step down under sustained load and recover after
-  // sustained headroom. Manual citizen-count tier is not changed.
-  renderer.sampleFrame(dt);
-  // Phone: simulation tick decoupled from display rate -- 20Hz with
-  // accumulated dt (same simulated movement, a third of the tick
-  // cost). During a gesture the tick also pauses its heavy part:
-  // citizens/vehicles freezing for the <1s of a pinch is invisible,
-  // and Leaflet's transform gets the whole frame budget.
-  {
-    state._tickAcc = (state._tickAcc || 0) + dt;
-    const tickMs = TICK_MS[device()] || 34;
-    if (now - (state._lastTickAt || 0) >= tickMs
-      && !(renderer.gesturing && device() !== "desktop")) {
-      state._lastTickAt = now;
-      engine.tick(Math.min(0.1, state._tickAcc));
-      state._tickAcc = 0;
+const frameGovernor = new FrameGovernor();
+let lastFrameWorkMs = 0;
+const loopErrorAt = {};
+function loopStage(name, fn) {
+  // One stage throwing (draw, tick, stats...) must never kill the
+  // render loop: the old loop scheduled the next rAF only at the
+  // very end, so a single exception froze the canvas/map forever
+  // while independent timers kept running.
+  try { fn(); } catch (err) {
+    const nowMs = performance.now();
+    if (nowMs - (loopErrorAt[name] || 0) > 60000) {
+      loopErrorAt[name] = nowMs;
+      captureClientError(err);
+    }
+    if (name === "draw" && renderer) {
+      renderer.framePressure = 3; // degrade decor/stride, keep painting
+      renderer.unfreezeOverlay?.();
+      renderer.gesturing = false;
     }
   }
-  // Basemap lighting bucket only needs checking when the simulated
-  // minute changes (setBasemapForHour also caches by bucket).
+}
+function loop(now) {
+  // Schedule the next frame FIRST: whatever happens below, the
+  // render loop survives.
+  requestAnimationFrame(loop);
+  const workStart = performance.now();
+  const rawFrameMs = now - last;
+  const cap = window.__hkpulseFpsCap || 0; // battery saver (app9)
+  if (cap && now - (window.__hkpulseLastFrame || 0) < 1000 / cap) return;
+  window.__hkpulseLastFrame = now;
+  const dt = Math.min(0.05, rawFrameMs / 1000);
+  last = now;
+  // Global frame governor: real frame interval (uncapped) + last
+  // frame's main-thread work drive one shared pressure level for
+  // tick, draw, background generation and panel refresh.
+  frameGovernor.sample(rawFrameMs, lastFrameWorkMs);
+  const targetAgents = engine.targetAgentCount || engine.agents.length;
+  const background = engine.agents.length < targetAgents;
+  const budgets = frameGovernor.budgets({
+    agents: engine.agents.length, targetAgents,
+    speed: engine.speed, background, device: device(),
+  });
+  state.frameBudgets = budgets;
+  engine.setFramePressure(budgets.level);
+  renderer.setFramePressure(budgets.level, {
+    background, targetAgents, speed: engine.speed,
+  });
+  loopStage("quality", () => renderer.sampleFrame(Math.min(0.5, rawFrameMs / 1000)));
+  state._tickAcc = (state._tickAcc || 0) + dt;
+  if (now - (state._lastTickAt || 0) >= budgets.tickMs
+    && !(renderer.gesturing && device() !== "desktop")) {
+    state._lastTickAt = now;
+    const tickDt = Math.min(0.1, state._tickAcc);
+    state._tickAcc = 0;
+    loopStage("tick", () => engine.tick(tickDt, budgets));
+  }
   const simMinute = Math.floor(engine.simTime.getTime() / 60000);
   if (simMinute !== state._basemapMinute) {
     state._basemapMinute = simMinute;
-    renderer.setBasemapForHour(engine.simTime.getHours() + engine.simTime.getMinutes() / 60);
+    loopStage("basemap", () => renderer.setBasemapForHour(
+      engine.simTime.getHours() + engine.simTime.getMinutes() / 60));
   }
-  // Phone: overlay redraw ~30fps idle, frozen (CSS transform) during
-  // pinch/pan, repainted once on gesture end (renderer.redrawDue).
-  if (renderer.redrawDue(now)) renderer.draw(dt);
-  if (state.follow) renderer.follow(state.follow);
+  if (renderer.redrawDue(now, budgets.drawMs)) {
+    loopStage("draw", () => renderer.draw(dt));
+  }
+  if (state.follow) loopStage("follow", () => renderer.follow(state.follow));
   state.heatTick += dt;
   state.uiTick += dt;
   state.statsTick = (state.statsTick || 0) + dt;
-  // Fast-forward: panels/heat/stats refresh less often (numbers
-  // change every simulated minute anyway); clock stays current.
   const fast = engine.speed >= 600 ? 4 : engine.speed > 20 ? 2 : 1;
-  const heatInterval = (isPhone() ? 2.5 : renderer.qualityLevel >= 2 ? 1.8 : 0.9) * fast;
-  if (state.heatTick > heatInterval) {
-    renderer.updateHeat();
+  // Clock text is cheap and always current, even under pressure.
+  if (now - (state._lastClockAt || 0) > 250) {
+    state._lastClockAt = now;
+    loopStage("clock", () => {
+      $("clockChip").textContent = `${formatClock(engine.simTime)}${engine.speed > 1 ? ` · ${engine.speed}x` : ""}`;
+    });
+  }
+  const frameSpent = () => performance.now() - workStart;
+  if (state.heatTick * 1000 > budgets.heatMs * fast && frameSpent() < 10) {
+    loopStage("heat", () => renderer.updateHeat());
     state.heatTick = 0;
   }
-  if (state.uiTick > (isPhone() ? 1 : 0.5) * fast) {
-    $("clockChip").textContent = `${formatClock(engine.simTime)}${engine.speed > 1 ? ` · ${engine.speed}x` : ""}`;
-    $("moodChip").textContent = moodText();
-    const news = simNews();
-    if (news) $("ticker").textContent = news;
-    if (state.selected) showPerson(state.selected);
-    if (state.selectedVehicle) showVehicle(state.selectedVehicle);
-    if (state.follow) {
-      $("followBanner").textContent = `追蹤緊 ${state.follow.name} · ${renderer.follow3d ? "3D 街區" : "平面地圖"} · ${nowText(state.follow)}`;
-    }
-    // Priority citizens move and draw every frame.
-    renderer.followed = state.follow;
-    engine.priorityAgentIds = renderer.priorityAgentIds();
+  if (state.uiTick > (isPhone() ? 1 : 0.5) * fast && frameSpent() < 12) {
+    loopStage("ui", () => {
+      $("moodChip").textContent = moodText();
+      const news = simNews();
+      if (news) $("ticker").textContent = news;
+      if (state.selected) showPerson(state.selected);
+      if (state.selectedVehicle) showVehicle(state.selectedVehicle);
+      if (state.follow) {
+        $("followBanner").textContent = `追蹤緊 ${state.follow.name} · ${renderer.follow3d ? "3D 街區" : "平面地圖"} · ${nowText(state.follow)}`;
+      }
+      renderer.followed = state.follow;
+      engine.priorityAgentIds = renderer.priorityAgentIds();
+      engine.priorityVehicleId = state.selectedVehicle?.id || null;
+    });
     state.uiTick = 0;
   }
-  // Panel numbers refresh on wall-clock time, not accumulated frame
-  // dt: dt is capped per frame, so under low fps / battery-saver caps
-  // / backgrounding the old accumulator stretched 3s into minutes and
-  // the activity distribution froze until a click forced a refresh.
-  if (now - (state._lastStatsAt || 0) > 5000 * fast) {
+  if (now - (state._lastStatsAt || 0) > budgets.statsMs * fast
+    && frameSpent() < 12) {
     state._lastStatsAt = now;
-    updateStats();
+    loopStage("stats", () => updateStats());
   }
-  monitorAutoQuality(now);
-  requestAnimationFrame(loop);
+  loopStage("monitor", () => monitorAutoQuality(now));
+  lastFrameWorkMs = performance.now() - workStart;
 }
-
 const LOAD_STAGES = {
   data: ["載入地圖、道路同公開數據", "载入地图、道路和公开数据", "Loading map, roads and open data"],
   create: ["生成首批市民（住邊、做咩工）", "生成首批市民（住哪、做什么工作）", "Creating first citizens (homes and jobs)"],
@@ -2825,8 +2857,11 @@ async function boot() {
     // Phone: panels chunk waits for background spawn to finish --
     // parsing ~150KB of panel JS while citizens are still spawning
     // was part of the laggy first seconds. Tap-to-load still works.
-    if (isPhone()) {
+    if (isPhone() || total > 20000) {
+      // Large desktop counts get the phone treatment: panel JS
+      // parsing must not compete with background generation.
       spawnDone.then(() => idle(() => { loadPanels().catch(() => {}); }, { timeout: 8000 })).catch(() => {});
+      if (total > 20000) setTimeout(() => { loadPanels().catch(() => {}); }, 20000);
     } else {
       idle(() => { loadPanels().catch(() => {}); }, { timeout: 6000 });
     }
@@ -2859,16 +2894,30 @@ async function boot() {
     // Live API panels are not needed for first paint; on phone/iPad
     // they competed with background spawn for CPU/network at entry.
     const startLive = () => { refreshSlow(); refreshFast(); refreshEvents(); };
-    if (device() === "desktop") startLive();
-    else spawnDone.then(() => idle(startLive, { timeout: 6000 })).catch(startLive);
+    if (device() === "desktop" && total <= 20000) startLive();
+    else if (total > 20000) {
+      // Live ETA/weather DOM work waits out the heaviest background
+      // generation seconds (or spawn completion, whichever first).
+      let liveStarted = false;
+      const startOnce = () => { if (!liveStarted) { liveStarted = true; startLive(); } };
+      spawnDone.then(startOnce).catch(startOnce);
+      setTimeout(startOnce, 8000);
+    } else spawnDone.then(() => idle(startLive, { timeout: 6000 })).catch(startLive);
     // Independent wall-clock stats timer: even if rAF is throttled,
     // paused by gestures, or the tab was backgrounded, visible panel
     // numbers stay live; returning to the tab refreshes immediately.
-    setInterval(() => { if (!document.hidden) updateStats(); }, 5000);
+    setInterval(() => {
+      if (document.hidden) return;
+      const budgets = state.frameBudgets;
+      if (budgets && budgets.level >= 3) return; // map first under severe pressure
+      if (performance.now() - (state._lastStatsAt || 0) < (budgets?.statsMs || 5000)) return;
+      state._lastStatsAt = performance.now();
+      updateStats();
+    }, 5000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) updateStats(); });
     window.addEventListener("focus", () => updateStats());
-    setInterval(refreshSlow, 90000);
-    setInterval(refreshFast, 25000);
+    setInterval(() => { if ((state.frameBudgets?.level || 0) < 3) refreshSlow(); }, 90000);
+    setInterval(() => { if ((state.frameBudgets?.level || 0) < 3) refreshFast(); }, 25000);
     $("clockChip").textContent = formatClock(hkNow());
     setLoadingProgress(100, "載入完成");
     await new Promise((resolve) => setTimeout(resolve, 150));

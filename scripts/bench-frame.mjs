@@ -19,8 +19,8 @@
  * Usage: node scripts/bench-frame.mjs [--tiers 6000,10000,20000]
  */
 
-import { PulseEngine } from "../js/engine.js?v=20261226w";
-import { densityCells, markerBudget, selectMarkers } from "../js/perf.js?v=20261226w";
+import { PulseEngine } from "../js/engine.js?v=20261226x";
+import { densityCells, markerBudget, selectMarkers } from "../js/perf.js?v=20261226x";
 
 global.window = { innerWidth: 390 };
 Object.defineProperty(globalThis, "navigator", {

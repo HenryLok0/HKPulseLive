@@ -11,11 +11,12 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import {
-  AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
+  AdaptiveQuality, densityCells, deviceClass, dprCap, frameBudgets,
+  FrameGovernor, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS, PHONE_DRAW_MS,
   PHONE_TICK_MS, TICK_MS,
-} from "../js/perf.js?v=20261226w";
+} from "../js/perf.js?v=20261226x";
 
 let failures = 0;
 const check = (cond, msg) => {
@@ -170,7 +171,7 @@ check(frameDue(1000, 1049, PHONE_TICK_MS) === false && frameDue(1000, 1050, PHON
   check(render.includes("freezeOverlay") && render.includes("updateFrozenTransform"),
     "gesture overlay freeze present");
   check(render.includes("World_Dark_Gray_Base"), "phone dark basemap without CSS filter");
-  check(app.includes("TICK_MS[device()]") && app.includes("mobilePerf: device()"),
+  check(app.includes("budgets.tickMs") && app.includes("mobilePerf: device()"),
     "phone tick decoupling wired");
   check(engine.includes("initVehiclesChunked") && engine.includes("finishSpawnStaged"),
     "startup staged/chunked spawn present");
@@ -207,7 +208,7 @@ check(DRAW_MS.phone === 34 && DRAW_MS.tablet === 34 && DRAW_MS.desktop === 0, "p
   check(engine.includes("planDeadline"), "tick planning time budget");
   check(engine.includes("rebalanceFleetChunk") && engine.includes("_fleetQueue"),
     "fleet rebalance spread across ticks");
-  check(od.includes("addPlaces([payload])"), "deferred places merge yields between payloads");
+  check(od.includes("addPlacesChunked(payload)"), "deferred places merge yields between record chunks");
 }
 
 // Fast-forward lag guards: high speed must stay time-sliced.
@@ -227,7 +228,7 @@ check(DRAW_MS.phone === 34 && DRAW_MS.tablet === 34 && DRAW_MS.desktop === 0, "p
 
 // 3D occlusion ghosting budget: building queries throttled + capped.
 {
-  const { occlusionBudget } = await import("../js/render.js?v=20261226w").catch(() => ({}));
+  const { occlusionBudget } = await import("../js/render.js?v=20261226x").catch(() => ({}));
   check(typeof occlusionBudget === "function", "occlusion budget exported");
   if (occlusionBudget) {
     const phone = occlusionBudget(true, false, 0);
@@ -248,18 +249,55 @@ check(DRAW_MS.phone === 34 && DRAW_MS.tablet === 34 && DRAW_MS.desktop === 0, "p
   check(app5.includes("citizenCountWarning") && app5.includes("100000"),
     "high custom citizen counts warn about performance/memory");
   const engine5 = fs.readFileSync(path.join(root5, "js/engine.js"), "utf8");
-  check(engine5.includes("backgroundPaceMs = count > 100000 ? 40 : count > 20000 ? 24 : 0")
-    && engine5.includes("setTimeout(resolve, paceMs)"),
-    "25k+ background spawn paces itself off the frame loop");
-  check(engine5.includes("n > 20000 ? 8")
+  check(engine5.includes("backgroundBudget")
+    && engine5.includes("this.framePressure >= 3")
+    && engine5.includes("sliceMs: 2, paceMs: 100"),
+    "background spawn yields/pauses under shared frame pressure");
+  check(engine5.includes("HOUSEHOLD_CHUNK = 350")
     && engine5.includes("freshByDistrict")
-    && engine5.includes("districtIndex * 100000"),
-    "25k tick slices movement and households form district-by-district");
+    && engine5.includes("chunkIndex * 1000"),
+    "households form in <=350-citizen district chunks, never whole districts");
+  check(engine5.includes("agentScanMax") && engine5.includes("vehicleScanMax")
+    && engine5.includes("_vehicleCursor")
+    && engine5.includes("rebalanceFleetChunk(routeLimit"),
+    "tick/vehicle/fleet work is rotating-cursor and deadline bounded");
   const render5 = fs.readFileSync(path.join(root5, "js/render.js"), "utf8");
-  check(render5.includes("zoom < 12 && this.engine.agents.length > 20000 ? 3 : 1")
-    && render5.includes("heatStride = this.engine.agents.length > 20000 ? 3 : 1")
-    && render5.includes("this.engine.agents.length > 20000 ? 34 : 0"),
-    "25k density/heat sampling and desktop redraw cap keep input responsive");
+  check(render5.includes("frameTargetAgents")
+    && render5.includes("zoom < 12 && targetAgents > 20000 ? 3")
+    && render5.includes("_gestureWatchdog"),
+    "render throttling keys to target count; gesture freeze has a watchdog");
+  check(app5.includes("requestAnimationFrame(loop);\n  const workStart")
+    && app5.includes("loopStage(\"draw\"")
+    && app5.includes("frameGovernor.sample(rawFrameMs, lastFrameWorkMs)"),
+    "render loop schedules next frame first and isolates stage errors");
+  const opendata5 = fs.readFileSync(path.join(root5, "js/opendata.js"), "utf8");
+  check(opendata5.includes("addPlacesChunked") && opendata5.includes("chunkSize = 1500"),
+    "deferred places merge in bounded record chunks");
+  // Screenshot state: 8,720 created of 25,000 target, background
+  // generation + 1 hour/sec. Budgets must start throttled even
+  // before measured FPS collapses.
+  const shot = frameBudgets({
+    agents: 8720, targetAgents: 25000, speed: 3600,
+    background: true, device: "desktop",
+  });
+  check(shot.level >= 2 && shot.drawMs >= 50 && shot.tickBudgetMs <= 6
+    && shot.agentScanMax <= 2200 && shot.vehicleScanMax <= 1400
+    && shot.backgroundSliceMs <= 3 && shot.backgroundPaceMs >= 64
+    && shot.decor === false,
+    `25k background+3600x budgets throttled (level ${shot.level})`);
+  const calm = frameBudgets({
+    agents: 12000, targetAgents: 12000, speed: 1,
+    background: false, device: "desktop",
+  });
+  check(calm.level === 0 && calm.decor === true, "calm desktop stays unthrottled");
+  const governor = new FrameGovernor();
+  for (let i = 0; i < 12; i += 1) governor.sample(120, 40);
+  check(governor.pressure >= 2, "governor raises pressure on sustained long frames");
+  const severe = governor.budgets({
+    agents: 25000, targetAgents: 25000, speed: 3600, background: true,
+  });
+  check(severe.backgroundPaceMs >= 64 && severe.drawMs >= 50,
+    "severe pressure stretches spawn pace and repaint interval together");
 }
 console.log(`\nPerf validation: ${failures} failure(s)`);
 if (failures) process.exit(1);

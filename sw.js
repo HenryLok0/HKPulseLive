@@ -36,7 +36,7 @@
  * Bump VERSION together with every ?v= in index.html/js (see README).
  */
 
-const VERSION = "20261226w";
+const VERSION = "20261226x";
 const CACHE = `HKPULSE-v${VERSION}`;
 const DATA_CACHE = "HKPULSE-data-v1"; // data survives code version bumps: revisit instant
 
