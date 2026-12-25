@@ -25,7 +25,7 @@ const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
 let failures = 0;
 const check = (cond, msg) => {
-  console.log(`${cond ? "ok  " : "FAIL"} ${msg}`);
+  console.log(`${cond ? "ok  " : "::error::FAIL"} ${msg}`);
   if (!cond) failures += 1;
 };
 

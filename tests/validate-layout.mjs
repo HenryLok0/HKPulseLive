@@ -36,7 +36,7 @@ const check = (cond, msg) => {
     console.log(`ok   ${msg}`);
   } else {
     failures += 1;
-    console.log(`FAIL ${msg}`);
+    console.log(`::error::FAIL ${msg}`);
   }
 };
 const warn = (cond, msg) => {

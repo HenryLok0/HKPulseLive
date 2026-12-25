@@ -26,7 +26,7 @@ Object.defineProperty(globalThis, "navigator", {
 
 let failures = 0;
 const check = (cond, msg) => {
-  console.log(`${cond ? "ok  " : "FAIL"} ${msg}`);
+  console.log(`${cond ? "ok  " : "::error::FAIL"} ${msg}`);
   if (!cond) failures += 1;
 };
 const pct = (n, d) => (d ? (100 * n / d) : 0);

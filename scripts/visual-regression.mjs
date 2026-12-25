@@ -327,7 +327,7 @@ try {
        * creation fails and the MapLibre 3D canvas never appears. */
       "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 } catch (err) {
-  console.log(`FAIL visual-regression: Chrome failed to launch (${chrome}): ${err?.message || err}`);
+  console.log(`::error::FAIL visual-regression: Chrome failed to launch (${chrome}): ${err?.message || err}`);
   server.close();
   process.exit(1);
 }
@@ -354,7 +354,7 @@ try {
       await page.goto(url + scene.url, { waitUntil: "domcontentloaded", timeout: 60000 })
         .catch((err) => console.log(`  [${scene.name}] goto: ${err?.message || err} (continuing to DOM checks)`));
       const fails = await waitForScene(page, scene, scene.scene3d ? 60000 : 45000);
-      for (const f of fails) { console.log(`FAIL ${scene.name}: ${f}`); failures++; }
+      for (const f of fails) { console.log(`::error::FAIL ${scene.name}: ${f}`); failures++; }
       /* Let tiles/sprites settle, then freeze the simulation so the
        * signature is not taken mid-frame. */
       await new Promise((r) => setTimeout(r, scene.scene3d ? 3000 : 1500));
@@ -366,7 +366,7 @@ try {
       console.log(`captured ${scene.name} (${scene.width}x${scene.height}) dom=${fails.length ? "FAIL" : "ok"}`);
     } catch (err) {
       /* One broken scene must not hide the other three results. */
-      console.log(`FAIL ${scene.name}: capture error: ${err?.message || err}`);
+      console.log(`::error::FAIL ${scene.name}: capture error: ${err?.message || err}`);
       failures++;
     } finally {
       await page.close().catch(() => {});
