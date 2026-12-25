@@ -1,4 +1,4 @@
-import { uiLang } from "./reliability.js?v=20261226t";
+import { uiLang } from "./reliability.js?v=20261226u";
 /* City detail layer: state-derived micro detail for citizens, places,
  * stations, vehicles and districts. Pure functions, no engine state.
  * Every label exists in zh-HK / zh-CN / en. Numbers are transparent

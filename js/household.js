@@ -1,4 +1,4 @@
-import { uiLang } from "./reliability.js?v=20261226t";
+import { uiLang } from "./reliability.js?v=20261226u";
 /* Household naming and kinship for HKPulseLive citizens.
  *
  * Hong Kong naming practice modelled here:
@@ -29,7 +29,7 @@ import { uiLang } from "./reliability.js?v=20261226t";
 
 import {
   GIVEN_F, GIVEN_F_OLDER, GIVEN_M, GIVEN_M_OLDER, SURNAMES,
-} from "./data.js?v=20261226t";
+} from "./data.js?v=20261226u";
 
 // Labelled model estimates (no official table is published for most
 // of these; helper origin shares follow Labour Department foreign

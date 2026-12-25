@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226t";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226u";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226t";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226t";
-import { PulseRenderer } from "./render.js?v=20261226t";
-import { loadLand } from "./land.js?v=20261226t";
-import { loadRoads } from "./roads.js?v=20261226t";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226t";
+} from "./apis.js?v=20261226u";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226u";
+import { PulseRenderer } from "./render.js?v=20261226u";
+import { loadLand } from "./land.js?v=20261226u";
+import { loadRoads } from "./roads.js?v=20261226u";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226u";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226t"),
-      import("./plus.js?v=20261226t"),
+      import("./features.js?v=20261226u"),
+      import("./plus.js?v=20261226u"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   emotionState, habitLabel, innerVoice, liveliness, relationshipWeb, shopRhythmAt, spendingRhythm,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226t";
-import { relationBetween } from "./household.js?v=20261226t";
+} from "./details.js?v=20261226u";
+import { relationBetween } from "./household.js?v=20261226u";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226t";
+} from "./reliability.js?v=20261226u";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226t";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226t";
+import { initApp9, loadingWords } from "./app9.js?v=20261226u";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226u";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -344,8 +344,24 @@ function renderEvents() {
 }
 
 function toggleEvent(ev) {
-  if (state.manualEvents.has(ev.id)) state.manualEvents.delete(ev.id);
-  else state.manualEvents.add(ev.id);
+  if (state.manualEvents.has(ev.id)) {
+    state.manualEvents.delete(ev.id);
+    if (ev.group === "rain" && $("rainSlider")) $("rainSlider").value = "0";
+  } else {
+    // Mutually exclusive within a weather group: one rainstorm
+    // warning (amber/red/black) and one typhoon signal at a time.
+    // Rain and typhoon can still combine, as in real warnings.
+    if (ev.group === "rain" || ev.group === "typhoon") {
+      for (const id of [...state.manualEvents]) {
+        const other = EVENTS.find((item) => item.id === id);
+        if (other?.group === ev.group) state.manualEvents.delete(id);
+      }
+    }
+    state.manualEvents.add(ev.id);
+    if (ev.group === "rain" && $("rainSlider")) {
+      $("rainSlider").value = String(ev.rainstorm >= 3 ? 80 : ev.rainstorm === 2 ? 50 : 20);
+    }
+  }
   applyManualWorld();
 }
 
@@ -384,6 +400,7 @@ function applyManualWorld() {
   engine.setWorld(next); // citizens replan via tick time budget, no sync freeze
   for (const btn of $("eventGrid").querySelectorAll("button")) {
     btn.classList.toggle("active", state.manualEvents.has(btn.dataset.id));
+    btn.setAttribute("aria-pressed", String(state.manualEvents.has(btn.dataset.id)));
   }
   $("ticker").textContent = state.manual
     ? `模擬事件：${[...state.manualEvents].map((id) => EVENTS.find((e) => e.id === id)?.label).join("、")}。市民行程已重新規劃。`
@@ -676,6 +693,7 @@ function showVehicle(vehicle) {
   // card copies each time was wasted DOM work on phones.
   const vehicleKey = [vehicle.id, info.nextStop, info.speedKmh,
     info.passengers, info.delayMins, engine.simTime.getMinutes(),
+    (info.passengerSample || []).map((p) => p.id).join(","),
     window.innerWidth < 1024 ? "sheet" : "panel"].join("|");
   if (vehicle._cardKey === vehicleKey && $("personCard").dataset.ready) {
     presentSelectionCard(`v${vehicle.id}`);
@@ -686,9 +704,17 @@ function showVehicle(vehicle) {
   const crowding = info.capacity
     ? `約 ${info.passengers} / 最高 ${info.capacity} 人（${info.crowdingPct}%${info.crowdingPct > 75 ? "，擠迫" : info.crowdingPct > 45 ? "，較多人" : "，寬鬆"}；${info.capacityDefinition || ""}）`
     : `${info.occupantCount} 人`;
+  const sampleLabel = { "zh-HK": "車上代表乘客（模擬市民抽樣，撳入去睇市民卡）",
+    "zh-CN": "车上代表乘客（模拟市民抽样，点击查看市民卡）",
+    en: "Representative passengers aboard (simulated citizens, tap for citizen card)" }[uiLang()]
+    || "車上代表乘客（模擬市民抽樣，撳入去睇市民卡）";
+  const destLabel = { "zh-HK": "前往", "zh-CN": "前往", en: "to" }[uiLang()] || "前往";
+  const passengerHtml = info.passengerSample?.length ? `
+    <div class="facts"><div><span>${escapeHtml(sampleLabel)}</span><span>${info.simPassengers} 位模擬市民喺車上</span></div></div>
+    <div class="member-list">${info.passengerSample.map((p) => `<button type="button" class="member-btn" data-passenger-id="${p.id}"><span class="member-main"><b>${escapeHtml(p.name)}</b></span><span class="member-meta">${escapeHtml(destLabel)} ${escapeHtml(p.destination)}</span><span class="member-go" aria-hidden="true">›</span></button>`).join("")}</div>` : "";
   const vehicleHtml = `
     <h3>${escapeHtml(info.title)}</h3>
-    <div class="who">車輛總體資料（模擬）· 唔顯示個別乘客</div>
+    <div class="who">車輛資料（模擬）· 代表乘客抽樣</div>
     <div class="now-block">
       <small>方向</small>
       <b>${escapeHtml(info.direction)}</b>
@@ -704,6 +730,7 @@ function showVehicle(vehicle) {
       <div><span>延誤</span><span>${info.delayMins ? `約 ${info.delayMins} 分鐘` : "正常"}</span></div>
       ${info.etaMins ? `<div><span>到下一站</span><span>約 ${info.etaMins} 分鐘</span></div>` : ""}
     </div>
+    ${passengerHtml}
     <p class="hint">天氣、班次等係公開實時數據；車上人數係按路線、方向、時段同班次推算嘅模擬估計（個別市民只係抽樣），唔係實時點算。</p>
     <div class="row-btns"><a class="btn ghost correction-link" href="${correctionDraft({
       kind: "route", name: info.title,
@@ -722,6 +749,13 @@ function showVehicle(vehicle) {
   } else {
     $("personCard").className = "person";
     $("personCard").innerHTML = vehicleHtml;
+  }
+  const cardRoot = window.innerWidth < 1024 ? $("personSheetBody") : $("personCard");
+  for (const btn of cardRoot.querySelectorAll("[data-passenger-id]")) {
+    btn.addEventListener("click", () => {
+      const other = engine.agents.find((a) => a.id === Number(btn.dataset.passengerId));
+      if (other) { presentedCardKey = ""; followAgent(other); }
+    });
   }
   presentSelectionCard(`v${vehicle.id}`);
 }
