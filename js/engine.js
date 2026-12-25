@@ -2558,7 +2558,7 @@ export class PulseEngine {
     // would split one lunch into extra meals rows in the day plan.
     // Night-market supper from 22:00 (after the dinner window), only
     // adults already out eating / nightlife (no extra dinner).
-    if ((h >= 22 || h < 1) && agent.age >= 18
+    if (h >= 22 && agent.age >= 18
       && ["home", "leisure", "nightlife", "meals"].includes(base.activity)
       && this.dayHash(agent, 995) < 0.035) {
       const temple = this.dayHash(agent, 996) < 0.4
@@ -2678,14 +2678,9 @@ export class PulseEngine {
       if (h >= 21 && h < 24) {
         return this.spot(near(118), "meals", `${agent.homeName}大排檔宵夜`);
       }
-      if (h >= 0 && h < 5) {
-        return this.spot(near(119, 0.006), "shop", `${agent.homeName}便利店買嘢（深夜）`);
-      }
     }
     return null;
-  }
-
-  maybeErrand(agent, h, rest, base) {
+  }  maybeErrand(agent, h, rest, base) {
     // Small daily errands add variety, but only replace idle time at home.
     if (!base || !["home", "chores", "meals", "leisure", "shop", "exercise"].includes(base.activity)) return null;
     const homeLike = ["retiree", "home", "helper"].includes(agent.role);
