@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261226t").catch(() => ({}));
+    await import("../js/render.js?v=20261226u").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226t").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226u").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -466,3 +466,8 @@ check(/id="btnViewMode"[^>]*class="[^"]*follow-btn[^"]*"[^>]*aria-pressed=/.test
 check(featuresJs.includes('viewMode: "切換 2D／3D 追蹤地圖"') && featuresJs.includes('viewMode: "切换 2D／3D 追踪地图"') && featuresJs.includes('viewMode: "Switch 2D/3D follow map"'), "2D/3D toggle label trilingual");
 check(appJs.includes('FOLLOW_VIEW_KEY = "hkpulse-follow-view"') && appJs.includes("localStorage.setItem(FOLLOW_VIEW_KEY, next)"), "2D/3D preference persists");
 check(appJs.includes('if (followViewMode() === "2d")') && appJs.includes("renderer.exitFollow();"), "2D preference keeps follow on flat map, no 3D entry");
+check(appJs.includes('ev.group === "rain" || ev.group === "typhoon"')
+  && appJs.includes("other?.group === ev.group"),
+  "rain warnings and typhoon signals mutually exclusive in what-if events");
+check(appJs.includes('btn.setAttribute("aria-pressed", String(state.manualEvents.has(btn.dataset.id)))'),
+  "what-if event buttons expose aria-pressed");

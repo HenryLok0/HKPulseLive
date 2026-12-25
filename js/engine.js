@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226t";
+} from "./data.js?v=20261226u";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226t";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226t";
+} from "./land.js?v=20261226u";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226u";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, isSpecialPlace, placeOpenAt, typesForActivity,
-} from "./opendata.js?v=20261226t";
+} from "./opendata.js?v=20261226u";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226t";
+} from "./details.js?v=20261226u";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226t";
+} from "./household.js?v=20261226u";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1883,8 +1883,45 @@ export class PulseEngine {
     const alreadyTravellingThere = !snap && agent.segments?.length
       && agent.segment?.kind !== "atPlace" && prevDest
       && kmBetween(prevDest, destPoint) < 0.05;
+    // Special situations (severe weather / incidents): a live replan
+    // must travel, never teleport. When black rainstorm / T8 sends
+    // citizens home, or an incident reroutes them, the far-destination
+    // settle below would otherwise snap them across the city in one
+    // tick. Instead they take a real trip on existing transport
+    // (mode choice already reroutes off suspended lines, closed
+    // tunnels and suspended ferries), staggered: some shelter in
+    // place first and leave in later quarter-hours, so the whole
+    // city does not commute at once and activity shares stay
+    // balanced between shelter / commute / home. Modelled estimate.
+    const severeWeather = this.world.typhoon >= 8 || this.world.rainstorm >= 2;
+    const incident = this.world.mtrDelay || this.world.jam
+      || (this.world.suspendedLines || []).length > 0
+      || (this.world.closedTunnels || []).length > 0;
+    const specialTrip = !snap && far && (severeWeather || incident)
+      && agent.role !== "tourist";
+    let shelterFirst = false;
+    if (specialTrip && severeWeather && !alreadyTravellingThere
+      && ["shelter", "home", "sleep"].includes(settled.activity)
+      && agent.segment?.kind === "atPlace"
+      && !["home", "sleep", "chores"].includes(agent.activity)) {
+      // Release cohorts over ~90 minutes: each quarter-hour a new
+      // slice leaves; the rest stay indoors where they are.
+      const slot = Math.floor((hourFloat(this.simTime) * 60) / 15);
+      const release = this.hash(agent.id * 3.1 + 7717);
+      const waited = ((slot % 6) + 1) / 6;
+      shelterFirst = release > waited;
+      if (shelterFirst) {
+        settled.activity = "shelter";
+        settled.place = `${agent.place || "室內"}（避風雨，稍後返屋企）`;
+        settled.lat = agent.lat; settled.lng = agent.lng;
+        settled.placeId = null; settled.placeType = "shelter";
+        intent.lat = agent.lat; intent.lng = agent.lng;
+        agent.dest = { lat: agent.lat, lng: agent.lng };
+      }
+    }
     const traveling = nativeTrip
-      || (far && !snap && (destKm < 1.1 || alreadyTravellingThere));
+      || (far && !snap && (destKm < 1.1 || alreadyTravellingThere
+        || (specialTrip && !shelterFirst)));
     const tripKey = traveling
       ? `${settled.activity}|${settled.place}|${destPoint.lat.toFixed(4)},${destPoint.lng.toFixed(4)}`
       : "";
@@ -1902,11 +1939,14 @@ export class PulseEngine {
       agent.currentKmh = 0;
       // At-place citizens sit on their typed anchor (home / mall / market /
       // park / workplace) with only a small in-footprint offset.
-      const atHome = ["sleep", "home", "chores", "shelter"].includes(settled.activity)
+      const atHome = (["sleep", "home", "chores", "shelter"].includes(settled.activity)
+        && !String(settled.place).includes("避風雨，稍後返屋企"))
         || (settled.activity === "meals" && settled.place === this.homeLabel(agent))
         || (settled.activity === "work" && settled.place === this.homeLabel(agent));
       const place = settled.placeId ? placeById(settled.placeId) : null;
-      const anchor = place ? { lat: place.lat, lng: place.lng }
+      const anchor = place && !String(settled.place).includes("避風雨，稍後返屋企")
+        ? { lat: place.lat, lng: place.lng }
+        : String(settled.place).includes("避風雨，稍後返屋企") ? { lat: agent.lat, lng: agent.lng }
         : atHome && agent.role !== "tourist" ? agent.home : destPoint;
       // Offset stays inside the place footprint (capped 40 m); the drawn
       // point can never drift to a different place than the label.
@@ -5501,10 +5541,22 @@ export class PulseEngine {
     this.syncVehiclePosition(vehicle);
   }
 
-  // Aggregate-only vehicle data for the UI. Never includes passenger lists.
+  // Vehicle data for the UI: aggregate load plus a small
+  // representative sample of the simulated citizens actually aboard
+  // (name + destination, click through to their citizen card).
+  // Citizens are fictional; emergency vehicles list no one.
   vehicleInfo(vehicle) {
     if (!vehicle) return null;
     const simPassengers = vehicle.passengers.size;
+    const passengerSample = vehicle.emergency ? []
+      : [...vehicle.passengers].slice(0, 6).map((id) => {
+        const a = this._agentById?.get(id)
+          || this.agents.find((x) => x.id === id);
+        return a ? {
+          id: a.id, name: a.name,
+          destination: a.goingTo || a.arrivePlace || a.place || vehicle.destName,
+        } : null;
+      }).filter(Boolean);
     const passengers = this.estimatedPassengers(vehicle);
     const capacity = vehicle.realCapacity || vehicle.capacity;
     const crowding = capacity ? Math.round((passengers / capacity) * 100) : 0;
@@ -5523,6 +5575,7 @@ export class PulseEngine {
       speedKmh: Math.round(vehicle.speedKmh),
       passengers,
       simPassengers,
+      passengerSample,
       capacity,
       capacityDefinition: CAPACITY_DEFINITION[vehicle.kind] || "核定載客量",
       crowdingPct: crowding,

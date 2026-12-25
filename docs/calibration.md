@@ -197,3 +197,17 @@ measurements. Incident and weather inputs come from the live feeds
 described in `docs/open-data.md`; the reaction shares themselves are
 modelled. Small shares of idle/commuting time only, so activity
 distribution targets are unchanged.
+
+
+## Special-situation travel (modelled estimate)
+
+Black rainstorm, typhoon signal No. 8+ and major incidents do not
+teleport citizens home. On a live replan, far-from-home citizens
+either shelter in place or take a real trip on existing transport
+(mode choice reroutes off suspended lines, closed tunnels and
+suspended ferries), released in staggered quarter-hour cohorts over
+about 90 minutes so activity shares stay balanced between shelter,
+commute/wait and home. Cohort shares are modelled estimates, not
+observed egress counts. Vehicle cards show aggregate load plus a
+representative sample (max 6) of simulated citizens actually aboard,
+with name and destination; citizens are fictional.

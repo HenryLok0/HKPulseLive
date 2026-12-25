@@ -4,7 +4,7 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261226t";
+import { PulseEngine } from "../js/engine.js?v=20261226u";
 import {
   announcements, carriedItem, chaChaanNote, citizenDetailNote, companionTogether,
   cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
@@ -13,8 +13,8 @@ import {
   emotionState, habitsFor, innerVoice, liveliness, relationshipWeb, shopRhythmAt, spendingRhythm, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261226t";
-import { subActionLabel } from "../js/data.js?v=20261226t";
+} from "../js/details.js?v=20261226u";
+import { subActionLabel } from "../js/data.js?v=20261226u";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -28,7 +28,7 @@ const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`::error:
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand } from "../js/land.js?v=20261226t";
+import { loadLand } from "../js/land.js?v=20261226u";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.fetch = async (url) => {
   const text = fs.readFileSync(path.resolve(root, String(url).split("?")[0]), "utf8");
@@ -304,6 +304,42 @@ for (const a of engine.agents.filter((x) => x.role === "secondary").slice(0, 200
 }
 check(atSchool === 0, `red rainstorm students at school ${atSchool}`);
 engine.world.rainstorm = 0;
+
+// Special situations travel, never teleport: black rainstorm live
+// replan sends far-from-home citizens onto real trips or shelter in
+// place in staggered cohorts, not instantly home.
+{
+  const far = engine.agents.filter((a) => a.role !== "tourist"
+    && Math.hypot(a.work.lat - a.home.lat, a.work.lng - a.home.lng) > 0.03).slice(0, 120);
+  for (const a of far) {
+    a.lat = a.work.lat; a.lng = a.work.lng; a.activity = "work";
+    a.place = a.work.name; a.segment = { kind: "atPlace", mode: "walk" };
+    a.segments = []; a.dest = { lat: a.work.lat, lng: a.work.lng };
+  }
+  engine.world.rainstorm = 3;
+  for (const a of far) engine.plan(a, false);
+  const travelling = far.filter((a) => ["commute", "wait"].includes(a.activity)).length;
+  const sheltering = far.filter((a) => a.activity === "shelter"
+    && String(a.place).includes("避風雨")).length;
+  const teleportedHome = far.filter((a) => ["home", "sleep"].includes(a.activity)
+    && Math.hypot(a.lat - a.home.lat, a.lng - a.home.lng) < 0.01).length;
+  console.log(`black rain replan travelling=${travelling} sheltering=${sheltering} teleportedHome=${teleportedHome}/${far.length}`);
+  check(travelling > 0, "black rain should put citizens on real trips home");
+  check(sheltering > 0, "black rain should stagger some citizens sheltering in place");
+  check(teleportedHome === 0, `black rain teleported ${teleportedHome} citizens home`);
+  engine.world.rainstorm = 0;
+}
+// Vehicle passenger sample: representative, capped, named.
+{
+  const v = engine.vehicles.find((x) => x.passengers?.size > 0);
+  if (v) {
+    const info = engine.vehicleInfo(v);
+    check(Array.isArray(info.passengerSample) && info.passengerSample.length <= 6,
+      "passenger sample capped at 6");
+    check(info.passengerSample.every((p) => p.name && p.destination),
+      "passenger sample has name and destination");
+  }
+}
 
 // Realism batch (2026-12-24): border queues, weather behaviour,
 // payday cycle, school calendar, event egress wave, handover
