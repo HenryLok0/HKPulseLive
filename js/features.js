@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226n";
-import { APP_VERSION } from "./reliability.js?v=20261226n";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226o";
+import { APP_VERSION, uiLang } from "./reliability.js?v=20261226o";
 
 export { APP_VERSION };
 
@@ -55,7 +55,13 @@ const STR = {
 };
 
 const CHANGELOG = [
-  { version: "20261226n", date: "2026-12-25", items: [
+  {
+    version: "20261226o", date: "2026-12-25",
+    items: [
+      "第一次入網站會跟瀏覽器語言自動揀繁體、簡體或英文；之後人手切換過語言就會記住，唔再俾瀏覽器設定蓋過",
+    ],
+  },
+  { version: "20261226o", date: "2026-12-25", items: [
     "載入進度講清楚做緊咩：左下角顯示生成市民、組成住戶、安排交通班次、規劃行程、背景補齊地點等階段同數量，唔再得一個百分比",
     "活動分佈一入場就計好兼穩定：首批市民係全港代表性抽樣，背景生成期間分佈唔再跳嚟跳去，完成後恢復每 5 秒即時更新",
     "手機同平板入場快啲：地圖先出、首批市民減細（手機 600／平板 900）背景補齊，即時數據面板延遲載入；手機預設 3,000 位、平板 5,000、桌面 12,000；數據快取跨版本保留，回訪即開",
@@ -333,7 +339,7 @@ const CB_PALETTE = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55
   "#332288", "#88CCEE", "#AA4499", "#117733", "#999933", "#DDCC77", "#882255"];
 
 let ctx = null;
-let lang = localStorage.getItem("hkpulse-lang") || "zh-HK";
+let lang = uiLang();
 if (!STR[lang]) lang = "zh-HK";
 const t = (k) => STR[lang][k] || STR["zh-HK"][k] || k;
 const $ = (id) => document.getElementById(id);
@@ -349,11 +355,12 @@ export function parseShareParams() {
   };
 }
 
-function applyLanguage() {
+function applyLanguage(persist = false) {
   document.documentElement.lang = lang === "en" ? "en" : lang;
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll("[data-i18n-aria]").forEach((el) => { const label = t(el.dataset.i18nAria); el.setAttribute("aria-label", label); el.title = label; });
-  localStorage.setItem("hkpulse-lang", lang);
+  globalThis.__hkpulseLang = lang;
+  if (persist) localStorage.setItem("hkpulse-lang", lang);
   const sel = $("featLang"); if (sel) sel.value = lang;
 }
 
@@ -745,7 +752,7 @@ function renderSettings(body) {
   $("featBasemap").value = localStorage.getItem("hkpulse-basemap") === "colour" ? "colour" : "dark";
   $("featTier").value = tier;
   $("featBasemap").onchange = (e) => { ctx.renderer()?.setBasemapMode?.(e.target.value); };
-  $("featLang").onchange = (e) => { lang = e.target.value; applyLanguage(); renderTab(); };
+  $("featLang").onchange = (e) => { lang = e.target.value; applyLanguage(true); renderTab(); };
   $("featFont").onchange = (e) => { localStorage.setItem("hkpulse-font", e.target.value); applyA11y(); };
   $("featCb").onchange = (e) => { localStorage.setItem("hkpulse-cb", e.target.checked ? "1" : "0"); applyA11y(); };
   $("featRm").onchange = (e) => { localStorage.setItem("hkpulse-rm", e.target.checked ? "1" : "0"); applyA11y(); };

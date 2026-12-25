@@ -1,3 +1,4 @@
+import { uiLang } from "./reliability.js?v=20261226o";
 /* Household naming and kinship for HKPulseLive citizens.
  *
  * Hong Kong naming practice modelled here:
@@ -28,7 +29,7 @@
 
 import {
   GIVEN_F, GIVEN_F_OLDER, GIVEN_M, GIVEN_M_OLDER, SURNAMES,
-} from "./data.js?v=20261226n";
+} from "./data.js?v=20261226o";
 
 // Labelled model estimates (no official table is published for most
 // of these; helper origin shares follow Labour Department foreign
@@ -165,12 +166,7 @@ export const RELATION_LABELS = {
   alone: { "zh-HK": "獨居", "zh-CN": "独居", en: "Lives alone" },
 };
 
-export function relationLang() {
-  try {
-    const lang = localStorage.getItem("hkpulse-lang");
-    return ["zh-HK", "zh-CN", "en"].includes(lang) ? lang : "zh-HK";
-  } catch { return "zh-HK"; }
-}
+export function relationLang() { return uiLang(); }
 
 export function relationLabel(id, lang = relationLang()) {
   const entry = RELATION_LABELS[id] || RELATION_LABELS.family;

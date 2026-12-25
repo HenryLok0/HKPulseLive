@@ -1,15 +1,11 @@
+import { uiLang } from "./reliability.js?v=20261226o";
 /* City detail layer: state-derived micro detail for citizens, places,
  * stations, vehicles and districts. Pure functions, no engine state.
  * Every label exists in zh-HK / zh-CN / en. Numbers are transparent
  * model estimates calibrated to Hong Kong rhythms (opening hours,
  * patronage-by-hour profiles, school/work hours), not measurements. */
 
-export function detLang() {
-  try {
-    const l = localStorage.getItem("hkpulse-lang");
-    return ["zh-HK", "zh-CN", "en"].includes(l) ? l : "zh-HK";
-  } catch { return "zh-HK"; }
-}
+export function detLang() { return uiLang(); }
 const pick = (obj, lang) => obj[lang] || obj["zh-HK"];
 const hash01 = (n) => {
   let x = Math.imul((n | 0) ^ 0x9e3779b9, 2654435761);

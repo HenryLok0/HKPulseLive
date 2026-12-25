@@ -1,18 +1,19 @@
+import { uiLang } from "./reliability.js?v=20261226o";
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226n";
-import { isLand } from "./land.js?v=20261226n";
-import { registry as openRegistry } from "./opendata.js?v=20261226n";
-import { tunnelAlignments } from "./roads.js?v=20261226n";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226o";
+import { isLand } from "./land.js?v=20261226o";
+import { registry as openRegistry } from "./opendata.js?v=20261226o";
+import { tunnelAlignments } from "./roads.js?v=20261226o";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding,
-} from "./details.js?v=20261226n";
+} from "./details.js?v=20261226o";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261226n";
+} from "./perf.js?v=20261226o";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
@@ -2278,8 +2279,7 @@ export class PulseRenderer {
     // transport they are walking to catch (state-derived next leg).
     const seg = this.selected.segment || {};
     if (seg.kind === "walkToStop" && seg.nextLeg) {
-      let lang = "zh-HK";
-      try { lang = localStorage.getItem("hkpulse-lang") || lang; } catch { /* ignore */ }
+      const lang = uiLang();
       const label = walkToStopLabel(seg.nextLeg, this.selected.goingTo || "", lang);
       ctx.font = "12px sans-serif";
       const w = ctx.measureText(label).width + 14;

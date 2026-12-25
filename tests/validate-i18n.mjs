@@ -159,6 +159,13 @@ for (const file of ["index.html", ...fs.readdirSync(path.join(root, "js"))
     failures += 1; console.log("LEFTOVER old broad shelter label still in UI");
   }
 }
+/* Language selection: browser auto-detect first visit, manual stored. */
+{
+  const relSrc = fs.readFileSync(path.join(root, "js/reliability.js"), "utf8");
+  const featSrc = fs.readFileSync(path.join(root, "js/features.js"), "utf8");
+  if (!relSrc.includes("navigator") && !relSrc.includes("nav?.languages")) { failures += 1; console.log("LEFTOVER browser language detection missing"); }
+  if (!featSrc.includes("applyLanguage(true)")) { failures += 1; console.log("LEFTOVER manual language switch does not persist"); }
+}
 for (const [word, where] of found) console.log(`LEFTOVER ${word} — ${where}`);
 console.log(failures
   ? `validate-i18n: ${failures} leftover English words outside allowlist`
