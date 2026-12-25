@@ -1281,6 +1281,8 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
 .top-actions .follow-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;white-space:nowrap;color:var(--text)}
 .top-actions .follow-btn svg{flex:0 0 auto}
 .follow-short{display:none}
+.top-actions .view-mode-btn{font-weight:700;letter-spacing:.02em}
+.top-actions .view-mode-btn.on{color:var(--accent,#00e5c3)}
 .top-actions .follow-btn:disabled{opacity:.38;cursor:not-allowed}
 .top-actions .follow-btn:disabled:hover{background:transparent;color:var(--text)}
 @media (max-width:1600px){
