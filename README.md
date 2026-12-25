@@ -84,7 +84,11 @@ Observatory; routes, stops and headways from Transport Department
 DATA.GOV.HK GTFS, MTR and bus/minibus operator open data; places
 and buildings from OpenStreetMap and government registers (Housing
 Authority, Education Bureau, Hospital Authority, LCSD); population,
-occupation and mode-share structure from the 2021 Population Census
+detector traffic speed, rainfall, FEHD licensed restaurants and
+facilities, cycle tracks and hiking trails, beach water quality,
+tide and water-suspension notices (on-demand city layers, sampled
+or historical where labelled); population, occupation and
+mode-share structure from the 2021 Population Census
 (for example MTR 43%, franchised bus 25%, walking 10.5%, private car
 7.1%, minibus 5.6%, ferry 0.8% of trips). The full inventory —
 every dataset, provider, licence, refresh cadence, and which numbers

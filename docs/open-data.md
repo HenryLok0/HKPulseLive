@@ -152,6 +152,51 @@ vehicles on land are derived from OpenStreetMap boundary and
 coastline data (ODbL), shipped as `data/hk-districts.geojson` and
 `data/hk-land.geojson`, refreshed with the weekly pipeline.
 
+
+### City layers added 2026-12-25 (three batches, on-demand)
+
+These load only when a visitor opens the layer in the live-city
+layers panel, so they add nothing to first-load cost. Each layer
+labels its source, freshness and whether the display is sampled or
+historical. All are DATA.GOV.HK terms (free use with attribution)
+unless noted.
+
+**Batch 1 — live conditions.** Transport Department traffic
+detectors on strategic/major roads (raw speed/volume/occupancy XML
+every minute, joined to the detector-location CSV; map shows the
+slowest 300 detectors), joining the special traffic news, car-park
+vacancy (one-stop API) and traffic snapshot cameras already shipped.
+Hong Kong Observatory gridded rainfall nowcast (half-hourly, next
+two hours, every 12 minutes): the CSV currently sends no CORS
+header, so browsers cannot read it directly; the layer tries it
+first and otherwise falls back to HKO district past-hour rainfall,
+labelled as district data, never presented as gridded.
+
+**Batch 2 — city texture.** FEHD Licensed restaurants (general,
+light-refreshment and marine licences, daily) and FEHD facility and
+service locations (public toilets, markets, refuse collection
+points; coordinates and opening hours), Transport Department cycle
+tracks and bicycle parking (half-yearly) and AFCD hiking trails in
+country parks (name, start/finish, difficulty) — all read live from
+the CSDI Portal ArcGIS REST services, which are CORS-enabled.
+Restaurant/facility/track displays are sampled (hundreds of points)
+for phone performance; the sample is labelled and is not the full
+registry (licensed restaurants number roughly seventeen thousand).
+
+**Batch 3 — life detail.** Airport Authority flight information is
+historical only in open data (previous calendar day, daily); the
+layer shows arrival/departure counts for yesterday and never
+presents them as live flights, and fails soft to the airport point
+if the endpoint is unreachable. HKO latest tide heights (every
+5 minutes; the CSV likewise lacks CORS, so station points may show
+without heights, stated in the note) with EPD beach water quality
+grading (Grade 1 Good to Grade 4 Very Poor) via CSDI. Water
+Supplies Department temporary water suspension notices (per-district
+CSV every 5 minutes; CSDI district polygons) shown by district —
+individual affected addresses stay in the WSD CSV and are not
+plotted building by building. Highways Department roadworks and
+excavation locations were already shipped with special traffic news.
+
 ## Calibration benchmarks (published statistics)
 
 These are not shipped as registries; they are the targets in
@@ -192,6 +237,10 @@ simulation continues on timetable/model values and says so.
 | A&E waiting times | Hospital Authority open data | Every 90 s | Hospital panel display |
 | MTR / Light Rail next train and delays | MTR Corporation via DATA.GOV.HK | Every 25 s | Delay/suspension slows or removes trains on the affected line and reroutes citizens |
 | Bus ETA (KMB, Citybus) | Franchised bus operators via DATA.GOV.HK / operator APIs | Every 25 s | Arrival display; vehicle positions remain simulated from timetables, not live GPS |
+| Detector traffic speed | Transport Department via DATA.GOV.HK | On layer open, 2-min cache | Slowest-road display; congestion context |
+| Rainfall nowcast / district rainfall | Hong Kong Observatory | On layer open, 5-min cache | Rain display; gridded CSV blocked cross-origin, district fallback labelled |
+| Licensed restaurants, FEHD facilities, cycle/hiking trails | FEHD / Transport Department / AFCD via CSDI Portal | On layer open, 1-hour cache | Sampled real places on the map |
+| Flights (previous day), tide, beach grading, water suspension | Airport Authority / HKO / EPD / WSD | On layer open | Historical flights labelled; tide/beach/water display, fail-soft |
 | Event listings | LCSD cultural programmes / URBTIX (daily), HKTB mega events (annual) | Shipped `data/events.json`, loaded no-store on entry | Today's events, venue crowds and egress waves |
 
 Live-feed terms follow the same DATA.GOV.HK conditions (free use

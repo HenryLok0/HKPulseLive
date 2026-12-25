@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261226o").catch(() => ({}));
+    await import("../js/render.js?v=20261226p").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226o").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226p").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -431,6 +431,23 @@ check(appJs.includes("validCitizenCount(shareParams.tier)"),
   "share link carries custom citizen count");
 check(Math.round(7530000 / 30000) === 251 && Math.round(7530000 / 3000) === 2510,
   "represented scale correct at custom counts");
+
+
+/* ---- open-data batches 1-3 layers --------------------------------- */
+const liveplusJs = fs.readFileSync(path.join(root, "js/liveplus.js"), "utf8");
+for (const id of ["traffic-speed","rainfall-nowcast","licensed-restaurants","fehd-facilities","cycle-hiking","flights","tide-beach","water-suspension","traffic-cameras","carpark-vacancy","roadworks"]) {
+  check(liveplusJs.includes(`id: "${id}"`), `open-data layer present: ${id}`);
+}
+check(liveplusJs.includes("portal.csdi.gov.hk") && liveplusJs.includes("sampleEven"),
+  "CSDI layers paged/sampled for performance");
+check(liveplusJs.includes("唔扮格點") && liveplusJs.includes("上一日歷史"),
+  "rainfall fallback and flight history labelled honestly");
+const headersTxt = fs.readFileSync(path.join(root, "_headers"), "utf8");
+check(headersTxt.includes("https://portal.csdi.gov.hk") && headersTxt.includes("https://www.hongkongairport.com"),
+  "CSP allows CSDI and airport origins");
+const openDataDoc = fs.readFileSync(path.join(root, "docs/open-data.md"), "utf8");
+check(openDataDoc.includes("Licensed restaurants") && openDataDoc.includes("gridded rainfall"),
+  "docs/open-data.md updated with new batches");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);
