@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226p";
+} from "./data.js?v=20261226q";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226p";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226p";
+} from "./land.js?v=20261226q";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226q";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, isSpecialPlace, placeOpenAt, typesForActivity,
-} from "./opendata.js?v=20261226p";
+} from "./opendata.js?v=20261226q";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226p";
+} from "./details.js?v=20261226q";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226p";
+} from "./household.js?v=20261226q";
 
 function mulberry32(seed) {
   return function rand() {
@@ -2052,6 +2052,14 @@ export class PulseEngine {
     if (agent.role === "cleaning" && h >= 4 && h < 7) return "清晨掃街／收垃圾";
     if (agent.role === "construction" && h >= 8 && h < 18) return pick(["地盤工作", "紮棚／吊運", "地盤午膳"]);
     if (agent.role === "gig" && ((h >= 11.5 && h < 14) || (h >= 18 && h < 21))) return "外賣高峰送餐";
+    if (/補習社/.test(String(settled.place))) return pick(["上補習班", "做補習功課", "等家長接放學"]);
+    if (/接放學/.test(String(settled.place))) return "校門等小朋友放學";
+    if (/夜市|廟街/.test(String(settled.place))) return pick(["行夜市", "排隊買串燒", "食宵夜小食", "睇檔口熱鬧"]);
+    if (/倒數/.test(String(settled.place))) return pick(["等除夕倒數", "影維港夜景", "同朋友等煙花"]);
+    if (/凌晨落貨/.test(String(settled.place))) return pick(["凌晨落貨", "開檔準備", "搬食材入街市"]);
+    if (settled.activity === "shop" && h >= 7 && h < 11 && roll < 0.35) return "街市排隊買餸";
+    if (settled.activity === "meals" && h >= 12 && h < 14 && !atHome && roll < 0.35) return "茶餐廳排隊等位";
+    if (this.world.rain && ["leisure", "outing", "exercise"].includes(settled.activity)) return "落雨轉去室內避雨";
     if (agent.role === "catering" && h >= 5 && h < 8) return "茶餐廳開檔／焗包";
     if (day === 6 && h >= 8 && h < 13 && settled.activity === "leisure" && roll < 0.08) return "賣旗籌款";
     if (agent.role === "retiree" && h >= 6 && h < 10 && settled.activity === "exercise" && roll < 0.1) return "晨運／執紙皮回收";
@@ -2185,6 +2193,7 @@ export class PulseEngine {
       || this.maybeNightLife(agent, h, base)
       || this.maybeCityLife(agent, date, h, rest, base)
       || this.maybeRealism(agent, date, h, rest, base)
+      || this.maybeVitality(agent, date, h, rest, base)
       || this.maybeErrand(agent, h, rest, base)
       || base;
     return this.maybeCompanion(agent, date, h, rest, intent);
@@ -2507,6 +2516,69 @@ export class PulseEngine {
         ? this.spot(agent.mallPos, "shop", `${agent.mall}出糧購物`)
         : this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 96),
           "meals", `${agent.homeName}出糧食好啲`);
+    }
+    return null;
+  }
+
+  // City vitality flows (owner-approved 2026-12-25, labelled model
+  // estimates): school dismissal into tutoring, market and cha
+  // chaan teng queues by hour, night-market supper, dawn logistics
+  // for awake shift workers, festival countdown crowds. Only
+  // replaces idle/leisure time, small shares, never work/school/
+  // sleep, so activity targets hold. Weather reactions live in
+  // maybeRealism + subActivityFor (instant, same replan tick).
+  maybeVitality(agent, date, h, rest, base) {
+    if (!base || ["sleep", "work", "school", "shelter", "commute", "wait"].includes(base.activity)) return null;
+    const month = date.getMonth() + 1, dom = date.getDate();
+    // New Year's Eve countdown: harbourfront crowds from 20:00.
+    if (month === 12 && dom === 31 && h >= 20 && agent.age >= 12
+      && this.dayHash(agent, 990) < 0.05) {
+      return this.spot(this.nudge(agent, 22.293, 114.169, 0.008, 88),
+        "outing", "尖沙咀海旁除夕倒數");
+    }
+    // School dismissal -> tutoring centre / interest class (weekday
+    // afternoons, school term only); parents wait outside.
+    if (!rest && !this.isSchoolBreak() && !this.isPublicHoliday()) {
+      if (["primary", "secondary"].includes(agent.role) && h >= 15.5 && h < 19.5
+        && ["home", "leisure", "chores"].includes(base.activity)
+        && this.dayHash(agent, 991) < 0.14) {
+        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 89),
+          "school", `${agent.homeName}補習社`);
+      }
+      if (agent.hasKids && h >= 15 && h < 17.5
+        && ["home", "chores", "leisure"].includes(base.activity)
+        && this.dayHash(agent, 992) < 0.08) {
+        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 90),
+          "outing", `${agent.homeName}校門接放學`);
+      }
+    }
+    // Morning wet-market queue / lunch cha chaan teng queue: people
+    // already shopping or eating out join the hour's queue.
+    if (base.activity === "shop" && h >= 7 && h < 11 && agent.age >= 25
+      && this.dayHash(agent, 993) < 0.25) {
+      return this.spot(agent.marketPos, "shop", `${agent.market}（朝早排隊買餸）`);
+    }
+    if (["home", "chores", "leisure"].includes(base.activity) && h >= 12 && h < 13.8
+      && agent.age >= 18 && this.dayHash(agent, 994) < 0.05) {
+      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 91),
+        "meals", `${agent.homeName}茶餐廳（午市排隊等位）`);
+    }
+    // Night market / supper: Temple Street and neighbourhood dai
+    // pai dong stalls, 21:00-01:00, adults already out or idle.
+    if ((h >= 21 || h < 1) && agent.age >= 18
+      && ["home", "leisure", "nightlife", "meals"].includes(base.activity)
+      && this.dayHash(agent, 995) < 0.035) {
+      const temple = this.dayHash(agent, 996) < 0.4;
+      return temple
+        ? this.spot(this.nudge(agent, 22.306, 114.17, 0.005, 92), "meals", "廟街夜市宵夜")
+        : this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 93),
+          "meals", `${agent.homeName}大排檔宵夜`);
+    }
+    // Dawn logistics: awake catering/driver/gig/cleaning workers
+    // stocking markets and bakeries before the city wakes.
+    if (h >= 3 && h < 6.5 && ["catering", "driver", "gig", "cleaning"].includes(agent.role)
+      && ["leisure", "shop", "meals", "outing"].includes(base.activity)) {
+      return this.spot(agent.marketPos, "work", `${agent.market}凌晨落貨／開檔`);
     }
     return null;
   }
