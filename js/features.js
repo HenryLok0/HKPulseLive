@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226g";
-import { APP_VERSION } from "./reliability.js?v=20261226g";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226h";
+import { APP_VERSION } from "./reliability.js?v=20261226h";
 
 export { APP_VERSION };
 
@@ -55,6 +55,12 @@ const STR = {
 };
 
 const CHANGELOG = [
+  {
+    version: "20261226h", date: "2026-12-25",
+    items: [
+      "修復要轉兩次車以上嘅港鐵行程：市民而家會上到真列車，唔再喺月台等一班唔存在嘅車；舊巴士／小巴／輕鐵／渡輪後備路線冇真車服務嗰陣亦唔會再派市民去等",
+    ],
+  },
   {
     version: "20261226g", date: "2026-12-25",
     items: [
