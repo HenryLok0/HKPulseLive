@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226u";
-import { APP_VERSION, uiLang } from "./reliability.js?v=20261226u";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226v";
+import { APP_VERSION, uiLang } from "./reliability.js?v=20261226v";
 
 export { APP_VERSION };
 
@@ -20,7 +20,7 @@ const STR = {
     reducedMotion: "減少動態效果", basemap: "底圖", basemapDark: "暗色（黑白）", basemapColour: "彩色", normal: "正常", large: "大", xlarge: "特大",
     earlier: "今日朝早繁忙時間", tomorrow: "聽日同一時間", weekend: "嚟緊週末", holiday: "下一個公眾假期",
     districtA: "地區 A", districtB: "地區 B", whatsNew: "有咩新",
-    updateReady: "有新版本，撳呢度更新", scenarioBanner: "模擬情境進行中", github: "GitHub 項目",
+    updateReady: "有新版本，撳呢度更新", scenarioBanner: "模擬情境進行中", github: "GitHub 項目", hkPopLive: "HKPopLive · 香港人口即時估算",
     layers: "圖層", layerPeople: "市民", layerVehicles: "交通工具", layerLabels: "車輛標籤", layerRail: "港鐵／輕鐵路綫", showLayers: "顯示圖層",
     citizenTier: "模擬市民數量", customCitizens: "自訂數量（最少 3,000，唔設上限）", customApply: "套用", customInvalid: "請輸入最少 3,000 嘅整數，唔設上限。", customWarn: "數量多過 20,000 載入同耗電會增加；多過 50,000 可能明顯卡頓；多過 100,000 可能用好多記憶體。", customConfirm: "呢個數量效能需求好高，可能 lag、耗電甚至當機。確定套用？", tierAuto: "自動（按裝置同流暢度）", balanced: "平衡顯示（市民按代表人口、車輛按載客量加權）", battery: "慳電模式（每秒 20 格，重新載入）", lowEnd: "低階裝置模式（減少市民同特效，重新載入）", sound: "環境聲", resetPrefs: "重設所有偏好", resetDone: "已重設，重新載入中…", reloadNote: "市民數量、慳電同低階模式改咗會重新載入，時間同視角會保留。",
   },
@@ -34,7 +34,7 @@ const STR = {
     reducedMotion: "减少动态效果", basemap: "底图", basemapDark: "暗色（黑白）", basemapColour: "彩色", normal: "正常", large: "大", xlarge: "特大",
     earlier: "今天早上繁忙时间", tomorrow: "明天同一时间", weekend: "即将到来的周末", holiday: "下一个公众假期",
     districtA: "地区 A", districtB: "地区 B", whatsNew: "有什么新",
-    updateReady: "有新版本，点这里更新", scenarioBanner: "模拟情景进行中", github: "GitHub 项目",
+    updateReady: "有新版本，点这里更新", scenarioBanner: "模拟情景进行中", github: "GitHub 项目", hkPopLive: "HKPopLive · 香港人口实时估算",
     layers: "图层", layerPeople: "市民", layerVehicles: "交通工具", layerLabels: "车辆标签", layerRail: "港铁／轻铁线路", showLayers: "显示图层",
     citizenTier: "模拟市民数量", customCitizens: "自定义数量（最少 3,000，不设上限）", customApply: "应用", customInvalid: "请输入最少 3,000 的整数，不设上限。", customWarn: "数量超过 20,000 载入和耗电会增加；超过 50,000 可能明显卡顿；超过 100,000 可能占用大量内存。", customConfirm: "这个数量效能需求很高，可能卡顿、耗电甚至崩溃。确定应用？", tierAuto: "自动（按设备和流畅度）", balanced: "平衡显示（市民按代表人口、车辆按载客量加权）", battery: "省电模式（每秒 20 格，重新载入）", lowEnd: "低阶设备模式（减少市民和特效，重新载入）", sound: "环境声", resetPrefs: "重设所有偏好", resetDone: "已重设，重新载入中…", reloadNote: "市民数量、省电和低阶模式更改后会重新载入，时间和视角会保留。",
   },
@@ -48,13 +48,16 @@ const STR = {
     reducedMotion: "Reduce motion", basemap: "Basemap", basemapDark: "Dark (black & white)", basemapColour: "Colour", normal: "Normal", large: "Large", xlarge: "Extra large",
     earlier: "This morning's rush hour", tomorrow: "Tomorrow, same time", weekend: "Coming weekend", holiday: "Next public holiday",
     districtA: "District A", districtB: "District B", whatsNew: "What's new",
-    updateReady: "Update available — tap to refresh", scenarioBanner: "Simulated scenario active", github: "GitHub repository",
+    updateReady: "Update available — tap to refresh", scenarioBanner: "Simulated scenario active", github: "GitHub repository", hkPopLive: "HKPopLive · Hong Kong population live estimate",
     layers: "Layers", layerPeople: "Citizens", layerVehicles: "Vehicles", layerLabels: "Vehicle labels", layerRail: "MTR / Light Rail lines", showLayers: "Show layers",
     citizenTier: "Simulated citizens", customCitizens: "Custom count (minimum 3,000, no maximum)", customApply: "Apply", customInvalid: "Enter a whole number of at least 3,000; there is no maximum.", customWarn: "Above 20,000 loading and battery use rise; above 50,000 may lag noticeably; above 100,000 may use a lot of memory.", customConfirm: "This count is very demanding and may lag, drain battery or crash. Apply anyway?", tierAuto: "Auto (by device and smoothness)", balanced: "Balanced display (citizens by represented population, vehicles by passengers)", battery: "Battery saver (20 fps, reloads)", lowEnd: "Low-end device mode (fewer citizens/effects, reloads)", sound: "Ambient sound", resetPrefs: "Reset all preferences", resetDone: "Reset — reloading…", reloadNote: "Citizen count, battery saver and low-end changes reload the page; time and view are kept.",
   },
 };
 
 const CHANGELOG = [
+  { version: "20261226v", date: "2026-12-25", items: [
+    "關於頁加姊妹網站連結：HKPopLive 香港人口即時估算，撳入去睇全港人口即時估計同年齡分佈",
+  ] },
   { version: "20261226u", date: "2026-12-25", items: [
     "撳車輛睇到車上代表乘客：乘客總數同載荷之外，列出最多 6 位真係喺車上嘅模擬市民名同目的地，撳入去睇市民卡；緊急車輛唔列人",
     "天氣如果情境互斥：黃雨、紅雨、黑雨只可以揀一個，風球訊號只可以揀一個（雨同風可以同時有，同真實警告一樣）",

@@ -1,19 +1,19 @@
-import { uiLang } from "./reliability.js?v=20261226u";
+import { uiLang } from "./reliability.js?v=20261226v";
 /* Map, heatmap, MTR lines, and canvas particle overlay. */
 
-import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226u";
-import { isLand } from "./land.js?v=20261226u";
-import { registry as openRegistry } from "./opendata.js?v=20261226u";
-import { tunnelAlignments } from "./roads.js?v=20261226u";
+import { ACTIVITIES, DISTRICTS, FERRY_ROUTES, FERRY_TERMINALS, STATIONS, MTR_LINES, mtrPaths, walkToStopLabel } from "./data.js?v=20261226v";
+import { isLand } from "./land.js?v=20261226v";
+import { registry as openRegistry } from "./opendata.js?v=20261226v";
+import { tunnelAlignments } from "./roads.js?v=20261226v";
 import {
   carriedItem, clothingCue, festivalOn, officeLitShare, pedestrianFlow,
   queueLength, seaWeather, stationCrowding,
-} from "./details.js?v=20261226u";
+} from "./details.js?v=20261226v";
 import {
   AdaptiveQuality, densityCells, deviceClass, dprCap, frameDue,
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS,
-} from "./perf.js?v=20261226u";
+} from "./perf.js?v=20261226v";
 
 const MAPLIBRE_JS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js";
 const MAPLIBRE_CSS = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css";
