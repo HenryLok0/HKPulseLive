@@ -271,3 +271,94 @@ export function similarityTransform(a0, b0, a1, b1) {
     f: a1.y - (b * a0.x + a * a0.y),
   };
 }
+
+// Global frame governor: tick, canvas draw, background citizen
+// generation, household formation, deferred place merging, stats and
+// live panels used to each own an independent slice budget. At
+// 25,000 citizens those slices could still add up to a permanently
+// saturated main thread -- the clock advanced in occasional frames
+// while the map appeared frozen. One shared pressure level now
+// shrinks every optional slice and stretches every repaint interval
+// together, and known-heavy combinations (large target population +
+// background spawn + fast-forward) start throttled before the first
+// long frame instead of waiting for FPS collapse.
+export function frameBudgets({
+  pressure = 0, agents = 0, targetAgents = agents,
+  speed = 1, background = false, device = "desktop",
+} = {}) {
+  const loadLevel = (targetAgents > 20000 ? 1 : 0)
+    + (background && targetAgents > 20000 ? 1 : 0)
+    + (speed >= 600 ? 1 : 0)
+    + (speed >= 600 && background ? 1 : 0);
+  const level = Math.max(0, Math.min(3, Math.max(pressure, loadLevel >= 3 ? 2 : loadLevel >= 2 ? 1 : 0)));
+  const table = [
+    { tickMs: device === "phone" ? 50 : 34, drawMs: DRAW_MS[device] || 0,
+      tickBudgetMs: 10, vehicleBudgetMs: 5, planBudgetMs: 6,
+      agentScanMax: 6000, vehicleScanMax: 3500,
+      backgroundSliceMs: 6, backgroundPaceMs: targetAgents > 20000 ? 24 : 0,
+      heatMs: 900, statsMs: 5000, decor: true },
+    { tickMs: 40, drawMs: 34, tickBudgetMs: 8, vehicleBudgetMs: 4,
+      planBudgetMs: 4, agentScanMax: 3500, vehicleScanMax: 2200,
+      backgroundSliceMs: 4, backgroundPaceMs: 40,
+      heatMs: 1800, statsMs: 5000, decor: false },
+    { tickMs: 50, drawMs: 50, tickBudgetMs: 6, vehicleBudgetMs: 3,
+      planBudgetMs: 3, agentScanMax: 2200, vehicleScanMax: 1400,
+      backgroundSliceMs: 3, backgroundPaceMs: 64,
+      heatMs: 3600, statsMs: 10000, decor: false },
+    { tickMs: 67, drawMs: 100, tickBudgetMs: 4, vehicleBudgetMs: 2,
+      planBudgetMs: 2, agentScanMax: 1200, vehicleScanMax: 800,
+      backgroundSliceMs: 2, backgroundPaceMs: 100,
+      heatMs: 7200, statsMs: 15000, decor: false },
+  ];
+  return { level, ...table[level] };
+}
+
+export class FrameGovernor {
+  constructor() {
+    this.pressure = 0;
+    this.frameEmaMs = 16.7;
+    this.workEmaMs = 4;
+    this.badFrames = 0;
+    this.goodFrames = 0;
+  }
+
+  // frameMs is the real rAF interval (never capped at 50ms: a 500ms
+  // stall must register as a stall), workMs is main-thread time the
+  // previous loop body actually consumed.
+  sample(frameMs, workMs = 0) {
+    if (Number.isFinite(frameMs) && frameMs > 0) {
+      const capped = Math.min(1000, frameMs);
+      this.frameEmaMs = this.frameEmaMs * 0.82 + capped * 0.18;
+    }
+    if (Number.isFinite(workMs) && workMs >= 0) {
+      this.workEmaMs = this.workEmaMs * 0.82 + Math.min(1000, workMs) * 0.18;
+    }
+    const severe = this.frameEmaMs > 66 || this.workEmaMs > 24;
+    const bad = this.frameEmaMs > 34 || this.workEmaMs > 14;
+    const strained = this.frameEmaMs > 22 || this.workEmaMs > 10;
+    if (severe || bad || strained) {
+      this.badFrames += severe ? 3 : bad ? 2 : 1;
+      this.goodFrames = 0;
+      const wanted = severe ? 3 : bad ? 2 : 1;
+      if (this.badFrames >= 3) {
+        this.pressure = Math.max(this.pressure, wanted);
+        this.badFrames = 0;
+      }
+    } else if (this.frameEmaMs < 19 && this.workEmaMs < 8) {
+      this.goodFrames += 1;
+      this.badFrames = 0;
+      if (this.goodFrames >= 90 && this.pressure > 0) {
+        this.pressure -= 1;
+        this.goodFrames = 0;
+      }
+    } else {
+      this.badFrames = 0;
+      this.goodFrames = 0;
+    }
+    return this.pressure;
+  }
+
+  budgets(options = {}) {
+    return frameBudgets({ ...options, pressure: this.pressure });
+  }
+}
