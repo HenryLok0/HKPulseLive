@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226q";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226s";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226q";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226q";
-import { PulseRenderer } from "./render.js?v=20261226q";
-import { loadLand } from "./land.js?v=20261226q";
-import { loadRoads } from "./roads.js?v=20261226q";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226q";
+} from "./apis.js?v=20261226s";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226s";
+import { PulseRenderer } from "./render.js?v=20261226s";
+import { loadLand } from "./land.js?v=20261226s";
+import { loadRoads } from "./roads.js?v=20261226s";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226s";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226q"),
-      import("./plus.js?v=20261226q"),
+      import("./features.js?v=20261226s"),
+      import("./plus.js?v=20261226s"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -60,21 +60,21 @@ function parseShareParams() {
 }
 import {
   carriedItem, citizenDetailNote, cityMomentAlbum, clothingCue, companionTogether, festivalOn,
-  habitLabel, innerVoice, liveliness,
+  emotionState, habitLabel, innerVoice, liveliness, relationshipWeb, shopRhythmAt, spendingRhythm,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226q";
-import { relationBetween } from "./household.js?v=20261226q";
+} from "./details.js?v=20261226s";
+import { relationBetween } from "./household.js?v=20261226s";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226q";
+} from "./reliability.js?v=20261226s";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226q";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226q";
+import { initApp9, loadingWords } from "./app9.js?v=20261226s";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226s";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -828,6 +828,8 @@ function showPerson(agent) {
     event: (engine.eventsToday ? engine.eventsToday() : [])[0] || null,
   });
   const habitsLine = (agent.habits || []).map((id) => habitLabel(id)).join("、");
+  const emotion = emotionState(agent, engine.world, hourNow, uiLang());
+  const shopRhythm = shopRhythmAt(hourNow, uiLang());
   const members = engine.householdMembers ? engine.householdMembers(agent) : [];
   const companion = engine.companionOf ? engine.companionOf(agent) : null;
   // Relations are shown relative to the selected citizen, computed
@@ -912,6 +914,10 @@ function showPerson(agent) {
       <div class="facts">
         ${factRow("日常", `${escapeHtml(traitLine(agent))} · ${escapeHtml(engine.ritualFor(agent))}`)}
         ${habitsLine ? factRow("個人習慣", escapeHtml(habitsLine)) : ""}
+        ${factRow("情緒", escapeHtml(emotion.label + (emotion.note ? ` · ${emotion.note}` : "")))}
+        ${factRow("關係網", escapeHtml(relationshipWeb(agent, members, companion, uiLang())))}
+        ${factRow("消費節奏", escapeHtml(spendingRhythm(agent, engine.simTime, uiLang())))}
+        ${factRow("街坊小店", escapeHtml(`而家開緊：${shopRhythm.open.join("、") || "便利店"}${shopRhythm.closingSoon.length ? ` · 就快收：${shopRhythm.closingSoon.join("、")}` : ""}（典型時間，模型估計）`))}
         ${cloth ? factRow("衣着", escapeHtml(cloth.label)) : ""}
         ${carried ? factRow("攜帶", escapeHtml(carried.label)) : ""}
       </div>
