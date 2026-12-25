@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226i";
-import { APP_VERSION } from "./reliability.js?v=20261226i";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226j";
+import { APP_VERSION } from "./reliability.js?v=20261226j";
 
 export { APP_VERSION };
 
@@ -56,7 +56,13 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261226i", date: "2026-12-25",
+    version: "20261226j", date: "2026-12-25",
+    items: [
+      "市民小動作加多啲、更生動：等車、乘車、步行、屋企、返工、返學、買嘢、食飯、運動同夜生活都有更多香港日常動作，按職業、時間同天氣揀，每約 45 分鐘輪換，市民卡同即時列表三語顯示",
+    ],
+  },
+  {
+    version: "20261226j", date: "2026-12-25",
     items: [
       "活動分佈副標題簡化做模擬時間同全港代表人數，數字每 5 秒即時更新",
     ],
