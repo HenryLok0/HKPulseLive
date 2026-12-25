@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261226v").catch(() => ({}));
+    await import("../js/render.js?v=20261226w").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226v").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226w").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -431,6 +431,15 @@ check(appJs.includes("validCitizenCount(shareParams.tier)"),
   "share link carries custom citizen count");
 check(Math.round(7530000 / 30000) === 251 && Math.round(7530000 / 3000) === 2510,
   "represented scale correct at custom counts");
+check(appJs.includes("HUGE_CITIZENS = 200000")
+  && appJs.includes("recoverHugeCitizenCount(agentCountForQuality())")
+  && appJs.includes("armHugeCitizenCount(value)")
+  && appJs.includes('localStorage.setItem("hkpulse-quality", "auto")'),
+  "stored huge citizen count recovers instead of freezing every reopen");
+check(appJs.includes("Math.min(shareCount, HUGE_CITIZENS)"),
+  "desktop share link cannot force an unbounded citizen count");
+check(featuresJs.includes("hkpulse-huge-count-armed"),
+  "settings fallback arms one explicit huge-count attempt");
 
 
 /* ---- open-data batches 1-3 layers --------------------------------- */

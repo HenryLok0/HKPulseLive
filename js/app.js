@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226v";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226w";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226v";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226v";
-import { PulseRenderer } from "./render.js?v=20261226v";
-import { loadLand } from "./land.js?v=20261226v";
-import { loadRoads } from "./roads.js?v=20261226v";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226v";
+} from "./apis.js?v=20261226w";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226w";
+import { PulseRenderer } from "./render.js?v=20261226w";
+import { loadLand } from "./land.js?v=20261226w";
+import { loadRoads } from "./roads.js?v=20261226w";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226w";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226v"),
-      import("./plus.js?v=20261226v"),
+      import("./features.js?v=20261226w"),
+      import("./plus.js?v=20261226w"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   emotionState, habitLabel, innerVoice, liveliness, relationshipWeb, shopRhythmAt, spendingRhythm,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226v";
-import { relationBetween } from "./household.js?v=20261226v";
+} from "./details.js?v=20261226w";
+import { relationBetween } from "./household.js?v=20261226w";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226v";
+} from "./reliability.js?v=20261226w";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226v";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226v";
+import { initApp9, loadingWords } from "./app9.js?v=20261226w";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226w";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -2173,6 +2173,7 @@ function bindUi() {
   $("togHeat").onchange = (e) => { renderer.showHeat = e.target.checked; renderer.updateHeat(); };
   const qSel = $("qualitySelect");
   const applyCitizenCount = (value) => {
+    armHugeCitizenCount(value);
     localStorage.setItem("hkpulse-quality", String(value));
     sessionStorage.removeItem("hkpulse-auto-tier");
     saveResumeState();
@@ -2616,9 +2617,48 @@ function nextPaint() {
 
 const QUALITY_TIERS = [3000, 4000, 5000, 6000, 8000, 10000, 12000, 15000, 20000];
 const MIN_CITIZENS = 3000; // custom counts: minimum 3,000, no maximum
+// Counts above this can saturate the main thread while background
+// spawning (tick/render/stats all scale with agents present), so a
+// stored huge count must never trap every later visit in the same
+// freeze. An explicit apply arms exactly one attempt for the reload
+// it triggers; an unarmed stored huge count (including one saved by
+// an older version, e.g. 7,000,000) recovers to the device tier.
+const HUGE_CITIZENS = 200000;
+const HUGE_ARMED_KEY = "hkpulse-huge-count-armed";
+const HUGE_PENDING_KEY = "hkpulse-huge-count-pending";
 function validCitizenCount(v) {
   const n = Math.floor(Number(v));
   return Number.isSafeInteger(n) && n >= MIN_CITIZENS ? n : null;
+}
+function armHugeCitizenCount(value) {
+  const n = validCitizenCount(value);
+  try {
+    if (n && n > HUGE_CITIZENS) sessionStorage.setItem(HUGE_ARMED_KEY, String(n));
+    else sessionStorage.removeItem(HUGE_ARMED_KEY);
+  } catch { /* private mode: boot recovery still protects reopening */ }
+}
+function recoverHugeCitizenCount(requested) {
+  const n = validCitizenCount(requested);
+  if (!n || n <= HUGE_CITIZENS) {
+    try { localStorage.removeItem(HUGE_PENDING_KEY); } catch { /* ignore */ }
+    return { count: requested, recovered: null };
+  }
+  let armed = false;
+  try {
+    armed = sessionStorage.getItem(HUGE_ARMED_KEY) === String(n);
+    if (armed) sessionStorage.removeItem(HUGE_ARMED_KEY);
+  } catch { /* ignore */ }
+  if (armed) {
+    try { localStorage.setItem(HUGE_PENDING_KEY, String(n)); } catch { /* ignore */ }
+    return { count: n, recovered: null };
+  }
+  try {
+    localStorage.setItem("hkpulse-quality", "auto");
+    localStorage.removeItem(HUGE_PENDING_KEY);
+  } catch { /* ignore */ }
+  let lowEnd = false;
+  try { lowEnd = localStorage.getItem("hkpulse-lowend") === "1"; } catch { /* ignore */ }
+  return { count: lowEnd ? MIN_CITIZENS : autoTier(), recovered: n };
 }
 function citizenCountWarning(n) {
   if (!validCitizenCount(n)) return "最少 3,000 位，唔設上限。";
@@ -2731,10 +2771,15 @@ async function boot() {
     const shareCount = validCitizenCount(shareParams.tier);
     const shareTier = shareCount
       ? (isPhone() ? Math.min(shareCount, 5000)
-        : isTablet() ? Math.min(shareCount, 8000) : shareCount) : null;
+        : isTablet() ? Math.min(shareCount, 8000)
+          : Math.min(shareCount, HUGE_CITIZENS)) : null;
+    const bootCount = shareTier != null
+      ? { count: shareTier, recovered: null }
+      : recoverHugeCitizenCount(agentCountForQuality());
+    state.recoveredHugeCount = bootCount.recovered;
     engine = new PulseEngine({ deferSpawn: true, mobilePerf: device() !== "desktop",
       firstBatch: isPhone() ? 600 : isTablet() ? 900 : 2000,
-      agentCount: shareTier ?? agentCountForQuality(),
+      agentCount: bootCount.count,
       seed: shareParams.seed ?? undefined });
     // Map first: basemap tiles load/show while citizens generate;
     // overlay shrinks to a corner card instead of covering the city.
@@ -2829,10 +2874,25 @@ async function boot() {
     await new Promise((resolve) => setTimeout(resolve, 150));
     $("loadingOverlay").classList.add("hidden");
     requestAnimationFrame(loop);
+    if (state.recoveredHugeCount) {
+      const lang = uiLang?.() || "zh-HK";
+      const n = state.recoveredHugeCount.toLocaleString();
+      const toast = document.createElement("button");
+      toast.type = "button"; toast.className = "update-toast"; toast.id = "hugeCountRecoveryToast";
+      toast.textContent = lang === "en"
+        ? `Recovered from ${n} citizens to the device tier so the city can move again`
+        : lang === "zh-CN"
+          ? `已由 ${n} 位市民恢复至装置档位，城市可以再次运作`
+          : `已由 ${n} 位市民回復至裝置檔位，城市可以再次郁動`;
+      toast.onclick = () => toast.remove();
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 20000);
+    }
     // First-use intro only; returning users are never blocked.
     setTimeout(maybeShowOnboarding, isPhone() ? 4000 : 600); // phone: after first-seconds spawn
     if (engine.agents.length < total) setBgProgress(engine.agents.length / total, "background-create", engine.agents.length, total);
     spawnDone.then(() => {
+      try { localStorage.removeItem(HUGE_PENDING_KEY); } catch { /* ignore */ }
       state.statsBlendFrom = state.spawnStatsSnapshot; state.statsBlendAt = Date.now();
       state.spawnStatsSnapshot = null; // resume live 5s, blended over 30s
       setBgProgress(1, "done", engine.agents.length, total);

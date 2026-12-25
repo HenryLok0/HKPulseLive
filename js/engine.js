@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226v";
+} from "./data.js?v=20261226w";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226v";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226v";
+} from "./land.js?v=20261226w";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226w";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, isSpecialPlace, placeOpenAt, typesForActivity,
-} from "./opendata.js?v=20261226v";
+} from "./opendata.js?v=20261226w";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226v";
+} from "./details.js?v=20261226w";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226v";
+} from "./household.js?v=20261226w";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1175,10 +1175,10 @@ export class PulseEngine {
     // Time-sliced batches: work for ~12 ms, then yield a frame so the
     // progress bar paints. Fast devices finish in far fewer frames than a
     // fixed batch size, slow devices still stay responsive.
-    const runSliced = async (total, work, report) => {
+    const runSliced = async (total, work, report, paceMs = 0) => {
       let i = 0;
       while (i < total) {
-        const deadline = performance.now() + (this.mobilePerf ? 9 : 12);
+        const deadline = performance.now() + (paceMs ? 6 : this.mobilePerf ? 9 : 12);
         while (i < total) {
           const stop = Math.min(total, i + (this.mobilePerf ? 8 : 32)); // one plan can spike; check deadline often
           for (; i < stop; i += 1) work(i);
@@ -1186,18 +1186,25 @@ export class PulseEngine {
         }
         report(i / total);
         if (i < total) {
-          // Let the progress bar paint before the next slice.
-          await new Promise((resolve) => (globalThis.requestAnimationFrame || ((fn)=>setTimeout(fn,0)))(resolve));
+          // Let the progress bar paint before the next slice. Huge
+          // background spawns pace themselves with a real timer gap:
+          // rAF-only yielding still let creation compete with tick,
+          // render and input every frame until the city froze.
+          if (paceMs) await new Promise((resolve) => setTimeout(resolve, paceMs));
+          else await new Promise((resolve) => (globalThis.requestAnimationFrame || ((fn)=>setTimeout(fn,0)))(resolve));
         }
       }
     };
+    const backgroundPaceMs = count > 100000 ? 40 : 0;
     const createRange = async (from, to, base, span, stage) => {
       await runSliced(to - from, (j) => this.agents.push(this.createAgent(order[from + j])),
-        (frac) => onProgress(base + frac * span, stage, this.agents.length, count));
+        (frac) => onProgress(base + frac * span, stage, this.agents.length, count),
+        stage.startsWith("background") ? backgroundPaceMs : 0);
     };
     const planRange = async (from, to, base, span, stage) => {
       await runSliced(to - from, (j) => this.plan(this.agents[from + j], true),
-        (frac) => onProgress(base + frac * span, stage, from + Math.round(frac*(to-from)), count));
+        (frac) => onProgress(base + frac * span, stage, from + Math.round(frac*(to-from)), count),
+        stage.startsWith("background") ? backgroundPaceMs : 0);
     };
     await createRange(0, firstBatch, 0, 0.6 * firstBatch / count, "create");
     // Staged finish with yields: households/companions/fleet used to

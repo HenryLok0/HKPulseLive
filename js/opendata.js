@@ -12,9 +12,9 @@
  * standing at home or on a hillside.
  */
 
-import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261226v";
+import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261226w";
 
-const VERSION = "20261226v";
+const VERSION = "20261226w";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
