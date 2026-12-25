@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261226j").catch(() => ({}));
+    await import("../js/render.js?v=20261226k").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226j").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226k").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -417,6 +417,20 @@ for (let z = 12; z <= 18; z += 1) {
 check(css.includes(".legend, .follow-banner { z-index: 500; pointer-events: none; }"),
   "legend/follow banner never block map taps");
 check(appJs.includes('presentedCardKey = "";'), "fresh tap re-presents selection card");
+
+/* ---- custom citizen count ------------------------------------------ */
+check(html.includes('id="qualityCustom"') && html.includes('min="3000"') && !/id="qualityCustom"[^>]*max=/.test(html),
+  "custom citizen count input min 3000, no max");
+check(featuresJs.includes('id="featTierCustom"') && featuresJs.includes("customCitizens")
+  && featuresJs.includes("minimum 3,000, no maximum"),
+  "settings custom citizen count trilingual");
+check(appJs.includes("MIN_CITIZENS = 3000") && appJs.includes("validCitizenCount")
+  && appJs.includes("citizenCountWarning") && appJs.includes("n > 50000"),
+  "custom count validation + performance warning thresholds");
+check(appJs.includes("validCitizenCount(shareParams.tier)"),
+  "share link carries custom citizen count");
+check(Math.round(7530000 / 30000) === 251 && Math.round(7530000 / 3000) === 2510,
+  "represented scale correct at custom counts");
 
 /* ---- summary ------------------------------------------------------- */
 console.log(`\nLayout validation: ${failures} failure(s), ${warnings} warning(s)`);

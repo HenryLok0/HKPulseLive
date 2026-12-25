@@ -15,7 +15,7 @@ import {
   gestureBudget, gestureRedrawDue, isPhoneLike, markerBudget,
   selectMarkers, similarityTransform, DRAW_MS, PHONE_DRAW_MS,
   PHONE_TICK_MS, TICK_MS,
-} from "../js/perf.js?v=20261226j";
+} from "../js/perf.js?v=20261226k";
 
 let failures = 0;
 const check = (cond, msg) => {
@@ -227,7 +227,7 @@ check(DRAW_MS.phone === 34 && DRAW_MS.tablet === 34 && DRAW_MS.desktop === 0, "p
 
 // 3D occlusion ghosting budget: building queries throttled + capped.
 {
-  const { occlusionBudget } = await import("../js/render.js?v=20261226j").catch(() => ({}));
+  const { occlusionBudget } = await import("../js/render.js?v=20261226k").catch(() => ({}));
   check(typeof occlusionBudget === "function", "occlusion budget exported");
   if (occlusionBudget) {
     const phone = occlusionBudget(true, false, 0);
@@ -242,6 +242,12 @@ check(DRAW_MS.phone === 34 && DRAW_MS.tablet === 34 && DRAW_MS.desktop === 0, "p
     "occlusion refresh throttled by interval, cached between refreshes");
 }
 
+{
+  const root5 = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const app5 = fs.readFileSync(path.join(root5, "js/app.js"), "utf8");
+  check(app5.includes("citizenCountWarning") && app5.includes("100000"),
+    "high custom citizen counts warn about performance/memory");
+}
 console.log(`\nPerf validation: ${failures} failure(s)`);
 if (failures) process.exit(1);
 console.log("PASS");

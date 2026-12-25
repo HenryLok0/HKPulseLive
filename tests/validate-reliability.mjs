@@ -18,7 +18,7 @@ import {
   markOnboardingDone, minPaletteDistance, onboardingStepText,
   readErrorLog, sanitiseErrorText, shouldOfferInstall,
   shouldShowOnboarding,
-} from "../js/reliability.js?v=20261226j";
+} from "../js/reliability.js?v=20261226k";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");

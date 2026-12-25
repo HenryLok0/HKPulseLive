@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226j";
-import { APP_VERSION } from "./reliability.js?v=20261226j";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226k";
+import { APP_VERSION } from "./reliability.js?v=20261226k";
 
 export { APP_VERSION };
 
@@ -22,7 +22,7 @@ const STR = {
     districtA: "地區 A", districtB: "地區 B", whatsNew: "有咩新",
     updateReady: "有新版本，撳呢度更新", scenarioBanner: "模擬情境進行中", github: "GitHub 項目",
     layers: "圖層", layerPeople: "市民", layerVehicles: "交通工具", layerLabels: "車輛標籤", layerRail: "港鐵／輕鐵路綫", showLayers: "顯示圖層",
-    citizenTier: "模擬市民數量", tierAuto: "自動（按裝置同流暢度）", balanced: "平衡顯示（市民按代表人口、車輛按載客量加權）", battery: "慳電模式（每秒 20 格，重新載入）", lowEnd: "低階裝置模式（減少市民同特效，重新載入）", sound: "環境聲", resetPrefs: "重設所有偏好", resetDone: "已重設，重新載入中…", reloadNote: "市民數量、慳電同低階模式改咗會重新載入，時間同視角會保留。",
+    citizenTier: "模擬市民數量", customCitizens: "自訂數量（最少 3,000，唔設上限）", customApply: "套用", customInvalid: "請輸入最少 3,000 嘅整數，唔設上限。", customWarn: "數量多過 20,000 載入同耗電會增加；多過 50,000 可能明顯卡頓；多過 100,000 可能用好多記憶體。", customConfirm: "呢個數量效能需求好高，可能 lag、耗電甚至當機。確定套用？", tierAuto: "自動（按裝置同流暢度）", balanced: "平衡顯示（市民按代表人口、車輛按載客量加權）", battery: "慳電模式（每秒 20 格，重新載入）", lowEnd: "低階裝置模式（減少市民同特效，重新載入）", sound: "環境聲", resetPrefs: "重設所有偏好", resetDone: "已重設，重新載入中…", reloadNote: "市民數量、慳電同低階模式改咗會重新載入，時間同視角會保留。",
   },
   "zh-CN": {
     more: "更多", share: "分享", search: "搜索", cityData: "城市数据", followGroup: "追踪市民", randomFollow: "随机追踪一位", randomFollowShort: "随机追踪", unfollow: "取消追踪", unfollowShort: "取消", clearHighlight: "取消追踪路线",
@@ -36,7 +36,7 @@ const STR = {
     districtA: "地区 A", districtB: "地区 B", whatsNew: "有什么新",
     updateReady: "有新版本，点这里更新", scenarioBanner: "模拟情景进行中", github: "GitHub 项目",
     layers: "图层", layerPeople: "市民", layerVehicles: "交通工具", layerLabels: "车辆标签", layerRail: "港铁／轻铁线路", showLayers: "显示图层",
-    citizenTier: "模拟市民数量", tierAuto: "自动（按设备和流畅度）", balanced: "平衡显示（市民按代表人口、车辆按载客量加权）", battery: "省电模式（每秒 20 格，重新载入）", lowEnd: "低阶设备模式（减少市民和特效，重新载入）", sound: "环境声", resetPrefs: "重设所有偏好", resetDone: "已重设，重新载入中…", reloadNote: "市民数量、省电和低阶模式更改后会重新载入，时间和视角会保留。",
+    citizenTier: "模拟市民数量", customCitizens: "自定义数量（最少 3,000，不设上限）", customApply: "应用", customInvalid: "请输入最少 3,000 的整数，不设上限。", customWarn: "数量超过 20,000 载入和耗电会增加；超过 50,000 可能明显卡顿；超过 100,000 可能占用大量内存。", customConfirm: "这个数量效能需求很高，可能卡顿、耗电甚至崩溃。确定应用？", tierAuto: "自动（按设备和流畅度）", balanced: "平衡显示（市民按代表人口、车辆按载客量加权）", battery: "省电模式（每秒 20 格，重新载入）", lowEnd: "低阶设备模式（减少市民和特效，重新载入）", sound: "环境声", resetPrefs: "重设所有偏好", resetDone: "已重设，重新载入中…", reloadNote: "市民数量、省电和低阶模式更改后会重新载入，时间和视角会保留。",
   },
   en: {
     more: "More", share: "Share", search: "Search", cityData: "City data", followGroup: "Follow a citizen", randomFollow: "Follow a random citizen", randomFollowShort: "Random", unfollow: "Stop following", unfollowShort: "Stop", clearHighlight: "Stop following route",
@@ -50,19 +50,25 @@ const STR = {
     districtA: "District A", districtB: "District B", whatsNew: "What's new",
     updateReady: "Update available — tap to refresh", scenarioBanner: "Simulated scenario active", github: "GitHub repository",
     layers: "Layers", layerPeople: "Citizens", layerVehicles: "Vehicles", layerLabels: "Vehicle labels", layerRail: "MTR / Light Rail lines", showLayers: "Show layers",
-    citizenTier: "Simulated citizens", tierAuto: "Auto (by device and smoothness)", balanced: "Balanced display (citizens by represented population, vehicles by passengers)", battery: "Battery saver (20 fps, reloads)", lowEnd: "Low-end device mode (fewer citizens/effects, reloads)", sound: "Ambient sound", resetPrefs: "Reset all preferences", resetDone: "Reset — reloading…", reloadNote: "Citizen count, battery saver and low-end changes reload the page; time and view are kept.",
+    citizenTier: "Simulated citizens", customCitizens: "Custom count (minimum 3,000, no maximum)", customApply: "Apply", customInvalid: "Enter a whole number of at least 3,000; there is no maximum.", customWarn: "Above 20,000 loading and battery use rise; above 50,000 may lag noticeably; above 100,000 may use a lot of memory.", customConfirm: "This count is very demanding and may lag, drain battery or crash. Apply anyway?", tierAuto: "Auto (by device and smoothness)", balanced: "Balanced display (citizens by represented population, vehicles by passengers)", battery: "Battery saver (20 fps, reloads)", lowEnd: "Low-end device mode (fewer citizens/effects, reloads)", sound: "Ambient sound", resetPrefs: "Reset all preferences", resetDone: "Reset — reloading…", reloadNote: "Citizen count, battery saver and low-end changes reload the page; time and view are kept.",
   },
 };
 
 const CHANGELOG = [
   {
-    version: "20261226j", date: "2026-12-25",
+    version: "20261226k", date: "2026-12-25",
+    items: [
+      "模擬市民數量可以自訂輸入：最少 3,000、唔設上限，設定同左面板都有輸入框，高數量會有效能警告；代表比例同分享連結跟自訂數量換算",
+    ],
+  },
+  {
+    version: "20261226k", date: "2026-12-25",
     items: [
       "市民小動作加多啲、更生動：等車、乘車、步行、屋企、返工、返學、買嘢、食飯、運動同夜生活都有更多香港日常動作，按職業、時間同天氣揀，每約 45 分鐘輪換，市民卡同即時列表三語顯示",
     ],
   },
   {
-    version: "20261226j", date: "2026-12-25",
+    version: "20261226k", date: "2026-12-25",
     items: [
       "活動分佈副標題簡化做模擬時間同全港代表人數，數字每 5 秒即時更新",
     ],
@@ -695,7 +701,12 @@ function renderSettings(body) {
       <option value="auto">${t("tierAuto")}</option>
       <option value="4000">4,000</option><option value="6000">6,000</option>
       <option value="10000">10,000</option><option value="15000">15,000</option>
-      <option value="20000">20,000</option></select></label>
+      <option value="20000">20,000</option>
+      ${tier !== "auto" && !["4000","6000","10000","15000","20000"].includes(tier) ? `<option value="${esc(tier)}">${Number(tier).toLocaleString()}</option>` : ""}</select></label>
+    <label>${t("customCitizens")}<span class="quality-custom-row">
+      <input id="featTierCustom" type="number" min="3000" step="500" inputmode="numeric" placeholder="30000" value="${tier !== "auto" ? esc(tier) : ""}">
+      <button type="button" id="featTierCustomApply">${t("customApply")}</button></span></label>
+    <p class="hint" id="featTierCustomWarn" role="status">${t("customWarn")}</p>
     <fieldset class="feat-layers"><legend>${t("showLayers")}</legend>
       ${["people","vehicles","labels","rail"].map((k) => `<label class="feat-check"><input type="checkbox" data-feat-layer="${k}" ${ctx.renderer()?.layers?.[k] !== false ? "checked" : ""}> ${t("layer" + k[0].toUpperCase() + k.slice(1))}</label>`).join("")}
     </fieldset>
@@ -721,10 +732,23 @@ function renderSettings(body) {
   $("featFont").onchange = (e) => { localStorage.setItem("hkpulse-font", e.target.value); applyA11y(); };
   $("featCb").onchange = (e) => { localStorage.setItem("hkpulse-cb", e.target.checked ? "1" : "0"); applyA11y(); };
   $("featRm").onchange = (e) => { localStorage.setItem("hkpulse-rm", e.target.checked ? "1" : "0"); applyA11y(); };
-  $("featTier").onchange = (e) => {
+  const applyTier = (value) => {
     const q = $("qualitySelect");
-    if (q) { q.value = e.target.value; q.dispatchEvent(new Event("change")); }
-    else { localStorage.setItem("hkpulse-quality", e.target.value); window.__hkpulseSaveResume?.(); location.reload(); }
+    if (q) {
+      if (![...q.options].some((o) => o.value === String(value))) {
+        const opt = document.createElement("option");
+        opt.value = String(value); opt.textContent = Number(value).toLocaleString();
+        q.appendChild(opt);
+      }
+      q.value = String(value); q.dispatchEvent(new Event("change"));
+    } else { localStorage.setItem("hkpulse-quality", String(value)); window.__hkpulseSaveResume?.(); location.reload(); }
+  };
+  $("featTier").onchange = (e) => applyTier(e.target.value);
+  $("featTierCustomApply").onclick = () => {
+    const n = Math.floor(Number($("featTierCustom").value));
+    if (!Number.isSafeInteger(n) || n < 3000) { $("featTierCustomWarn").textContent = t("customInvalid"); $("featTierCustom").focus(); return; }
+    if (n > 50000 && !window.confirm(t("customConfirm"))) return;
+    applyTier(n);
   };
   body.querySelectorAll("[data-feat-layer]").forEach((c) => {
     c.onchange = () => ctx.renderer()?.setLayer(c.dataset.featLayer, c.checked);
