@@ -6,12 +6,12 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadOpenData, registry } from "../js/opendata.js?v=20261226k";
-import { loadLand } from "../js/land.js?v=20261226k";
-import { PulseEngine } from "../js/engine.js?v=20261226k";
+import { loadOpenData, registry } from "../js/opendata.js?v=20261226l";
+import { loadLand } from "../js/land.js?v=20261226l";
+import { PulseEngine } from "../js/engine.js?v=20261226l";
 import {
   INCOME_BANDS, INCOME_BENCHMARKS, INDUSTRIES, JOB_INCOME_MEDIANS, JOB_TITLES, JOB_TITLES_BY_ROLE, OCCUPATION_GROUPS, ROLES, WORKPLACE_TYPES,
-} from "../js/data.js?v=20261226k";
+} from "../js/data.js?v=20261226l";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.window = { innerWidth: 1280 };
@@ -113,5 +113,12 @@ check(Math.abs(stats.incomeMedian - INCOME_BENCHMARKS.overall) <= 4500,
   `income median ${stats.incomeMedian} vs benchmark ${INCOME_BENCHMARKS.overall}`);
 const nurseMedian = stats.incomeByGroup.professionals || 0;
 check(nurseMedian > (stats.incomeByGroup.elementary || 0), "professional median above elementary");
+// Theme-park staff exist and work at the parks themselves.
+for (const [title, parkRe] of [["disney_cast_member", /迪士尼/], ["ocean_park_staff", /海洋公園/]]) {
+  const staff = engine.agents.filter((a) => a.jobTitle === title);
+  console.log(`${title}=${staff.length} at ${staff[0]?.work.name || "-"}`);
+  check(staff.length >= 3, `${title} count ${staff.length}`);
+  check(staff.every((a) => parkRe.test(a.work.name)), `${title} workplace`);
+}
 console.log(failures ? `validate-jobs: ${failures} FAILURES` : "validate-jobs: PASS");
 process.exit(failures ? 1 : 0);
