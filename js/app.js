@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226p";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226q";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226p";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226p";
-import { PulseRenderer } from "./render.js?v=20261226p";
-import { loadLand } from "./land.js?v=20261226p";
-import { loadRoads } from "./roads.js?v=20261226p";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226p";
+} from "./apis.js?v=20261226q";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226q";
+import { PulseRenderer } from "./render.js?v=20261226q";
+import { loadLand } from "./land.js?v=20261226q";
+import { loadRoads } from "./roads.js?v=20261226q";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226q";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226p"),
-      import("./plus.js?v=20261226p"),
+      import("./features.js?v=20261226q"),
+      import("./plus.js?v=20261226q"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226p";
-import { relationBetween } from "./household.js?v=20261226p";
+} from "./details.js?v=20261226q";
+import { relationBetween } from "./household.js?v=20261226q";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226p";
+} from "./reliability.js?v=20261226q";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226p";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226p";
+import { initApp9, loadingWords } from "./app9.js?v=20261226q";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226q";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -1388,24 +1388,35 @@ async function refreshFast() {
 }
 
 async function refreshEvents() {
-  try {
-    const data = await fetch("data/events.json", { cache: "no-store" }).then((r) => r.json());
-    const todayKey = hkDateKey();
-    const publicEvents = (data.events || []).filter(isPublicEvent);
-    const today = publicEvents.filter((e) => (e.dates || []).includes(todayKey));
-    const upcoming = publicEvents.filter((e) => (e.dates || []).some((d) => d >= todayKey));
-    const ranked = [...(today.length ? today : upcoming)].sort((a, b) => eventRank(b) - eventRank(a));
-    const show = ranked.slice(0, 8);
-    renderLiveList($("eventLive"), show.map((e) => ({
-      label: e.title,
-      text: (e.dates || []).includes(todayKey) ? "今日" : (e.dates?.[0] || ""),
-    })), "暫未有活動資料");
-    const live = ranked.find((e) => e.lat && e.lng && (e.dates || []).includes(todayKey));
-    if (live) engine.setWorld({ liveEvent: live });
-    markEventStatus(true, `${show.length} 項`);
-  } catch {
-    $("eventLive").textContent = "暫未有活動資料";
-  }
+  const todayKey = hkDateKey();
+  // LCSD listings (open data) + artists.rocks concert snapshot
+  // (third-party factual fields only: name/date/venue, attributed
+  // below; not open data). Either source failing keeps the other.
+  const [lcsd, concerts] = await Promise.allSettled([
+    fetch("data/events.json", { cache: "no-store" }).then((r) => r.json()),
+    fetch("data/concerts.json", { cache: "no-store" }).then((r) => r.json()),
+  ]);
+  const publicEvents = lcsd.status === "fulfilled"
+    ? (lcsd.value.events || []).filter(isPublicEvent) : [];
+  const gigs = concerts.status === "fulfilled"
+    ? (concerts.value.events || []).filter((e) => e.title && e.venue && (e.dates || []).length) : [];
+  const all = [...gigs, ...publicEvents];
+  if (!all.length) { $("eventLive").textContent = "暫未有活動資料"; return; }
+  const today = all.filter((e) => (e.dates || []).includes(todayKey));
+  const upcoming = all.filter((e) => (e.dates || []).some((d) => d >= todayKey));
+  const ranked = [...(today.length ? today : upcoming)]
+    .sort((a, b) => (b.capacity || 0) - (a.capacity || 0) || eventRank(b) - eventRank(a));
+  const show = ranked.slice(0, 8);
+  $("eventLive").innerHTML = show.map((e) => {
+    const when = (e.dates || []).includes(todayKey)
+      ? `今日${e.start ? ` ${e.start}` : ""}` : (e.dates?.[0] || "");
+    return `<div class="live-item"><b>${escapeHtml(e.title)}</b><span>${escapeHtml(e.venue || "")} · ${escapeHtml(when)}</span></div>`;
+  }).join("") + (gigs.length
+    ? `<div class="live-item"><b>演出資料來源</b><span><a href="https://artists.rocks/zh/gigs/hk/" target="_blank" rel="noopener">artists.rocks</a>（名稱／日期／場地）</span></div>`
+    : "");
+  const live = ranked.find((e) => e.lat && e.lng && (e.dates || []).includes(todayKey));
+  if (live) engine.setWorld({ liveEvent: live });
+  markEventStatus(true, `${show.length} 項`);
 }
 
 function markEventStatus(ok, detail) {

@@ -64,7 +64,7 @@ const ALLOW = new Set([
   "queue", "frac", "pick", "CN", "en", "event", "ending",
   "nearby", "stations", "lang",
   // Proper nouns Hongkongers keep, plus code identifiers in templates:
-  "GitHub", "Safari", "GPS", "householdType", "sortedMembers",
+  "GitHub", "Safari", "artists", "rocks", "gigs", "hk", "https", "GPS", "householdType", "sortedMembers",
   "relationBetween", "kinById", "represents", "fmtWan", "commute",
   "context", "appVersion", "isFlatmates", "siteHost",
   "clockLabel", "Ordered", "order", "kin", "mate", "race", "exam", "market",

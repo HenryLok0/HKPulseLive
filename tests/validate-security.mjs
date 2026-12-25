@@ -36,6 +36,7 @@ const LINK_ONLY = new Set([
   "https://data.gov.hk",             // terms link
   "https://www.openstreetmap.org",   // attribution link
   "https://www.td.gov.hk",           // source link
+  "https://artists.rocks",           // concert attribution link (build-time snapshot, never fetched by browser)
 ]);
 const uncovered = [...origins].filter((o) => !LINK_ONLY.has(o) && !headers.includes(o));
 check(uncovered.length === 0,
