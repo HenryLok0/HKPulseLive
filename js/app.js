@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261226h";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261226i";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226h";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226h";
-import { PulseRenderer } from "./render.js?v=20261226h";
-import { loadLand } from "./land.js?v=20261226h";
-import { loadRoads } from "./roads.js?v=20261226h";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226h";
+} from "./apis.js?v=20261226i";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226i";
+import { PulseRenderer } from "./render.js?v=20261226i";
+import { loadLand } from "./land.js?v=20261226i";
+import { loadRoads } from "./roads.js?v=20261226i";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226i";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226h"),
-      import("./plus.js?v=20261226h"),
+      import("./features.js?v=20261226i"),
+      import("./plus.js?v=20261226i"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226h";
-import { relationBetween } from "./household.js?v=20261226h";
+} from "./details.js?v=20261226i";
+import { relationBetween } from "./household.js?v=20261226i";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226h";
+} from "./reliability.js?v=20261226i";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226h";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226h";
+import { initApp9, loadingWords } from "./app9.js?v=20261226i";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226i";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -1142,9 +1142,14 @@ function updateStats() {
   const entries = Object.entries(s.counts).sort((a, b) => b[1] - a[1]);
   const timeText = engine.simTime.toLocaleTimeString("zh-HK", { hour: "2-digit", minute: "2-digit", hour12: false });
   // One denominator always: whole represented population. Filtering
-  // the map never changes these shares, and the label says so, so
-  // clicked and unclicked views can never disagree.
-  $("activityContext").textContent = `模擬時間 ${timeText} · 全港代表約${Math.round(s.people / 10000)}萬人 · 百分比以全港為分母${engine.filter ? "（篩選唔影響分佈）" : ""} · 撳一類篩選地圖`;
+  // the map never changes these shares, so clicked and unclicked
+  // views can never disagree. Subtitle stays short (owner 2026-12-25).
+  const wan = Math.round(s.people / 10000);
+  $("activityContext").textContent = {
+    "zh-HK": `模擬時間 ${timeText} · 全港代表約${wan}萬人`,
+    "zh-CN": `模拟时间 ${timeText} · 全港代表约${wan}万人`,
+    en: `Simulated time ${timeText} · Representing about ${(s.people / 1e6).toFixed(2)}M people`,
+  }[uiLang()] || `模擬時間 ${timeText} · 全港代表約${wan}萬人`;
   const barsEl = $("activityBars");
   for (const [id, n] of entries) {
     let row = activityBarRows.get(id);
@@ -2441,7 +2446,7 @@ function loop(now) {
   // dt: dt is capped per frame, so under low fps / battery-saver caps
   // / backgrounding the old accumulator stretched 3s into minutes and
   // the activity distribution froze until a click forced a refresh.
-  if (now - (state._lastStatsAt || 0) > (isPhone() ? 3000 : 2000) * fast) {
+  if (now - (state._lastStatsAt || 0) > 5000 * fast) {
     state._lastStatsAt = now;
     updateStats();
   }
@@ -2632,7 +2637,7 @@ async function boot() {
     // Independent wall-clock stats timer: even if rAF is throttled,
     // paused by gestures, or the tab was backgrounded, visible panel
     // numbers stay live; returning to the tab refreshes immediately.
-    setInterval(() => { if (!document.hidden) updateStats(); }, isPhone() ? 3000 : 2000);
+    setInterval(() => { if (!document.hidden) updateStats(); }, 5000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) updateStats(); });
     window.addEventListener("focus", () => updateStats());
     setInterval(refreshSlow, 90000);
