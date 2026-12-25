@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel } from "./data.js?v=20261226i";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226j";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226i";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226i";
-import { PulseRenderer } from "./render.js?v=20261226i";
-import { loadLand } from "./land.js?v=20261226i";
-import { loadRoads } from "./roads.js?v=20261226i";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226i";
+} from "./apis.js?v=20261226j";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226j";
+import { PulseRenderer } from "./render.js?v=20261226j";
+import { loadLand } from "./land.js?v=20261226j";
+import { loadRoads } from "./roads.js?v=20261226j";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226j";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226i"),
-      import("./plus.js?v=20261226i"),
+      import("./features.js?v=20261226j"),
+      import("./plus.js?v=20261226j"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226i";
-import { relationBetween } from "./household.js?v=20261226i";
+} from "./details.js?v=20261226j";
+import { relationBetween } from "./household.js?v=20261226j";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226i";
+} from "./reliability.js?v=20261226j";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226i";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226i";
+import { initApp9, loadingWords } from "./app9.js?v=20261226j";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226j";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -876,7 +876,7 @@ function showPerson(agent) {
     <div class="voice">「${escapeHtml(voice)}」</div>
     <div class="now-block">
       <small>而家 <time class="hl-time">${clockLabel(engine.simTime)}</time></small>
-      <div class="now-activity">${escapeHtml(activityLabel(agent.activity))}${agent.subActivity ? ` · ${escapeHtml(agent.subActivity)}` : ""}</div>
+      <div class="now-activity">${escapeHtml(activityLabel(agent.activity))}${agent.subActivity ? ` · ${escapeHtml(subActionLabel(agent.subActivity, uiLang()))}` : ""}</div>
       <b>${highlightCardText(nowText(agent), places)}</b>
       ${travelLine ? `<div class="travel-line">${escapeHtml(travelLine)}</div>` : ""}
       ${detailNote ? `<div class="travel-line">${escapeHtml(detailNote)}</div>` : ""}
@@ -1284,7 +1284,7 @@ function renderPulseAndMoments(s) {
   const albumHtml = album.map((m) =>
     `<div class="live-item"><b>城市時刻相簿</b><span>${escapeHtml(m.label)} · ${clockLabel(engine.simTime)}（模擬時刻，可分享）</span></div>`).join("");
   moments.innerHTML = albumHtml + picked.map((a) =>
-    `<div class="live-item"><b>${escapeHtml(a.district)}</b><span>${escapeHtml(a.name)} · ${escapeHtml(a.subActivity)} · ${escapeHtml(a.place || "")}</span></div>`
+    `<div class="live-item"><b>${escapeHtml(a.district)}</b><span>${escapeHtml(a.name)} · ${escapeHtml(subActionLabel(a.subActivity, uiLang()))} · ${escapeHtml(a.place || "")}</span></div>`
   ).join("") || "暫時平靜";
 }
 

@@ -1402,3 +1402,64 @@ export const EVENT_VENUES = [
   { id: "harbour", name: "維多利亞港海旁", lat: 22.2948, lng: 114.1718, capacity: 300000, station: "尖沙咀站" },
   { id: "victoriaPark", name: "維多利亞公園", lat: 22.2820, lng: 114.1885, capacity: 30000, station: "天后站" },
 ];
+
+// Everyday micro-action labels (engine subActivityFor pools).
+// Canonical key is the written-Cantonese label; zh-CN/en shown on
+// the citizen card and live list. Unmapped labels fall back to zh-HK.
+export const SUB_ACTION_LABELS = {
+  "等車": ["等车", "waiting for transport"], "排隊等車": ["排队等车", "queueing for transport"],
+  "睇班次顯示屏": ["看班次显示屏", "checking the departure board"], "碌手機等車": ["刷手机等车", "on their phone waiting"],
+  "企喺站牌隔籬等車": ["站在站牌旁等车", "waiting by the stop sign"], "乘車中": ["乘车中", "on board"],
+  "碌手機": ["刷手机", "scrolling on their phone"], "聽歌": ["听歌", "listening to music"],
+  "望住窗外": ["望着窗外", "looking out the window"], "瞓一陣": ["睡一会儿", "having a nap"],
+  "讓座俾長者": ["让座给长者", "giving up their seat"], "捉實扶手": ["扶稳扶手", "holding the handrail"],
+  "揸緊車": ["开着车", "driving"], "等燈位": ["等红绿灯", "waiting at the lights"],
+  "跟住車流慢慢行": ["跟着车流慢慢走", "creeping along in traffic"], "擔住遮行": ["撑着伞走", "walking with an umbrella"],
+  "避開水氹行": ["避开水洼走", "dodging puddles"], "行簷篷底": ["走屋檐下", "walking under cover"],
+  "步行中": ["步行中", "walking"], "急步行": ["快步走", "walking briskly"],
+  "邊行邊碌手機": ["边走边刷手机", "walking while on their phone"], "聽住歌行": ["听着歌走", "walking with music on"],
+  "拎住外賣行": ["拿着外卖走", "carrying takeaway"], "推住買餸車行": ["推着买菜车走", "pushing a shopping trolley"],
+  "晾衫": ["晾衣服", "hanging laundry"], "煲水沖茶": ["烧水泡茶", "making tea"],
+  "做伸展運動": ["做伸展运动", "stretching"], "同屋企人傾偈": ["和家人聊天", "chatting with family"],
+  "網購碌手機": ["网购刷手机", "online shopping"], "聽收音機": ["听收音机", "listening to the radio"],
+  "陪小朋友做功課": ["陪小朋友做功课", "helping the kids with homework"], "摺衫": ["叠衣服", "folding clothes"],
+  "抹窗": ["擦窗", "cleaning windows"], "吸塵拖地": ["吸尘拖地", "vacuuming and mopping"],
+  "買餸返嚟執雪櫃": ["买菜回来整理冰箱", "unpacking groceries"],
+  "食菠蘿包飲奶茶": ["吃菠萝包喝奶茶", "pineapple bun and milk tea"], "食粥配油炸鬼": ["吃粥配油条", "congee and fried dough"],
+  "買外賣早餐": ["买外卖早餐", "grabbing takeaway breakfast"], "同同事食晏": ["和同事吃午饭", "lunch with colleagues"],
+  "食兩餸飯": ["吃两餸饭", "two-dish rice lunch"], "買外賣返公司食": ["买外卖回公司吃", "takeaway back to the office"],
+  "食大排檔": ["吃大排档", "dai pai dong dinner"], "食糖水": ["吃糖水", "having dessert soup"],
+  "宵夜食串燒": ["宵夜吃串烧", "late-night skewers"], "備課": ["备课", "preparing lessons"],
+  "睇住學生小息": ["看着学生课间休息", "supervising recess"], "同家長傾電話": ["和家长通电话", "calling a parent"],
+  "派藥": ["派药", "dispensing medicine"], "寫病歷": ["写病历", "writing case notes"],
+  "安撫病人家屬": ["安抚病人家属", "comforting a patient's family"], "趕報告": ["赶报告", "rushing a report"],
+  "同客開視像會議": ["和客户开视频会议", "video call with a client"], "茶水間沖咖啡": ["茶水间冲咖啡", "coffee in the pantry"],
+  "覆訊息": ["回消息", "replying to messages"], "整理文件": ["整理文件", "sorting documents"],
+  "食小食部": ["吃小卖部", "snacks from the tuck shop"], "圖書館借書": ["图书馆借书", "borrowing library books"],
+  "課外活動": ["课外活动", "extracurricular activity"], "同同學傾專題研習": ["和同学讨论project", "discussing coursework"],
+  "趕功課": ["赶功课", "rushing coursework"], "同同學討論": ["和同学讨论", "discussing with classmates"],
+  "食飯堂": ["吃食堂", "eating at the canteen"], "格價": ["比价", "comparing prices"],
+  "排隊俾錢": ["排队付款", "queueing to pay"], "試衫": ["试衣服", "trying on clothes"],
+  "買餸煮晚飯": ["买菜煮晚饭", "groceries for dinner"], "藥房買嘢": ["药房买东西", "at the pharmacy"],
+  "海旁散步": ["海旁散步", "harbourfront stroll"], "影相打卡": ["拍照打卡", "taking photos"],
+  "行市集": ["逛市集", "browsing a market"], "同朋友飲咖啡": ["和朋友喝咖啡", "coffee with friends"],
+  "夾公仔": ["夹娃娃", "claw machine"], "跑步": ["跑步", "running"], "踩單車": ["骑单车", "cycling"],
+  "打羽毛球": ["打羽毛球", "badminton"], "拉筋熱身": ["拉筋热身", "warming up"],
+  "等叫籌": ["等叫号", "waiting to be called"], "量血壓": ["量血压", "checking blood pressure"],
+  "陪屋企人覆診": ["陪家人复诊", "accompanying family to a check-up"], "睇波": ["看球赛", "watching the match"],
+  "同朋友傾偈": ["和朋友聊天", "chatting with friends"], "食串燒飲啤酒": ["吃串烧喝啤酒", "skewers and beer"],
+  "影相": ["拍照", "taking photos"], "排隊入場": ["排队入场", "queueing to get in"], "買手信": ["买手信", "buying souvenirs"],
+  "招呼客人": ["招呼客人", "serving customers"], "上架補貨": ["上架补货", "restocking shelves"],
+  "收銀": ["收银", "at the till"], "整理貨架": ["整理货架", "tidying shelves"],
+  "落單": ["下单", "taking orders"], "傳菜": ["传菜", "serving dishes"], "沖奶茶": ["冲奶茶", "making milk tea"],
+  "收枱抹枱": ["收桌擦桌", "clearing tables"], "廚房備料": ["厨房备料", "prepping in the kitchen"],
+  "量度開線": ["量度开线", "measuring and marking"], "搬物料": ["搬物料", "moving materials"],
+  "掃街": ["扫街", "sweeping the street"], "倒垃圾": ["倒垃圾", "emptying bins"],
+  "抹欄杆": ["擦栏杆", "wiping railings"], "清洗街道": ["清洗街道", "washing the street"],
+};
+export function subActionLabel(text, lang = "zh-HK") {
+  if (!text || lang === "zh-HK") return text || "";
+  const pair = SUB_ACTION_LABELS[text];
+  if (!pair) return text;
+  return lang === "zh-CN" ? pair[0] : pair[1];
+}

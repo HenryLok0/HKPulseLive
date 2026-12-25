@@ -4,7 +4,7 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261226i";
+import { PulseEngine } from "../js/engine.js?v=20261226j";
 import {
   announcements, carriedItem, chaChaanNote, citizenDetailNote, companionTogether,
   cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
@@ -13,7 +13,8 @@ import {
   habitsFor, innerVoice, liveliness, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261226i";
+} from "../js/details.js?v=20261226j";
+import { subActionLabel } from "../js/data.js?v=20261226j";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -27,7 +28,7 @@ const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${m
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand } from "../js/land.js?v=20261226i";
+import { loadLand } from "../js/land.js?v=20261226j";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.fetch = async (url) => {
   const text = fs.readFileSync(path.resolve(root, String(url).split("?")[0]), "utf8");
@@ -289,6 +290,28 @@ engine.world.rainstorm = 0;
     engine.rawIntent(a, new Date(2026, 11, 26, 10, 0)).activity === "exercise").length;
   console.log(`exercise Sat 10:00 rain=${rainyExercise} dry=${dryExercise}`);
   check(rainyExercise <= dryExercise, "rain should not increase outdoor exercise");
+}
+
+
+// Micro-actions: many distinct everyday actions across the day,
+// rotating within an activity, trilingual labels for mapped ones.
+{
+  const seen = new Set();
+  for (const hour of [7, 9, 13, 18, 21, 23]) {
+    engine.simTime = new Date(2026, 11, 25, hour, 15);
+    for (const a of engine.agents.slice(0, 400)) {
+      engine.plan(a, true);
+      if (a.subActivity) seen.add(a.subActivity);
+    }
+  }
+  check(seen.size >= 40, `distinct micro-actions ${seen.size}`);
+  let mapped = 0;
+  for (const t of seen) {
+    if (subActionLabel(t, "en") !== t) mapped += 1;
+    check(!!subActionLabel(t, "zh-CN"), `sub-action zh-CN label ${t}`);
+  }
+  check(mapped >= 20, `micro-actions with en label ${mapped}/${seen.size}`);
+  console.log(`micro-actions distinct=${seen.size} en-labelled=${mapped}`);
 }
 
 console.log(failures ? `validate-details: ${failures} FAILURES` : "validate-details: PASS");

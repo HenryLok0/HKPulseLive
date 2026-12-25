@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226i";
+} from "./data.js?v=20261226j";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226i";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226i";
+} from "./land.js?v=20261226j";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226j";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261226i";
+} from "./opendata.js?v=20261226j";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226i";
+} from "./details.js?v=20261226j";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226i";
+} from "./household.js?v=20261226j";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1967,11 +1967,18 @@ export class PulseEngine {
     const h = hourFloat(this.simTime);
     const day = this.simTime.getDay();
     const weekend = day === 0 || day === 6;
-    const roll = this.dayHash(agent, 921 + Math.floor(h / 3));
+    // Micro-actions rotate every ~45 sim-minutes (plan already
+    // replans every 15), so a followed citizen visibly moves through
+    // small everyday actions without extra per-frame work.
+    const roll = this.dayHash(agent, 921 + Math.floor(h / 0.75));
     const pick = (list) => list[Math.floor(roll * list.length) % list.length];
-    if (agent.segment.kind === "wait") return "等車";
-    if (agent.segment.kind === "ride" || agent.segment.kind === "drive") return "乘車中";
-    if (["walkToStop", "walkToDest", "walk"].includes(agent.segment.kind)) return "步行中";
+    if (agent.segment.kind === "wait") return pick(["等車", "排隊等車", "睇班次顯示屏", "碌手機等車", "企喺站牌隔籬等車"]);
+    if (agent.segment.kind === "ride") return pick(["乘車中", "碌手機", "聽歌", "望住窗外", "瞓一陣", "讓座俾長者", "捉實扶手"]);
+    if (agent.segment.kind === "drive") return pick(["揸緊車", "等燈位", "跟住車流慢慢行"]);
+    if (["walkToStop", "walkToDest", "walk"].includes(agent.segment.kind)) {
+      if (this.world.rain) return pick(["擔住遮行", "避開水氹行", "行簷篷底"]);
+      return pick(["步行中", "急步行", "邊行邊碌手機", "聽住歌行", "拎住外賣行", "推住買餸車行"]);
+    }
     const atHome = settled.place === this.homeLabel(agent);
     const month = this.simTime.getMonth() + 1;
     const date = this.simTime.getDate();
@@ -2006,47 +2013,52 @@ export class PulseEngine {
         }
         if (agent.hasKids && h >= 17 && h < 21) return pick(["陪小朋友", "幫小朋友沖涼", "睇電視", "碌手機"]);
         return pick(["睇電視", "碌手機", "沖涼", "瞓晏覺", "睇書", "聽音樂", "休息",
-          "打機", "煲劇", "玩貓狗", "打麻雀", "執屋"]);
+          "打機", "煲劇", "玩貓狗", "打麻雀", "執屋", "晾衫", "煲水沖茶", "做伸展運動", "同屋企人傾偈", "網購碌手機", "聽收音機"]);
       case "chores":
         return pick(agent.hasKids
-          ? ["照顧小朋友", "清潔", "洗衫", "整理屋企", "接送小朋友", "倒垃圾／回收"]
-          : ["清潔", "洗衫", "照顧長者", "整理屋企", "準備食材", "倒垃圾／回收", "維修家居"]);
+          ? ["照顧小朋友", "清潔", "洗衫", "整理屋企", "接送小朋友", "倒垃圾／回收", "陪小朋友做功課", "摺衫", "抹窗"]
+          : ["清潔", "洗衫", "照顧長者", "整理屋企", "準備食材", "倒垃圾／回收", "維修家居", "晾衫", "吸塵拖地", "買餸返嚟執雪櫃"]);
       case "meals":
         if (atHome) return h < 10 ? pick(["食早餐", "沖咖啡"]) : pick(["煮飯", "食住家飯", "煲湯", "煮麵"]);
-        if (h >= 7 && h < 11) return pick(["飲茶食點心", "茶餐廳早餐", "食腸粉"]);
-        if (h >= 11 && h < 15) return pick(["食茶餐廳", "飲茶", "食飯盒", "食快餐", "食米線"]);
-        return pick(["食晚飯", "打邊爐", "食燒味飯", "同屋企人食飯"]);
+        if (h >= 7 && h < 11) return pick(["飲茶食點心", "茶餐廳早餐", "食腸粉", "食菠蘿包飲奶茶", "食粥配油炸鬼", "買外賣早餐"]);
+        if (h >= 11 && h < 15) return pick(["食茶餐廳", "飲茶", "食飯盒", "食快餐", "食米線", "同同事食晏", "食兩餸飯", "買外賣返公司食"]);
+        return pick(["食晚飯", "打邊爐", "食燒味飯", "同屋企人食飯", "食大排檔", "食糖水", "宵夜食串燒"]);
       case "work":
         if (atHome) return "在家工作";
         if (agent.role === "gig") return pick(["送外賣", "速遞派件"]);
         if (agent.role === "driver") return pick(["揸車送貨", "等貨", "入油／充電"]);
-        if (agent.role === "teacher") return pick(["上堂教書", "改簿", "開會"]);
-        if (agent.role === "medical") return pick(["巡房", "睇症", "交更"]);
-        return pick(["工作", "開會", "處理電郵"]);
+        if (agent.role === "teacher") return pick(["上堂教書", "改簿", "開會", "備課", "睇住學生小息", "同家長傾電話"]);
+        if (agent.role === "medical") return pick(["巡房", "睇症", "交更", "派藥", "寫病歷", "安撫病人家屬"]);
+        if (agent.role === "retail") return pick(["招呼客人", "上架補貨", "收銀", "整理貨架"]);
+        if (agent.role === "catering") return pick(["落單", "傳菜", "沖奶茶", "收枱抹枱", "廚房備料"]);
+        if (agent.role === "construction") return pick(["地盤工作", "紮棚／吊運", "量度開線", "搬物料"]);
+        if (agent.role === "cleaning") return pick(["掃街", "倒垃圾", "抹欄杆", "清洗街道"]);
+        if (agent.role === "office" || agent.role === "finance" || agent.role === "professional") return pick(["開會", "處理電郵", "趕報告", "同客開視像會議", "茶水間沖咖啡"]);
+        return pick(["工作", "開會", "處理電郵", "趕報告", "同客開視像會議", "茶水間沖咖啡", "覆訊息", "整理文件"]);
       case "school":
         return agent.role === "primary" || agent.role === "secondary"
-          ? pick(["上堂", "小息", "考試", "體育堂", "補習"])
-          : pick(["上堂", "溫書", "做project", "圖書館自修"]);
+          ? pick(["上堂", "小息", "考試", "體育堂", "補習", "食小食部", "圖書館借書", "課外活動", "同同學傾專題研習"])
+          : pick(["上堂", "溫書", "做project", "圖書館自修", "趕功課", "同同學討論", "食飯堂"]);
       case "shop":
         if (this.world.typhoon >= 8) return "買物資";
         if (h >= 7 && h < 12) return pick(["買餸", "街市買菜", "買早餐"]);
-        return pick(["購物", "辦事", "買日用品", "網購取件", "便利店買嘢", "銀行／郵局辦事", "剪頭髮"]);
+        return pick(["購物", "辦事", "買日用品", "網購取件", "便利店買嘢", "銀行／郵局辦事", "剪頭髮", "格價", "排隊俾錢", "試衫", "買餸煮晚飯", "藥房買嘢"]);
       case "leisure":
         if (weekend && day === 0 && h >= 9 && h < 13) return pick(["返教會", "去廟拜神", "飲茶聚會"]);
-        return pick(["行街", "睇戲", "唱K", "探親戚", "約會", "圖書館睇書", "打麻雀", "board game"]);
+        return pick(["行街", "睇戲", "唱K", "探親戚", "約會", "圖書館睇書", "打麻雀", "board game", "海旁散步", "影相打卡", "行市集", "同朋友飲咖啡", "夾公仔"]);
       case "exercise":
         if (h < 9) return pick(["晨運", "耍太極", "跑步", "放狗"]);
-        return pick(["做運動", "健身", "瑜伽", "打波", "行山", "游水"]);
+        return pick(["做運動", "健身", "瑜伽", "打波", "行山", "游水", "跑步", "踩單車", "打羽毛球", "拉筋熱身"]);
       case "hospital":
-        return pick(["覆診", "睇醫生", "牙醫", "中醫", "物理治療", "藥房買藥", "捐血"]);
+        return pick(["覆診", "睇醫生", "牙醫", "中醫", "物理治療", "藥房買藥", "捐血", "等叫籌", "量血壓", "陪屋企人覆診"]);
       case "nightlife":
-        return pick(["飲嘢", "唱K", "食宵夜", "打機"]);
+        return pick(["飲嘢", "唱K", "食宵夜", "打機", "睇波", "同朋友傾偈", "食串燒飲啤酒"]);
       case "outing":
         if (/機場/.test(String(settled.place))) return "機場出入境／送機";
         if (/羅湖|落馬洲|深圳灣|口岸|過關/.test(String(settled.place))) {
           return weekend ? "北上消費" : "過關";
         }
-        return pick(["睇活動", "出遊", "聚會", "義工服務", "睇樓"]);
+        return pick(["睇活動", "出遊", "聚會", "義工服務", "睇樓", "影相", "排隊入場", "買手信"]);
       case "shelter": {
         // Specific reason from world state + where they actually are.
         const place = String(settled.place || "");
