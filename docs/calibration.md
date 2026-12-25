@@ -186,3 +186,14 @@ modelled estimates calibrated to Hong Kong daily rhythms (school
 hours, meal peaks, market opening), not measured counts. Shares
 are small and only replace idle/leisure time so activity targets
 hold.
+
+## Depth layer (2026-12-25, model estimates)
+
+Citizen emotion and relationship-web labels, income-and-payday spending
+rhythm, congestion reroute/retime shares, neighbourhood shop open/close
+rhythm, weather/festival plan changes and incident reaction chains are
+transparent model estimates calibrated to Hong Kong daily rhythms, not
+measurements. Incident and weather inputs come from the live feeds
+described in `docs/open-data.md`; the reaction shares themselves are
+modelled. Small shares of idle/commuting time only, so activity
+distribution targets are unchanged.
