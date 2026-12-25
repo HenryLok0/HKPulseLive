@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226v";
-import { APP_VERSION, uiLang } from "./reliability.js?v=20261226v";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226w";
+import { APP_VERSION, uiLang } from "./reliability.js?v=20261226w";
 
 export { APP_VERSION };
 
@@ -55,6 +55,9 @@ const STR = {
 };
 
 const CHANGELOG = [
+  { version: "20261226w", date: "2026-12-25", items: [
+    "修復桌面 25,000 位市民開站凍結：背景生成放慢節奏、住戶逐區組成、移動改八分一切片、全港密度同熱力圖抽樣加權、桌面重繪上限每秒約三十幀，時間同地圖操作保持郁動；已儲存嘅超大數量亦會自動回復裝置檔位，唔再每次開啟重演凍結",
+  ] },
   { version: "20261226v", date: "2026-12-25", items: [
     "關於頁加姊妹網站連結：HKPopLive 香港人口即時估算，撳入去睇全港人口即時估計同年齡分佈",
   ] },
@@ -788,7 +791,14 @@ function renderSettings(body) {
         q.appendChild(opt);
       }
       q.value = String(value); q.dispatchEvent(new Event("change"));
-    } else { localStorage.setItem("hkpulse-quality", String(value)); window.__hkpulseSaveResume?.(); location.reload(); }
+    } else {
+      // Mirror app.js huge-count arming if the left panel is absent.
+      try {
+        if (Number(value) > 200000) sessionStorage.setItem("hkpulse-huge-count-armed", String(value));
+        else sessionStorage.removeItem("hkpulse-huge-count-armed");
+      } catch { /* ignore */ }
+      localStorage.setItem("hkpulse-quality", String(value)); window.__hkpulseSaveResume?.(); location.reload();
+    }
   };
   $("featTier").onchange = (e) => applyTier(e.target.value);
   $("featTierCustomApply").onclick = () => {

@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226v";
+} from "./data.js?v=20261226w";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226v";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226v";
+} from "./land.js?v=20261226w";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226w";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, isSpecialPlace, placeOpenAt, typesForActivity,
-} from "./opendata.js?v=20261226v";
+} from "./opendata.js?v=20261226w";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226v";
+} from "./details.js?v=20261226w";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226v";
+} from "./household.js?v=20261226w";
 
 function mulberry32(seed) {
   return function rand() {
@@ -589,7 +589,7 @@ export class PulseEngine {
     return best || snapToSuitable(hood.lat, hood.lng, isActivityOk);
   }
 
-  formHouseholds(subset = null) {
+  formHouseholds(subset = null, hidBase = null) {
     // Compose plausible Hong Kong households from the sampled citizens
     // of each district, then name everyone from the family structure
     // (see household.js). Citizens keep their sampled age/sex/role;
@@ -621,7 +621,7 @@ export class PulseEngine {
       if (!byDistrict.has(a.districtId)) byDistrict.set(a.districtId, []);
       byDistrict.get(a.districtId).push(a);
     }
-    let hid = subset ? 100000 + this.agents.length : 1;
+    let hid = hidBase ?? (subset ? 100000 + this.agents.length : 1);
     const households = [];
     const shuffle = (list) => {
       for (let i = list.length - 1; i > 0; i -= 1) {
@@ -1175,10 +1175,10 @@ export class PulseEngine {
     // Time-sliced batches: work for ~12 ms, then yield a frame so the
     // progress bar paints. Fast devices finish in far fewer frames than a
     // fixed batch size, slow devices still stay responsive.
-    const runSliced = async (total, work, report) => {
+    const runSliced = async (total, work, report, paceMs = 0) => {
       let i = 0;
       while (i < total) {
-        const deadline = performance.now() + (this.mobilePerf ? 9 : 12);
+        const deadline = performance.now() + (paceMs ? 6 : this.mobilePerf ? 9 : 12);
         while (i < total) {
           const stop = Math.min(total, i + (this.mobilePerf ? 8 : 32)); // one plan can spike; check deadline often
           for (; i < stop; i += 1) work(i);
@@ -1186,18 +1186,25 @@ export class PulseEngine {
         }
         report(i / total);
         if (i < total) {
-          // Let the progress bar paint before the next slice.
-          await new Promise((resolve) => (globalThis.requestAnimationFrame || ((fn)=>setTimeout(fn,0)))(resolve));
+          // Let the progress bar paint before the next slice. Huge
+          // background spawns pace themselves with a real timer gap:
+          // rAF-only yielding still let creation compete with tick,
+          // render and input every frame until the city froze.
+          if (paceMs) await new Promise((resolve) => setTimeout(resolve, paceMs));
+          else await new Promise((resolve) => (globalThis.requestAnimationFrame || ((fn)=>setTimeout(fn,0)))(resolve));
         }
       }
     };
+    const backgroundPaceMs = count > 100000 ? 40 : count > 20000 ? 24 : 0;
     const createRange = async (from, to, base, span, stage) => {
       await runSliced(to - from, (j) => this.agents.push(this.createAgent(order[from + j])),
-        (frac) => onProgress(base + frac * span, stage, this.agents.length, count));
+        (frac) => onProgress(base + frac * span, stage, this.agents.length, count),
+        stage.startsWith("background") ? backgroundPaceMs : 0);
     };
     const planRange = async (from, to, base, span, stage) => {
       await runSliced(to - from, (j) => this.plan(this.agents[from + j], true),
-        (frac) => onProgress(base + frac * span, stage, from + Math.round(frac*(to-from)), count));
+        (frac) => onProgress(base + frac * span, stage, from + Math.round(frac*(to-from)), count),
+        stage.startsWith("background") ? backgroundPaceMs : 0);
     };
     await createRange(0, firstBatch, 0, 0.6 * firstBatch / count, "create");
     // Staged finish with yields: households/companions/fleet used to
@@ -1217,8 +1224,25 @@ export class PulseEngine {
       await createRange(firstBatch, count,
         0.1 + 0.82 * firstBatch / count, 0.5 * (1 - firstBatch / count), "background-create");
       const fresh = this.agents.slice(firstBatch);
-      this.formHouseholds(fresh);
+      // Household formation is district-local but candidate scans are
+      // quadratic within a district; forming 23k background citizens
+      // in one synchronous call was a visible freeze at 25k. Form one
+      // district at a time and yield so time/map input keep moving.
+      const freshByDistrict = new Map();
+      for (const agent of fresh) {
+        if (!freshByDistrict.has(agent.districtId)) freshByDistrict.set(agent.districtId, []);
+        freshByDistrict.get(agent.districtId).push(agent);
+      }
+      let districtIndex = 0;
+      for (const group of freshByDistrict.values()) {
+        this.formHouseholds(group, 100000 + count + districtIndex * 100000);
+        districtIndex += 1;
+        onProgress(0.6 + 0.32 * firstBatch / count, "background-households",
+          firstBatch + Math.round(fresh.length * districtIndex / freshByDistrict.size), count);
+        await new Promise((resolve) => setTimeout(resolve, backgroundPaceMs));
+      }
       this.formCompanions(fresh);
+      await new Promise((resolve) => setTimeout(resolve, backgroundPaceMs));
       const byDistrict = {};
       for (const agent of this.agents) byDistrict[agent.districtId] = (byDistrict[agent.districtId] || 0) + 1;
       for (const agent of this.agents) {
@@ -1548,7 +1572,7 @@ export class PulseEngine {
     // (A* retries), so a fixed count still produced long tasks.
     // Cap planning at ~3ms per tick on phones, checked every few
     // plans; the rest catch up over the next ticks.
-    const planDeadline = performance.now() + (this.mobilePerf ? 3 : 6);
+    const planDeadline = performance.now() + (this.mobilePerf ? 3 : n > 20000 ? 4 : 6);
     // Time-sliced movement: citizens advance in rotating slices with
     // accumulated dt (same total simulated movement, a fraction of
     // the per-frame cost), so pan/zoom/tap never waits on a full
@@ -1556,7 +1580,7 @@ export class PulseEngine {
     // household, set by the UI) and fast-forward move every frame.
     // Fast-forward keeps slices too: accumulated dt gives identical
     // movement, moving everyone every tick at 60x was pure lag.
-    const slices = this.speed > 20 ? 2 : this.mobilePerf ? 4 : n > 12000 ? 3 : 2;
+    const slices = this.speed > 20 ? 2 : this.mobilePerf ? 4 : n > 20000 ? 8 : n > 12000 ? 3 : 2;
     const slice = this._frame % slices;
     const priority = this.priorityAgentIds;
     let planned = 0;
