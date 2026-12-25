@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226l";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226m";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226l";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226l";
-import { PulseRenderer } from "./render.js?v=20261226l";
-import { loadLand } from "./land.js?v=20261226l";
-import { loadRoads } from "./roads.js?v=20261226l";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226l";
+} from "./apis.js?v=20261226m";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226m";
+import { PulseRenderer } from "./render.js?v=20261226m";
+import { loadLand } from "./land.js?v=20261226m";
+import { loadRoads } from "./roads.js?v=20261226m";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226m";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226l"),
-      import("./plus.js?v=20261226l"),
+      import("./features.js?v=20261226m"),
+      import("./plus.js?v=20261226m"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226l";
-import { relationBetween } from "./household.js?v=20261226l";
+} from "./details.js?v=20261226m";
+import { relationBetween } from "./household.js?v=20261226m";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226l";
+} from "./reliability.js?v=20261226m";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226l";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226l";
+import { initApp9, loadingWords } from "./app9.js?v=20261226m";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226m";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -1404,6 +1404,19 @@ function markEventStatus(ok, detail) {
 }
 
 let followGeneration = 0;
+const FOLLOW_VIEW_KEY = "hkpulse-follow-view";
+function followViewMode() {
+  try { return localStorage.getItem(FOLLOW_VIEW_KEY) === "2d" ? "2d" : "3d"; }
+  catch { return "3d"; }
+}
+function syncViewModeButton() {
+  const btn = $("btnViewMode");
+  if (!btn) return;
+  const mode = followViewMode();
+  $("viewModeLabel").textContent = mode.toUpperCase();
+  btn.setAttribute("aria-pressed", mode === "3d" ? "true" : "false");
+  btn.classList.toggle("on", mode === "3d");
+}
 function syncFollowButtons() {
   const btn = $("btnUnfollow");
   const highlighted = Boolean(renderer?.highlight);
@@ -1430,6 +1443,13 @@ async function followAgent(agent) {
   renderer.selectedVehicle = null;
   showPerson(agent);
   $("followBanner").classList.remove("hidden");
+  if (followViewMode() === "2d") {
+    // 2D preference: stay on the flat map, never enter the 3D street view.
+    renderer.exitFollow();
+    renderer.map.setView([agent.lat, agent.lng], Math.max(renderer.map.getZoom(), 15));
+    $("followBanner").textContent = `追蹤緊 ${agent.name} · 平面地圖 · ${nowText(agent)}`;
+    return;
+  }
   $("followBanner").textContent = `正在載入 3D 街區 · ${agent.name}`;
   try {
     await renderer.enterFollow(agent);
@@ -2192,6 +2212,13 @@ function bindUi() {
     for (let i = 0; i < 8 && current && next === current; i += 1) next = engine.randomAgent();
     followAgent(next);
   };
+  $("btnViewMode").onclick = () => {
+    const next = followViewMode() === "3d" ? "2d" : "3d";
+    try { localStorage.setItem(FOLLOW_VIEW_KEY, next); } catch { /* private mode */ }
+    syncViewModeButton();
+    if (state.follow) followAgent(state.follow);
+  };
+  syncViewModeButton();
   $("timeSlider").oninput = (e) => jumpTimeline(Number(e.target.value));
   $("timeSlider").onchange = (e) => jumpTimeline(Number(e.target.value));
   $("btnReport").onclick = showDailyReport;
@@ -2457,7 +2484,7 @@ function loop(now) {
     if (state.selected) showPerson(state.selected);
     if (state.selectedVehicle) showVehicle(state.selectedVehicle);
     if (state.follow) {
-      $("followBanner").textContent = `追蹤緊 ${state.follow.name} · 3D 街區 · ${nowText(state.follow)}`;
+      $("followBanner").textContent = `追蹤緊 ${state.follow.name} · ${renderer.follow3d ? "3D 街區" : "平面地圖"} · ${nowText(state.follow)}`;
     }
     // Priority citizens move and draw every frame.
     renderer.followed = state.follow;
