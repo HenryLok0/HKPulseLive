@@ -1039,7 +1039,7 @@ async function fetchRainfall() {
     return layerResult({
       points,
       items: points.map((p) => ({ label: p.label, detail: p.detail })),
-      note: "真實資料 · 天文台分區過去一小時雨量（格點預報 CSV 未開放跨來源讀取，瀏覽器未能直接取得，改顯示分區雨量，唔扮格點）",
+      note: "真實資料 · 天文台分區過去一小時雨量（格點預報數據檔未開放跨來源讀取，瀏覽器未能直接取得，改顯示分區雨量，唔扮格點）",
     });
   } catch {
     mark("格點降雨", false, "未能連接");
@@ -1209,7 +1209,7 @@ async function fetchTideBeach() {
   return layerResult({ points, items,
     note: tideOk
       ? "真實資料 · 天文台最新潮汐水位（每 5 分鐘）及環保署泳灘水質等級"
-      : "真實資料 · 環保署泳灘水質等級；潮汐站位置為真實地點，水位 CSV 未開放跨來源讀取，今次未能取得水位" });
+      : "真實資料 · 環保署泳灘水質等級；潮汐站位置為真實地點，水位數據檔未開放跨來源讀取，今次未能取得水位" });
 }
 
 async function fetchWaterSuspension() {
@@ -1222,13 +1222,13 @@ async function fetchWaterSuspension() {
       const name = prop(p, ["DISTRICT_CHINESE", "DISTRICT"]) || "地區";
       if (!at || !inHongKong(at[0], at[1])) continue;
       points.push({ lat: at[0], lng: at[1], label: `${name}停水通知`,
-        detail: "水務署臨時停水通知（按區 CSV）", value: null });
+        detail: "水務署臨時停水通知（按區數據檔）", value: null });
     }
     if (!points.length) throw new Error("empty");
     mark("臨時停水", true, `${points.length} 區`);
     return layerResult({ points,
-      items: [{ label: "臨時停水通知", detail: "水務署按區發布 CSV（每 5 分鐘更新）；個別地址以水務署公布為準" }],
-      note: "真實資料 · 水務署臨時停水通知分區（個別受影響地址見水務署 CSV，唔喺地圖逐幢標示）" });
+      items: [{ label: "臨時停水通知", detail: "水務署按區發布數據檔（每 5 分鐘更新）；個別地址以水務署公布為準" }],
+      note: "真實資料 · 水務署臨時停水通知分區（個別受影響地址見水務署數據檔，唔喺地圖逐幢標示）" });
   } catch {
     mark("臨時停水", false, "未能連接");
     return layerResult({ note: "未能取得臨時停水資料" });
@@ -1474,17 +1474,17 @@ export const LIVE_LAYERS = [
     fetch: cachedLayer("rainfall-nowcast", 300 * 1000, fetchRainfall),
   },
   {
-    id: "licensed-restaurants", label: "持牌食肆（抽樣）", source: "食環署／CSDI",
+    id: "licensed-restaurants", label: "持牌食肆（抽樣）", source: "食環署（空間數據平台）",
     updatedNote: "每日更新，地圖抽樣顯示", kind: "points",
     fetch: cachedLayer("licensed-restaurants", 3600 * 1000, fetchLicensedRestaurants),
   },
   {
-    id: "fehd-facilities", label: "食環署設施", source: "食環署／CSDI",
+    id: "fehd-facilities", label: "食環署設施", source: "食環署（空間數據平台）",
     updatedNote: "設施位置，地圖抽樣顯示", kind: "points",
     fetch: cachedLayer("fehd-facilities", 3600 * 1000, fetchFehdFacilities),
   },
   {
-    id: "cycle-hiking", label: "單車徑／行山徑", source: "運輸署／漁護署 CSDI",
+    id: "cycle-hiking", label: "單車徑／行山徑", source: "運輸署／漁護署（空間數據平台）",
     updatedNote: "半年更新（單車）", kind: "points",
     fetch: cachedLayer("cycle-hiking", 3600 * 1000, fetchCycleHiking),
   },
@@ -1499,8 +1499,8 @@ export const LIVE_LAYERS = [
     fetch: cachedLayer("tide-beach", 300 * 1000, fetchTideBeach),
   },
   {
-    id: "water-suspension", label: "臨時停水（分區）", source: "水務署／CSDI",
-    updatedNote: "每 5 分鐘（按區 CSV）", kind: "points",
+    id: "water-suspension", label: "臨時停水（分區）", source: "水務署（空間數據平台）",
+    updatedNote: "每 5 分鐘（按區數據檔）", kind: "points",
     fetch: cachedLayer("water-suspension", 300 * 1000, fetchWaterSuspension),
   },
   {
