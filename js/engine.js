@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226p";
+} from "./data.js?v=20261226q";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226p";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226p";
+} from "./land.js?v=20261226q";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226q";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, isSpecialPlace, placeOpenAt, typesForActivity,
-} from "./opendata.js?v=20261226p";
+} from "./opendata.js?v=20261226q";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226p";
+} from "./details.js?v=20261226q";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226p";
+} from "./household.js?v=20261226q";
 
 function mulberry32(seed) {
   return function rand() {
@@ -2668,7 +2668,7 @@ export class PulseEngine {
   // capacity. Outdoor events cancel at typhoon >=8 / black rainstorm.
   eventsToday() {
     const d = this.simTime;
-    const key = d.toDateString();
+    const key = d.toDateString() + "|" + (this.world.liveEvent?.id || "");
     if (this._eventsKey === key) return this._eventsToday;
     const dow = d.getDay(); const month = d.getMonth() + 1; const date = d.getDate();
     const seed = (n) => this.hash(date * 131 + month * 17 + n);
@@ -2676,6 +2676,9 @@ export class PulseEngine {
     const events = [];
     const add = (v, label, start, end, occupancy, outdoor = false) => {
       if (outdoor && (this.world.typhoon >= 8 || this.world.rainstorm >= 3)) return;
+      // A real listed concert at this venue today replaces the
+      // representative template (no double crowd).
+      if (v && this.world.liveEvent?.venueId === v.id) return;
       events.push({ venue: v, label, start, end, outdoor,
         attendance: Math.min(v.capacity, Math.round(v.capacity * occupancy)) });
     };
@@ -2700,7 +2703,16 @@ export class PulseEngine {
     if (base.activity === "sleep" || base.activity === "shelter") return null;
     const w = this.world;
     if (w.liveEvent && this.inLiveEventHours(w.liveEvent, h) && this.hash(agent.id + 21) < this.liveEventShare(w.liveEvent)) {
-      return this.spot(this.nudge(agent, w.liveEvent.lat, w.liveEvent.lng, 0.008, 52), "outing", w.liveEvent.title);
+      const ev = w.liveEvent;
+      const startH = ev.startH ?? null, endH = ev.endH ?? null;
+      if (startH !== null && h < startH) {
+        return this.spot(this.nudge(agent, ev.lat, ev.lng, 0.012, 52), "outing", `${ev.venue}入場人潮`);
+      }
+      if (endH !== null && h > endH) {
+        return this.spot(this.nudge(agent, ev.lat, ev.lng, 0.014, 52), "wait",
+          `${ev.station || ev.venue}散場排隊入閘`);
+      }
+      return this.spot(this.nudge(agent, ev.lat, ev.lng, 0.008, 52), "outing", ev.title);
     }
     // Calendar events: ingress surge 90 min before, event, egress after.
     for (const ev of this.eventsToday()) {
@@ -2769,6 +2781,9 @@ export class PulseEngine {
   }
 
   inLiveEventHours(event, h) {
+    if (event.startH != null && event.endH != null) {
+      return h >= event.startH - 1.5 && h <= event.endH + 1;
+    }
     const text = `${event.title || ""} ${event.venue || ""}`;
     if (/班|工作坊|訓練|研習|課程/.test(text)) return h >= 10 && h <= 21;
     if (/展覽|展/.test(text)) return h >= 11 && h <= 20;
@@ -2776,6 +2791,9 @@ export class PulseEngine {
   }
 
   liveEventShare(event) {
+    // Real listed concert: share from venue capacity x occupancy
+    // (modelled estimate), never above capacity.
+    if (event.capacity) return Math.min(0.05, event.capacity * 0.9 / HK_POPULATION);
     const text = `${event.title || ""} ${event.venue || ""}`;
     if (/班|工作坊|訓練|研習|課程/.test(text)) return 0.0008;
     if (/啟德|紅館|體育館|博覽館/.test(text) && /演唱會|音樂會/.test(text)) return 0.007;

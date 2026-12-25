@@ -242,6 +242,7 @@ simulation continues on timetable/model values and says so.
 | Licensed restaurants, FEHD facilities, cycle/hiking trails | FEHD / Transport Department / AFCD via CSDI Portal | On layer open, 1-hour cache | Sampled real places on the map |
 | Flights (previous day), tide, beach grading, water suspension | Airport Authority / HKO / EPD / WSD | On layer open | Historical flights labelled; tide/beach/water display, fail-soft |
 | Event listings | LCSD cultural programmes / URBTIX (daily), HKTB mega events (annual) | Shipped `data/events.json`, loaded no-store on entry | Today's events, venue crowds and egress waves |
+| Concert listings (third party, **not open data**) | [artists.rocks](https://artists.rocks/zh/gigs/hk/) | Build-time snapshot `data/concerts.json` via `scripts/build-concerts.mjs` (low frequency, weekly pipeline; no browser fetching) | Real named Hong Kong concerts: ingress/egress crowds sized by venue capacity |
 
 Live-feed terms follow the same DATA.GOV.HK conditions (free use
 with attribution) or the operator's API terms where the feed comes
@@ -249,6 +250,19 @@ directly from the operator. Basemap tiles are OpenStreetMap standard
 tiles under the OSM tile usage policy (data ODbL), with Esri World
 Street Map as fallback under Esri's terms; the 3D view uses
 OpenFreeMap vector tiles derived from OpenStreetMap.
+
+### Third-party concert listings (not open data)
+
+Concert name, date/time and venue facts are taken from
+[artists.rocks](https://artists.rocks/zh/gigs/hk/) for this
+non-commercial simulation, with attribution and a link back in the
+interface. Only factual fields are stored — no descriptions, images
+or ticket data. The snapshot is refreshed at build time only
+(`scripts/build-concerts.mjs`, weekly), filtered to Hong Kong,
+de-duplicated, and matched to known venues for coordinates and
+capacity; if the source is unreachable the previous snapshot is
+kept and the simulation falls back to representative events.
+Attendance remains a modelled estimate (capacity × occupancy).
 
 ## What is *not* open data: modelled estimates
 

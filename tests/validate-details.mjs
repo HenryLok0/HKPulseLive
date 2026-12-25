@@ -4,7 +4,7 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261226p";
+import { PulseEngine } from "../js/engine.js?v=20261226q";
 import {
   announcements, carriedItem, chaChaanNote, citizenDetailNote, companionTogether,
   cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
@@ -13,8 +13,8 @@ import {
   habitsFor, innerVoice, liveliness, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261226p";
-import { subActionLabel } from "../js/data.js?v=20261226p";
+} from "../js/details.js?v=20261226q";
+import { subActionLabel } from "../js/data.js?v=20261226q";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -28,7 +28,7 @@ const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${m
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand } from "../js/land.js?v=20261226p";
+import { loadLand } from "../js/land.js?v=20261226q";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.fetch = async (url) => {
   const text = fs.readFileSync(path.resolve(root, String(url).split("?")[0]), "utf8");
@@ -362,6 +362,38 @@ engine.world.rainstorm = 0;
   check(mapped >= 20, `micro-actions with en label ${mapped}/${seen.size}`);
   console.log(`micro-actions distinct=${seen.size} en-labelled=${mapped}`);
 }
+
+// Concert snapshot (artists.rocks factual fields): HK only, deduped,
+// no descriptions/images, capacity-bounded crowd share, attribution.
+{
+  const { parseConcerts } = await import("../scripts/build-concerts.mjs");
+  const html = `<script type="application/ld+json">${JSON.stringify([
+    { "@type": "MusicEvent", name: "Gig A", startDate: "2026-12-25T20:15:00+08:00",
+      location: { name: "香港體育館 (紅館)", address: { addressLocality: "Hong Kong" } },
+      description: "must not be kept", image: "x.jpg" },
+    { "@type": "MusicEvent", name: "Gig A", startDate: "2026-12-25T20:15:00+08:00",
+      location: { name: "香港體育館 (紅館)", address: { addressLocality: "Hong Kong" } } },
+    { "@type": "MusicEvent", name: "Macau Gig", startDate: "2026-12-25T20:00:00+08:00",
+      location: { name: "倫敦人綜藝館", address: { addressLocality: "Macau" } } },
+    { "@type": "MusicEvent", name: "Gig (Testing)", startDate: "2026-12-26T20:00:00+08:00",
+      location: { name: "香港文化中心 音樂廳", address: { addressLocality: "Hong Kong" } } },
+  ])}</script>`;
+  const parsed = parseConcerts(html, "20261225");
+  check(parsed.length === 1, `concert parse dedupe/HK/testing ${parsed.length}`);
+  check(parsed[0].venueId === "coliseum" && parsed[0].capacity === 12500, "concert venue match");
+  check(!("description" in parsed[0]) && !("image" in parsed[0]), "concert factual fields only");
+  const snap = JSON.parse(fs.readFileSync(new URL("../data/concerts.json", import.meta.url), "utf8"));
+  check(snap.sourceUrl === "https://artists.rocks/zh/gigs/hk/", "concert attribution source");
+  check(snap.events.every((e) => e.title && e.venue && e.dates?.length
+    && !/澳門|Macau|Testing/i.test(`${e.title} ${e.venue}`)), "concert snapshot HK clean");
+  const share = engine.liveEventShare({ capacity: 50000 });
+  check(share > 0 && share <= 0.05, `concert crowd share bounded ${share}`);
+  check(engine.inLiveEventHours({ startH: 20.25, endH: 23.25 }, 19), "concert ingress window");
+  check(!engine.inLiveEventHours({ startH: 20.25, endH: 23.25 }, 12), "concert no midday crowd");
+  console.log(`concerts parsed=${parsed.length} snapshot=${snap.events.length}`);
+}
+
+
 
 console.log(failures ? `validate-details: ${failures} FAILURES` : "validate-details: PASS");
 process.exit(failures ? 1 : 0);
