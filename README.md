@@ -20,7 +20,7 @@ Seeded links reopen the same fictional city moment every time:
 
 ## Features
 
-- **Citizens with lives.** 21 roles and 98 job titles (nurse, bus
+- **Citizens with lives.** 21 roles and 100 job titles (nurse, bus
   driver, market vendor, kindergarten teacher, …); age, sex, marital
   status, education and household structure from census data. Tap any
   citizen for what they are doing now / next / later, where they
@@ -86,7 +86,10 @@ and buildings from OpenStreetMap and government registers (Housing
 Authority, Education Bureau, Hospital Authority, LCSD); population,
 occupation and mode-share structure from the 2021 Population Census
 (for example MTR 43%, franchised bus 25%, walking 10.5%, private car
-7.1%, minibus 5.6%, ferry 0.8% of trips).
+7.1%, minibus 5.6%, ferry 0.8% of trips). The full inventory —
+every dataset, provider, licence, refresh cadence, and which numbers
+are modelled estimates rather than open data — is in
+[docs/open-data.md](docs/open-data.md).
 
 **Calibration honesty.** Where an official figure exists, the
 simulation is calibrated to it and the calibration panel shows
@@ -103,7 +106,8 @@ copy or turn into a prefilled GitHub issue draft after reviewing
 it. Corrections work the same way: a prefilled draft, submitted by
 the visitor, or not at all.
 
-Deep dives: [how it works](docs/how-it-works.md) ·
+Deep dives: [open data used](docs/open-data.md) ·
+[how it works](docs/how-it-works.md) ·
 [calibration detail](docs/calibration.md) ·
 [data pipeline](docs/data-pipeline.md) ·
 [development history](docs/development-history.md) ·
@@ -206,7 +210,8 @@ Details: [data pipeline](docs/data-pipeline.md).
 
 Code is all-rights-reserved unless otherwise stated; see
 [`LICENSE`](LICENSE). Data licences are listed separately there and
-in [docs/data-licences.md](docs/data-licences.md): OpenStreetMap
+in [docs/data-licences.md](docs/data-licences.md) and
+[docs/open-data.md](docs/open-data.md): OpenStreetMap
 data is ODbL (share-alike for derived data), government data is used
 under DATA.GOV.HK terms with department attribution, and transport
 operator data is attributed to its operators. Third-party components
