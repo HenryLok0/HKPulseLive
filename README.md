@@ -8,7 +8,7 @@ real transport network, driven by Hong Kong open data.
 [Open data used](docs/open-data.md) ·
 [Contributing](CONTRIBUTING.md)
 
-[![CI](https://github.com/HenryLok0/HKPulseLive/actions/workflows/ci.yml/badge.svg)](https://github.com/HenryLok0/HKPulseLive/actions/workflows/ci.yml)
+[![CI](https://github.com/HenryLok0/HKPulseLive/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HenryLok0/HKPulseLive/actions/workflows/ci.yml)
 
 | At a glance | |
 | --- | --- |
