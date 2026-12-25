@@ -7,9 +7,9 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadOpenData, registry } from "../js/opendata.js?v=20261226w";
-import { PulseEngine } from "../js/engine.js?v=20261226w";
-import { operatorLabel } from "../js/data.js?v=20261226w";
+import { loadOpenData, registry } from "../js/opendata.js?v=20261226x";
+import { PulseEngine } from "../js/engine.js?v=20261226x";
+import { operatorLabel } from "../js/data.js?v=20261226x";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.window = { innerWidth: 1280 };

@@ -3,12 +3,12 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { setRoadsGraph, routeOnRoads, snapToRoad, tunnelAlignments, decodeRoadsPart, buildAdjacency } from "../js/roads.js?v=20261226w";
-import { railSegmentUnderground, pointAtKm } from "../js/engine.js?v=20261226w";
+import { setRoadsGraph, routeOnRoads, snapToRoad, tunnelAlignments, decodeRoadsPart, buildAdjacency } from "../js/roads.js?v=20261226x";
+import { railSegmentUnderground, pointAtKm } from "../js/engine.js?v=20261226x";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let failures = 0;
-const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${msg}`); } };
+const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`::error::FAIL ${msg}`); } };
 
 const parts = [1,2,3,4,5,6].map((i) => decodeRoadsPart(JSON.parse(fs.readFileSync(path.join(root, `data/hk-roads-${i}.json`), "utf8"))));
 const allNodes = parts.flatMap(p=>p.nodes);

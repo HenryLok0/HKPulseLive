@@ -36,7 +36,7 @@ const check = (cond, msg) => {
     console.log(`ok   ${msg}`);
   } else {
     failures += 1;
-    console.log(`FAIL ${msg}`);
+    console.log(`::error::FAIL ${msg}`);
   }
 };
 const warn = (cond, msg) => {
@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261226w").catch(() => ({}));
+    await import("../js/render.js?v=20261226x").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226w").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226x").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -371,7 +371,7 @@ check(!appJs.includes("statsTick >"), "no accumulated-dt stats refresh that free
 check(appJs.includes("visibilitychange"), "returning to tab refreshes stats immediately");
 check(appJs.includes("全港代表約${wan}萬人") && appJs.includes("全港代表约${wan}万人") && appJs.includes("Representing about"), "activity subtitle short trilingual: simulated time + represented population only");
 check(!appJs.includes("百分比以全港為分母") && !appJs.includes("撳一類篩選地圖"), "activity subtitle has no denominator/filter text");
-check(appJs.includes("}, 5000);") && appJs.includes("> 5000 * fast"), "stats refresh every 5 seconds");
+check(appJs.includes("}, 5000);") && appJs.includes("budgets.statsMs * fast"), "stats refresh every 5 seconds (stretched only under frame pressure)");
 
 /* ---- layer chooser -------------------------------------------------- */
 check(html.includes('id="btnLayers"') && html.includes('id="layerMenu"'), "top-bar layer button + popover present");

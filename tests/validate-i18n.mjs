@@ -137,10 +137,10 @@ for (const file of ["index.html", ...fs.readdirSync(path.join(root, "js"))
   const engineSrc = fs.readFileSync(path.join(root, "js/engine.js"), "utf8");
   const appSrc = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
   for (const name of ["港島綫", "荃灣綫", "觀塘綫", "東鐵綫", "Island Line", "港岛线"]) {
-    if (!dataSrc.includes(name)) { failures += 1; console.log(`LEFTOVER missing MTR line name ${name}`); }
+    if (!dataSrc.includes(name)) { failures += 1; console.log(`::error::LEFTOVER missing MTR line name ${name}`); }
   }
-  if (!engineSrc.includes("mtrLineName(route.name)")) { failures += 1; console.log("LEFTOVER engine MTR routeLabel not using mtrLineName"); }
-  if (appSrc.includes("（${route.name}）")) { failures += 1; console.log("LEFTOVER app routeTitle shows raw MTR code"); }
+  if (!engineSrc.includes("mtrLineName(route.name)")) { failures += 1; console.log("::error::LEFTOVER engine MTR routeLabel not using mtrLineName"); }
+  if (appSrc.includes("（${route.name}）")) { failures += 1; console.log("::error::LEFTOVER app routeTitle shows raw MTR code"); }
 }
 /* Weather category: distribution label is 天氣影響 (trilingual), citizen
    card/sub-activity carries the specific reason, old broad label gone. */
@@ -149,24 +149,24 @@ for (const file of ["index.html", ...fs.readdirSync(path.join(root, "js"))
   const engineSrc = fs.readFileSync(path.join(root, "js/engine.js"), "utf8");
   const appSrc = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
   for (const name of ["天氣影響", "天气影响", "Weather-affected"]) {
-    if (!dataSrc.includes(name)) { failures += 1; console.log(`LEFTOVER missing weather label ${name}`); }
+    if (!dataSrc.includes(name)) { failures += 1; console.log(`::error::LEFTOVER missing weather label ${name}`); }
   }
   for (const reason of ["颱風留家", "紅雨，喺商場避雨", "酷熱避暑"]) {
-    if (!engineSrc.includes(reason)) { failures += 1; console.log(`LEFTOVER missing shelter reason ${reason}`); }
+    if (!engineSrc.includes(reason)) { failures += 1; console.log(`::error::LEFTOVER missing shelter reason ${reason}`); }
   }
-  if (!appSrc.includes("weatherReason(agent)")) { failures += 1; console.log("LEFTOVER citizen card shelter reason not state-derived"); }
+  if (!appSrc.includes("weatherReason(agent)")) { failures += 1; console.log("::error::LEFTOVER citizen card shelter reason not state-derived"); }
   if (dataSrc.includes('label: "避風雨"') || engineSrc.includes("留喺室內避風雨") || appSrc.includes("室內避風避雨")) {
-    failures += 1; console.log("LEFTOVER old broad shelter label still in UI");
+    failures += 1; console.log("::error::LEFTOVER old broad shelter label still in UI");
   }
 }
 /* Language selection: browser auto-detect first visit, manual stored. */
 {
   const relSrc = fs.readFileSync(path.join(root, "js/reliability.js"), "utf8");
   const featSrc = fs.readFileSync(path.join(root, "js/features.js"), "utf8");
-  if (!relSrc.includes("navigator") && !relSrc.includes("nav?.languages")) { failures += 1; console.log("LEFTOVER browser language detection missing"); }
-  if (!featSrc.includes("applyLanguage(true)")) { failures += 1; console.log("LEFTOVER manual language switch does not persist"); }
+  if (!relSrc.includes("navigator") && !relSrc.includes("nav?.languages")) { failures += 1; console.log("::error::LEFTOVER browser language detection missing"); }
+  if (!featSrc.includes("applyLanguage(true)")) { failures += 1; console.log("::error::LEFTOVER manual language switch does not persist"); }
 }
-for (const [word, where] of found) console.log(`LEFTOVER ${word} — ${where}`);
+for (const [word, where] of found) console.log(`::error::LEFTOVER ${word} — ${where}`);
 console.log(failures
   ? `validate-i18n: ${failures} leftover English words outside allowlist`
   : "validate-i18n: PASS (0 leftover English words outside allowlist)");

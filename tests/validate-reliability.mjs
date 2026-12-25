@@ -18,14 +18,14 @@ import {
   markOnboardingDone, minPaletteDistance, onboardingStepText,
   readErrorLog, sanitiseErrorText, shouldOfferInstall,
   shouldShowOnboarding,
-} from "../js/reliability.js?v=20261226w";
+} from "../js/reliability.js?v=20261226x";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
 let failures = 0;
 const check = (cond, msg) => {
-  console.log(`${cond ? "ok  " : "FAIL"} ${msg}`);
+  console.log(`${cond ? "ok  " : "::error::FAIL"} ${msg}`);
   if (!cond) failures += 1;
 };
 

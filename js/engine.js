@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226w";
+} from "./data.js?v=20261226x";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226w";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226w";
+} from "./land.js?v=20261226x";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226x";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, isSpecialPlace, placeOpenAt, typesForActivity,
-} from "./opendata.js?v=20261226w";
+} from "./opendata.js?v=20261226x";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226w";
+} from "./details.js?v=20261226x";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226w";
+} from "./household.js?v=20261226x";
 
 function mulberry32(seed) {
   return function rand() {
@@ -370,6 +370,9 @@ export class PulseEngine {
     this.quality = 1;
     this.scale = 1;
     this.planCursor = 0;
+    this.targetAgentCount = options.agentCount || 0;
+    this.framePressure = 0;
+    this._vehicleCursor = 0;
     this._intentDay = null;
     // The loading screen can defer spawning and drive spawnChunked() so the
     // progress bar paints between batches instead of freezing on one
@@ -377,9 +380,14 @@ export class PulseEngine {
     if (!options.deferSpawn) this.spawn();
   }
 
+  setFramePressure(level) {
+    this.framePressure = Math.max(0, Math.min(3, Math.floor(level) || 0));
+  }
+
   spawnCount() {
     if (this.options?.agentCount) {
       this.scale = HK_POPULATION / this.options.agentCount;
+      this.targetAgentCount = this.options.agentCount;
       return this.options.agentCount;
     }
     const mobile = window.innerWidth < 800;
@@ -389,6 +397,7 @@ export class PulseEngine {
     let count = mobile ? AGENT_COUNT_MOBILE : AGENT_COUNT_DESKTOP;
     if (lowPower) count = Math.round(count * (mobile ? 0.6 : 0.55));
     this.scale = HK_POPULATION / count;
+    this.targetAgentCount = count;
     return count;
   }
 
@@ -1028,8 +1037,9 @@ export class PulseEngine {
     // mostly household partners, some same-district friends. The
     // follower mirrors the leader's leisure-type intent (see
     // rawIntent), so they really share itinerary segments.
-    const byId = new Map(this.agents.map((a) => [a.id, a]));
-    this._agentById = byId;
+    if (!this._agentById || this._agentById.size !== this.agents.length) {
+      this._agentById = new Map(this.agents.map((a) => [a.id, a]));
+    }
     const taken = new Set();
     const pair = (a, b) => {
       a.companionId = b.id; b.companionId = a.id;
@@ -1175,36 +1185,62 @@ export class PulseEngine {
     // Time-sliced batches: work for ~12 ms, then yield a frame so the
     // progress bar paints. Fast devices finish in far fewer frames than a
     // fixed batch size, slow devices still stay responsive.
-    const runSliced = async (total, work, report, paceMs = 0) => {
+    // Shared frame pressure (set by the app loop's governor): the
+    // background slice and its timer gap shrink/stretch together
+    // with tick and draw budgets. A fixed 6ms/24ms pace still froze
+    // the map at 25k + fast-forward because every other subsystem
+    // was spending its own slice in the same frames.
+    const backgroundBudget = () => {
+      const pressure = Math.max(this.framePressure || 0,
+        count > 20000 && this.speed >= 600 ? 2 : count > 20000 ? 1 : 0);
+      return [
+        { sliceMs: 6, paceMs: count > 100000 ? 40 : count > 20000 ? 24 : 0 },
+        { sliceMs: 4, paceMs: 40 },
+        { sliceMs: 3, paceMs: 64 },
+        { sliceMs: 2, paceMs: 100 },
+      ][Math.min(3, pressure)];
+    };
+    const runSliced = async (total, work, report, background = false) => {
       let i = 0;
+      let pausedCycles = 0;
       while (i < total) {
-        const deadline = performance.now() + (paceMs ? 6 : this.mobilePerf ? 9 : 12);
+        const budget = background ? backgroundBudget() : null;
+        // Severe pressure: skip whole cycles so tick/draw/input get
+        // clean frames. Bounded pauses guarantee eventual progress
+        // even if pressure never reports recovery.
+        if (background && this.framePressure >= 3 && pausedCycles < 8) {
+          pausedCycles += 1;
+          report(i / total);
+          await new Promise((resolve) => setTimeout(resolve, budget.paceMs));
+          continue;
+        }
+        pausedCycles = 0;
+        const deadline = performance.now()
+          + (background ? budget.sliceMs : this.mobilePerf ? 9 : 12);
         while (i < total) {
-          const stop = Math.min(total, i + (this.mobilePerf ? 8 : 32)); // one plan can spike; check deadline often
+          const stop = Math.min(total, i + 4); // one create/plan can spike; check deadline often
           for (; i < stop; i += 1) work(i);
           if (performance.now() >= deadline) break;
         }
         report(i / total);
         if (i < total) {
-          // Let the progress bar paint before the next slice. Huge
-          // background spawns pace themselves with a real timer gap:
-          // rAF-only yielding still let creation compete with tick,
-          // render and input every frame until the city froze.
-          if (paceMs) await new Promise((resolve) => setTimeout(resolve, paceMs));
-          else await new Promise((resolve) => (globalThis.requestAnimationFrame || ((fn)=>setTimeout(fn,0)))(resolve));
+          if (background) {
+            await new Promise((resolve) => setTimeout(resolve, budget.paceMs));
+          } else {
+            await new Promise((resolve) => (globalThis.requestAnimationFrame || ((fn)=>setTimeout(fn,0)))(resolve));
+          }
         }
       }
     };
-    const backgroundPaceMs = count > 100000 ? 40 : count > 20000 ? 24 : 0;
     const createRange = async (from, to, base, span, stage) => {
       await runSliced(to - from, (j) => this.agents.push(this.createAgent(order[from + j])),
         (frac) => onProgress(base + frac * span, stage, this.agents.length, count),
-        stage.startsWith("background") ? backgroundPaceMs : 0);
+        stage.startsWith("background"));
     };
     const planRange = async (from, to, base, span, stage) => {
       await runSliced(to - from, (j) => this.plan(this.agents[from + j], true),
         (frac) => onProgress(base + frac * span, stage, from + Math.round(frac*(to-from)), count),
-        stage.startsWith("background") ? backgroundPaceMs : 0);
+        stage.startsWith("background"));
     };
     await createRange(0, firstBatch, 0, 0.6 * firstBatch / count, "create");
     // Staged finish with yields: households/companions/fleet used to
@@ -1233,16 +1269,36 @@ export class PulseEngine {
         if (!freshByDistrict.has(agent.districtId)) freshByDistrict.set(agent.districtId, []);
         freshByDistrict.get(agent.districtId).push(agent);
       }
+      // One district is still too large a synchronous unit: the
+      // biggest districts hold ~2,800 fresh citizens and candidate
+      // scans are quadratic, so a district chunk alone could stop
+      // the map for seconds. Form households in <=350-citizen
+      // district-local chunks and yield between every chunk.
+      const HOUSEHOLD_CHUNK = 350;
       let districtIndex = 0;
+      let formed = 0;
       for (const group of freshByDistrict.values()) {
-        this.formHouseholds(group, 100000 + count + districtIndex * 100000);
+        for (let start = 0, chunkIndex = 0; start < group.length;
+          start += HOUSEHOLD_CHUNK, chunkIndex += 1) {
+          const chunk = group.slice(start, start + HOUSEHOLD_CHUNK);
+          this.formHouseholds(chunk,
+            100000 + count + districtIndex * 100000 + chunkIndex * 1000);
+          formed += chunk.length;
+          onProgress(0.6 + 0.32 * firstBatch / count, "background-households",
+            firstBatch + formed, count);
+          await new Promise((resolve) => setTimeout(resolve, backgroundBudget().paceMs));
+        }
         districtIndex += 1;
-        onProgress(0.6 + 0.32 * firstBatch / count, "background-households",
-          firstBatch + Math.round(fresh.length * districtIndex / freshByDistrict.size), count);
-        await new Promise((resolve) => setTimeout(resolve, backgroundPaceMs));
       }
-      this.formCompanions(fresh);
-      await new Promise((resolve) => setTimeout(resolve, backgroundPaceMs));
+      // Companions likewise in bounded district chunks; the id index
+      // is built once, not once per chunk.
+      this._agentById = new Map(this.agents.map((a) => [a.id, a]));
+      for (const group of freshByDistrict.values()) {
+        for (let start = 0; start < group.length; start += 1000) {
+          this.formCompanions(group.slice(start, start + 1000));
+          await new Promise((resolve) => setTimeout(resolve, backgroundBudget().paceMs));
+        }
+      }
       const byDistrict = {};
       for (const agent of this.agents) byDistrict[agent.districtId] = (byDistrict[agent.districtId] || 0) + 1;
       for (const agent of this.agents) {
@@ -1519,95 +1575,94 @@ export class PulseEngine {
     this.speed = speed;
   }
 
-  tick(dtSec) {
+  // Frame-budgeted tick. The old tick scanned every created citizen
+  // and every vehicle on every tick, so at 25k target / ~8.7k created
+  // + fast-forward the tick alone could saturate each frame while
+  // background generation and canvas draw spent their own slices.
+  // Now the app loop passes one shared budget: rotating cursors cap
+  // how many citizens/vehicles are even inspected, deadlines cap the
+  // expensive work, and unvisited citizens accumulate simulated dt
+  // from their last-move timestamp so total movement is preserved.
+  tick(dtSec, options = {}) {
     if (this.paused) return;
+    const tickStart = performance.now();
+    const tickBudgetMs = options.tickBudgetMs ?? (this.mobilePerf ? 6 : 10);
+    const vehicleBudgetMs = options.vehicleBudgetMs ?? (this.mobilePerf ? 3 : 5);
+    const planBudgetMs = options.planBudgetMs ?? (this.mobilePerf ? 3 : 6);
+    const agentScanMax = Math.max(200, options.agentScanMax ?? 6000);
+    const vehicleScanMax = Math.max(200, options.vehicleScanMax ?? 3500);
     const step = dtSec * this.speed;
     this.simTime = new Date(this.simTime.getTime() + step * 1000);
     const n = this.agents.length;
-    if (this.speed >= 600) {
-      // Large clock jumps cannot be walked in real time, so snap
-      // citizens to the new slot -- but time-sliced: replanning the
-      // whole population in one tick was a 100ms+ long task every
-      // 15 simulated minutes (every ~0.4s real at 3600x). Priority
-      // citizens snap first; the rest catch up over the next ticks
-      // within a few ms each. Intermediate states are skipped, the
-      // destination slot is identical.
-      const fleetBucket = Math.floor(this.simTime.getTime() / 900000);
-      if (this._fleetBucket !== fleetBucket) {
-        this._fleetBucket = fleetBucket;
-        if (this.vehicles.length) this._fleetQueue = 0;
-      }
-      if (this._fleetQueue != null) this.rebalanceFleetChunk();
-      this.updateVehicles(Math.min(step, 3600));
-      const deadline = performance.now() + (this.mobilePerf ? 3 : 6);
-      const priority = this.priorityAgentIds;
-      let snapped = 0;
-      for (let i = 0; i < n; i += 1) {
-        const agent = this.agents[(this.planCursor + i) % n];
-        const stale = agent._planSlot !== this.planSlot(agent)
-          || agent._planWorld !== (this._worldVersion || 0);
-        if (!stale) continue;
-        if (!priority?.has(agent.id) && snapped > 0 && performance.now() >= deadline) break;
-        this.plan(agent, true);
-        snapped += 1;
-        if (priority?.has(agent.id) || (agent.id + (this._frame = (this._frame || 0) + 1)) % 24 === 0) {
-          this.recordHistory(agent);
-        }
-      }
-      this.planCursor = (this.planCursor + Math.max(snapped, 32)) % Math.max(1, n);
-      return;
-    }
+    if (!n) return;
     this._frame = (this._frame || 0) + 1;
     const fleetBucket = Math.floor(this.simTime.getTime() / 900000);
     if (this._fleetBucket !== fleetBucket) {
       this._fleetBucket = fleetBucket;
-      // Spread the 15-minute fleet rebalance (3,697 routes) across
-      // ticks instead of one long task.
       if (this.vehicles.length) this._fleetQueue = 0;
     }
-    if (this._fleetQueue != null) this.rebalanceFleetChunk();
-    this.updateVehicles(step);
-    const budget = Math.min(n, this.speed > 20 ? 400 : 200);
-    // Time budget, not just count: one plan can cost 0.1ms or 40ms
-    // (A* retries), so a fixed count still produced long tasks.
-    // Cap planning at ~3ms per tick on phones, checked every few
-    // plans; the rest catch up over the next ticks.
-    const planDeadline = performance.now() + (this.mobilePerf ? 3 : n > 20000 ? 4 : 6);
-    // Time-sliced movement: citizens advance in rotating slices with
-    // accumulated dt (same total simulated movement, a fraction of
-    // the per-frame cost), so pan/zoom/tap never waits on a full
-    // population tick. Priority citizens (selected/followed/
-    // household, set by the UI) and fast-forward move every frame.
-    // Fast-forward keeps slices too: accumulated dt gives identical
-    // movement, moving everyone every tick at 60x was pure lag.
-    const slices = this.speed > 20 ? 2 : this.mobilePerf ? 4 : n > 20000 ? 8 : n > 12000 ? 3 : 2;
-    const slice = this._frame % slices;
+    if (this._fleetQueue != null) {
+      const routeLimit = this.speed >= 600 ? 100 : this.mobilePerf ? 200 : 350;
+      this.rebalanceFleetChunk(routeLimit, tickStart + Math.min(2, tickBudgetMs / 3));
+    }
+    this.updateVehicles(Math.min(step, 3600), {
+      budgetMs: vehicleBudgetMs, scanMax: vehicleScanMax,
+    });
     const priority = this.priorityAgentIds;
-    let planned = 0;
-    let staleLeft = false;
-    for (let i = 0; i < n; i += 1) {
-      const agent = this.agents[(this.planCursor + i) % n];
-      const stale = agent._planSlot !== this.planSlot(agent)
-        || agent._planWorld !== (this._worldVersion || 0);
-      if (stale && planned < budget
-        && (planned === 0 || performance.now() < planDeadline)) {
-        this.plan(agent, !!this._snapCatchUp);
-        planned += 1;
-      } else if (stale) {
-        staleLeft = true;
+    const planDeadline = Math.min(
+      tickStart + tickBudgetMs, performance.now() + planBudgetMs);
+    const staleOf = (agent) => agent._planSlot !== this.planSlot(agent)
+      || agent._planWorld !== (this._worldVersion || 0);
+    // Priority citizens (selected/followed/household) always plan and
+    // move first, looked up by id instead of found by full scan.
+    if (priority?.size) {
+      if (!this._agentById || this._agentById.size !== n) {
+        this._agentById = new Map(this.agents.map((a) => [a.id, a]));
       }
-      agent._pendingMoveDt = (agent._pendingMoveDt || 0) + step;
-      if (slices === 1 || agent.id % slices === slice || priority?.has(agent.id)) {
-        this.move(agent, agent._pendingMoveDt);
+      for (const id of priority) {
+        const agent = this._agentById.get(id);
+        if (!agent) continue;
+        if (staleOf(agent)) this.plan(agent, this.speed >= 600 || !!this._snapCatchUp);
+        const moveDt = Math.min(7200,
+          (this.simTime.getTime() - (agent._lastMoveSimMs ?? this.simTime.getTime())) / 1000);
+        if (moveDt > 0 && this.speed < 600) this.move(agent, moveDt);
+        agent._lastMoveSimMs = this.simTime.getTime();
         agent._pendingMoveDt = 0;
-        // Trail history does not need every frame for every citizen.
-        if ((agent.id + this._frame) % 24 === 0) this.recordHistory(agent);
       }
     }
-    this.planCursor = (this.planCursor + Math.max(planned, 32)) % n;
-    if (this._snapCatchUp && !staleLeft) this._snapCatchUp = false;
+    const scanMax = Math.min(n, agentScanMax);
+    let planned = 0;
+    let staleLeft = false;
+    let scanned = 0;
+    for (; scanned < scanMax; scanned += 1) {
+      const agent = this.agents[(this.planCursor + scanned) % n];
+      if (priority?.has(agent.id)) continue;
+      const stale = staleOf(agent);
+      if (stale) {
+        if (performance.now() < planDeadline || planned === 0) {
+          this.plan(agent, this.speed >= 600 || !!this._snapCatchUp);
+          planned += 1;
+        } else {
+          staleLeft = true;
+        }
+      }
+      if (this.speed < 600) {
+        const last = agent._lastMoveSimMs ?? (this.simTime.getTime() - step * 1000);
+        const moveDt = Math.min(7200, (this.simTime.getTime() - last) / 1000);
+        if (moveDt > 0) this.move(agent, moveDt);
+      }
+      agent._lastMoveSimMs = this.simTime.getTime();
+      agent._pendingMoveDt = 0;
+      if ((agent.id + this._frame) % 24 === 0) this.recordHistory(agent);
+      // Hard stop: even the cheap per-citizen work is deadline-bound.
+      if ((scanned & 63) === 63 && performance.now() >= tickStart + tickBudgetMs) {
+        scanned += 1;
+        break;
+      }
+    }
+    this.planCursor = (this.planCursor + Math.max(scanned, 1)) % n;
+    if (this._snapCatchUp && !staleLeft && scanned >= n) this._snapCatchUp = false;
   }
-
   recordHistory(agent) {
     // Only used for the traced trail now, so log on real movement rather than every tick.
     const stamp = `${String(this.simTime.getHours()).padStart(2, "0")}:${String(this.simTime.getMinutes()).padStart(2, "0")}`;
@@ -4830,12 +4885,15 @@ export class PulseEngine {
     while (this._fleetQueue != null) this.rebalanceFleetChunk(Infinity);
   }
 
-  rebalanceFleetChunk(limit = null) {
+  rebalanceFleetChunk(limit = null, deadline = Infinity) {
     if (!openRegistry.routes.length) { this._fleetQueue = null; return; }
     const perTick = limit ?? (this.speed >= 60 ? 200 : this.mobilePerf ? 350 : 900);
     const routes = openRegistry.routes;
-    const end = Math.min(routes.length, (this._fleetQueue || 0) + perTick);
-    for (let ri = this._fleetQueue || 0; ri < end; ri += 1) {
+    const start = this._fleetQueue || 0;
+    const end = Math.min(routes.length, start + perTick);
+    let ri = start;
+    for (; ri < end; ri += 1) {
+      if (ri > start && (ri & 15) === 0 && performance.now() >= deadline) break;
       const route = routes[ri];
       const reverse = this.routePair(route);
       // One fleet for the pair, processed once on the lower index.
@@ -4858,7 +4916,7 @@ export class PulseEngine {
       }
       for (const v of vehicles) v.headwayMins = plan.headway || v.headwayMins;
     }
-    this._fleetQueue = end >= routes.length ? null : end;
+    this._fleetQueue = ri >= routes.length ? null : ri;
   }
 
   // Represented-mass balance: each simulated citizen represents
@@ -5354,24 +5412,22 @@ export class PulseEngine {
     return vehicle;
   }
 
-  updateVehicles(dtSim) {
+  updateVehicles(dtSim, options = {}) {
     if (!this.vehicles.length || dtSim <= 0) return;
-    // Layered simulation: vehicles carrying simulated passengers,
-    // emergency units and non-service vehicles advance every call.
-    // Lightweight scheduled vehicles (the bulk of the realistic
-    // fleet) advance in rotating buckets with accumulated dt — same
-    // schedule mathematics, a sixth of the per-frame cost, and no
-    // per-passenger work. Large time jumps advance everything.
+    // Rotating, deadline-bound vehicle updates. The old version
+    // scanned the whole ~7.5k fleet twice per tick (advance loop +
+    // passenger sync) even for vehicles it did not move; combined
+    // with citizen scan, background spawn and canvas draw that
+    // saturated frames at 25k. Unvisited vehicles accumulate dt
+    // from their last-advance timestamp, so schedule maths and
+    // total movement are preserved across the rotation.
+    const budgetMs = options.budgetMs ?? (this.mobilePerf ? 3 : 5);
+    const scanMax = Math.max(200, options.scanMax ?? 3500);
+    const deadline = performance.now() + budgetMs;
     this._vehicleFrame = (this._vehicleFrame || 0) + 1;
     const buckets = this.mobilePerf ? 12 : 6;
-    const bucket = this._vehicleFrame % buckets;
     const advance = (vehicle, dt) => {
       let remaining = dt;
-      // At fast-forward a vehicle would otherwise iterate stop by
-      // stop through minutes of simulated time in one tick. Cap
-      // substeps; excess simulated dt for that tick is skipped
-      // (position stays on route geometry, schedule catches up
-      // over following ticks) instead of freezing the frame.
       let guard = dt > 60 ? 4 : 1000;
       while (remaining > 0 && guard > 0) {
         guard -= 1;
@@ -5380,48 +5436,44 @@ export class PulseEngine {
         this.advanceVehicle(vehicle, step);
       }
     };
-    // Backwards iteration: flipService may splice the current
-    // vehicle out; no per-frame copy of a ~5-7k array.
-    for (let vi = this.vehicles.length - 1; vi >= 0; vi -= 1) {
-      const vehicle = this.vehicles[vi];
-      if (!vehicle) continue;
-      // Scheduled service vehicles with no simulated passengers
-      // advance in buckets too (full-geometry ones every 3rd call,
-      // lightweight every 6th/12th): identical schedule maths with
-      // accumulated dt, far less per-call work. Anything carrying
-      // a simulated passenger, emergency units, non-service
-      // vehicles and large time jumps advance every call.
-      // Large dt (fast-forward) no longer promotes every scheduled
-      // vehicle to every-call: bucketing with accumulated dt is
-      // what keeps 600x/3600x frames bounded.
-      const priority = vehicle.passengers.size > 0
-        || vehicle.emergency || !vehicle.serviceKey;
-      if (priority) {
-        advance(vehicle, dtSim + (vehicle._pendingDt || 0));
-        vehicle._pendingDt = 0;
-      } else {
-        const div = vehicle.lightweight ? buckets : 3;
-        vehicle._pendingDt = (vehicle._pendingDt || 0) + dtSim;
-        if (vehicle.id % div === this._vehicleFrame % div) {
-          advance(vehicle, vehicle._pendingDt);
-          vehicle._pendingDt = 0;
-        }
+    const syncPassengers = (vehicle) => {
+      if (!vehicle.passengers.size) return;
+      if (!this._agentById || this._agentById.size !== this.agents.length) {
+        this._agentById = new Map(this.agents.map((a) => [a.id, a]));
       }
-    }
-    // Riders' positions are exactly their vehicle's position.
-    for (const vehicle of this.vehicles) {
       for (const id of vehicle.passengers) {
-        const agent = this.agents[id - 1];
-        if (!agent || agent.id !== id) continue;
+        const agent = this._agentById.get(id);
+        if (!agent) continue;
         agent.lat = vehicle.lat;
         agent.lng = vehicle.lng;
         agent.currentKmh = vehicle.speedKmh;
         agent.heading = vehicle.heading;
         agent.underground = !!vehicle.underground;
       }
+    };
+    const total = this.vehicles.length;
+    const scan = Math.min(total, scanMax);
+    let scanned = 0;
+    for (; scanned < scan; scanned += 1) {
+      const vehicle = this.vehicles[(this._vehicleCursor + scanned) % total];
+      if (!vehicle) continue;
+      const priority = vehicle.passengers.size > 0
+        || vehicle.emergency || !vehicle.serviceKey
+        || vehicle.id === this.priorityVehicleId;
+      vehicle._pendingDt = (vehicle._pendingDt || 0) + dtSim;
+      const div = vehicle.lightweight ? buckets : 3;
+      if (priority || vehicle.id % div === this._vehicleFrame % div) {
+        advance(vehicle, vehicle._pendingDt);
+        vehicle._pendingDt = 0;
+        syncPassengers(vehicle);
+      }
+      if ((scanned & 31) === 31 && performance.now() >= deadline) {
+        scanned += 1;
+        break;
+      }
     }
+    this._vehicleCursor = (this._vehicleCursor + Math.max(scanned, 1)) % total;
   }
-
   advanceVehicle(vehicle, dtSim) {
     if (vehicle.dwellLeft > 0) {
       vehicle.dwellLeft -= dtSim;

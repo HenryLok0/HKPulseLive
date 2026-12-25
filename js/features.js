@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226w";
-import { APP_VERSION, uiLang } from "./reliability.js?v=20261226w";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226x";
+import { APP_VERSION, uiLang } from "./reliability.js?v=20261226x";
 
 export { APP_VERSION };
 
@@ -55,6 +55,9 @@ const STR = {
 };
 
 const CHANGELOG = [
+  { version: "20261226x", date: "2026-12-25", items: [
+    "再修桌面 25,000 位市民畫面凍結（時間行但地圖唔郁）：全域幀預算統一調節背景生成、快轉步進、車輛、畫布重繪同即時面板，壓力高時背景生成會讓路；住戶改細批組成、延遲地點分段合併、渲染迴圈唔再因單一錯誤停低，地圖操作同時間保持郁動",
+  ] },
   { version: "20261226w", date: "2026-12-25", items: [
     "修復桌面 25,000 位市民開站凍結：背景生成放慢節奏、住戶逐區組成、移動改八分一切片、全港密度同熱力圖抽樣加權、桌面重繪上限每秒約三十幀，時間同地圖操作保持郁動；已儲存嘅超大數量亦會自動回復裝置檔位，唔再每次開啟重演凍結",
   ] },
