@@ -2539,7 +2539,7 @@ export class PulseEngine {
     // School dismissal -> tutoring centre / interest class (weekday
     // afternoons, school term only); parents wait outside.
     if (!rest && !this.isSchoolBreak() && !this.isPublicHoliday()) {
-      if (["primary", "secondary"].includes(agent.role) && h >= 15.5 && h < 19.5
+      if (["primary", "secondary"].includes(agent.role) && h >= 15.5 && h < 19
         && ["home", "leisure", "chores"].includes(base.activity)
         && this.dayHash(agent, 991) < 0.14) {
         return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 89),
@@ -2558,15 +2558,15 @@ export class PulseEngine {
       && this.dayHash(agent, 993) < 0.25) {
       return this.spot(agent.marketPos, "shop", `${agent.market}（朝早排隊買餸）`);
     }
-    if (["home", "chores", "leisure"].includes(base.activity) && h >= 12 && h < 13.8
-      && agent.age >= 18 && this.dayHash(agent, 994) < 0.05) {
+    if (base.activity === "meals" && h >= 12 && h < 13.8
+      && agent.age >= 18 && this.dayHash(agent, 994) < 0.35) {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 91),
         "meals", `${agent.homeName}茶餐廳（午市排隊等位）`);
     }
     // Night market / supper: Temple Street and neighbourhood dai
     // pai dong stalls, 21:00-01:00, adults already out or idle.
-    if ((h >= 21 || h < 1) && agent.age >= 18
-      && ["home", "leisure", "nightlife", "meals"].includes(base.activity)
+    if ((h >= 22 || h < 1) && agent.age >= 18
+      && ["leisure", "nightlife", "meals"].includes(base.activity)
       && this.dayHash(agent, 995) < 0.035) {
       const temple = this.dayHash(agent, 996) < 0.4;
       return temple
