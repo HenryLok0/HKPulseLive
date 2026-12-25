@@ -947,6 +947,14 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;bo
 .github-link:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .github-link-text { gap: 8px; justify-content: flex-start; font-size: 14px; }
 .about-github { margin: 14px 0 4px; }
+/* Sister-site cross-link (HKPopLive) next to the GitHub about link. */
+.sister-link {
+  display: inline-flex; align-items: center; min-height: 44px;
+  padding: 6px 10px; border-radius: 10px; font-size: 14px;
+  color: var(--cyan); text-decoration: none;
+}
+.sister-link:hover { background: rgba(255,255,255,0.08); text-decoration: underline; }
+.sister-link:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 #faqBox details { margin: 6px 0; }
 #faqBox summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 #faqBox p { margin: 4px 0 10px; color: var(--muted); line-height: 1.55; }

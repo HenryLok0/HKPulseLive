@@ -10,7 +10,7 @@ import { fileURLToPath } from "url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ALLOW = new Set([
-  "HK", "Pulse", "Live", "HKPulseLive", "DSE", "OT", "Van", "VAN", "IFC",
+  "HK", "Pulse", "Live", "HKPulseLive", "HKPopLive", "DSE", "OT", "Van", "VAN", "IFC",
   "DATA", "GOV", "GTFS", "OSM", "API", "OpenStreetMap", "contributors",
   "ODbL", "JavaScript", "Hong", "Kong", "map", "simulation", "zh",
   // HTML/code tokens inside template strings, not visible copy:
