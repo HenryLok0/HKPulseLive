@@ -2528,7 +2528,7 @@ export class PulseEngine {
   // second lunch or dinner (duplicate-main-meal guard); tutoring
   // ends by 19:00 so the 19:30 school share stays calibrated.
   maybeVitality(agent, date, h, rest, base) {
-    if (!base || ["sleep", "work", "school", "shelter", "commute", "wait"].includes(base.activity)) return null;
+    if (!base || agent.role === "tourist" || ["sleep", "work", "school", "shelter", "commute", "wait"].includes(base.activity)) return null;
     const month = date.getMonth() + 1, dom = date.getDate();
     if (month === 12 && dom === 31 && h >= 20 && agent.age >= 12
       && this.dayHash(agent, 990) < 0.05) {
