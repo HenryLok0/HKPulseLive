@@ -12,9 +12,9 @@
  * standing at home or on a hillside.
  */
 
-import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261226k";
+import { RAIL_HEADWAYS, LRT_HEADWAY } from "./data.js?v=20261226l";
 
-const VERSION = "20261226k";
+const VERSION = "20261226l";
 
 export const HOME_TYPES = [
   "public_estate", "hos_court", "housing_society_estate", "private_estate",
@@ -603,7 +603,34 @@ export function nearestPlaces(types, point, radiusKm = 2, limit = 40) {
 // Weighted pick. With `near`, candidates come from the spatial grid and
 // weight decays with distance; without it, pick across Hong Kong by
 // capacity weight. `roll` is a 0..1 deterministic value from the caller.
-export function pickPlace(types, { near = null, radiusKm = 2.5, roll = Math.random(), decayKm = 1.2, district = null, districtWide = false } = {}) {
+// Special-purpose places (cemeteries, border/marshalling yards, prisons,
+// sewage/landfill, container terminals) are real registry places but not
+// leisure destinations. They must not collect sightseeing/leisure picks
+// at the same weight as a mall or park (owner report 2026-12-25: a day
+// plan visiting two cemeteries and Lo Wu marshalling yard).
+const SPECIAL_PLACE_RE = /墳場|墓園|殯儀|編組站|貨櫃碼頭|污水|堆填|監獄|懲教|禁區|邊境|口岸|羅湖|落馬洲|火葬|靈灰|骨灰|屠房|焚化/;
+export function isSpecialPlace(place) {
+  return !!place && SPECIAL_PLACE_RE.test(`${place.name || ""} ${place.nameEn || ""}`);
+}
+// Typical opening hours by place type (modelled estimates; individual
+// venues vary). Used to stop leisure picks landing at a library at
+// 03:00 or a museum before it opens.
+export function placeOpenAt(place, hour) {
+  if (hour == null || !place) return true;
+  const name = `${place.name || ""}`;
+  if (/墳場|墓園/.test(name)) return hour >= 8 && hour < 18;
+  if (/迪士尼/.test(name)) return hour >= 10 && hour < 21;
+  if (/海洋公園/.test(name)) return hour >= 10 && hour < 19;
+  const hours = {
+    library: [9, 20], museum: [10, 18], mall: [10, 22], market: [6, 20],
+    supermarket: [7, 23], religious: [8, 18], community: [9, 22],
+    cinema: [10, 24], theatre: [10, 23], sports: [7, 23],
+    attraction: [9, 21], leisure_venue: [9, 22], shop: [10, 22],
+  }[place.type];
+  return !hours || (hour >= hours[0] && hour < hours[1]);
+}
+
+export function pickPlace(types, { near = null, radiusKm = 2.5, roll = Math.random(), decayKm = 1.2, district = null, districtWide = false, excludeSpecial = false, hour = null } = {}) {
   if (!registry.places.length) return null;
   // District-wide capacity-weighted pick (home sampling). The near-centre
   // path below only ever sees the nearest 220 places to the district
@@ -634,10 +661,16 @@ export function pickPlace(types, { near = null, radiusKm = 2.5, roll = Math.rand
         const inDistrict = candidates.filter((c) => String(c.place.district || "").replace(/區$/, "") === district);
         if (inDistrict.length >= 12) candidates = inDistrict;
       }
+      if (excludeSpecial) candidates = candidates.filter((c) => !isSpecialPlace(c.place));
+      if (hour != null) {
+        const open = candidates.filter((c) => placeOpenAt(c.place, hour));
+        if (open.length >= 3) candidates = open;
+      }
       if (!candidates.length) continue;
       let total = 0;
       for (const c of candidates) {
-        c.w = Math.max(0.01, c.place.weight || 1) / (1 + (c.km / decayKm) ** 2);
+        c.w = Math.max(0.01, c.place.weight || 1) / (1 + (c.km / decayKm) ** 2)
+          * (isSpecialPlace(c.place) ? 0.02 : 1);
         total += c.w;
       }
       let n = roll * total;

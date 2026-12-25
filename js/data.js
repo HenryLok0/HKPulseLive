@@ -165,7 +165,9 @@ export const JOB_TITLES = [
   { id: "chinese_medicine_practitioner", role: "medical", label: "中醫師", labelCn: "中医师", labelEn: "Chinese medicine practitioner", weight: 5, occ: "professionals", industry: "health", work: "clinic", schedule: "retail", pattern: "weekend", female: 0.5, ageMin: 25, ageMax: 68 },
   { id: "healthcare_assistant", role: "medical", label: "健康服務助理", labelCn: "健康服务助理", labelEn: "Healthcare assistant", weight: 8, occ: "elementary", industry: "health", work: "elderly", schedule: "retail", pattern: "shift", female: 0.78, ageMin: 20, ageMax: 62 },
   // retail
-  { id: "shop_assistant", role: "retail", label: "店員", labelCn: "店员", labelEn: "Shop assistant", weight: 24, occ: "services", industry: "retail", work: "retail", schedule: "retail", pattern: "weekend", female: 0.62, ageMin: 18, ageMax: 60 },
+  { id: "shop_assistant", role: "retail", label: "店員", labelCn: "店员", labelEn: "Shop assistant", weight: 20, occ: "services", industry: "retail", work: "retail", schedule: "retail", pattern: "weekend", female: 0.62, ageMin: 18, ageMax: 60 },
+  { id: "disney_cast_member", role: "retail", label: "迪士尼樂園演藝人員", labelCn: "迪士尼乐园演艺人员", labelEn: "Hong Kong Disneyland cast member", weight: 2, occ: "services", industry: "arts_entertainment", work: "disney", schedule: "retail", pattern: "weekend", female: 0.55, ageMin: 18, ageMax: 55 },
+  { id: "ocean_park_staff", role: "retail", label: "海洋公園職員", labelCn: "海洋公园职员", labelEn: "Ocean Park staff", weight: 2, occ: "services", industry: "arts_entertainment", work: "oceanpark", schedule: "retail", pattern: "weekend", female: 0.5, ageMin: 18, ageMax: 58 },
   { id: "cashier", role: "retail", label: "收銀員", labelCn: "收银员", labelEn: "Cashier", weight: 10, occ: "services", industry: "retail", work: "retail", schedule: "retail", pattern: "weekend", female: 0.72, ageMin: 18, ageMax: 62 },
   { id: "convenience_store_clerk", role: "retail", label: "便利店店員", labelCn: "便利店店员", labelEn: "Convenience store clerk", weight: 12, occ: "services", industry: "retail", work: "retail", schedule: "retail", pattern: "shift", female: 0.5, ageMin: 18, ageMax: 58 },
   { id: "pharmacy_assistant", role: "retail", label: "藥房職員", labelCn: "药房职员", labelEn: "Pharmacy assistant", weight: 6, occ: "services", industry: "retail", work: "pharmacy", schedule: "retail", pattern: "weekend", female: 0.6, ageMin: 19, ageMax: 60 },
@@ -269,7 +271,7 @@ export const INCOME_BENCHMARKS = {
     elementary: 15500, other: 22300 },
   source: "C&SD AEHS May-Jun 2025 + GHS 2025 median employment earnings by occupation",
 };
-export const JOB_INCOME_MEDIANS = { clerk: 17500, admin_officer: 24000, accounts_clerk: 18500, accountant: 38000, lawyer: 65000, hr_officer: 26000, marketing_officer: 27000, designer: 24000, journalist: 22000, secretary: 19000, customer_service: 19000, office_manager: 48000, bank_clerk: 23000, financial_adviser: 32000, insurance_agent: 26000, stockbroker: 38000, estate_agent: 24000, fund_manager: 75000, bank_manager: 55000, gov_clerk: 21000, police_officer: 30000, firefighter: 30000, immigration_officer: 34000, customs_officer: 28000, postman: 19000, librarian: 26000, housing_officer: 28000, social_worker: 32000, programmer: 30000, systems_analyst: 38000, network_engineer: 34000, data_analyst: 34000, it_support: 22000, product_manager: 55000, kindergarten_teacher: 24000, primary_teacher: 34000, secondary_teacher: 38000, lecturer: 55000, tutor: 20000, special_teacher: 36000, nurse: 38000, doctor: 90000, pharmacist: 45000, physiotherapist: 36000, ambulance_officer: 28000, dentist: 80000, chinese_medicine_practitioner: 32000, healthcare_assistant: 17000, shop_assistant: 16000, cashier: 14500, convenience_store_clerk: 15000, pharmacy_assistant: 17000, market_vendor: 22000, supermarket_staff: 15500, hairdresser: 20000, beautician: 19000, fitness_coach: 22000, retail_manager: 30000, waiter: 16000, chef: 22000, cha_chaan_teng_staff: 15500, barista: 16000, baker: 19000, bartender: 19000, housekeeper: 15000, restaurant_manager: 32000, construction_worker: 23000, electrician: 30000, plumber: 30000, bar_bender: 34000, scaffolder: 32000, renovation_worker: 30000, engineer: 45000, site_foreman: 38000, project_manager: 60000, truck_driver: 24000, bus_driver: 24000, taxi_driver: 22000, minibus_driver: 20000, train_driver: 32000, courier: 17500, warehouse_worker: 17000, seafarer: 28000, cabin_crew: 24000, food_delivery_rider: 18000, parcel_delivery_courier: 17500, ride_hailing_driver: 23000, cleaner: 14500, street_cleaner: 15000, dishwasher: 15000, refuse_collector: 19000, security_guard: 16500, building_caretaker: 16500, night_nurse: 42000, night_warehouse_worker: 19000, night_convenience_clerk: 16500, night_driver: 26000, night_cleaner: 15500 };
+export const JOB_INCOME_MEDIANS = { clerk: 17500, admin_officer: 24000, accounts_clerk: 18500, accountant: 38000, lawyer: 65000, hr_officer: 26000, marketing_officer: 27000, designer: 24000, journalist: 22000, secretary: 19000, customer_service: 19000, office_manager: 48000, bank_clerk: 23000, financial_adviser: 32000, insurance_agent: 26000, stockbroker: 38000, estate_agent: 24000, fund_manager: 75000, bank_manager: 55000, gov_clerk: 21000, police_officer: 30000, firefighter: 30000, immigration_officer: 34000, customs_officer: 28000, postman: 19000, librarian: 26000, housing_officer: 28000, social_worker: 32000, programmer: 30000, systems_analyst: 38000, network_engineer: 34000, data_analyst: 34000, it_support: 22000, product_manager: 55000, kindergarten_teacher: 24000, primary_teacher: 34000, secondary_teacher: 38000, lecturer: 55000, tutor: 20000, special_teacher: 36000, nurse: 38000, doctor: 90000, pharmacist: 45000, physiotherapist: 36000, ambulance_officer: 28000, dentist: 80000, chinese_medicine_practitioner: 32000, healthcare_assistant: 17000, shop_assistant: 16000, cashier: 14500, convenience_store_clerk: 15000, pharmacy_assistant: 17000, market_vendor: 22000, supermarket_staff: 15500, hairdresser: 20000, beautician: 19000, fitness_coach: 22000, retail_manager: 30000, waiter: 16000, chef: 22000, cha_chaan_teng_staff: 15500, barista: 16000, baker: 19000, bartender: 19000, housekeeper: 15000, restaurant_manager: 32000, construction_worker: 23000, electrician: 30000, plumber: 30000, bar_bender: 34000, scaffolder: 32000, renovation_worker: 30000, engineer: 45000, site_foreman: 38000, project_manager: 60000, truck_driver: 24000, bus_driver: 24000, taxi_driver: 22000, minibus_driver: 20000, train_driver: 32000, courier: 17500, warehouse_worker: 17000, seafarer: 28000, cabin_crew: 24000, food_delivery_rider: 18000, parcel_delivery_courier: 17500, ride_hailing_driver: 23000, cleaner: 14500, street_cleaner: 15000, dishwasher: 15000, refuse_collector: 19000, security_guard: 16500, building_caretaker: 16500, night_nurse: 42000, night_warehouse_worker: 19000, night_convenience_clerk: 16500, night_driver: 26000, night_cleaner: 15500, disney_cast_member: 17500, ocean_park_staff: 17000 };
 export const ROLE_INCOME = {
   primary: { median: 800, kind: "allowance" },
   secondary: { median: 1500, kind: "allowance" },
@@ -1292,6 +1294,8 @@ export const WORKPLACE_TYPES = {
   airport: ["transport_hub"],
   elderly: ["elderly_care", "hospital", "clinic"],
   parking: ["parking", "transport_hub", "commercial_building"],
+  disney: ["attraction"],
+  oceanpark: ["attraction"],
 };
 
 // Tourist markets: HKTB/C&SD 2025 arrivals 49.89M (overnight 46.5%,
@@ -1370,15 +1374,15 @@ export const ATTRACTIONS = [
   { name: "尖沙咀海旁星光大道", lat: 22.2948, lng: 114.1718, open: 0, close: 24, weight: 10, kind: "sight" },
   { name: "旺角女人街", lat: 22.3170, lng: 114.1705, open: 12, close: 23, weight: 8, kind: "shop" },
   { name: "廟街夜市", lat: 22.3095, lng: 114.1700, open: 14, close: 24, weight: 7, kind: "shop" },
-  { name: "香港迪士尼樂園", lat: 22.3130, lng: 114.0410, open: 10, close: 21, weight: 8, kind: "theme" },
-  { name: "海洋公園", lat: 22.2467, lng: 114.1756, open: 10, close: 19, weight: 7, kind: "theme" },
+  { name: "香港迪士尼樂園", lat: 22.3130, lng: 114.0410, open: 10, close: 21, weight: 8, kind: "theme", dwell: 6 },
+  { name: "海洋公園", lat: 22.2467, lng: 114.1756, open: 10, close: 19, weight: 7, kind: "theme", dwell: 6 },
   { name: "昂坪天壇大佛", lat: 22.2539, lng: 113.9050, open: 10, close: 18, weight: 6, kind: "sight" },
   { name: "大澳", lat: 22.2520, lng: 113.8620, open: 9, close: 18, weight: 4, kind: "sight" },
   { name: "中環上環文物徑", lat: 22.2840, lng: 114.1500, open: 9, close: 21, weight: 6, kind: "sight" },
   { name: "西九文化區", lat: 22.3030, lng: 114.1600, open: 10, close: 22, weight: 6, kind: "museum" },
   { name: "銅鑼灣購物區", lat: 22.2804, lng: 114.1840, open: 10, close: 23, weight: 8, kind: "shop" },
-  { name: "長洲", lat: 22.2080, lng: 114.0280, open: 8, close: 22, weight: 4, kind: "island" },
-  { name: "南丫島榕樹灣", lat: 22.2250, lng: 114.1100, open: 8, close: 22, weight: 3, kind: "island" },
+  { name: "長洲", lat: 22.2080, lng: 114.0280, open: 8, close: 22, weight: 4, kind: "island", dwell: 5 },
+  { name: "南丫島榕樹灣", lat: 22.2250, lng: 114.1100, open: 8, close: 22, weight: 3, kind: "island", dwell: 5 },
   { name: "大館", lat: 22.2815, lng: 114.1540, open: 11, close: 23, weight: 5, kind: "museum" },
   { name: "香港故宮文化博物館", lat: 22.3010, lng: 114.1585, open: 10, close: 18, weight: 5, kind: "museum" },
   { name: "蘭桂坊", lat: 22.2808, lng: 114.1556, open: 17, close: 24, weight: 5, kind: "night" },

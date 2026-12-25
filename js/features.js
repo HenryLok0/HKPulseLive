@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226k";
-import { APP_VERSION } from "./reliability.js?v=20261226k";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226l";
+import { APP_VERSION } from "./reliability.js?v=20261226l";
 
 export { APP_VERSION };
 
@@ -56,19 +56,25 @@ const STR = {
 
 const CHANGELOG = [
   {
-    version: "20261226k", date: "2026-12-25",
+    version: "20261226l", date: "2026-12-25",
+    items: [
+      "市民行程唔再瞬移：行程表顯示通勤路段，目的地要夠交通時間先到；遊客一日一個主景點、午餐喺原地食、最多一個附近第二站，離島經中環／香港仔碼頭轉船，長洲去南丫島要約兩小時；墳場、邊境編組站等特殊地點唔再當休閒景點，休閒地點跟開放時間；夜更員工食飯按更次安排（返夜前正餐、夜更飯堂、放夜後輕早餐）；新增迪士尼樂園演藝人員同海洋公園職員，喺樂園本身返工",
+    ],
+  },
+  {
+    version: "20261226l", date: "2026-12-25",
     items: [
       "模擬市民數量可以自訂輸入：最少 3,000、唔設上限，設定同左面板都有輸入框，高數量會有效能警告；代表比例同分享連結跟自訂數量換算",
     ],
   },
   {
-    version: "20261226k", date: "2026-12-25",
+    version: "20261226l", date: "2026-12-25",
     items: [
       "市民小動作加多啲、更生動：等車、乘車、步行、屋企、返工、返學、買嘢、食飯、運動同夜生活都有更多香港日常動作，按職業、時間同天氣揀，每約 45 分鐘輪換，市民卡同即時列表三語顯示",
     ],
   },
   {
-    version: "20261226k", date: "2026-12-25",
+    version: "20261226l", date: "2026-12-25",
     items: [
       "活動分佈副標題簡化做模擬時間同全港代表人數，數字每 5 秒即時更新",
     ],

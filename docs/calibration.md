@@ -105,7 +105,7 @@ HK$15,800, construction HK$26,300, land transport HK$22,200,
 financing/insurance HK$34,000 and education/public administration
 (excluding Government) HK$34,100. That survey excludes government
 employees and live-in domestic helpers. No official title-level wage
-table is published, so each of the 98 job-title medians in
+table is published, so each of the 100 job-title medians in
 `JOB_INCOME_MEDIANS` (js/data.js) is a derived estimate anchored to
 its occupation-group and industry medians, and each citizen varies
 around the title median with an age curve from the same survey
@@ -144,3 +144,32 @@ the same sample gives Shau Kei Wan 142 and Chai Wan 130 within 1 km.
 3.5 binomial standard deviations (+10) of population expectation, mean
 home distance from district centre above 0.85 km, and the Chai
 Wan/Shau Kei Wan neighbourhood guard above.
+
+## Itinerary feasibility and theme-park staff
+
+Citizen day plans are segment schedules with explicit travel legs:
+the itinerary card shows the commute/wait leg itself, and a
+destination row only starts once the modelled travel time has
+elapsed. Travel time is door-to-door by planned mode; island trips
+(Cheung Chau, Lamma, Mui Wo, Peng Chau, Discovery Bay) route by
+ferry via the Central/Aberdeen piers -- there is no direct
+Cheung Chau-Lamma ferry, so that hop models at about two hours
+including sailing waits and the hub transfer (crossing times from
+published ferry timetables; waits are modelled estimates).
+Tourists follow one main attraction per day with a realistic dwell
+(theme parks and islands about 5-6 hours), lunch where they already
+are, at most one nearby reachable second stop, and one dinner.
+Special-purpose registry places (cemeteries, border/marshalling
+yards, prisons, sewage/landfill, container terminals) are excluded
+from leisure/outing/shopping picks and down-weighted elsewhere, and
+leisure picks respect typical opening hours by place type
+(modelled estimates). Night-shift workers eat a main meal before
+the shift, one staggered mid-shift break, and at most a light
+post-shift breakfast. Hong Kong Disneyland cast members and Ocean
+Park staff are explicit job titles (retail role, weights rebalanced
+inside the role) whose workplace is the park itself, on
+weekend-heavy retail-pattern shifts around park hours.
+`tests/validate-details.mjs` guards itinerary teleports,
+special-purpose leisure places, duplicate main meals, island ferry
+times and night-shift meals; `tests/validate-jobs.mjs` guards the
+theme-park staff titles and workplaces.

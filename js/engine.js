@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226k";
+} from "./data.js?v=20261226l";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226k";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226k";
+} from "./land.js?v=20261226l";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226l";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
-  isCompatible, typesForActivity,
-} from "./opendata.js?v=20261226k";
+  isCompatible, isSpecialPlace, placeOpenAt, typesForActivity,
+} from "./opendata.js?v=20261226l";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226k";
+} from "./details.js?v=20261226l";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226k";
+} from "./household.js?v=20261226l";
 
 function mulberry32(seed) {
   return function rand() {
@@ -1221,6 +1221,19 @@ export class PulseEngine {
 
   // Workplace/school from the real places registry, typed by role.
   pickWorkPlace(role, home, job = null) {
+    // Theme-park staff work at the park itself, not a random
+    // attraction: Disneyland cast members and Ocean Park staff
+    // (owner request 2026-12-25). Registry place if present,
+    // otherwise the park anchor; type attraction either way.
+    if (job?.work === "disney" || job?.work === "oceanpark") {
+      if (openRegistry.places.length) this.rand(); // keep spawn stream aligned
+      const park = job.work === "disney"
+        ? { name: "香港迪士尼樂園", lat: 22.3130, lng: 114.0410, match: /迪士尼/ }
+        : { name: "海洋公園", lat: 22.2467, lng: 114.1756, match: /海洋公園/ };
+      const found = openRegistry.places.find((pl) => pl.type === "attraction" && park.match.test(pl.name || "")
+        && Math.hypot(pl.lat - park.lat, pl.lng - park.lng) < 0.03);
+      return found || { id: null, name: park.name, lat: park.lat, lng: park.lng, type: "attraction" };
+    }
     if (!openRegistry.places.length) return null;
     const byWork = WORKPLACE_TYPES;
     if (role.work === "home") return null; // homemaker/retiree/helper: employer/home based
@@ -1247,6 +1260,8 @@ export class PulseEngine {
     if (!openRegistry.places.length) return null;
     const place = pickPlace(types, {
       near, radiusKm, roll: this.dayHash(agent, salt), decayKm: 1.1,
+      excludeSpecial: ["leisure", "outing", "shop", "meals", "exercise", "nightlife"].includes(activity),
+      hour: this._intentHour ?? null,
     });
     if (!place) return null;
     return {
@@ -1307,7 +1322,25 @@ export class PulseEngine {
         placeId: agent.workPlaceId, placeType: agent.workPlaceType || "office",
       };
     }
-    if (intent.placeType && isCompatible(activity, intent.placeType)) return intent;
+    if (intent.placeType && isCompatible(activity, intent.placeType)) {
+      // A resolved registry place that is special-purpose or closed
+      // at this hour is not a leisure destination, however compatible
+      // its type is (cemetery / border yard at 03:00).
+      const named = { name: intent.place, type: intent.placeType };
+      if (["leisure", "outing", "shop", "meals", "exercise"].includes(activity)
+        && (isSpecialPlace(named) || !placeOpenAt(named, this._intentHour ?? null))) {
+        return this.homeIntentSpot(agent, activity === "meals" ? "meals" : "home");
+      }
+      return intent;
+    }
+    // Curated intent with a real name/coords but no registry type
+    // (attractions, POIs, neighbourhood spots): trust it as a venue.
+    // Resolving it to a random compatible registry place nearby is
+    // what turned sightseeing into cemeteries and marshalling yards.
+    if (!intent.placeType && isCompatible(activity, "venue")) {
+      const snapped = snapToSuitable(intent.lat, intent.lng, isActivityOk);
+      return { ...intent, lat: snapped.lat, lng: snapped.lng, placeType: "venue" };
+    }
     if (!openRegistry.places.length) return intent; // curated fallback mode
     const resolved = this.placeIntent(
       agent, activity, typesForActivity(activity),
@@ -1568,8 +1601,12 @@ export class PulseEngine {
       const intent = openRegistry.places.length
         ? this.enforceCompatibility(agent, this.intentFor(agent, when))
         : this.intentFor(agent, when);
-      const activity = intent.arriveActivity || intent.activity;
-      const place = intent.arriveActivity ? intent.arrivePlace : intent.place;
+      // Show the travel leg itself, not the destination: using
+      // arriveActivity/arrivePlace made the itinerary read as
+      // teleporting (Disneyland 11:45 -> Mong Kok lunch 12:00)
+      // because the destination row started when the trip did.
+      const activity = intent.activity;
+      const place = intent.place;
       const rowKey = `${activity}|${place}`;
       if (rowKey === prevKey) continue;
       prevKey = rowKey;
@@ -2029,6 +2066,8 @@ export class PulseEngine {
         if (agent.role === "driver") return pick(["揸車送貨", "等貨", "入油／充電"]);
         if (agent.role === "teacher") return pick(["上堂教書", "改簿", "開會", "備課", "睇住學生小息", "同家長傾電話"]);
         if (agent.role === "medical") return pick(["巡房", "睇症", "交更", "派藥", "寫病歷", "安撫病人家屬"]);
+        if (agent.jobTitle === "disney_cast_member") return pick(["招呼遊客", "操作遊樂設施", "巡遊表演準備", "售票驗票"]);
+        if (agent.jobTitle === "ocean_park_staff") return pick(["招呼遊客", "照顧動物", "操作纜車", "售票驗票"]);
         if (agent.role === "retail") return pick(["招呼客人", "上架補貨", "收銀", "整理貨架"]);
         if (agent.role === "catering") return pick(["落單", "傳菜", "沖奶茶", "收枱抹枱", "廚房備料"]);
         if (agent.role === "construction") return pick(["地盤工作", "紮棚／吊運", "量度開線", "搬物料"]);
@@ -2100,6 +2139,7 @@ export class PulseEngine {
     // lookahead ask about other times), not just the current sim day.
     this._intentDay = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
     const h = hourFloat(date);
+    this._intentHour = h;
     const rest = isRestDay(date, this.world);
     const w = this.world;
     const home = { ...agent.home, place: this.homeLabel(agent), activity: h < 6.5 || h >= 24.6 ? "sleep" : "home" };
@@ -2203,7 +2243,7 @@ export class PulseEngine {
       [POIS.heungYuenWai, 0.89], [POIS.hzmb, 0.95], [POIS.westKowloon, 1],
     ];
     const roll = kh(4402);
-    const border = borders.find(([, cum]) => roll < cum)[0];
+    const border = (borders.find(([, cum]) => roll < cum) || borders[borders.length - 1])[0];
     const departHome = (rest || holiday ? 7.8 : 8.4) + kh(4403) * 2.6;
     const crossAt = departHome + 0.9;
     const returnStart = 18.0 + kh(4404) * 3.6;
@@ -2508,7 +2548,7 @@ export class PulseEngine {
     let prev = dest;
     let start = date;
     let changed = false;
-    for (let mins = 15; mins <= 180; mins += 15) {
+    for (let mins = 15; mins <= 300; mins += 15) {
       const earlier = new Date(date.getTime() - mins * 60000);
       const intent = this.rawIntent(agent, earlier);
       const same = intent.activity === dest.activity && intent.place === dest.place
@@ -3150,8 +3190,25 @@ export class PulseEngine {
       : 6.1 + this.dayOffset(agent, 967, 1.2);
     const toWork = this.commuteHours(agent, agent.home, agent.work);
     const toHome = this.commuteHours(agent, agent.work, agent.home);
-    if (h >= shiftEnd + toHome && h < wake) return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    // Shift-appropriate meals, once each (modelled estimate):
+    // a main meal at home before the shift (~17:30-18:30), one
+    // staggered mid-shift break in the small hours, and only a
+    // light breakfast after the shift for a minority -- never a
+    // normal lunch+dinner stacked on top of night work.
+    const preMeal = wake - 1.05 + this.dayOffset(agent, 968, 0.5);
+    const midMeal = 0.6 + this.dayHash(agent, 969) * 2.2;
+    if (h >= shiftEnd + toHome && h < preMeal) {
+      if (h < shiftEnd + toHome + 0.55 && this.dayHash(agent, 970) < 0.35) {
+        return this.spot(agent.home, "meals", `${agent.homeName}早餐（放夜後）`);
+      }
+      return this.spot(agent.home, "sleep", this.homeLabel(agent));
+    }
+    if (h >= preMeal && h < wake) return this.spot(agent.home, "meals", `${agent.homeName}晚飯（返夜前）`);
     if (h >= wake && h < wake + toWork) return this.commuteSpot(agent, agent.work, "返夜途中");
+    if (h >= midMeal && h < midMeal + 0.75) {
+      return this.spot(this.nudge(agent, agent.work.lat, agent.work.lng, 0.004, 71),
+        "meals", `${agent.work.name}夜更飯堂`);
+    }
     if (h >= wake + toWork || h < shiftEnd) return this.spot(agent.work, "work", agent.work.name);
     return this.commuteSpot(agent, agent.home, "放夜途中");
   }
@@ -3255,7 +3312,7 @@ export class PulseEngine {
       const festival = !!festivalOn(this.intentDate(), "zh-HK");
       const bigNight = rest || festival || eveningDow === 5 || eveningDow === 6;
       const nightlifeShare = bigNight ? 0.10 : 0.05;
-      const nightOwl = this.hash(agent.id + 967 * 131.7) < nightlifeShare;
+      const nightOwl = this.hash(agent.id * 37.7 + 967 * 131.7) < nightlifeShare;
       const outFrom = 21.2 + this.hash(agent.id + 968 * 131.7) * 1.3;
       const homeBy = 2 + this.hash(agent.id + 969 * 131.7) * 2;
       if (nightOwl && (h >= outFrom || h < homeBy)) {
@@ -3319,54 +3376,81 @@ export class PulseEngine {
       }
       return this.spot(this.nudge(agent, v.lat, v.lng, 0.004, 72), "outing", `${v.name}會議`);
     }
-    // Sightseeing circuits within opening hours, popularity-weighted.
-    const openNow = ATTRACTIONS.filter((a) => h >= a.open && h < a.close
-      && (t.purpose !== "vfr" || a.kind !== "theme"));
-    const pickSight = (salt) => {
-      const total = openNow.reduce((sum, a) => sum + a.weight, 0) || 1;
+    // Coherent sightseeing day (owner report 2026-12-25): one main
+    // attraction per day with a realistic dwell, lunch where the
+    // tourist already is, and at most one nearby second stop that
+    // is reachable in the time left. The old morning/afternoon
+    // independent picks teleported Disneyland -> Mong Kok lunch ->
+    // Cheung Chau -> Lamma -> TST dinner -> Lo Wu in one day.
+    const eligible = ATTRACTIONS.filter((a) => t.purpose !== "vfr" || a.kind !== "theme");
+    const pickWeightedSight = (list, salt) => {
+      const total = list.reduce((sum, a) => sum + a.weight, 0) || 1;
       let roll = this.dayHash(agent, salt) * total;
-      for (const a of openNow) { roll -= a.weight; if (roll <= 0) return a; }
-      return openNow[0] || null;
+      for (const a of list) { roll -= a.weight; if (roll <= 0) return a; }
+      return list[0] || null;
     };
-    // Meals are staggered per person, not 74-85% of all tourists
-    // eating in the same hour.
-    const lunchAt = 12.3 + this.dayOffset(agent, 945, 1.4);
-    if (h >= lunchAt && h < lunchAt + 1.0) {
-      const a = pickSight(31);
-      const near = a || POIS.tst;
-      return this.spot(this.nudge(agent, near.lat, near.lng, 0.006, 73),
-        "meals", `${near.name}附近食飯`);
+    const main = pickWeightedSight(eligible, 31);
+    if (!main) return t.sameDay
+      ? this.spot({ lat: arrival.lat, lng: arrival.lng }, "outing", `${arrival.name}（即日來回，已離境）`)
+      : this.spot(hotel, "home", agent.homeName);
+    const mainStart = Math.max(main.open, 9.3 + this.dayHash(agent, 35) * 1.2);
+    const dwell = main.dwell || (main.kind === "shop" ? 3 : main.kind === "museum" ? 2.5 : 3.5);
+    const mainEnd = Math.min(main.close, mainStart + dwell);
+    // Second stop: nearby, open, reachable with time to spare, and
+    // never a second island/theme park in the same day.
+    const secondCandidates = eligible.filter((a) => a !== main
+      && !["island", "theme"].includes(a.kind)
+      && !["island", "theme"].includes(main.kind)
+      && kmBetween(main, a) < 6
+      && this.travelMinutes(agent, main, a) <= 45);
+    const second = secondCandidates.length && this.dayHash(agent, 36) < 0.7
+      ? pickWeightedSight(secondCandidates, 32) : null;
+    const secondStart = second ? Math.max(second.open, mainEnd + this.travelMinutes(agent, main, second) / 60) : 99;
+    const secondEnd = second ? Math.min(second.close, secondStart + 2.2, 20.5) : 0;
+    const atSight = (a, activity = null) => this.spot(
+      this.nudge(agent, a.lat, a.lng, 0.008, 72),
+      activity || (a.kind === "shop" ? "shop" : "leisure"), a.name);
+    // Lunch once, where they already are (inside the park / near
+    // the sight); dinner once, near the last stop or the hotel.
+    const lunchAt = Math.max(mainStart + 1.2, 12.1 + this.dayOffset(agent, 945, 1.1));
+    if (h >= lunchAt && h < lunchAt + 0.9 && h < mainEnd + 0.9) {
+      return this.spot(this.nudge(agent, main.lat, main.lng, 0.006, 73),
+        "meals", `${main.name}附近食飯`);
     }
-    const dinnerAt = 18.55 + this.dayOffset(agent, 946, 2.3);
+    const dinnerAt = 18.55 + this.dayOffset(agent, 946, 2.0);
     if (h >= dinnerAt && h < dinnerAt + 0.95) {
-      const food = [POIS.tst, POIS.mongKok, POIS.cwb, POIS.westK][Math.floor(this.dayHash(agent, 33) * 4)];
-      return this.spot(this.nudge(agent, food.lat, food.lng, 0.008, 75), "meals", `${food.name}晚餐`);
+      const last = second && secondEnd > mainEnd ? second : main;
+      const nearLast = h - (second ? secondEnd : mainEnd) < 2.2;
+      const food = nearLast || t.sameDay ? last
+        : (kmBetween(hotel, POIS.tst) < 4 ? POIS.tst : { name: agent.homeName, ...hotel });
+      return this.spot(this.nudge(agent, food.lat, food.lng, 0.006, 75),
+        "meals", `${food.name}晚餐`);
     }
-    if (h < 20.9) {
-      const a = pickSight(h < 14 ? 31 : 32);
-      if (a) {
-        return this.spot(this.nudge(agent, a.lat, a.lng, 0.008, 72),
-          a.kind === "shop" ? "shop" : "leisure", a.name);
-      }
-      // Nothing open yet / any more: wait at the hotel or arrival
-      // anchor instead of inventing an open attraction.
-      return this.spot(hotel, "home", agent.homeName);
+    if (h < mainStart) {
+      // Before the main sight opens: overnight tourists wait at
+      // the hotel; same-day visitors have no hotel -- they are
+      // travelling to / waiting at the main sight, never "home"
+      // at the border anchor (placement invariant).
+      return t.sameDay ? atSight(main, "outing") : this.spot(hotel, "home", agent.homeName);
     }
-    // Evening out: a minority stay out late sightseeing,
-    // staggered; the rest are back at the hotel (same-day
-    // visitors already left above). This is evening leisure,
-    // not nightlife -- the nightlife cohort above is the only
-    // late-night bar share, so the two do not stack.
+    if (h < mainEnd) return atSight(main);
+    if (second && h >= secondStart && h < secondEnd && secondEnd - secondStart >= 0.75) {
+      return atSight(second);
+    }
+    if (h < 20.9 && second && h >= mainEnd && h < secondStart) {
+      // Between stops: withTravel turns this into the travel leg.
+      return atSight(second);
+    }
+    // Evening: stay near the last stop if still out, else hotel.
     const outUntil = 21.3 + this.dayHash(agent, 965) * 2.4;
-    if (h < outUntil && this.dayHash(agent, 966) < 0.42) {
-      const night = pickSight(34);
-      if (night) {
-        return this.spot(this.nudge(agent, night.lat, night.lng, 0.008, 76),
-          "leisure", night.name);
-      }
-      return this.spot(this.nudge(agent, POIS.tst.lat, POIS.tst.lng, 0.008, 76),
-        "leisure", POIS.tst.name);
+    const lastEnd = second ? secondEnd : mainEnd;
+    if (h < outUntil && h - lastEnd < 2.5 && this.dayHash(agent, 966) < 0.42) {
+      const last = second && secondEnd > mainEnd ? second : main;
+      if (h < last.close) return atSight(last);
     }
+    // Same-day: still in Hong Kong until the departure window
+    // above -- stay out near the last stop, never home at anchor.
+    if (t.sameDay) return atSight(second && secondEnd > mainEnd ? second : main, "outing");
     return this.spot(hotel, "home", agent.homeName);
   }
 
@@ -3466,7 +3550,33 @@ export class PulseEngine {
     return Math.max(3, cruise * dwellFactor);
   }
 
+  // Island zones with no direct inter-island ferry: trips route via
+  // Central/Aberdeen piers with a transfer, so Cheung Chau <-> Lamma
+  // is ~2h door to door, never a 30-minute hop (owner report).
+  islandZone(point) {
+    const zones = [
+      ["cheungchau", 22.208, 114.028, 55], ["lamma", 22.225, 114.110, 30],
+      ["muiwo", 22.265, 113.997, 50], ["pengchau", 22.285, 114.038, 40],
+      ["discoverybay", 22.295, 114.010, 25],
+    ];
+    for (const [id, lat, lng, crossing] of zones) {
+      if (kmBetween(point, { lat, lng }) < 3.2) return { id, crossing };
+    }
+    return null;
+  }
+
   travelMinutes(agent, from, to) {
+    const fromIsland = this.islandZone(from);
+    const toIsland = this.islandZone(to);
+    if (fromIsland?.id !== toIsland?.id && (fromIsland || toIsland)) {
+      // Ferry leg(s): wait for sailing + crossing; inter-island adds
+      // the hub transfer wait and the second crossing. Plus pier
+      // access at both ends. Modelled from published crossings.
+      let mins = 25 + (fromIsland?.crossing || 0) + (toIsland?.crossing || 0);
+      if (fromIsland && toIsland) mins += 20; // hub transfer
+      if (this.world.typhoon >= 8) mins += 120; // ferries suspended
+      return mins;
+    }
     const km = kmBetween(from, to) * 1.25; // road/rail circuity
     const mode = this.plannedMode(agent, from, to);
     let mins;

@@ -4,7 +4,7 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261226k";
+import { PulseEngine } from "../js/engine.js?v=20261226l";
 import {
   announcements, carriedItem, chaChaanNote, citizenDetailNote, companionTogether,
   cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
@@ -13,8 +13,8 @@ import {
   habitsFor, innerVoice, liveliness, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261226k";
-import { subActionLabel } from "../js/data.js?v=20261226k";
+} from "../js/details.js?v=20261226l";
+import { subActionLabel } from "../js/data.js?v=20261226l";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -28,7 +28,7 @@ const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${m
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand } from "../js/land.js?v=20261226k";
+import { loadLand } from "../js/land.js?v=20261226l";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.fetch = async (url) => {
   const text = fs.readFileSync(path.resolve(root, String(url).split("?")[0]), "utf8");
@@ -125,6 +125,55 @@ for (const a of engine.agents.slice(0, 40)) {
 }
 check(timelineChecked === 40 && timelineBad <= 6,
   `timeline matches state bad=${timelineBad}/${timelineChecked}`);
+
+// Itinerary feasibility (owner report 2026-12-25): day plans must
+// show travel legs, never teleport between distant sights, never
+// visit special-purpose places (cemeteries/border yards) as leisure,
+// and never stack duplicate main meals. Night-shift workers eat
+// shift-appropriately (pre-shift, mid-shift, light post-shift).
+{
+  let teleport = 0; let special = 0; let dupMeals = 0; let plansChecked = 0;
+  const specialRe = /墳場|墓園|編組站|殯儀|監獄|堆填|污水/;
+  for (const a of engine.agents.slice(0, 300)) {
+    const plan = engine.dayPlan(a);
+    plansChecked += 1;
+    let lunch = 0; let dinner = 0;
+    for (let i = 0; i < plan.length; i += 1) {
+      const row = plan[i];
+      if (["leisure", "outing", "shop"].includes(row.activity) && specialRe.test(row.place)) special += 1;
+      if (row.activity === "meals" && row.mins >= 11 * 60 && row.mins < 15 * 60) lunch += 1;
+      if (row.activity === "meals" && row.mins >= 17 * 60 && row.mins < 22 * 60) dinner += 1;
+      if (i && !["commute", "wait"].includes(row.activity)
+        && !["commute", "wait"].includes(plan[i - 1].activity)) {
+        const km = Math.hypot((row.lat - plan[i - 1].lat) * 111,
+          (row.lng - plan[i - 1].lng) * 102);
+        const gapH = (row.mins - plan[i - 1].mins) / 60;
+        if (km > 8 && gapH < km / 45) teleport += 1;
+      }
+    }
+    if (lunch > 1 || dinner > 1) dupMeals += 1;
+  }
+  console.log(`itinerary plans=${plansChecked} teleport=${teleport} special=${special} dupMeals=${dupMeals}`);
+  check(special === 0, `special-purpose leisure places ${special}`);
+  check(teleport <= 3, `itinerary teleports ${teleport}`);
+  check(dupMeals <= 25, `duplicate main meals ${dupMeals}`);
+  // Island ferry via hub: Cheung Chau <-> Lamma has no direct ferry.
+  const cc = { lat: 22.208, lng: 114.028 }; const lamma = { lat: 22.225, lng: 114.110 };
+  const anyAgent = engine.agents[0];
+  check(engine.travelMinutes(anyAgent, cc, lamma) >= 100,
+    `Cheung Chau-Lamma minutes ${engine.travelMinutes(anyAgent, cc, lamma)}`);
+  check(engine.travelMinutes(anyAgent, cc, { lat: 22.2948, lng: 114.1718 }) >= 70,
+    "Cheung Chau-TST minutes");
+  // Night-shift meals: pre-shift + mid-shift present, no lunch.
+  const night = engine.agents.find((a) => a.jobSchedule === "night");
+  if (night) {
+    const plan = engine.dayPlan(night);
+    const meals = plan.filter((r) => r.activity === "meals");
+    check(meals.some((r) => /返夜前|夜更飯堂/.test(r.place)),
+      `night meals ${meals.map((r) => `${r.stamp} ${r.place}`).join(" | ")}`);
+    check(!meals.some((r) => r.mins >= 11 * 60 && r.mins < 15 * 60), "night worker lunch");
+  }
+}
 
 // Festival date gating: on-date present, off-season absent.
 check(festivalOn(new Date(2026, 1, 17))?.id === "cny", "CNY 2026-02-17");
