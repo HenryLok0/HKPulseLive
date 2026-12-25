@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226r";
+} from "./data.js?v=20261226t";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226r";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226r";
+} from "./land.js?v=20261226t";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226t";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, isSpecialPlace, placeOpenAt, typesForActivity,
-} from "./opendata.js?v=20261226r";
+} from "./opendata.js?v=20261226t";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226r";
+} from "./details.js?v=20261226t";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226r";
+} from "./household.js?v=20261226t";
 
 function mulberry32(seed) {
   return function rand() {
@@ -2192,6 +2192,7 @@ export class PulseEngine {
       || this.maybeHabit(agent, date, h, rest, base)
       || this.maybeNightLife(agent, h, base)
       || this.maybeCityLife(agent, date, h, rest, base)
+      || this.maybeDepth(agent, date, h, rest, base)
       || this.maybeRealism(agent, date, h, rest, base)
       || this.maybeVitality(agent, date, h, rest, base)
       || this.maybeErrand(agent, h, rest, base)
@@ -2570,6 +2571,116 @@ export class PulseEngine {
     if (h >= 3 && h < 6.5 && ["catering", "driver", "gig", "cleaning"].includes(agent.role)
       && ["leisure", "shop", "meals", "outing"].includes(base.activity)) {
       return this.spot(agent.marketPos, "work", `${agent.market}凌晨落貨／開檔`);
+    }
+    return null;
+  }
+
+  // Depth layer (owner-approved 2026-12-25, labelled model
+  // estimates): congestion reroute/retime, income-and-payday
+  // spending, neighbourhood shop rhythm, weather/festival plan
+  // changes, and incident reaction chains. Small shares of idle or
+  // commuting time only; work/school/sleep are never replaced, so
+  // activity targets hold. Deterministic dayHash rolls, no extra
+  // per-frame work.
+  maybeDepth(agent, date, h, rest, base) {
+    if (!base || agent.role === "tourist") return null;
+    const w = this.world;
+    const incident = w.mtrDelay || w.jam || (w.suspendedLines || []).length
+      || (w.closedTunnels || []).length;
+    const raining = w.rainstorm >= 1 || (w.rainIntensity || 0) > 0.3;
+
+    // Incident reaction chain + congestion reroute/retime: check
+    // phone, message family, switch mode, queue for taxi, or work
+    // from home. Commuting citizens only, small share.
+    if (incident && ["commute", "wait"].includes(base.activity)
+      && this.dayHash(agent, 1101) < 0.16) {
+      const stage = this.dayHash(agent, 1102);
+      if (stage < 0.3) {
+        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.01, 111),
+          "wait", `${agent.homeName}站外睇交通消息，通知屋企人會遲`);
+      }
+      if (stage < 0.55) {
+        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 112),
+          "commute", `${agent.homeName}改搭巴士／小巴避開擠塞`);
+      }
+      if (stage < 0.75) {
+        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.008, 113),
+          "wait", `${agent.homeName}的士站排隊（交通受阻改路）`);
+      }
+      if (stage < 0.88 && ["office", "finance", "it", "civil"].includes(agent.role)) {
+        return this.spot(agent.home, "home", `${agent.homeName}屋企工作（交通受阻）`);
+      }
+      return this.spot(agent.home, "home", `${agent.homeName}延遲出門等擠塞緩和`);
+    }
+
+    if (["sleep", "work", "school", "shelter", "commute", "wait"].includes(base.activity)) return null;
+    const idle = ["home", "chores", "leisure", "exercise", "shop", "outing", "meals"].includes(base.activity);
+    if (!idle) return null;
+
+    // Weather/festival plan change: festival outdoor plans move
+    // indoors when it rains; fine festival evenings draw people out.
+    const fest = festivalOn(date, "zh-HK");
+    if (fest && h >= fest.hours[0] && h < fest.hours[1] && agent.age >= 12) {
+      if (raining && ["outing", "exercise", "leisure"].includes(base.activity)
+        && this.dayHash(agent, 1111) < 0.4) {
+        return this.spot(agent.mallPos, "leisure", `${agent.mall}（${fest.label}落雨改室內計劃）`);
+      }
+      if (!raining && h >= 17.5 && h < 21.5 && ["home", "chores"].includes(base.activity)
+        && this.dayHash(agent, 1112) < 0.05) {
+        return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.02, 114),
+          "outing", `${agent.homeName}${fest.label}夜晚出街感受氣氛`);
+      }
+    }
+    if (raining && ["outing", "exercise"].includes(base.activity)
+      && this.dayHash(agent, 1113) < 0.25) {
+      return this.spot(agent.home, "home", `${agent.homeName}落雨取消戶外計劃留喺屋企`);
+    }
+
+    // Income-and-payday spending: payday lifts dining/shopping for
+    // higher incomes and essentials for lower incomes; mid-month
+    // restraint for lower incomes. Evening idle time only.
+    const dom = date.getDate();
+    const payday = dom >= 28 || dom <= 5;
+    const income = agent.incomeMonthly || 0;
+    if (agent.age >= 18 && h >= 17.5 && h < 21.5 && ["home", "chores"].includes(base.activity)) {
+      if (payday && income >= 40000 && this.dayHash(agent, 1121) < 0.07) {
+        return this.dayHash(agent, 1122) < 0.5
+          ? this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.014, 115),
+            "meals", `${agent.homeName}出糧食好啲（收入較高）`)
+          : this.spot(agent.mallPos, "shop", `${agent.mall}出糧購物（收入較高）`);
+      }
+      if (payday && income > 0 && income < 18000 && this.dayHash(agent, 1123) < 0.06) {
+        return this.spot(agent.marketPos, "shop", `${agent.market}出糧入必需品`);
+      }
+      if (!payday && dom >= 12 && dom <= 22 && income > 0 && income < 18000
+        && this.dayHash(agent, 1124) < 0.05) {
+        return this.spot(agent.home, "chores", `${agent.homeName}月中慳住使自己煮`);
+      }
+    }
+
+    // Neighbourhood shop rhythm: local shops by typical hours --
+    // bakery/cha chaan teng mornings, market before close, dai pai
+    // dong evenings, convenience late night. Labels carry the
+    // open/close rhythm; positions stay in the home neighbourhood.
+    if (agent.age >= 12 && ["home", "chores", "leisure"].includes(base.activity)
+      && this.dayHash(agent, 1131) < 0.045) {
+      const near = (salt, spread = 0.01) =>
+        this.nudge(agent, agent.home.lat, agent.home.lng, spread, salt);
+      if (h >= 6.5 && h < 9.5) {
+        return this.spot(near(116), "meals", `${agent.homeName}麵包舖買早餐（街坊小店開檔）`);
+      }
+      if (h >= 17 && h < 19.5) {
+        return this.spot(agent.marketPos, "shop", `${agent.market}收檔前買餸平啲`);
+      }
+      if (h >= 19.5 && h < 22.5) {
+        return this.spot(near(117), "shop", `${agent.homeName}藥房／雜貨舖買日用品（收舖前）`);
+      }
+      if (h >= 21 && h < 24) {
+        return this.spot(near(118), "meals", `${agent.homeName}大排檔宵夜`);
+      }
+      if (h >= 0 && h < 5) {
+        return this.spot(near(119, 0.006), "shop", `${agent.homeName}便利店買嘢（深夜）`);
+      }
     }
     return null;
   }

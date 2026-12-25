@@ -4,17 +4,17 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261226r";
+import { PulseEngine } from "../js/engine.js?v=20261226t";
 import {
   announcements, carriedItem, chaChaanNote, citizenDetailNote, companionTogether,
   cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
   festivalOn, habitLabel, hikingFlow, marketDiscountHour, mtrSeatNote,
   racingDay, rainstormResponse, typhoonPrep,
-  habitsFor, innerVoice, liveliness, nightRhythm, officeLitShare,
+  emotionState, habitsFor, innerVoice, liveliness, relationshipWeb, shopRhythmAt, spendingRhythm, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261226r";
-import { subActionLabel } from "../js/data.js?v=20261226r";
+} from "../js/details.js?v=20261226t";
+import { subActionLabel } from "../js/data.js?v=20261226t";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -28,7 +28,7 @@ const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`::error:
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand } from "../js/land.js?v=20261226r";
+import { loadLand } from "../js/land.js?v=20261226t";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.fetch = async (url) => {
   const text = fs.readFileSync(path.resolve(root, String(url).split("?")[0]), "utf8");
@@ -412,5 +412,26 @@ engine.world.rainstorm = 0;
   check(countdown > 0, "countdown crowd should fire on NYE");
 }
 
+
+// Depth layer guards (emotion/relationships/spending/shop rhythm).
+for (const lang of ["zh-HK", "zh-CN", "en"]) {
+  const emo = emotionState({ id: 7, mood: 80, energy: 70, activity: "leisure" }, {}, 15, lang);
+  check(emo.label.length > 3, `emotion label ${lang}`);
+  const web = relationshipWeb({ id: 7, role: "office", name: "陳小文" },
+    [{ id: 7 }, { id: 8 }], { id: 9, name: "李大文" }, lang);
+  check(web.length > 5, `relationship web ${lang}`);
+  const spend = spendingRhythm({ role: "office", incomeMonthly: 60000 },
+    new Date(2026, 11, 30), lang);
+  check(/模型估計|模型估计|model estimate/.test(spend), `spending labelled ${lang}`);
+}
+check(emotionState({ mood: 90, energy: 90, activity: "commute" }, { mtrDelay: true }, 8).note.length > 3,
+  "incident emotion note");
+check(spendingRhythm({ role: "retail", incomeMonthly: 12000 }, new Date(2026, 11, 15))
+  !== spendingRhythm({ role: "retail", incomeMonthly: 12000 }, new Date(2026, 11, 30)),
+  "payday vs mid-month spending differs");
+check(shopRhythmAt(7).open.some((s) => s.includes("麵包")), "bakery open morning");
+check(shopRhythmAt(23).open.some((s) => s.includes("便利店")), "convenience open late");
+check(!shopRhythmAt(23).open.some((s) => s.includes("街市")), "market closed late");
+check(shopRhythmAt(18.8).closingSoon.some((s) => s.includes("街市")), "market closing soon evening");
 console.log(failures ? `validate-details: ${failures} FAILURES` : "validate-details: PASS");
 process.exit(failures ? 1 : 0);
