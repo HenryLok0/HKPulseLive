@@ -173,3 +173,16 @@ weekend-heavy retail-pattern shifts around park hours.
 special-purpose leisure places, duplicate main meals, island ferry
 times and night-shift meals; `tests/validate-jobs.mjs` guards the
 theme-park staff titles and workplaces.
+
+## City vitality flows (2026-12-25)
+
+Encounter notes (neighbours, colleagues, classmates) derive from
+simulated proximity plus shared household/workplace/neighbourhood;
+they are flavour, not tracked meetings. Wet-market and cha chaan
+teng queues, after-school tutoring and school-gate pickup,
+night-market supper, dawn wholesale/bakery logistics, New Year's
+Eve harbour countdown crowds and instant rain/heat reactions are
+modelled estimates calibrated to Hong Kong daily rhythms (school
+hours, meal peaks, market opening), not measured counts. Meal
+flows only relabel people already eating or out at night, so no
+second lunch or dinner is created and activity targets hold.

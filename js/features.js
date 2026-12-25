@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226q";
-import { APP_VERSION, uiLang } from "./reliability.js?v=20261226q";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226r";
+import { APP_VERSION, uiLang } from "./reliability.js?v=20261226r";
 
 export { APP_VERSION };
 
@@ -55,8 +55,11 @@ const STR = {
 };
 
 const CHANGELOG = [
+  { version: "20261226r", date: "2026-12-25", items: [
+    "城市活力一批：市民撞到鄰居、同事、同學會打招呼傾偈（跟真實模擬位置）；街市朝早、茶餐廳午市排隊跟時段；放學去補習社、家長校門接放學；廟街夜市宵夜、凌晨批發落貨同麵包工場；除夕維港倒數人潮；落雨酷熱即時轉室內。全部標明模型估計",
+  ] },
   {
-    version: "20261226q", date: "2026-12-25",
+    version: "20261226r", date: "2026-12-25",
     items: [
       "真實演唱會入模擬：今日香港演出（名稱、日期、場地）嚟自 artists.rocks，市民會按場地容量入場、散場去車站排隊；資料來源有連結標明，唔係開放數據",
     ],
