@@ -3390,7 +3390,9 @@ export class PulseEngine {
       return list[0] || null;
     };
     const main = pickWeightedSight(eligible, 31);
-    if (!main) return this.spot(hotel, "home", agent.homeName);
+    if (!main) return t.sameDay
+      ? this.spot({ lat: arrival.lat, lng: arrival.lng }, "outing", `${arrival.name}（即日來回，已離境）`)
+      : this.spot(hotel, "home", agent.homeName);
     const mainStart = Math.max(main.open, 9.3 + this.dayHash(agent, 35) * 1.2);
     const dwell = main.dwell || (main.kind === "shop" ? 3 : main.kind === "museum" ? 2.5 : 3.5);
     const mainEnd = Math.min(main.close, mainStart + dwell);
@@ -3419,14 +3421,17 @@ export class PulseEngine {
     if (h >= dinnerAt && h < dinnerAt + 0.95) {
       const last = second && secondEnd > mainEnd ? second : main;
       const nearLast = h - (second ? secondEnd : mainEnd) < 2.2;
-      const food = nearLast ? last : (kmBetween(hotel, POIS.tst) < 4 ? POIS.tst : { name: agent.homeName, ...hotel });
+      const food = nearLast || t.sameDay ? last
+        : (kmBetween(hotel, POIS.tst) < 4 ? POIS.tst : { name: agent.homeName, ...hotel });
       return this.spot(this.nudge(agent, food.lat, food.lng, 0.006, 75),
         "meals", `${food.name}晚餐`);
     }
     if (h < mainStart) {
-      // Before the main sight opens / departure: hotel, not a
-      // random other attraction across the harbour.
-      return this.spot(hotel, "home", agent.homeName);
+      // Before the main sight opens: overnight tourists wait at
+      // the hotel; same-day visitors have no hotel -- they are
+      // travelling to / waiting at the main sight, never "home"
+      // at the border anchor (placement invariant).
+      return t.sameDay ? atSight(main, "outing") : this.spot(hotel, "home", agent.homeName);
     }
     if (h < mainEnd) return atSight(main);
     if (second && h >= secondStart && h < secondEnd && secondEnd - secondStart >= 0.75) {
@@ -3443,6 +3448,9 @@ export class PulseEngine {
       const last = second && secondEnd > mainEnd ? second : main;
       if (h < last.close) return atSight(last);
     }
+    // Same-day: still in Hong Kong until the departure window
+    // above -- stay out near the last stop, never home at anchor.
+    if (t.sameDay) return atSight(second && secondEnd > mainEnd ? second : main, "outing");
     return this.spot(hotel, "home", agent.homeName);
   }
 
