@@ -3,6 +3,21 @@
 A live miniature Hong Kong: thousands of simulated citizens and a
 real transport network, driven by Hong Kong open data.
 
+**[▶ Open the live site](https://hkpulselive.henrylok.me/)** ·
+[Seeded moments](#try-a-seeded-moment) ·
+[Open data used](docs/open-data.md) ·
+[Contributing](CONTRIBUTING.md)
+
+[![CI](https://github.com/HenryLok0/HKPulseLive/actions/workflows/ci.yml/badge.svg)](https://github.com/HenryLok0/HKPulseLive/actions/workflows/ci.yml)
+
+| At a glance | |
+| --- | --- |
+| Citizens | Thousands simulated (customisable, min. 3,000), representing ~7.53M people |
+| Transport | 9,624 stops · 3,697 route-directions (bus, minibus, MTR, Light Rail, tram, ferry) |
+| Places | 160,000+ registry entries from OSM and government registers |
+| Languages | 繁體中文（香港）· 简体中文 · English, auto-detected from the browser |
+| Privacy | Fictional citizens only — nobody real is tracked; no accounts or analytics |
+
 ![HK Pulse Live illustrative cover graphic — coloured dots over a stylised Hong Kong map. An illustration generated from site assets, not a screenshot.](assets/og-cover.svg)
 
 *Illustrative graphic, not a screenshot. Everyone shown is a fictional
@@ -25,12 +40,10 @@ Seeded links reopen the same fictional city moment every time:
   status, education and household structure from census data. Tap any
   citizen for what they are doing now / next / later, where they
   live, and who their household is.
-- **Households that follow Hong Kong naming rules.** Children usually
-  take the father's surname (mother's or double surname as labelled
-  minority estimates), mothers keep their maiden surname, paternal
-  and maternal grandparents are distinguished, domestic helpers
-  carry origin-country names, and flatmates are roommates, not
-  family. Relations are shown relative to the selected citizen.
+- **Households that follow Hong Kong naming rules.** Surname and
+  kinship conventions, maiden names, grandparents and helpers
+  modelled as labelled estimates; relations shown relative to the
+  selected citizen.
 - **Real transport.** Franchised bus, minibus, MTR, Light Rail,
   tram and ferry routes, stops and headways from Transport
   Department GTFS, MTR and operator open data. Citizens walk to the
@@ -60,9 +73,8 @@ Seeded links reopen the same fictional city moment every time:
   colour-blind-safe palette with label/shape redundancy, keyboard
   navigation, visible focus, reduced-motion support and 44px touch
   targets.
-- **Mobile smoothness.** Viewport culling, per-frame marker budgets,
-  territory density view, dynamic render resolution, pre-rendered
-  sprites and adaptive quality with hysteresis.
+- **Runs on phone, tablet and desktop.** Adaptive citizen counts
+  and rendering quality per device; customisable population.
 
 ## How it works
 
@@ -133,66 +145,35 @@ Node.js is needed only for the test suites and data pipeline.
 
 ## Hosting
 
-Any static host works; there is no build step and the output
-directory is the repository root.
-
-- **Cloudflare Pages** (used for the live site): connect the
-  repository, framework preset "None", empty build command, output
-  directory `/`. The `_headers` file sets security headers and
-  cache rules.
-- **GitHub Pages**: Settings → Pages → deploy from `main`, root.
-- **Vercel / Netlify**: import the repository, framework "Other",
-  empty build command, publish directory `.`.
+Any static host works — no build step, output directory is the
+repository root. The live site runs on Cloudflare Pages; see
+[operations](docs/operations.md) for deployment and headers.
 
 ## Project structure
 
 ```text
-index.html          Layout, SEO/OG tags, about overlay
-embed.html          Standalone embeddable card
-manifest.json       PWA manifest (installable, standalone)
-css/app.css         All styles, incl. phone/iPad and reduced motion
-js/app.js           UI bindings, cards, search, city report
-js/engine.js        Population, routines, trips, vehicle system
-js/household.js     Household naming and kinship model
-js/perf.js          Marker budgets, density cells, adaptive quality
-js/reliability.js   Onboarding, error log, share cards, FAQ, demos
-js/render.js        Leaflet/MapLibre layers, 3D follow
-js/data.js          Districts, occupations, stations, constants
-js/apis.js          Live open-data API wrappers
-js/opendata.js      Generated open-data registry loading
-data/               Generated registries + provenance manifests
-assets/             App icons and social-sharing cover
-scripts/            Data pipeline, benchmarks, screenshot QA
-tests/              Node validation suites
-docs/               Guides, templates, workflows, licences
+index.html / embed.html   App shell and embeddable card
+css/ · js/                Styles; UI, simulation engine, rendering, live APIs
+data/                     Generated registries + provenance manifests
+assets/ · scripts/        Icons/cover; data pipeline and QA
+tests/ · docs/            Validation suites; guides and licences
 ```
 
 ## Tests
 
 ```bash
 for f in js/*.js tests/*.mjs scripts/*.mjs; do node --check "$f"; done
-node tests/validate-geometry.mjs    # tunnels, rail/road geometry
 node tests/validate-layout.mjs      # breakpoints, aria, touch targets
-node tests/validate-i18n.mjs        # Cantonese UI English sweep (0 left)
-node tests/validate-households.mjs  # naming/kinship invariants
-node tests/validate-perf.mjs        # marker budgets, adaptive quality
-node tests/validate-reliability.mjs # onboarding, error-log privacy, PWA
-node tests/validate-security.mjs    # CSP origins, SRI, workflow pins
 node tests/validate-activity.mjs    # activity-by-hour calibration
-node tests/validate-details.mjs     # city detail layer invariants
-node tests/validate-jobs.mjs        # occupation calibration
-node tests/validate-fleet.mjs       # fleet quantities, tick cost
-node tests/validate-loading.mjs     # boot payload budget
-node tests/validate-placement.mjs   # home/intent placement
 node tests/validate-invariants.mjs  # full-population invariants (slow)
-node scripts/bench-frame.mjs        # frame-cost benchmark (Node proxy)
-node scripts/qa-screenshots.mjs     # optional responsive screenshots
 ```
 
-CI and weekly-update workflow files live in `docs/workflows/` until
-they are moved into `.github/workflows/` (see
-[public readiness](docs/public-readiness.md)); until then no CI
-badge is shown, because there is no live CI to report.
+The full suite (geometry, placement, fleet, jobs, households, i18n,
+performance, reliability, security, loading) runs in tiered
+[GitHub Actions CI](https://github.com/HenryLok0/HKPulseLive/actions/workflows/ci.yml):
+fast checks on every pull request, full simulation suites when code
+or data changes, screenshot regression for UI changes. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the complete list.
 
 ## Data regeneration and weekly updates
 
@@ -200,13 +181,6 @@ Generated datasets under `data/` are built by `scripts/` from public
 sources and ship with provenance manifests. The pipeline runs
 locally or on a weekly schedule that opens a pull request for human
 review — it never pushes `main` and never auto-merges.
-
-```bash
-node scripts/update-data.mjs --dry-run       # list steps, no writes
-node scripts/update-data.mjs --diff-summary  # data file checksums
-node scripts/update-data.mjs                 # full pipeline (network)
-node scripts/data-checksums.mjs --verify     # verify data snapshot
-```
 
 Details: [data pipeline](docs/data-pipeline.md).
 
@@ -240,9 +214,8 @@ with place/route, simulated time and app version. You review before
 submitting; nothing is sent automatically. See
 [community corrections](docs/community-corrections.md).
 
-**How is privacy protected?** No analytics, trackers or accounts.
-The error log stays on your device; share links and cards contain
-only fictional citizens and city figures.
+**How is privacy protected?** See *Privacy* above — no analytics,
+trackers or accounts, and nothing leaves your device automatically.
 
 ## Contributing
 
