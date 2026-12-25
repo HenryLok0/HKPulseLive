@@ -4,8 +4,8 @@
  * UI copy defaults to written Cantonese (zh-HK); zh-CN and English cover
  * the chrome and this panel. Place/route/citizen names stay official. */
 
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226r";
-import { APP_VERSION, uiLang } from "./reliability.js?v=20261226r";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS, ACTIVITIES, FLEET_BENCHMARKS, INCOME_BENCHMARKS, JOB_TITLES, OCCUPATION_GROUPS, ROLES } from "./data.js?v=20261226t";
+import { APP_VERSION, uiLang } from "./reliability.js?v=20261226t";
 
 export { APP_VERSION };
 
@@ -55,7 +55,10 @@ const STR = {
 };
 
 const CHANGELOG = [
-  { version: "20261226r", date: "2026-12-25", items: [
+  { version: "20261226t", date: "2026-12-25", items: [
+    "城市深度細節：市民情緒同關係網（屋企人、朋友、同事／同學）、消費跟收入同出糧期、交通擠塞時改路／改時間／通知屋企人、街坊小店開檔收檔節奏、天氣同節日改變全日計劃、突發事故全城反應鏈；市民卡生活習慣欄顯示情緒、關係網、消費節奏同街坊小店狀態，全部標明模型估計",
+  ] },
+  { version: "20261226t", date: "2026-12-25", items: [
     "城市活力一批：市民撞到鄰居、同事、同學會打招呼傾偈（跟真實模擬位置）；街市朝早、茶餐廳午市排隊跟時段；放學去補習社、家長校門接放學；廟街夜市宵夜、凌晨批發落貨同麵包工場；除夕維港倒數人潮；落雨酷熱即時轉室內。全部標明模型估計",
   ] },
   {

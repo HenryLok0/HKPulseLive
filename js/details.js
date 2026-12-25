@@ -1,4 +1,4 @@
-import { uiLang } from "./reliability.js?v=20261226r";
+import { uiLang } from "./reliability.js?v=20261226t";
 /* City detail layer: state-derived micro detail for citizens, places,
  * stations, vehicles and districts. Pure functions, no engine state.
  * Every label exists in zh-HK / zh-CN / en. Numbers are transparent
@@ -755,4 +755,118 @@ export function citizenDetailNote(agent, ctx = {}, lang = detLang()) {
     || (["home", "shelter"].includes(agent.activity) && (world.typhoon || 0) >= 1 && typhoonPrep(world, hour, lang))
     || (event && agent.activity === "wait" && egressNote(event, hour, lang)?.text)
     || null;
+}
+
+/* ---------------- depth layer: emotion, relationships, spending,
+ * neighbourhood shop rhythm (owner-approved 2026-12-25). All shares
+ * and labels are transparent model estimates, not measurements. -- */
+
+// Emotion state derived from the citizen's meters plus world
+// context (weather, incidents, festival, payday). Pure function.
+export function emotionState(agent, world = {}, hour = 12, lang = detLang()) {
+  const mood = agent.mood ?? 60;
+  const energy = agent.energy ?? 60;
+  let key = mood >= 72 ? "bright" : mood >= 52 ? "steady" : mood >= 38 ? "flat" : "low";
+  if (energy < 32 && key !== "low") key = "tired";
+  const incident = world.mtrDelay || world.jam || (world.suspendedLines || []).length
+    || (world.closedTunnels || []).length;
+  const raining = (world.rainstorm || 0) >= 1 || (world.rainIntensity || 0) >= 20;
+  const LABELS = {
+    bright: { "zh-HK": "心情唔錯，步伐都輕啲", "zh-CN": "心情不错，步伐都轻些", en: "In good spirits, lighter step" },
+    steady: { "zh-HK": "心情平穩，照日常節奏", "zh-CN": "心情平稳，照日常节奏", en: "Steady mood, usual rhythm" },
+    flat: { "zh-HK": "有啲悶，想快啲返屋企", "zh-CN": "有点闷，想快点回家", en: "A bit flat, keen to get home" },
+    low: { "zh-HK": "心情低落，唔想講太多嘢", "zh-CN": "心情低落，不想说太多话", en: "Low mood, not talkative" },
+    tired: { "zh-HK": "攰到想即刻瞓", "zh-CN": "累得想立刻睡", en: "Tired enough to sleep on the spot" },
+  };
+  let note = "";
+  if (incident && ["commute", "wait"].includes(agent.activity)) {
+    note = pick({ "zh-HK": "交通受阻，耐心消耗緊", "zh-CN": "交通受阻，耐心消耗中", en: "Transport disrupted, patience wearing thin" }, lang);
+  } else if (raining && !["sleep", "home", "shelter"].includes(agent.activity)) {
+    note = pick({ "zh-HK": "落雨令行程麻煩咗", "zh-CN": "下雨令行程麻烦了", en: "Rain is complicating the trip" }, lang);
+  } else if (hour >= 17.5 && hour < 20 && agent.activity === "commute") {
+    note = pick({ "zh-HK": "放工鬆一口氣", "zh-CN": "下班松一口气", en: "Relieved to be off work" }, lang);
+  }
+  return { key, label: pick(LABELS[key], lang), note };
+}
+
+// Relationship web summary: family at home, a companion/friend, and
+// colleagues or classmates by role. Counts are the simulated
+// household; friend/colleague ties are labelled model estimates.
+export function relationshipWeb(agent, members = [], companion = null, lang = detLang()) {
+  const family = members.filter((m) => m.id !== agent.id).length;
+  const workTie = ["primary", "secondary", "university", "kindergarten"].includes(agent.role)
+    ? { "zh-HK": "同學", "zh-CN": "同学", en: "classmates" }
+    : agent.role === "tourist" || agent.role === "retiree" || agent.role === "home"
+      ? { "zh-HK": "街坊朋友", "zh-CN": "街坊朋友", en: "neighbourhood friends" }
+      : { "zh-HK": "同事", "zh-CN": "同事", en: "colleagues" };
+  const parts = [];
+  if (agent.role === "tourist") {
+    parts.push(pick({ "zh-HK": "同行旅客", "zh-CN": "同行旅客", en: "travelling companions" }, lang));
+  } else if (family > 0) {
+    parts.push(pick({
+      "zh-HK": `屋企人 ${family} 位`, "zh-CN": `家人 ${family} 位`,
+      en: `${family} family at home`,
+    }, lang));
+  } else {
+    parts.push(pick({ "zh-HK": "獨居，靠朋友聯絡", "zh-CN": "独居，靠朋友联系", en: "Lives alone, keeps up with friends" }, lang));
+  }
+  if (companion && companion.id !== agent.id) {
+    parts.push(pick({
+      "zh-HK": `常同 ${companion.name} 一齊出街`, "zh-CN": `常和 ${companion.name} 一起出街`,
+      en: `often out with ${companion.name}`,
+    }, lang));
+  }
+  parts.push(pick(workTie, lang));
+  return parts.join(" · ");
+}
+
+// Spending rhythm by income and payday cycle (model estimate):
+// higher incomes lift dining/shopping after payday; lower incomes
+// lean to essentials and mid-month restraint. Returns a label only.
+export function spendingRhythm(agent, date = new Date(), lang = detLang()) {
+  if (agent.role === "tourist") {
+    return pick({ "zh-HK": "旅客消費：景點同手信為主（模型估計）", "zh-CN": "旅客消费：景点和手信为主（模型估计）", en: "Visitor spending: sights and souvenirs (model estimate)" }, lang);
+  }
+  const income = agent.incomeMonthly || 0;
+  const dom = date.getDate();
+  const payday = dom >= 28 || dom <= 5;
+  const midMonth = dom >= 12 && dom <= 22;
+  if (!income) {
+    return pick({ "zh-HK": "無個人收入，靠屋企人／津貼（模型估計）", "zh-CN": "无个人收入，靠家人／津贴（模型估计）", en: "No personal income; family/allowance (model estimate)" }, lang);
+  }
+  if (payday && income >= 40000) {
+    return pick({ "zh-HK": "出糧期：食好啲、購物意欲高（模型估計）", "zh-CN": "出粮期：吃好些、购物意欲高（模型估计）", en: "Payday: dining out and shopping lift (model estimate)" }, lang);
+  }
+  if (payday && income < 18000) {
+    return pick({ "zh-HK": "出糧期：先入貨買必需品（模型估計）", "zh-CN": "出粮期：先囤必需品（模型估计）", en: "Payday: essentials first (model estimate)" }, lang);
+  }
+  if (payday) {
+    return pick({ "zh-HK": "出糧期：消費稍為鬆手（模型估計）", "zh-CN": "出粮期：消费稍为宽松（模型估计）", en: "Payday: spending loosens a little (model estimate)" }, lang);
+  }
+  if (midMonth && income < 18000) {
+    return pick({ "zh-HK": "月中：慳住使，街市自己煮（模型估計）", "zh-CN": "月中：省着花，街市自己煮（模型估计）", en: "Mid-month: careful, home cooking (model estimate)" }, lang);
+  }
+  return pick({ "zh-HK": "日常消費跟收入水平（模型估計）", "zh-CN": "日常消费跟收入水平（模型估计）", en: "Everyday spending follows income (model estimate)" }, lang);
+}
+
+// Neighbourhood shop open/close rhythm (modelled typical hours).
+export const SHOP_RHYTHM = [
+  { id: "bakery", open: 6.5, close: 20.5, label: { "zh-HK": "麵包舖", "zh-CN": "面包店", en: "bakery" } },
+  { id: "cha", open: 6, close: 22.5, label: { "zh-HK": "茶餐廳", "zh-CN": "茶餐厅", en: "cha chaan teng" } },
+  { id: "market", open: 6, close: 19.5, label: { "zh-HK": "街市檔口", "zh-CN": "街市档口", en: "market stalls" } },
+  { id: "pharmacy", open: 9, close: 22, label: { "zh-HK": "藥房", "zh-CN": "药房", en: "pharmacy" } },
+  { id: "grocery", open: 8, close: 22, label: { "zh-HK": "雜貨舖", "zh-CN": "杂货店", en: "grocery" } },
+  { id: "convenience", open: 0, close: 24, label: { "zh-HK": "便利店", "zh-CN": "便利店", en: "convenience store" } },
+  { id: "daiPai", open: 17, close: 26, label: { "zh-HK": "大排檔", "zh-CN": "大排档", en: "dai pai dong" } },
+];
+export function shopRhythmAt(hour, lang = detLang()) {
+  const hh = hour < 4 ? hour + 24 : hour;
+  const open = SHOP_RHYTHM.filter((s) => hh >= s.open && hh < s.close);
+  const closingSoon = SHOP_RHYTHM.filter((s) => s.close - hh > 0 && s.close - hh <= 1);
+  const openingSoon = SHOP_RHYTHM.filter((s) => s.open - hh > 0 && s.open - hh <= 1);
+  return {
+    open: open.map((s) => pick(s.label, lang)),
+    closingSoon: closingSoon.map((s) => pick(s.label, lang)),
+    openingSoon: openingSoon.map((s) => pick(s.label, lang)),
+  };
 }
