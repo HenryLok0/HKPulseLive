@@ -2537,7 +2537,7 @@ export class PulseEngine {
     }
     if (!rest && !this.isSchoolBreak() && !this.isPublicHoliday()) {
       if (["primary", "secondary"].includes(agent.role) && h >= 15.5 && h < 19
-        && ["home", "leisure", "chores", "outing"].includes(base.activity)
+        && ["home", "leisure", "chores"].includes(base.activity)
         && this.dayHash(agent, 991) < 0.25) {
         return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 89),
           "school", `${agent.homeName}補習社`);
@@ -2553,18 +2553,15 @@ export class PulseEngine {
       && this.dayHash(agent, 993) < 0.25) {
       return this.spot(agent.marketPos, "shop", `${agent.market}（朝早排隊買餸）`);
     }
-    // Lunch queue: only people already eating out (no extra lunch).
-    if (base.activity === "meals" && h >= 12 && h < 13.8
-      && agent.age >= 18 && this.dayHash(agent, 994) < 0.30) {
-      return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 91),
-        "meals", `${agent.homeName}茶餐廳（午市排隊等位）`);
-    }
+    // Lunch queue is a sub-action/note only: relabelling the place
+    // would split one lunch into extra meals rows in the day plan.
     // Night-market supper from 22:00 (after the dinner window), only
     // adults already out eating / nightlife (no extra dinner).
     if ((h >= 22 || h < 1) && agent.age >= 18
       && ["home", "leisure", "nightlife", "meals"].includes(base.activity)
       && this.dayHash(agent, 995) < 0.035) {
-      const temple = this.dayHash(agent, 996) < 0.4;
+      const temple = this.dayHash(agent, 996) < 0.4
+        && Math.hypot(agent.home.lat - 22.306, agent.home.lng - 114.17) < 0.07;
       return temple
         ? this.spot(this.nudge(agent, 22.306, 114.17, 0.005, 92), "meals", "廟街夜市宵夜")
         : this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 93),
