@@ -552,7 +552,10 @@ export class PulseRenderer {
     // Gesture: overlay frozen, no redraw at all until gesture end.
     if (this.gesturing && this.isTouch) return false;
     // Phone/tablet idle: ~30fps redraw (dots move metres/sec at 1x).
-    const drawMs = DRAW_MS[this.device] || 0;
+    // Desktop above 20k citizens also caps at ~30fps: full-scene
+    // redraw every rAF plus background spawn starved input at 25k.
+    const drawMs = (DRAW_MS[this.device] || 0)
+      || (this.engine.agents.length > 20000 ? 34 : 0);
     if (drawMs) return frameDue(this._lastDrawAt, now, drawMs);
     return gestureRedrawDue(this._lastDrawAt, now, false);
   }
@@ -1081,13 +1084,18 @@ export class PulseRenderer {
     } else this._heatDens.fill(0);
     const dens = this._heatDens;
     const bounds = this.viewBounds(0.02);
-    for (const a of this.engine.visibleAgents()) {
+    const heatStride = this.engine.agents.length > 20000 ? 3 : 1;
+    let heatIndex = 0;
+    for (const a of this.engine.agents) {
+      heatIndex += 1;
+      if (heatStride > 1 && heatIndex % heatStride) continue;
+      if (a.activity === "outbound" || a.activity === "northbound") continue;
       if (!this.inBounds(a, bounds)) continue;
       const p = this.project(a.lat, a.lng);
       const x = Math.round(p.x * scale);
       const y = Math.round(p.y * scale);
       if (x < -2 || y < -2 || x >= w + 2 || y >= h + 2) continue;
-      this.splat(dens, w, h, x, y, ACTIVITIES[a.activity]?.heat || 0.4);
+      this.splat(dens, w, h, x, y, (ACTIVITIES[a.activity]?.heat || 0.4) * heatStride);
     }
     const zoom = this.getZoom();
     const radius = zoom >= 14 ? 8 : zoom >= 12 ? 10 : 12;
@@ -1482,10 +1490,21 @@ export class PulseRenderer {
     // only for citizens actually in or near the viewport.
     const candidates = [];
     let culled = 0;
-    const stride = this.gesturing && this.isPhone ? 2 : 1;
+    // At 25k territory zoom, projecting every citizen every frame
+    // plus background spawn/tick saturated the main thread. Density
+    // rendering samples one in three and scales its weight back up;
+    // priority citizens always draw. District/street zoom keeps all.
+    const stride = this.gesturing && this.isPhone ? 2
+      : zoom < 12 && this.engine.agents.length > 20000 ? 3 : 1;
     let scanIndex = 0;
-    for (const a of this.engine.visibleAgents()) {
+    for (const a of this.engine.agents) {
       scanIndex += 1;
+      if (this.engine.filter !== "outbound" && a.activity === "outbound") continue;
+      if (this.engine.filter !== "northbound" && a.activity === "northbound") continue;
+      if (this.engine.filter && a.activity !== this.engine.filter) continue;
+      if (this.engine.incomeFilter && a.incomeBand !== this.engine.incomeFilter) continue;
+      if (this.engine.jobFilter && a.occupationGroup !== this.engine.jobFilter
+        && a.jobTitle !== this.engine.jobFilter && a.role !== this.engine.jobFilter) continue;
       if (stride > 1 && scanIndex % stride && !priorityIds.has(a.id)) continue;
       if (a.segment && (a.segment.kind === "ride" || a.segment.kind === "drive")) continue;
       if (a.underground) continue; // pedestrian subway / underground segment
@@ -1505,7 +1524,7 @@ export class PulseRenderer {
       const rest = candidates.filter((c) => !priorityIds.has(c.id));
       const cells = densityCells(rest.map((c) => ({
         x: c.x, y: c.y,
-        weight: Math.max(0.4, (c.agent.represents || 750) / 500),
+        weight: Math.max(0.4, (c.agent.represents || 750) / 500) * stride,
         colour: ACTIVITIES[c.agent.activity]?.color || "#ffffff",
       })), this.qualityLevel >= 2 ? 20 : 16);
       const drawnCells = cells.length > budget

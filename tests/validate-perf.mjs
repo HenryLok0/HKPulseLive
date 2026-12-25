@@ -248,9 +248,18 @@ check(DRAW_MS.phone === 34 && DRAW_MS.tablet === 34 && DRAW_MS.desktop === 0, "p
   check(app5.includes("citizenCountWarning") && app5.includes("100000"),
     "high custom citizen counts warn about performance/memory");
   const engine5 = fs.readFileSync(path.join(root5, "js/engine.js"), "utf8");
-  check(engine5.includes("backgroundPaceMs = count > 100000 ? 40 : 0")
+  check(engine5.includes("backgroundPaceMs = count > 100000 ? 40 : count > 20000 ? 24 : 0")
     && engine5.includes("setTimeout(resolve, paceMs)"),
-    "huge background spawn paces itself off the frame loop");
+    "25k+ background spawn paces itself off the frame loop");
+  check(engine5.includes("n > 20000 ? 8")
+    && engine5.includes("freshByDistrict")
+    && engine5.includes("districtIndex * 100000"),
+    "25k tick slices movement and households form district-by-district");
+  const render5 = fs.readFileSync(path.join(root5, "js/render.js"), "utf8");
+  check(render5.includes("zoom < 12 && this.engine.agents.length > 20000 ? 3 : 1")
+    && render5.includes("heatStride = this.engine.agents.length > 20000 ? 3 : 1")
+    && render5.includes("this.engine.agents.length > 20000 ? 34 : 0"),
+    "25k density/heat sampling and desktop redraw cap keep input responsive");
 }
 console.log(`\nPerf validation: ${failures} failure(s)`);
 if (failures) process.exit(1);
