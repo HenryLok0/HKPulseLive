@@ -1,16 +1,16 @@
 /* UI glue: live APIs, simulation loop, panels, and event controls. */
 
 import {
-  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226j";
+  ACTIVITIES, BORDERS, DISTRICTS, EVENTS, JOURNEY_LABELS, INCOME_BANDS, OCCUPATION_GROUPS, formatHKD, operatorLabel, mtrLineName, walkToStopLabel, subActionLabel } from "./data.js?v=20261226k";
 import {
   fetchAe, fetchAqhi, fetchBorders, fetchBuses, fetchJourney, fetchLrt,
   fetchMtr, fetchTrafficNews, fetchWeather, getApiStatus, warningToWorld,
-} from "./apis.js?v=20261226j";
-import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226j";
-import { PulseRenderer } from "./render.js?v=20261226j";
-import { loadLand } from "./land.js?v=20261226j";
-import { loadRoads } from "./roads.js?v=20261226j";
-import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226j";
+} from "./apis.js?v=20261226k";
+import { PulseEngine, activityLabel, hkNow } from "./engine.js?v=20261226k";
+import { PulseRenderer } from "./render.js?v=20261226k";
+import { loadLand } from "./land.js?v=20261226k";
+import { loadRoads } from "./roads.js?v=20261226k";
+import { loadOpenData, loadDeferredOpenData, transitStats, registry } from "./opendata.js?v=20261226k";
 // Non-essential panels （更多/探索/校準/導賞/課室 and live layers) are
 // dynamic-imported after the city is interactive, so their code does
 // not block first paint. Buttons exist from the start; if tapped
@@ -19,8 +19,8 @@ let panelsPromise = null;
 function loadPanels() {
   if (!panelsPromise) {
     panelsPromise = Promise.all([
-      import("./features.js?v=20261226j"),
-      import("./plus.js?v=20261226j"),
+      import("./features.js?v=20261226k"),
+      import("./plus.js?v=20261226k"),
     ]).then(([features, plus]) => {
       const ctx = {
         engine: () => engine, renderer: () => renderer, state: () => state,
@@ -63,18 +63,18 @@ import {
   habitLabel, innerVoice, liveliness,
   nightRhythm, pedestrianFlow, placeBusy, queueLength, seaWeather,
   signageCharacter, stationCrowding,
-} from "./details.js?v=20261226j";
-import { relationBetween } from "./household.js?v=20261226j";
+} from "./details.js?v=20261226k";
+import { relationBetween } from "./household.js?v=20261226k";
 import {
   APP_VERSION, DEMO_SCENARIOS, INSTALL_DISMISSED_KEY, INSTALL_TEXT,
   appendErrorLog, demoScenarioUrl, faqText,
   clearErrorLog, correctionDraft, errorIssueDraft, formatErrorLog,
   isIosSafari, makeErrorEntry, markOnboardingDone, onboardingStepText,
   readErrorLog, shouldOfferInstall, shouldShowOnboarding, uiLang,
-} from "./reliability.js?v=20261226j";
+} from "./reliability.js?v=20261226k";
 
-import { initApp9, loadingWords } from "./app9.js?v=20261226j";
-import { deviceClass, TICK_MS } from "./perf.js?v=20261226j";
+import { initApp9, loadingWords } from "./app9.js?v=20261226k";
+import { deviceClass, TICK_MS } from "./perf.js?v=20261226k";
 
 // Phone = coarse pointer + short side <800px, so landscape phones
 // (844x390) get phone tiers/budgets instead of desktop ones.
@@ -2090,13 +2090,35 @@ function bindUi() {
   renderEvents();
   $("togHeat").onchange = (e) => { renderer.showHeat = e.target.checked; renderer.updateHeat(); };
   const qSel = $("qualitySelect");
+  const applyCitizenCount = (value) => {
+    localStorage.setItem("hkpulse-quality", String(value));
+    sessionStorage.removeItem("hkpulse-auto-tier");
+    saveResumeState();
+    window.location.reload();
+  };
   if (qSel) {
-    qSel.value = qualitySetting();
-    qSel.addEventListener("change", () => {
-      localStorage.setItem("hkpulse-quality", qSel.value);
-      sessionStorage.removeItem("hkpulse-auto-tier");
-      saveResumeState();
-      window.location.reload();
+    const current = qualitySetting();
+    if (current !== "auto" && ![...qSel.options].some((o) => o.value === current)) {
+      const opt = document.createElement("option");
+      opt.value = current;
+      opt.textContent = `${Number(current).toLocaleString()} 自訂`;
+      qSel.appendChild(opt);
+    }
+    qSel.value = current;
+    qSel.addEventListener("change", () => applyCitizenCount(qSel.value));
+  }
+  const qCustom = $("qualityCustom");
+  const qCustomWarn = $("qualityCustomWarn");
+  if (qCustom) {
+    const current = validCitizenCount(qualitySetting());
+    if (current) qCustom.value = String(current);
+    const syncWarn = () => { if (qCustomWarn) qCustomWarn.textContent = citizenCountWarning(Number(qCustom.value)); };
+    qCustom.addEventListener("input", syncWarn); syncWarn();
+    $("qualityCustomApply")?.addEventListener("click", () => {
+      const n = validCitizenCount(qCustom.value);
+      if (!n) { if (qCustomWarn) qCustomWarn.textContent = "請輸入最少 3,000 嘅整數，唔設上限。"; qCustom.focus(); return; }
+      if (n > 50000 && !window.confirm(citizenCountWarning(n) + "\n確定套用？")) return;
+      applyCitizenCount(n);
     });
   }
   $("togRain").onchange = (e) => { renderer.showRain = e.target.checked; };
@@ -2467,6 +2489,18 @@ function nextPaint() {
 }
 
 const QUALITY_TIERS = [4000, 6000, 10000, 15000, 20000];
+const MIN_CITIZENS = 3000; // custom counts: minimum 3,000, no maximum
+function validCitizenCount(v) {
+  const n = Math.floor(Number(v));
+  return Number.isSafeInteger(n) && n >= MIN_CITIZENS ? n : null;
+}
+function citizenCountWarning(n) {
+  if (!validCitizenCount(n)) return "最少 3,000 位，唔設上限。";
+  if (n > 100000) return `⚠ ${n.toLocaleString()} 位市民會用好多記憶體同電量，載入可能好耐，低階裝置可能當機。`;
+  if (n > 50000) return `⚠ ${n.toLocaleString()} 位市民效能需求好高，可能明顯卡頓 同耗電。`;
+  if (n > 20000) return `⚠ ${n.toLocaleString()} 位市民多過預設最高檔，載入同耗電會增加。`;
+  return `每位約代表 ${Math.max(1, Math.round(7530000 / n)).toLocaleString()} 人。`;
+}
 function qualitySetting() {
   return localStorage.getItem("hkpulse-quality") || "auto";
 }
@@ -2487,7 +2521,7 @@ function autoTier() {
 }
 function agentCountForQuality() {
   const q = qualitySetting();
-  if (q !== "auto") return Number(q); // manual tier override respected
+  if (q !== "auto") return validCitizenCount(q) ?? autoTier(); // manual/custom count respected, min 3,000, no max
   try {
     if (localStorage.getItem("hkpulse-lowend") === "1") return 4000;
   } catch { /* ignore */ }
@@ -2560,10 +2594,12 @@ async function boot() {
       console.info(`[HKPulseLive] open data: ${od.places} places, ${od.routes} routes, ${od.stops} stops`);
     }
     window.__hkpulseAudit = () => engine?.audit();
-    // A shared link must not force a 20k tier onto a phone.
-    const shareTier = [4000, 6000, 10000, 15000, 20000].includes(shareParams.tier)
-      ? (isPhone() ? Math.min(shareParams.tier, 6000)
-        : isTablet() ? Math.min(shareParams.tier, 10000) : shareParams.tier) : null;
+    // Share links carry any custom count (>=3,000, no max), but must
+    // not force a huge tier onto a phone/tablet that did not choose it.
+    const shareCount = validCitizenCount(shareParams.tier);
+    const shareTier = shareCount
+      ? (isPhone() ? Math.min(shareCount, 6000)
+        : isTablet() ? Math.min(shareCount, 10000) : shareCount) : null;
     engine = new PulseEngine({ deferSpawn: true, mobilePerf: device() !== "desktop",
       agentCount: shareTier ?? agentCountForQuality(),
       seed: shareParams.seed ?? undefined });

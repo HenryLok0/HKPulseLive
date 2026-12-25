@@ -848,7 +848,7 @@ button.on, .speed button.on { background: var(--red); border-color: var(--red); 
 .search-group { font-size: 11px; letter-spacing: .08em; color: var(--muted); padding: 10px 4px 2px; }
 .search-item { text-align: left; }
 
-.quality-row{display:block;margin-top:10px;font-size:13px}.quality-row select{display:block;width:100%;margin-top:6px;min-height:44px}
+.quality-row{display:block;margin-top:10px;font-size:13px}.quality-row select{display:block;width:100%;margin-top:6px;min-height:44px}.quality-custom-row{display:flex;gap:8px;margin-top:6px}.quality-custom-row input{flex:1;min-width:0;min-height:44px}.quality-custom-row button{min-height:44px;padding:0 18px}
 
 /* Feature pack: calibration/freshness/compare/scenario/replay/settings */
 .feat-sheet{position:fixed;inset:0;background:rgba(3,6,12,.62);z-index:1200;display:none;align-items:center;justify-content:center;padding:16px}
