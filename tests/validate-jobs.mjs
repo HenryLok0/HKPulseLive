@@ -6,12 +6,12 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadOpenData, registry } from "../js/opendata.js?v=20261226q";
-import { loadLand } from "../js/land.js?v=20261226q";
-import { PulseEngine } from "../js/engine.js?v=20261226q";
+import { loadOpenData, registry } from "../js/opendata.js?v=20261226r";
+import { loadLand } from "../js/land.js?v=20261226r";
+import { PulseEngine } from "../js/engine.js?v=20261226r";
 import {
   INCOME_BANDS, INCOME_BENCHMARKS, INDUSTRIES, JOB_INCOME_MEDIANS, JOB_TITLES, JOB_TITLES_BY_ROLE, OCCUPATION_GROUPS, ROLES, WORKPLACE_TYPES,
-} from "../js/data.js?v=20261226q";
+} from "../js/data.js?v=20261226r";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.window = { innerWidth: 1280 };
@@ -25,7 +25,7 @@ global.fetch = async (url) => {
 };
 
 let failures = 0;
-const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${msg}`); } };
+const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`::error::FAIL ${msg}`); } };
 
 check(JOB_TITLES.length >= 60 && JOB_TITLES.length <= 100, `title count ${JOB_TITLES.length}`);
 check(OCCUPATION_GROUPS.length === 9, `occupation groups ${OCCUPATION_GROUPS.length}`);

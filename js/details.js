@@ -1,4 +1,4 @@
-import { uiLang } from "./reliability.js?v=20261226q";
+import { uiLang } from "./reliability.js?v=20261226r";
 /* City detail layer: state-derived micro detail for citizens, places,
  * stations, vehicles and districts. Pure functions, no engine state.
  * Every label exists in zh-HK / zh-CN / en. Numbers are transparent
@@ -268,6 +268,10 @@ export function queueLength(kind, hour, headwayMins = 8, waiting = 0) {
     const afternoon = bell(hour, 15, 2);
     return Math.round(1 + Math.max(morning, afternoon) * 6);
   }
+  if (kind === "market") return Math.round(2 + bell(hour, 9, 1.6) * 14 + bell(hour, 18, 1) * 8);
+  if (kind === "chaChaan") return Math.round(1 + bell(hour, 8, 0.9) * 7 + bell(hour, 13, 0.8) * 12 + bell(hour, 15.5, 0.7) * 5);
+  if (kind === "tutoring") return Math.round(1 + bell(hour, 16.5, 1.2) * 10);
+  if (kind === "nightMarket") return Math.round(1 + bell(hour < 4 ? hour + 24 : hour, 21.5, 1.8) * 11);
   if (kind === "lift") {
     const out = bell(hour, 8, 0.7);
     const home = bell(hour, 18.6, 0.9);
@@ -667,18 +671,57 @@ export function dawnLogistics(hour = 4, lang = detLang()) {
   if (hour >= 3 && hour < 6.5) add("街市檔販入貨開檔", "街市档贩入货开档", "Market vendors stocking up");
   if (hour >= 22 || hour < 5) add("垃圾車夜間收集路線", "垃圾车夜间收集路线", "Night refuse collection rounds");
   if (hour >= 4 && hour < 7) add("清潔工人掃街洗地", "清洁工人扫街洗地", "Street cleansing under way");
+  if (hour >= 3 && hour < 6) add("麵包工場出爐、茶餐廳入貨", "面包工场出炉、茶餐厅入货", "Bakeries firing up, cha chaan tengs stocking up");
+  if (hour >= 4 && hour < 6.5) add("報紙派送、牛奶同食材送到街市", "报纸派送、牛奶与食材送到街市", "Newspaper, milk and produce deliveries");
   return items;
 }
 
 // 12. Encounter moments (proximity supplied by caller from real
 // simulated positions; never invented meetings).
 export function encounterNote(agent, nearby = [], lang = detLang()) {
+  // Proximity comes from real simulated positions (caller scan);
+  // relationship flavour only when a shared household, workplace,
+  // school-age cohort or home neighbourhood actually matches.
   const kin = nearby.find((o) => o.householdId && o.householdId === agent.householdId && o.id !== agent.id);
-  if (kin) return pick(L3(`喺街撞到屋企人${kin.name}`, `在街上碰到家人${kin.name}`, `Bumped into family member ${kin.name}`), lang);
-  const mate = nearby.find((o) => o.workName && o.workName === agent.workName && Math.abs(o.age - agent.age) <= 2 && o.id !== agent.id);
-  if (mate && hash01(agent.id * 239 + mate.id) < 0.3) {
-    return pick(L3(`重遇舊同學${mate.name}`, `重遇旧同学${mate.name}`, `Ran into old classmate ${mate.name}`), lang);
+  if (kin) return pick(L3(`喺街撞到屋企人${kin.name}，企低傾兩句`, `在街上碰到家人${kin.name}，停下聊两句`, `Bumped into family member ${kin.name} and stopped for a chat`), lang);
+  const colleague = nearby.find((o) => o.workName && o.workName === agent.workName && o.id !== agent.id
+    && !["primary", "secondary", "university"].includes(agent.role));
+  if (colleague && hash01(agent.id * 241 + colleague.id) < 0.45) {
+    return pick(L3(`撞到同事${colleague.name}，傾緊返工嘢`, `碰到同事${colleague.name}，聊着工作`, `Ran into colleague ${colleague.name} and talked shop`), lang);
   }
+  const classmate = nearby.find((o) => o.id !== agent.id && Math.abs(o.age - agent.age) <= 2
+    && o.role === agent.role && ["primary", "secondary", "university"].includes(agent.role));
+  if (classmate && hash01(agent.id * 239 + classmate.id) < 0.35) {
+    return pick(L3(`撞到同學${classmate.name}，一齊行一段路`, `碰到同学${classmate.name}，一起走一段路`, `Met classmate ${classmate.name} and walked together a while`), lang);
+  }
+  const neighbour = nearby.find((o) => o.id !== agent.id && o.homeName && o.homeName === agent.homeName);
+  if (neighbour && hash01(agent.id * 251 + neighbour.id) < 0.4) {
+    return pick(L3(`撞到鄰居${neighbour.name}，打個招呼問候下`, `碰到邻居${neighbour.name}，打个招呼问候一下`, `Said hello to neighbour ${neighbour.name}`), lang);
+  }
+  return null;
+}
+
+// Time-and-place vitality note for the citizen card: queues that
+// follow the Hong Kong day (wet market early, cha chaan teng lunch,
+// tutoring after school, night market late), festival countdown
+// crowds and instant weather reactions. Model estimates, labelled.
+export function vitalityNote(agent, ctx = {}, lang = detLang()) {
+  const { hour = 12, world = {}, date = new Date() } = ctx;
+  const place = String(agent.place || "");
+  const act = agent.activity || "";
+  const add = (zh, cn, en) => pick(L3(zh, cn, en), lang);
+  if ((world.rainIntensity || 0) > 0.3 || (world.rainstorm || 0) >= 1) {
+    if (["exercise", "outing", "leisure"].includes(act)) return add("落雨即刻轉去室內／商場避雨（模型估計）", "下雨立刻转去室内／商场避雨（模型估计）", "Rain starts: heads indoors or into a mall (model estimate)");
+  }
+  if (world.hot && hour >= 11 && hour < 17 && ["exercise", "outing"].includes(act)) return add("酷熱天氣，改去有冷氣地方（模型估計）", "酷热天气，改去有冷气的地方（模型估计）", "Heat: switches to somewhere air-conditioned (model estimate)");
+  const month = date.getMonth() + 1, dom = date.getDate();
+  if (month === 12 && dom === 31 && hour >= 20) return add("除夕倒數人潮，維港兩岸企滿人等煙花（模型估計）", "除夕倒数人潮，维港两岸站满人等烟花（模型估计）", "New Year's Eve countdown crowds line the harbour (model estimate)");
+  if (/補習/.test(place) && hour >= 15 && hour < 20) return add("放學補習時段，補習社門口學生同家長人潮（模型估計）", "放学补习时段，补习社门口学生与家长人潮（模型估计）", "After-school tutoring rush: students and parents at the centre door (model estimate)");
+  if (/廟街|夜市|女人街/.test(place) && (hour >= 19 || hour < 1)) return add("夜市宵夜時段，檔口排隊買串燒小食（模型估計）", "夜市宵夜时段，档口排队买串烧小食（模型估计）", "Night-market supper hour: queues at the skewer stalls (model estimate)");
+  if (act === "shop" && /街市|市場/.test(place) && hour >= 7 && hour < 11) return add("朝早街市最旺，檔口前排隊買餸（模型估計）", "早上街市最旺，档口前排队买菜（模型估计）", "Morning wet-market peak: queues at the stalls (model estimate)");
+  if (act === "meals" && hour >= 12 && hour < 14) return add("午市茶餐廳排隊等位，搭枱好平常（模型估計）", "午市茶餐厅排队等位，拼桌很平常（模型估计）", "Lunch rush: queuing for a cha chaan teng seat, table-sharing is normal (model estimate)");
+  if (act === "meals" && hour >= 7 && hour < 9.5) return add("早餐時段茶餐廳排隊買外賣（模型估計）", "早餐时段茶餐厅排队买外卖（模型估计）", "Breakfast hour: takeaway queue at the cha chaan teng (model estimate)");
+  if (hour >= 3 && hour < 6.5 && act === "work") return add("凌晨物流時段，批發市場落貨、麵包工場出爐（模型估計）", "凌晨物流时段，批发市场卸货、面包工场出炉（模型估计）", "Dawn logistics: wholesale deliveries and bakeries firing up (model estimate)");
   return null;
 }
 
@@ -694,6 +737,8 @@ export function cityMomentAlbum(date, world = {}, lang = detLang()) {
   if ((world.rainIntensity || 0) > 0 && (world.rainstorm || 0) === 0) add("afterRain", "雨後街道反光", "雨后街道反光", "Wet streets after rain");
   if (h >= 6 && h < 7.5) add("dawn", "清晨街市開檔", "清晨街市开档", "Dawn market opening");
   if (h >= 21.5 || h < 0.5) add("neon", "霓虹夜色", "霓虹夜色", "Neon nightscape");
+  if (month === 12 && date.getDate() === 31 && h >= 20) add("countdown", "除夕維港倒數", "除夕维港倒数", "Harbour New Year's Eve countdown");
+  if (h >= 15 && h < 17 && date.getDay() >= 1 && date.getDay() <= 5) add("dismissal", "放學人潮", "放学人潮", "School dismissal crowds");
   return out;
 }
 
@@ -702,6 +747,7 @@ export function citizenDetailNote(agent, ctx = {}, lang = detLang()) {
   const { hour = 12, loadRatio = 0, mode = "", world = {}, date = new Date(), nearby = [], event = null } = ctx;
   return mtrSeatNote(agent, loadRatio, mode, lang)
     || encounterNote(agent, nearby, lang)
+    || vitalityNote(agent, ctx, lang)
     || chaChaanNote(agent, hour, lang)
     || marketNote(agent, hour, lang)
     || libraryNote(agent, date, hour, lang)

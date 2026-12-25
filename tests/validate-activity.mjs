@@ -5,8 +5,8 @@
  * travel-segment conversion, so commute/wait bands are wider; the
  * headline regression (23:00 sleep 85%) must never return.
  */
-import { PulseEngine } from "../js/engine.js?v=20261226q";
-import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261226q";
+import { PulseEngine } from "../js/engine.js?v=20261226r";
+import { ACTIVITY_ORDER, ACTIVITY_TARGETS } from "../js/data.js?v=20261226r";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -14,7 +14,7 @@ Object.defineProperty(globalThis, "navigator", {
 });
 
 let failures = 0;
-const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${msg}`); } };
+const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`::error::FAIL ${msg}`); } };
 
 const engine = new PulseEngine({ seed: 42, deferSpawn: true, agentCount: 3000 });
 engine.agents = Array.from({ length: 3000 }, (_, i) => engine.createAgent(i));

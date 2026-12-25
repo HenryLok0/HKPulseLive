@@ -4,7 +4,7 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261226q";
+import { PulseEngine } from "../js/engine.js?v=20261226r";
 import {
   announcements, carriedItem, chaChaanNote, citizenDetailNote, companionTogether,
   cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
@@ -13,8 +13,8 @@ import {
   habitsFor, innerVoice, liveliness, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261226q";
-import { subActionLabel } from "../js/data.js?v=20261226q";
+} from "../js/details.js?v=20261226r";
+import { subActionLabel } from "../js/data.js?v=20261226r";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -22,13 +22,13 @@ Object.defineProperty(globalThis, "navigator", {
 });
 
 let failures = 0;
-const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${msg}`); } };
+const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`::error::FAIL ${msg}`); } };
 
 
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand } from "../js/land.js?v=20261226q";
+import { loadLand } from "../js/land.js?v=20261226r";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.fetch = async (url) => {
   const text = fs.readFileSync(path.resolve(root, String(url).split("?")[0]), "utf8");
@@ -394,6 +394,23 @@ engine.world.rainstorm = 0;
 }
 
 
+
+{
+  const students = engine.agents.filter((a) => a.role === "secondary");
+  const tutoring = students.filter((a) =>
+    /補習社/.test(engine.rawIntent(a, new Date(2026, 10, 30, 17, 0)).place || "")).length;
+  console.log(`tutoring Mon 17:00=${tutoring}/${students.length}`);
+  check(tutoring > 0, "after-school tutoring flow should fire");
+  const adults = engine.agents.filter((a) => a.age >= 18 && a.role !== "tourist");
+  const supper = adults.filter((a) =>
+    /夜市|大排檔宵夜/.test(engine.rawIntent(a, new Date(2026, 11, 25, 22, 30)).place || "")).length;
+  console.log(`night-market supper 22:30=${supper}/${adults.length}`);
+  check(supper > 0, "night market supper flow should fire");
+  const countdown = adults.filter((a) =>
+    /倒數/.test(engine.rawIntent(a, new Date(2026, 11, 31, 22, 0)).place || "")).length;
+  console.log(`countdown NYE 22:00=${countdown}/${adults.length}`);
+  check(countdown > 0, "countdown crowd should fire on NYE");
+}
 
 console.log(failures ? `validate-details: ${failures} FAILURES` : "validate-details: PASS");
 process.exit(failures ? 1 : 0);
