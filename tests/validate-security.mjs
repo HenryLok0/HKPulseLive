@@ -32,6 +32,7 @@ for (const file of codeFiles) {
 const LINK_ONLY = new Set([
   "https://github.com",              // repository + issue-draft links
   "https://hkpulselive.henrylok.me", // canonical / share-card text
+  "https://hkpoplive.henrylok.me",  // sister-site cross-link (navigation only)
   "https://schema.org",              // JSON-LD context identifier
   "https://data.gov.hk",             // terms link
   "https://www.openstreetmap.org",   // attribution link
