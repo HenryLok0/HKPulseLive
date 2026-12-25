@@ -1281,8 +1281,6 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
 .top-actions .follow-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;white-space:nowrap;color:var(--text)}
 .top-actions .follow-btn svg{flex:0 0 auto}
 .follow-short{display:none}
-.top-actions .view-mode-btn{font-weight:700;letter-spacing:.02em}
-.top-actions .view-mode-btn.on{color:var(--accent,#00e5c3)}
 .top-actions .follow-btn:disabled{opacity:.38;cursor:not-allowed}
 .top-actions .follow-btn:disabled:hover{background:transparent;color:var(--text)}
 @media (max-width:1600px){
@@ -1326,3 +1324,20 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:var(--accent)}
    while a searched route/place highlight is on the map (all devices). */
 .highlight-clear{position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:501;min-height:44px;padding:10px 18px;border-radius:999px;background:rgba(7,11,20,.92);border:1px solid var(--cyan);color:var(--text);font-size:13px;white-space:nowrap;cursor:pointer}
 .highlight-clear:hover{background:rgba(0,229,195,.18)}
+
+/* Bottom-left background loading detail (owner 2026-12-25): after the
+   city is interactive, remaining citizens/places keep loading; say
+   exactly what stage is running instead of a bare percent. */
+.bg-progress{position:fixed;left:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:900;width:min(300px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md,12px);padding:10px 12px;box-shadow:var(--shadow);color:var(--text)}
+.bg-progress[hidden]{display:none}
+.bg-progress-head{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.bg-progress-bar{height:5px;border-radius:99px;background:var(--line);margin:8px 0 6px;overflow:hidden}
+.bg-progress-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.bg-progress small{color:var(--muted);font-size:11px;line-height:1.5;display:block}
+@media (max-width:640px){.bg-progress{bottom:calc(132px + env(safe-area-inset-bottom))}}
+
+.loading-overlay.map-visible{background:transparent;align-items:flex-end;justify-content:flex-start;padding:0 0 calc(84px + env(safe-area-inset-bottom)) 12px;pointer-events:none}
+.loading-overlay.map-visible .loading-box{width:min(300px,calc(100vw - 24px));text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md,12px);padding:14px 16px;box-shadow:var(--shadow)}
+
+.top-actions .view-mode-btn{font-weight:700;letter-spacing:.02em}
+.top-actions .view-mode-btn.on{color:var(--accent,#00e5c3)}

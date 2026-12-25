@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261226m").catch(() => ({}));
+    await import("../js/render.js?v=20261226n").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226m").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226n").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -338,11 +338,6 @@ check(/id="btnUnfollow"[^>]*disabled/.test(html), "stop-following starts disable
 check(/\.follow-group\{display:flex/.test(css) && /\.top-actions \.follow-btn\{[^}]*min-height:44px/.test(css), "follow group boxed, 44px targets");
 check(/@media \(max-width:699px\)[\s\S]*?\.follow-group\{flex:/.test(css), "follow group responsive on phone");
 check(featuresJs.includes('randomFollow: "隨機追蹤一位"') && featuresJs.includes('randomFollow: "随机追踪一位"') && featuresJs.includes('randomFollow: "Follow a random citizen"'), "follow labels trilingual");
-check((html.match(/id="btnViewMode"/g) || []).length === 1 && html.indexOf('id="btnFollow"') < html.indexOf('id="btnViewMode"') && html.indexOf('id="btnViewMode"') < html.indexOf('id="btnUnfollow"'), "2D/3D toggle sits beside random follow in follow group");
-check(/id="btnViewMode"[^>]*class="[^"]*follow-btn[^"]*"[^>]*aria-pressed=/.test(html), "2D/3D toggle is a 44px follow-btn with aria-pressed");
-check(featuresJs.includes('viewMode: "切換 2D／3D 追蹤地圖"') && featuresJs.includes('viewMode: "切换 2D／3D 追踪地图"') && featuresJs.includes('viewMode: "Switch 2D/3D follow map"'), "2D/3D toggle label trilingual");
-check(appJs.includes('FOLLOW_VIEW_KEY = "hkpulse-follow-view"') && appJs.includes("localStorage.setItem(FOLLOW_VIEW_KEY, next)"), "2D/3D preference persists");
-check(appJs.includes('if (followViewMode() === "2d")') && appJs.includes("renderer.exitFollow();"), "2D preference keeps follow on flat map, no 3D entry");
 check(featuresJs.includes('unfollow: "取消追蹤"') && featuresJs.includes('unfollow: "取消追踪"') && featuresJs.includes('unfollow: "Stop following"'), "unfollow labels trilingual");
 
 check(/@media \(max-width:699px\)[\s\S]*?\.top-actions\{flex-wrap:wrap/.test(css), "phone top actions wrap to two rows");
@@ -449,3 +444,8 @@ check(appJs.includes("function setSearchHighlight") && appJs.includes("function 
 check(appJs.includes("btn.disabled = !state.follow && !highlighted"), "top-bar stop-following enabled by search highlight");
 check(appJs.includes('$("btnClearHighlight").onclick = () => clearSearchHighlight()'), "floating button clears highlight line");
 check(featuresJs.includes('clearHighlight: "取消追蹤路線"') && featuresJs.includes('clearHighlight: "取消追踪路线"') && featuresJs.includes('clearHighlight: "Stop following route"'), "cancel-highlight labels trilingual");
+check((html.match(/id="btnViewMode"/g) || []).length === 1 && html.indexOf('id="btnFollow"') < html.indexOf('id="btnViewMode"') && html.indexOf('id="btnViewMode"') < html.indexOf('id="btnUnfollow"'), "2D/3D toggle sits beside random follow in follow group");
+check(/id="btnViewMode"[^>]*class="[^"]*follow-btn[^"]*"[^>]*aria-pressed=/.test(html), "2D/3D toggle is a 44px follow-btn with aria-pressed");
+check(featuresJs.includes('viewMode: "切換 2D／3D 追蹤地圖"') && featuresJs.includes('viewMode: "切换 2D／3D 追踪地图"') && featuresJs.includes('viewMode: "Switch 2D/3D follow map"'), "2D/3D toggle label trilingual");
+check(appJs.includes('FOLLOW_VIEW_KEY = "hkpulse-follow-view"') && appJs.includes("localStorage.setItem(FOLLOW_VIEW_KEY, next)"), "2D/3D preference persists");
+check(appJs.includes('if (followViewMode() === "2d")') && appJs.includes("renderer.exitFollow();"), "2D preference keeps follow on flat map, no 3D entry");
