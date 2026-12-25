@@ -22,7 +22,7 @@ Object.defineProperty(globalThis, "navigator", {
 });
 
 let failures = 0;
-const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${msg}`); } };
+const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`::error::FAIL ${msg}`); } };
 
 
 import fs from "fs";
@@ -395,9 +395,6 @@ engine.world.rainstorm = 0;
 
 
 
-
-// City vitality batch: tutoring/night-market/countdown flows fire
-// in their windows.
 {
   const students = engine.agents.filter((a) => a.role === "secondary");
   const tutoring = students.filter((a) =>

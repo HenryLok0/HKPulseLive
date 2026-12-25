@@ -14,7 +14,7 @@ Object.defineProperty(globalThis, "navigator", {
 });
 
 let failures = 0;
-const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${msg}`); } };
+const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`::error::FAIL ${msg}`); } };
 
 const engine = new PulseEngine({ seed: 42, deferSpawn: true, agentCount: 3000 });
 engine.agents = Array.from({ length: 3000 }, (_, i) => engine.createAgent(i));

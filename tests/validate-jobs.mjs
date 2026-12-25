@@ -25,7 +25,7 @@ global.fetch = async (url) => {
 };
 
 let failures = 0;
-const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`FAIL ${msg}`); } };
+const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`::error::FAIL ${msg}`); } };
 
 check(JOB_TITLES.length >= 60 && JOB_TITLES.length <= 100, `title count ${JOB_TITLES.length}`);
 check(OCCUPATION_GROUPS.length === 9, `occupation groups ${OCCUPATION_GROUPS.length}`);
