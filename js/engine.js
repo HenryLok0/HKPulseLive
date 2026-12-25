@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226f";
+} from "./data.js?v=20261226h";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226f";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226f";
+} from "./land.js?v=20261226h";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226h";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, typesForActivity,
-} from "./opendata.js?v=20261226f";
+} from "./opendata.js?v=20261226h";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226f";
+} from "./details.js?v=20261226h";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226f";
+} from "./household.js?v=20261226h";
 
 function mulberry32(seed) {
   return function rand() {
@@ -5439,7 +5439,14 @@ export class PulseEngine {
     }
     if (mode === "ferry") {
       const ferry = this.pickFerryRoute(from, dest, hourFloat(this.simTime), agent);
-      if (ferry) {
+      // Legacy fallback segments only board a real vehicle when the
+      // fallback fleet spawned one under this key. With the open-data
+      // registry loaded, vehicles run under registry route keys, so a
+      // legacy key would wait forever for a ghost service -- skip to
+      // the MTR/taxi planning below instead.
+      const ferryRoute = ferry && FERRY_ROUTES.find((r) => (r.from === ferry.from && r.to === ferry.to) || (r.from === ferry.to && r.to === ferry.from));
+      const ferryDir = ferryRoute && ferryRoute.from === ferry.from ? 1 : -1;
+      if (ferry && this.serviceVehicles.get(`ferry:${ferryRoute?.id}:${ferryDir}`)?.size) {
         agent.ferryLine = ferry.operator;
         agent.fromPier = ferry.fromName;
         agent.toPier = ferry.toName;
@@ -5474,8 +5481,11 @@ export class PulseEngine {
           ), canonical[0]);
           const board = nearestStop(from);
           const alight = nearestStop(dest);
-          if (board.canonicalIdx !== alight.canonicalIdx) {
-            const dirSign = alight.canonicalIdx > board.canonicalIdx ? 1 : -1;
+          const dirSign = alight.canonicalIdx > board.canonicalIdx ? 1 : -1;
+          // Ghost-service guard (see ferry above): only ride the
+          // legacy key when a fallback vehicle actually runs under it.
+          if (board.canonicalIdx !== alight.canonicalIdx
+            && this.serviceVehicles.get(`${mode}:${route.id}:${dirSign}`)?.size) {
             if (kmBetween(from, board) > 0.08) segments.push(walkSeg(from, board, "walkToStop"));
             segments.push({ kind: "wait", mode, stop: board, estMins: (HEADWAY_MINS[mode] || 9) / 2 });
             const rideKm = Math.abs(alight.distKm - board.distKm) || km;
@@ -5502,8 +5512,9 @@ export class PulseEngine {
         ), 0);
         const bi = nearestIdx(from);
         const ai = nearestIdx(dest);
-        if (bi !== ai) {
-          const dirSign = ai > bi ? 1 : -1;
+        const dirSign = ai > bi ? 1 : -1;
+        // Ghost-service guard (see ferry above).
+        if (bi !== ai && this.serviceVehicles.get(`lrt:${line.id}:${dirSign}`)?.size) {
           agent.fromSta = stops[bi].name;
           agent.toSta = stops[ai].name;
           if (kmBetween(from, stops[bi]) > 0.08) segments.push(walkSeg(from, stops[bi], "walkToStop"));
@@ -5525,7 +5536,43 @@ export class PulseEngine {
     agent.fromSta = fromSt.name;
     agent.toSta = toSt.name;
     const legs = this.mtrLegs(fromSt.id, toSt.id);
-    if (legs.length) {
+    // Multi-leg MTR journeys (two or more transfers) exceed the
+    // open-data planner's one-transfer search and land here. Each
+    // leg must resolve to a real registry route-direction with
+    // trains actually serving it: the legacy `mtr:<line>:<dir>` key
+    // matches no vehicle once the registry fleet is running, so
+    // citizens waited for a ghost train and invariants reported
+    // "no vehicle serves mtr:TML:1" (2026-12-25, agent #9289,
+    // TML+KTL+TKL). Suspended lines and unresolvable legs fall
+    // through to the walk fallback rather than inventing a train.
+    const resolved = legs.length && !legs.some((leg) => this.lineListed(this.world.suspendedLines, leg.lineName))
+      ? legs.map((leg) => this.resolveRegistryMtrLeg(leg))
+      : [];
+    if (legs.length && resolved.every(Boolean)) {
+      agent.mode = "rail";
+      agent.railLines = legs.map((leg) => leg.lineName);
+      // Walk to the registry boarding stop itself, not the legacy
+      // station coordinate (they differ by up to ~90 m, which breaks
+      // the walk-ends-at-boarding-stop invariant).
+      if (kmBetween(from, resolved[0].boardStop) > 0.08) segments.push(walkSeg(from, resolved[0].boardStop, "walkToStop"));
+      legs.forEach((leg, i) => {
+        const svc = resolved[i];
+        segments.push({ kind: "wait", mode: "mtr", stop: svc.boardStop, estMins: HEADWAY_MINS.mtr / 2 });
+        segments.push({
+          kind: "ride", mode: "mtr", serviceKey: svc.serviceKey,
+          boardStop: svc.boardStop, alightStop: svc.alightStop,
+          boardCanonical: svc.boardCanonical, alightCanonical: svc.alightCanonical,
+          lineName: leg.lineName, routeName: leg.lineId,
+          estMins: Math.max(2, (leg.km / this.avgKmh("mtr", agent, from, dest)) * 60),
+        });
+      });
+      finishWalk(resolved[resolved.length - 1].alightStop);
+      return segments;
+    }
+    if (legs.length && !openRegistry.routes.length
+      && legs.every((leg) => this.serviceVehicles.get(`mtr:${leg.lineId}:${leg.dirSign}`)?.size)) {
+      // No open-data registry: the fallback fleet runs under the
+      // legacy line keys, so those segments board real trains.
       agent.mode = "rail";
       agent.railLines = legs.map((leg) => leg.lineName);
       if (kmBetween(from, fromSt) > 0.08) segments.push(walkSeg(from, fromSt, "walkToStop"));
@@ -5546,6 +5593,41 @@ export class PulseEngine {
     agent.mode = "walk";
     segments.push(walkSeg(from, dest, "walk"));
     return segments;
+  }
+
+  // Map a legacy MTR graph leg (line id + station names) onto the
+  // open-data registry route-direction that serves board before
+  // alight, and make sure its fleet is running. Registry route
+  // names are the line ids (TML/KTL/TKL/...); stop names match the
+  // legacy station table except the 茘/荔 variant (茘景/茘枝角 in
+  // GTFS, 荔景/荔枝角 in the legacy table). Branch routes (EAL
+  // Lo Wu/Lok Ma Chau, TKL Po Lam/LOHAS Park) are picked by which
+  // one contains both stations in travel order.
+  resolveRegistryMtrLeg(leg) {
+    if (!openRegistry.routes.length) return null;
+    const norm = (name) => String(name || "").replace(/茘/g, "荔");
+    const boardName = norm(leg.board?.name);
+    const alightName = norm(leg.alight?.name);
+    let best = null;
+    for (const route of openRegistry.routes) {
+      if (route.mode !== "mtr" || route.name !== leg.lineId) continue;
+      const names = route.stops.map((idx) => norm(openRegistry.stops[idx]?.name));
+      const boardCanonical = names.indexOf(boardName);
+      const alightCanonical = names.indexOf(alightName);
+      if (boardCanonical < 0 || alightCanonical <= boardCanonical) continue;
+      if (!best || route.stops.length < best.route.stops.length) {
+        best = { route, boardCanonical, alightCanonical };
+      }
+    }
+    if (!best) return null;
+    if (!this.ensureService(best.route, { promote: true })) return null;
+    return {
+      serviceKey: `mtr:${best.route.idx}:1`,
+      boardStop: openRegistry.stops[best.route.stops[best.boardCanonical]],
+      alightStop: openRegistry.stops[best.route.stops[best.alightCanonical]],
+      boardCanonical: best.boardCanonical,
+      alightCanonical: best.alightCanonical,
+    };
   }
 
   mtrLegs(fromId, toId) {

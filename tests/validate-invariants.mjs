@@ -21,13 +21,13 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261226f";
-import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261226f";
-import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261226f";
-import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261226f";
-import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261226f";
-import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261226f";
-import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261226f";
+import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261226h";
+import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261226h";
+import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261226h";
+import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261226h";
+import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261226h";
+import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261226h";
+import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261226h";
 {
   // Pavement offset: interior points of a carriageway-centreline walk
   // path are offset ~4.5 m to the side; endpoints exact; footway
@@ -157,6 +157,7 @@ check(appSrc.includes("followGeneration"), "follow generation guard missing");
 check(renderSrc.includes("_followSeq"), "renderer follow sequence guard missing");
 check(renderSrc.includes("vehicle.underground"), "underground vehicle hiding missing in render");
 check(!engineSrc.includes("straightKm < 0.9"), "bus straight-chord shortcut still in engine");
+check(engineSrc.includes("resolveRegistryMtrLeg"), "multi-leg MTR legs must resolve to registry route-directions (ghost mtr:<line> serviceKey regression, #9289 TML/KTL/TKL)");
 check(engineSrc.includes("chordFallback"), "bus chord fallback QA marking missing");
 const indexSrc = fs.readFileSync(path.join(root, "index.html"), "utf8");
 check(/id="btnSearch"[^>]*>搜尋</.test(indexSrc), "search button not renamed 搜尋");
@@ -213,7 +214,7 @@ check(engine.vehicles.length > 200, `only ${engine.vehicles.length} vehicles`);
 // district centre (Chai Wan had zero homes while Shau Kei Wan, at the
 // Eastern centre, held 426 of 688 Eastern homes, 2026-12-24).
 {
-  const { DISTRICTS } = await import("../js/data.js?v=20261226f");
+  const { DISTRICTS } = await import("../js/data.js?v=20261226h");
   const citizens = engine.agents.filter((a) => a.role !== "tourist");
   const totalPop = DISTRICTS.reduce((sum, d) => sum + d.pop, 0);
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 111,
