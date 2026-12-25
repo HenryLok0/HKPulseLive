@@ -679,6 +679,9 @@ export function dawnLogistics(hour = 4, lang = detLang()) {
 // 12. Encounter moments (proximity supplied by caller from real
 // simulated positions; never invented meetings).
 export function encounterNote(agent, nearby = [], lang = detLang()) {
+  // Proximity comes from real simulated positions (caller scan);
+  // relationship flavour only when a shared household, workplace,
+  // school-age cohort or home neighbourhood actually matches.
   const kin = nearby.find((o) => o.householdId && o.householdId === agent.householdId && o.id !== agent.id);
   if (kin) return pick(L3(`喺街撞到屋企人${kin.name}，企低傾兩句`, `在街上碰到家人${kin.name}，停下聊两句`, `Bumped into family member ${kin.name} and stopped for a chat`), lang);
   const colleague = nearby.find((o) => o.workName && o.workName === agent.workName && o.id !== agent.id
@@ -698,6 +701,10 @@ export function encounterNote(agent, nearby = [], lang = detLang()) {
   return null;
 }
 
+// Time-and-place vitality note for the citizen card: queues that
+// follow the Hong Kong day (wet market early, cha chaan teng lunch,
+// tutoring after school, night market late), festival countdown
+// crowds and instant weather reactions. Model estimates, labelled.
 export function vitalityNote(agent, ctx = {}, lang = detLang()) {
   const { hour = 12, world = {}, date = new Date() } = ctx;
   const place = String(agent.place || "");

@@ -2523,22 +2523,25 @@ export class PulseEngine {
   // City vitality flows (owner-approved 2026-12-25, labelled model
   // estimates): school dismissal into tutoring, market and cha
   // chaan teng queues by hour, night-market supper, dawn logistics
-  // for awake shift workers, festival countdown crowds. Meal flows
-  // only relabel people already eating / out at night, never add a
-  // second lunch or dinner (duplicate-main-meal guard); tutoring
-  // ends by 19:00 so the 19:30 school share stays calibrated.
+  // for awake shift workers, festival countdown crowds. Only
+  // replaces idle/leisure time, small shares, never work/school/
+  // sleep, so activity targets hold. Weather reactions live in
+  // maybeRealism + subActivityFor (instant, same replan tick).
   maybeVitality(agent, date, h, rest, base) {
     if (!base || ["sleep", "work", "school", "shelter", "commute", "wait"].includes(base.activity)) return null;
     const month = date.getMonth() + 1, dom = date.getDate();
+    // New Year's Eve countdown: harbourfront crowds from 20:00.
     if (month === 12 && dom === 31 && h >= 20 && agent.age >= 12
       && this.dayHash(agent, 990) < 0.05) {
       return this.spot(this.nudge(agent, 22.293, 114.169, 0.008, 88),
         "outing", "尖沙咀海旁除夕倒數");
     }
+    // School dismissal -> tutoring centre / interest class (weekday
+    // afternoons, school term only); parents wait outside.
     if (!rest && !this.isSchoolBreak() && !this.isPublicHoliday()) {
-      if (["primary", "secondary"].includes(agent.role) && h >= 15.5 && h < 19
+      if (["primary", "secondary"].includes(agent.role) && h >= 15.5 && h < 19.5
         && ["home", "leisure", "chores"].includes(base.activity)
-        && this.dayHash(agent, 991) < 0.10) {
+        && this.dayHash(agent, 991) < 0.14) {
         return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 89),
           "school", `${agent.homeName}補習社`);
       }
@@ -2549,27 +2552,30 @@ export class PulseEngine {
           "outing", `${agent.homeName}校門接放學`);
       }
     }
+    // Morning wet-market queue / lunch cha chaan teng queue: people
+    // already shopping or eating out join the hour's queue.
     if (base.activity === "shop" && h >= 7 && h < 11 && agent.age >= 25
       && this.dayHash(agent, 993) < 0.25) {
       return this.spot(agent.marketPos, "shop", `${agent.market}（朝早排隊買餸）`);
     }
-    // Lunch queue: only people already eating out (no extra lunch).
-    if (base.activity === "meals" && h >= 12 && h < 13.8
-      && agent.age >= 18 && this.dayHash(agent, 994) < 0.30) {
+    if (["home", "chores", "leisure"].includes(base.activity) && h >= 12 && h < 13.8
+      && agent.age >= 18 && this.dayHash(agent, 994) < 0.05) {
       return this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 91),
         "meals", `${agent.homeName}茶餐廳（午市排隊等位）`);
     }
-    // Night-market supper from 22:00 (after the dinner window), only
-    // adults already out eating / nightlife (no extra dinner).
-    if ((h >= 22 || h < 1) && agent.age >= 18
-      && ["nightlife", "meals"].includes(base.activity)
-      && this.dayHash(agent, 995) < 0.20) {
+    // Night market / supper: Temple Street and neighbourhood dai
+    // pai dong stalls, 21:00-01:00, adults already out or idle.
+    if ((h >= 21 || h < 1) && agent.age >= 18
+      && ["home", "leisure", "nightlife", "meals"].includes(base.activity)
+      && this.dayHash(agent, 995) < 0.035) {
       const temple = this.dayHash(agent, 996) < 0.4;
       return temple
         ? this.spot(this.nudge(agent, 22.306, 114.17, 0.005, 92), "meals", "廟街夜市宵夜")
         : this.spot(this.nudge(agent, agent.home.lat, agent.home.lng, 0.012, 93),
           "meals", `${agent.homeName}大排檔宵夜`);
     }
+    // Dawn logistics: awake catering/driver/gig/cleaning workers
+    // stocking markets and bakeries before the city wakes.
     if (h >= 3 && h < 6.5 && ["catering", "driver", "gig", "cleaning"].includes(agent.role)
       && ["leisure", "shop", "meals", "outing"].includes(base.activity)) {
       return this.spot(agent.marketPos, "work", `${agent.market}凌晨落貨／開檔`);

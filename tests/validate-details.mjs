@@ -395,6 +395,9 @@ engine.world.rainstorm = 0;
 
 
 
+
+// City vitality batch: tutoring/night-market/countdown flows fire
+// in their windows.
 {
   const students = engine.agents.filter((a) => a.role === "secondary");
   const tutoring = students.filter((a) =>

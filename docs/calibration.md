@@ -183,6 +183,6 @@ teng queues, after-school tutoring and school-gate pickup,
 night-market supper, dawn wholesale/bakery logistics, New Year's
 Eve harbour countdown crowds and instant rain/heat reactions are
 modelled estimates calibrated to Hong Kong daily rhythms (school
-hours, meal peaks, market opening), not measured counts. Meal
-flows only relabel people already eating or out at night, so no
-second lunch or dinner is created and activity targets hold.
+hours, meal peaks, market opening), not measured counts. Shares
+are small and only replace idle/leisure time so activity targets
+hold.
