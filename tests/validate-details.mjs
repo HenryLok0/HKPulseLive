@@ -4,7 +4,7 @@
  * load/time consistency, window-light occupancy correlation,
  * walking-speed age ordering, queue-headway correlation, deep-night
  * activity presence, trilingual labels. */
-import { PulseEngine } from "../js/engine.js?v=20261226x";
+import { PulseEngine } from "../js/engine.js?v=20261228a";
 import {
   announcements, carriedItem, chaChaanNote, citizenDetailNote, companionTogether,
   cityMomentAlbum, clothingCue, dawnLogistics, egressNote, examSeason,
@@ -13,8 +13,8 @@ import {
   emotionState, habitsFor, innerVoice, liveliness, relationshipWeb, shopRhythmAt, spendingRhythm, nightRhythm, officeLitShare,
   pedestrianFlow, placeBusy, queueLength, seaWeather, signageCharacter,
   soloShare, stationCrowding, walkSpeedFactor, windowLitShare,
-} from "../js/details.js?v=20261226x";
-import { subActionLabel } from "../js/data.js?v=20261226x";
+} from "../js/details.js?v=20261228a";
+import { subActionLabel } from "../js/data.js?v=20261228a";
 
 global.window = { innerWidth: 1280 };
 Object.defineProperty(globalThis, "navigator", {
@@ -28,7 +28,7 @@ const check = (cond, msg) => { if (!cond) { failures += 1; console.log(`::error:
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand } from "../js/land.js?v=20261226x";
+import { loadLand } from "../js/land.js?v=20261228a";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 global.fetch = async (url) => {
   const text = fs.readFileSync(path.resolve(root, String(url).split("?")[0]), "utf8");

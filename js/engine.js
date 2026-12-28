@@ -7,24 +7,24 @@ import {
   HK_POPULATION,
   HOLIDAYS, JOB_SITES, POIS, ROLES, STATION_LIST, STATIONS, UNIVERSITIES, WORKPLACES,
   ATTRACTIONS, EVENT_VENUES, JOB_TITLES_BY_ROLE, MTR_LINES, mtrLineName, TOURIST_MARKETS, WORKPLACE_TYPES, incomeForCitizen, jobTitleById, mtrPaths, operatorLabel, walkToStopLabel,
-} from "./data.js?v=20261226x";
+} from "./data.js?v=20261228a";
 import {
   isActivityOk, isLand, isSleepOk, safePoint, snapToSuitable,
-} from "./land.js?v=20261226x";
-import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261226x";
+} from "./land.js?v=20261228a";
+import { distanceToRoad, nearestEdgeFlags, routeOnRoads, setRouteRetryCap, snapToRoad } from "./roads.js?v=20261228a";
 import {
   HOME_TYPES, registry as openRegistry, pickPlace, placeById, planTransit,
   isCompatible, isSpecialPlace, placeOpenAt, typesForActivity,
-} from "./opendata.js?v=20261226x";
+} from "./opendata.js?v=20261228a";
 import {
   announcements, dawnLogistics, examSeason, festivalOn, habitsFor,
   hikingFlow, marketDiscountHour, racingDay, rainstormResponse,
   typhoonPrep, walkSpeedFactor,
-} from "./details.js?v=20261226x";
+} from "./details.js?v=20261228a";
 import {
   HOUSEHOLD_MODEL, assignHouseholdNames, helperName, pickGivenName,
   pickSurname, relationBetween,
-} from "./household.js?v=20261226x";
+} from "./household.js?v=20261228a";
 
 function mulberry32(seed) {
   return function rand() {
@@ -4307,12 +4307,14 @@ export class PulseEngine {
   }
 
   estimatedPassengers(vehicle) {
-    if (vehicle.emergency) return vehicle.crew || vehicle.realCapacity || 0;
+    // Hard constraint for every kind: never above real capacity.
+    const cap = vehicle.realCapacity || 9999;
+    if (vehicle.emergency) return Math.min(cap, vehicle.crew || cap);
     if (vehicle.kind === "taxi") {
-      return vehicle.state === "occupied" ? Math.max(1, vehicle.occupantCount || vehicle.passengers.size) : 0;
+      return vehicle.state === "occupied" ? Math.min(cap, Math.max(1, vehicle.occupantCount || vehicle.passengers.size)) : 0;
     }
     if (vehicle.kind === "car" || vehicle.kind === "goods") {
-      return Math.max(1, vehicle.occupantCount || 1);
+      return Math.min(cap, Math.max(1, vehicle.occupantCount || 1));
     }
     if (vehicle.state === "terminus") return Math.round(Math.min(vehicle.baselineLoad || 0, 6));
     // Blend stored load with current time/position target so loads
@@ -5396,10 +5398,15 @@ export class PulseEngine {
         path: seg.path, distKm: fraction * (cum[cum.length - 1] || 0),
         state: kind === "taxi" ? "occupied" : "inService",
         driverId: kind === "taxi" ? null : agent.id,
+        // Goods cab seats driver + at most one crew (realCapacity 2);
+        // the family-passenger formula is private-car only. Sharing it
+        // produced 3 occupants in a 2-seat goods vehicle (CI 18:00).
         occupantCount: kind === "taxi"
           ? 1 + (this.hash(agent.id + 41) < 0.35 ? 1 : 0) + (this.hash(agent.id + 42) < 0.12 ? 1 : 0)
-          : 1 + (agent.hasKids && this.hash(agent.id + 43) < 0.5 ? 1 : 0)
-            + (hourFloat(this.simTime) >= 18 && this.hash(agent.id + 44) < 0.25 ? 1 : 0),
+          : kind === "goods"
+            ? 1 + (this.hash(agent.id + 44) < 0.25 ? 1 : 0)
+            : 1 + (agent.hasKids && this.hash(agent.id + 43) < 0.5 ? 1 : 0)
+              + (hourFloat(this.simTime) >= 18 && this.hash(agent.id + 44) < 0.25 ? 1 : 0),
         color: kind === "taxi" ? "#f2f4f7" : kind === "goods" ? "#94a3b8" : "#ff7a59",
         dwellSec: 0,
       });

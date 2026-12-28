@@ -62,7 +62,9 @@ const Q = "seed=20261224&t=2026-12-24T08%3A30%3A00%2B08%3A00&tier=4000";
 const SCENES = [
   { name: "desktop-territory", width: 1440, height: 900,
     url: `?${Q}&lat=22.35&lng=114.17&z=10` },
-  { name: "phone-territory", width: 390, height: 844, isMobile: true, hasTouch: true,
+  { name: "phone-territory", width: 390, height: 844, isMobile: true, hasTouch: true, phoneTopbar: true,
+    url: `?${Q}&lat=22.35&lng=114.17&z=10` },
+  { name: "phone-narrow", width: 320, height: 700, isMobile: true, hasTouch: true, phoneTopbar: true,
     url: `?${Q}&lat=22.35&lng=114.17&z=10` },
   { name: "desktop-3d-street", width: 1440, height: 900,
     url: `?${Q}&lat=22.3193&lng=114.1694&z=15&follow=10`, scene3d: true },
@@ -262,6 +264,31 @@ async function domChecks(page, scene) {
     }
     if (![...document.querySelectorAll('a[href*="github.com/HenryLok0/HKPulseLive"]')].some(uncovered)) {
       fails.push("GitHub link not visible/uncovered");
+    }
+    if (s.phoneTopbar) {
+      const ids = ["btnFollow","btnViewMode","btnUnfollow","btnSearch","btnLeft","btnRight","btnShare","btnExplore","btnMore","btnLayers","btnSettings"];
+      const rects = {};
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (!uncovered(el)) { fails.push(`${id} not visible/uncovered on phone`); continue; }
+        const r = el.getBoundingClientRect(); rects[id] = r;
+        if (r.width < 43.5 || r.height < 43.5) fails.push(`${id} touch target below 44px (${r.width}x${r.height})`);
+        if (r.left < -0.5 || r.right > innerWidth + 0.5) fails.push(`${id} outside phone viewport`);
+        if (el.scrollWidth > el.clientWidth + 1) fails.push(`${id} label clipped/squeezed`);
+      }
+      const gh = document.querySelector(".top-actions .github-link");
+      if (!uncovered(gh)) fails.push("top-bar GitHub not visible/uncovered on phone");
+      else {
+        const r = gh.getBoundingClientRect();
+        if (r.width < 43.5 || r.height < 43.5 || r.left < -0.5 || r.right > innerWidth + 0.5)
+          fails.push("top-bar GitHub below 44px or outside phone viewport");
+        if (innerWidth >= 360 && rects.btnSearch && Math.abs(r.top - rects.btnSearch.top) > 2)
+          fails.push("GitHub not on phone top-actions first row");
+      }
+      if (rects.btnSearch && rects.btnLeft && rects.btnLeft.top < rects.btnSearch.bottom - 1)
+        fails.push("phone section buttons not on second row");
+      if (document.documentElement.scrollWidth > innerWidth + 1)
+        fails.push("phone horizontal overflow");
     }
     if (s.scene3d) {
       const c = document.querySelector("#map3d canvas");

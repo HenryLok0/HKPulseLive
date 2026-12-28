@@ -21,13 +21,13 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261226x";
-import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261226x";
-import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261226x";
-import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261226x";
-import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261226x";
-import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261226x";
-import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261226x";
+import { loadLand, isLand, isSleepOk } from "../js/land.js?v=20261228a";
+import { loadRoads, distanceToRoad, nearestEdgeFlags, routeOnRoads, snapToRoad, tunnelAlignments } from "../js/roads.js?v=20261228a";
+import { PulseEngine, kmBetween, railSegmentUnderground } from "../js/engine.js?v=20261228a";
+import { ACTIVITIES, MTR_LINES, STATIONS, LRT_STOPS, mtrPaths } from "../js/data.js?v=20261228a";
+import { loadOpenData, registry, isCompatible, transitStats } from "../js/opendata.js?v=20261228a";
+import { vehicleFootprintCorners, verticalOffsetPx } from "../js/render.js?v=20261228a";
+import { pavementOffset, PAVEMENT_OFFSET_M } from "../js/roads.js?v=20261228a";
 {
   // Pavement offset: interior points of a carriageway-centreline walk
   // path are offset ~4.5 m to the side; endpoints exact; footway
@@ -127,7 +127,10 @@ global.fetch = async (url) => {
 
 const failures = [];
 function check(cond, message) {
-  if (!cond && failures.length < 60) failures.push(message);
+  if (!cond) {
+    console.log(`::error::FAIL ${message}`);
+    if (failures.length < 60) failures.push(message);
+  }
 }
 
 // Static checks first.
@@ -214,7 +217,7 @@ check(engine.vehicles.length > 200, `only ${engine.vehicles.length} vehicles`);
 // district centre (Chai Wan had zero homes while Shau Kei Wan, at the
 // Eastern centre, held 426 of 688 Eastern homes, 2026-12-24).
 {
-  const { DISTRICTS } = await import("../js/data.js?v=20261226x");
+  const { DISTRICTS } = await import("../js/data.js?v=20261228a");
   const citizens = engine.agents.filter((a) => a.role !== "tourist");
   const totalPop = DISTRICTS.reduce((sum, d) => sum + d.pop, 0);
   const km = (a, b) => Math.hypot((a.lat - b.lat) * 111,
@@ -514,7 +517,7 @@ for (const hour of hours) {
   check(events.every((e) => e.attendance <= e.venue.capacity), "event attendance over capacity");
   // Capacity hard constraint across all vehicles.
   const over = engine.vehicles.filter((v) => engine.estimatedPassengers(v) > (v.realCapacity || 9999));
-  check(over.length === 0, `vehicles over capacity: ${over.length}`);
+  check(over.length === 0, `vehicles over capacity: ${over.length} ${over.slice(0,5).map((v) => `${v.kind} ${engine.estimatedPassengers(v)}/${v.realCapacity}`).join(",")}`);
   const minibuses = engine.vehicles.filter((v) => v.kind === "minibus");
   check(minibuses.every((v) => v.realCapacity === 16 || v.realCapacity === 19), "minibus seats");
 }

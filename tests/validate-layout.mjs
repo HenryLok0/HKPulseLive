@@ -248,7 +248,7 @@ check(/setTiles\(\[GROUND_TILES\[other\]\]\)/.test(renderJs),
 /* ---- 3D occlusion ghosting guards ------------------------------- */
 {
   const { buildingOccludes, ghostAlpha, occlusionBudget } =
-    await import("../js/render.js?v=20261226x").catch(() => ({}));
+    await import("../js/render.js?v=20261228a").catch(() => ({}));
   check(typeof buildingOccludes === "function", "occlusion helper exported");
   if (buildingOccludes) {
     check(buildingOccludes(400, 460) === true, "building in front occludes marker");
@@ -293,7 +293,7 @@ check(/<loc>https:\/\/hkpulselive\.henrylok\.me\/<\/loc>/.test(sitemap), "sitema
 
 /* ---- vehicle label declutter -------------------------------------- */
 {
-  const { vehicleLabelBudget } = await import("../js/render.js?v=20261226x").catch(() => ({}));
+  const { vehicleLabelBudget } = await import("../js/render.js?v=20261228a").catch(() => ({}));
   if (vehicleLabelBudget) {
     const desktop = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 1920, 1080, false));
     const phone = [13, 14, 15, 16, 17].map((z) => vehicleLabelBudget(z, 390, 844, true));
@@ -342,6 +342,12 @@ check(featuresJs.includes('unfollow: "取消追蹤"') && featuresJs.includes('un
 
 check(/@media \(max-width:699px\)[\s\S]*?\.top-actions\{flex-wrap:wrap/.test(css), "phone top actions wrap to two rows");
 check(/#btnSearch\{order:2;flex:1 1 44px;min-width:44px;min-height:44px\}/.test(css), "phone search visible uncovered 44px");
+check(/\.top-actions::after\{content:"";order:5;flex:0 0 100%;height:0\}/.test(css), "phone top actions forced row break before section buttons");
+check(/#btnLeft,#btnRight,#btnShare,#btnExplore,#btnMore\{order:6;flex:1 1 calc\(20% - 4px\);min-width:44px;min-height:44px/.test(css), "phone section buttons second row, 44px, no zero-basis squeeze");
+check(/@media \(max-width:359px\)[\s\S]*?\.top-actions \.github-link\{order:7\}/.test(css), "narrow phone GitHub moves to second row instead of overflowing");
+for (const [id,key] of [["btnSearch","search"],["btnLeft","cityData"],["btnRight","liveInfo"],["btnShare","share"],["btnExplore","explore"],["btnMore","more"]])
+  check(html.includes(`id="${id}"`) && html.includes(`data-i18n-aria="${key}"`), `#${id} trilingual aria label`);
+check(featuresJs.includes('explore: "探索"') && featuresJs.includes('explore: "Explore"'), "explore label trilingual");
 
 /* ---- TV mode infinite rotation ------------------------------------ */
 check(plusJs.includes("tvShuffle") && plusJs.includes('"territory", "district", "citizen", "transport"'), "TV scenes generated from varied kinds, shuffled in bags");
