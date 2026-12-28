@@ -127,7 +127,10 @@ global.fetch = async (url) => {
 
 const failures = [];
 function check(cond, message) {
-  if (!cond && failures.length < 60) failures.push(message);
+  if (!cond) {
+    console.log(`::error::FAIL ${message}`);
+    if (failures.length < 60) failures.push(message);
+  }
 }
 
 // Static checks first.
@@ -514,7 +517,7 @@ for (const hour of hours) {
   check(events.every((e) => e.attendance <= e.venue.capacity), "event attendance over capacity");
   // Capacity hard constraint across all vehicles.
   const over = engine.vehicles.filter((v) => engine.estimatedPassengers(v) > (v.realCapacity || 9999));
-  check(over.length === 0, `vehicles over capacity: ${over.length}`);
+  check(over.length === 0, `vehicles over capacity: ${over.length} ${over.slice(0,5).map((v) => `${v.kind} ${engine.estimatedPassengers(v)}/${v.realCapacity}`).join(",")}`);
   const minibuses = engine.vehicles.filter((v) => v.kind === "minibus");
   check(minibuses.every((v) => v.realCapacity === 16 || v.realCapacity === 19), "minibus seats");
 }
